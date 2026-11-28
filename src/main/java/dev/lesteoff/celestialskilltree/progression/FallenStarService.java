@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.progression;
 
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import com.google.common.collect.Lists;
 
 import java.util.List;
 import java.util.Optional;
@@ -19,7 +20,7 @@ public final class FallenStarService {
     }
 
     public static Optional<Allocation> newestDroppable(PlayerSkillState state, SkillGraphSnapshot graph) {
-        return state.orderedAllocations().reversed().stream().filter(allocation -> standsAlone(state, graph, allocation)).findFirst();
+        return Lists.reverse(state.orderedAllocations()).stream().filter(allocation -> standsAlone(state, graph, allocation)).findFirst();
     }
 
     public static void drop(PlayerSkillState state, Allocation allocation) {
@@ -48,7 +49,7 @@ public final class FallenStarService {
 
     static int paidRank(SkillNodeDefinition node, int paidCost) {
         return node.cost() <= 0 ? SkillNodeDefinition.SINGLE_RANK
-                : Math.clamp(paidCost / node.cost(), SkillNodeDefinition.SINGLE_RANK, Math.max(SkillNodeDefinition.SINGLE_RANK, node.maxRank()));
+                : Math.max(SkillNodeDefinition.SINGLE_RANK, Math.min(Math.max(SkillNodeDefinition.SINGLE_RANK, node.maxRank()), paidCost / node.cost()));
     }
 
     public static Recovery claimForeign(PlayerSkillState state, int paidCost, int pointLimit) {

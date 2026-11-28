@@ -2,8 +2,8 @@ package dev.lesteoff.celestialskilltree.server;
 
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.registry.WornItems;
-import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
@@ -15,13 +15,13 @@ import java.util.function.LongFunction;
 public final class ComponentXpWallet implements XpWallets.Wallet {
     private final String integration;
     private final Set<ResourceLocation> items;
-    private final ResourceLocation componentId;
+    private final String nbtKey;
     private final LongFunction<Number> boxing;
 
-    public ComponentXpWallet(String integration, Set<ResourceLocation> items, ResourceLocation componentId, LongFunction<Number> boxing) {
+    public ComponentXpWallet(String integration, Set<ResourceLocation> items, String nbtKey, LongFunction<Number> boxing) {
         this.integration = integration;
         this.items = items;
-        this.componentId = componentId;
+        this.nbtKey = nbtKey;
         this.boxing = boxing;
     }
 
@@ -36,12 +36,11 @@ public final class ComponentXpWallet implements XpWallets.Wallet {
     }
 
     private long takeFrom(List<ItemStack> holders, long amount) {
-        DataComponentType<Number> component = component();
         long missing = amount;
         for (ItemStack holder : holders) {
-            long stored = storedIn(holder, component);
+            long stored = storedIn(holder);
             long paid = Math.min(missing, stored);
-            holder.set(component, boxing.apply(stored - paid));
+            store(holder, stored - paid);
             missing -= paid;
         }
         return amount - missing;
@@ -53,20 +52,16 @@ public final class ComponentXpWallet implements XpWallets.Wallet {
     }
 
     private long storedIn(ItemStack holder) {
-        return storedIn(holder, component());
+        CompoundTag tag = holder.getTag();
+        return tag == null ? 0 : Math.max(0, tag.getLong(nbtKey));
     }
 
-    private static long storedIn(ItemStack holder, DataComponentType<Number> component) {
-        Number stored = holder.get(component);
-        return stored == null ? 0 : Math.max(0, stored.longValue());
-    }
-
-    @SuppressWarnings("unchecked")
-    private DataComponentType<Number> component() {
-        DataComponentType<?> type = BuiltInRegistries.DATA_COMPONENT_TYPE.get(componentId);
-        if (type == null) {
-            throw new IllegalStateException("missing data component " + componentId);
+    private void store(ItemStack holder, long value) {
+        Number boxed = boxing.apply(value);
+        if (boxed instanceof Integer whole) {
+            holder.getOrCreateTag().putInt(nbtKey, whole);
+        } else {
+            holder.getOrCreateTag().putLong(nbtKey, boxed.longValue());
         }
-        return (DataComponentType<Number>) type;
     }
 }

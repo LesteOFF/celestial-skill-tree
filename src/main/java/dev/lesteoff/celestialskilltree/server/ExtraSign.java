@@ -13,12 +13,11 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.Scoreboard;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
 
 import java.util.HashMap;
 import java.util.List;
@@ -26,7 +25,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class ExtraSign {
     private static final String GRANTED_KEY = "celestialskilltree_extra_sign";
     private static final String SOURCE_PREFIX = "extra_sign/";
@@ -72,13 +71,14 @@ public final class ExtraSign {
         }
         Scoreboard scoreboard = player.getScoreboard();
         Objective objective = scoreboard.getObjective(objectiveName);
-        ReadOnlyScoreInfo score = objective == null ? null : scoreboard.getPlayerScoreInfo(player, objective);
-        return score != null && score.value() == ServerConfig.LAST_LIFE_SCORE.get();
+        String holder = player.getScoreboardName();
+        return objective != null && scoreboard.hasPlayerScore(holder, objective)
+                && scoreboard.getOrCreatePlayerScore(holder, objective).getScore() == ServerConfig.LAST_LIFE_SCORE.get();
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % CHECK_PERIOD_TICKS == 0) {
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.tickCount % CHECK_PERIOD_TICKS == 0) {
             settle(player);
         }
     }

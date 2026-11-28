@@ -7,20 +7,20 @@ import dev.lesteoff.celestialskilltree.effects.BossRewards;
 import dev.lesteoff.celestialskilltree.progression.DiscoveryService;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.ChatFormatting;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
 
 import java.util.HashSet;
 import java.util.Set;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class Discoveries {
     public static final String KILL_PREFIX = CelestialSkillTree.MODID + ":kill/";
 
@@ -30,7 +30,7 @@ public final class Discoveries {
     @SubscribeEvent
     public static void onAdvancement(AdvancementEvent.AdvancementEarnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            reveal(player, event.getAdvancement().id().toString());
+            reveal(player, event.getAdvancement().getId().toString());
         }
     }
 
@@ -65,7 +65,7 @@ public final class Discoveries {
     }
 
     private static boolean hasEarned(ServerPlayer player, String advancementId) {
-        AdvancementHolder advancement = player.server.getAdvancements().get(ResourceLocation.parse(advancementId));
+        Advancement advancement = player.server.getAdvancements().getAdvancement(new ResourceLocation(advancementId));
         return advancement != null && player.getAdvancements().getOrStartProgress(advancement).isDone();
     }
 

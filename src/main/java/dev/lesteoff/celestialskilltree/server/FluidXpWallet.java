@@ -8,13 +8,13 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.material.Fluid;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.FluidStack;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.fluids.capability.IFluidHandlerItem;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.FluidStack;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.capability.IFluidHandlerItem;
 
 public final class FluidXpWallet implements XpWallets.Wallet {
-    public static final TagKey<Fluid> EXPERIENCE = TagKey.create(Registries.FLUID, ResourceLocation.fromNamespaceAndPath("c", "experience"));
+    public static final TagKey<Fluid> EXPERIENCE = TagKey.create(Registries.FLUID, new ResourceLocation("c", "experience"));
 
     @Override
     public long stored(ServerPlayer player) {
@@ -54,20 +54,24 @@ public final class FluidXpWallet implements XpWallets.Wallet {
             boolean drainsWhole = whole >= perPoint && drainable(tanks, held, whole) == whole;
             int available = drainsWhole ? whole : drainable(tanks, held, Integer.MAX_VALUE);
             if (available >= perPoint) {
-                paid += tanks.drain(held.copyWithAmount(available), FluidAction.EXECUTE).getAmount() / perPoint;
+                paid += tanks.drain(withAmount(held, available), FluidAction.EXECUTE).getAmount() / perPoint;
             }
         }
         return paid;
     }
 
     private static int drainable(IFluidHandlerItem tanks, FluidStack held, int limit) {
-        if (held.isEmpty() || !held.is(EXPERIENCE)) {
+        if (held.isEmpty() || !held.getFluid().is(EXPERIENCE)) {
             return 0;
         }
-        return tanks.drain(held.copyWithAmount(Math.min(held.getAmount(), limit)), FluidAction.SIMULATE).getAmount();
+        return tanks.drain(withAmount(held, Math.min(held.getAmount(), limit)), FluidAction.SIMULATE).getAmount();
     }
 
     private static IFluidHandlerItem tanksOf(ItemStack stack) {
-        return stack.getCount() == 1 ? stack.getCapability(Capabilities.FluidHandler.ITEM) : null;
+        return stack.getCount() == 1 ? stack.getCapability(ForgeCapabilities.FLUID_HANDLER_ITEM).resolve().orElse(null) : null;
+    }
+
+    private static FluidStack withAmount(FluidStack held, int amount) {
+        return new FluidStack(held, amount);
     }
 }

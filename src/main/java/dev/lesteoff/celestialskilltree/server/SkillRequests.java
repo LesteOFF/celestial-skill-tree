@@ -20,8 +20,8 @@ import dev.lesteoff.celestialskilltree.progression.XpMath;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -49,8 +49,8 @@ public final class SkillRequests {
         LIMITER.forget(player.getUUID());
     }
 
-    public static void onRequestSync(Payloads.RequestSync requestSync, IPayloadContext context) {
-        if (!(context.player() instanceof ServerPlayer player) || !withinRateLimit(player)) {
+    public static void onRequestSync(Payloads.RequestSync requestSync, ServerPlayer player) {
+        if (!withinRateLimit(player)) {
             return;
         }
         boolean graphOutdated = SkillTreeManager.graph()
@@ -79,10 +79,7 @@ public final class SkillRequests {
         }
     }
 
-    private static Optional<Request> open(IPayloadContext context, UUID requestId) {
-        if (!(context.player() instanceof ServerPlayer player)) {
-            return Optional.empty();
-        }
+    private static Optional<Request> open(ServerPlayer player, UUID requestId) {
         Request request = new Request(player, requestId);
         if (!withinRateLimit(player)) {
             request.reject(RejectReason.RATE_LIMITED);
@@ -91,8 +88,8 @@ public final class SkillRequests {
         return Optional.of(request);
     }
 
-    public static void onUseBoon(Payloads.UseBoon message, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && withinRateLimit(player)) {
+    public static void onUseBoon(Payloads.UseBoon message, ServerPlayer player) {
+        if (withinRateLimit(player)) {
             Triggers.fire(player, Triggers.ON_BOON_KEY, null);
         }
     }
@@ -129,8 +126,8 @@ public final class SkillRequests {
         return graph;
     }
 
-    public static void onBuyPoint(Payloads.BuyPoint message, IPayloadContext context) {
-        open(context, message.requestId()).filter(request -> admitted(request, message.expectedStateRevision()))
+    public static void onBuyPoint(Payloads.BuyPoint message, ServerPlayer player) {
+        open(player, message.requestId()).filter(request -> admitted(request, message.expectedStateRevision()))
                 .ifPresent(request -> buyPoints(request, message.count()));
     }
 
@@ -140,7 +137,7 @@ public final class SkillRequests {
         long carried = XpMath.balance(player.experienceLevel, player.experienceProgress);
         long balance = carried + XpWallets.stored(player);
         ProgressionService.Settings settings = ServerConfig.progression();
-        int count = Math.clamp(requestedCount, 1, settings.pointLimit());
+        int count = Mth.clamp(requestedCount, 1, settings.pointLimit());
         if (!SkillEvents.allows(new SkillEvents.PointsBuying(player, count))) {
             request.reject(RejectReason.BLOCKED);
             return;
@@ -167,8 +164,8 @@ public final class SkillRequests {
         }
     }
 
-    public static void onDonate(Payloads.DonateXp message, IPayloadContext context) {
-        open(context, message.requestId()).filter(request -> admitted(request, message.expectedStateRevision()))
+    public static void onDonate(Payloads.DonateXp message, ServerPlayer player) {
+        open(player, message.requestId()).filter(request -> admitted(request, message.expectedStateRevision()))
                 .ifPresent(request -> donate(request, message.starId(), message.amount()));
     }
 
@@ -181,8 +178,8 @@ public final class SkillRequests {
         }
     }
 
-    public static void onConfirm(Payloads.ConfirmAllocation message, IPayloadContext context) {
-        open(context, message.requestId()).ifPresent(request -> activeGraph(request)
+    public static void onConfirm(Payloads.ConfirmAllocation message, ServerPlayer player) {
+        open(player, message.requestId()).ifPresent(request -> activeGraph(request)
                 .filter(graph -> admitted(request, message.expectedStateRevision(), message.expectedGraphRevision()))
                 .ifPresent(graph -> confirm(request, graph, message.nodes())));
     }
@@ -208,8 +205,8 @@ public final class SkillRequests {
         request.accept(Payloads.TransactionResult.ALLOCATED, result.accepted().size(), result.totalCost());
     }
 
-    public static void onReset(Payloads.RequestReset message, IPayloadContext context) {
-        open(context, message.requestId())
+    public static void onReset(Payloads.RequestReset message, ServerPlayer player) {
+        open(player, message.requestId())
                 .filter(request -> admitted(request, message.expectedStateRevision(), message.expectedGraphRevision()))
                 .ifPresent(SkillRequests::reset);
     }
@@ -232,8 +229,8 @@ public final class SkillRequests {
         request.accept("message.celestialskilltree.reset_done", done.refund(), done.removed().size());
     }
 
-    public static void onRefund(Payloads.RequestRefund message, IPayloadContext context) {
-        open(context, message.requestId()).ifPresent(request -> activeGraph(request)
+    public static void onRefund(Payloads.RequestRefund message, ServerPlayer player) {
+        open(player, message.requestId()).ifPresent(request -> activeGraph(request)
                 .filter(graph -> admitted(request, message.expectedStateRevision(), message.expectedGraphRevision()))
                 .ifPresent(graph -> refund(request, graph, message.nodeId())));
     }
@@ -265,8 +262,8 @@ public final class SkillRequests {
         request.accept("message.celestialskilltree.refunded", done.refund(), done.removed().size());
     }
 
-    public static void onToggle(Payloads.ToggleNode message, IPayloadContext context) {
-        open(context, message.requestId()).ifPresent(request -> activeGraph(request)
+    public static void onToggle(Payloads.ToggleNode message, ServerPlayer player) {
+        open(player, message.requestId()).ifPresent(request -> activeGraph(request)
                 .filter(graph -> admitted(request, message.expectedStateRevision(), message.expectedGraphRevision()))
                 .ifPresent(graph -> toggle(request, graph, message.nodeId())));
     }

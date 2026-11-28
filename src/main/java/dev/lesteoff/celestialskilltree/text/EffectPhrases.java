@@ -35,12 +35,19 @@ public final class EffectPhrases {
     }
 
     public static Tone tone(SkillEffect effect) {
-        return switch (effect) {
-            case SkillEffect.Attribute attribute -> signed(attribute.amount());
-            case SkillEffect.ConditionalAttribute conditional -> signed(conditional.amount());
-            case SkillEffect.DamageModifier modifier -> signed(modifier.dealt() ? modifier.amount() : -modifier.amount());
-            case SkillEffect.Trigger trigger -> Tone.NEUTRAL;
-        };
+        if (effect instanceof SkillEffect.Attribute attribute) {
+            return signed(attribute.amount());
+        }
+        if (effect instanceof SkillEffect.ConditionalAttribute conditional) {
+            return signed(conditional.amount());
+        }
+        if (effect instanceof SkillEffect.DamageModifier modifier) {
+            return signed(modifier.dealt() ? modifier.amount() : -modifier.amount());
+        }
+        if (effect instanceof SkillEffect.Trigger) {
+            return Tone.NEUTRAL;
+        }
+        throw new IllegalStateException("Unexpected effect " + effect);
     }
 
     private static Tone signed(double benefit) {
@@ -48,14 +55,21 @@ public final class EffectPhrases {
     }
 
     public static Phrase describe(SkillEffect effect, AttributeStyle style) {
-        return switch (effect) {
-            case SkillEffect.Attribute attribute -> attribute(attribute.attribute(), attribute.operation(), attribute.amount(), style);
-            case SkillEffect.ConditionalAttribute conditional -> Phrase.of("effect.conditional",
+        if (effect instanceof SkillEffect.Attribute attribute) {
+            return attribute(attribute.attribute(), attribute.operation(), attribute.amount(), style);
+        }
+        if (effect instanceof SkillEffect.ConditionalAttribute conditional) {
+            return Phrase.of("effect.conditional",
                     attribute(conditional.attribute(), conditional.operation(), conditional.amount(), style),
                     condition(conditional.condition()));
-            case SkillEffect.DamageModifier modifier -> damage(modifier);
-            case SkillEffect.Trigger trigger -> trigger(trigger);
-        };
+        }
+        if (effect instanceof SkillEffect.DamageModifier modifier) {
+            return damage(modifier);
+        }
+        if (effect instanceof SkillEffect.Trigger trigger) {
+            return trigger(trigger);
+        }
+        throw new IllegalStateException("Unexpected effect " + effect);
     }
 
     private static Phrase attribute(String attribute, String operation, double amount, AttributeStyle style) {

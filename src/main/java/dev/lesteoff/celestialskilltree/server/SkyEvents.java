@@ -18,14 +18,14 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.player.PlayerSleepInBedEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.TickEvent;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class SkyEvents {
     private static final int CHECK_INTERVAL_TICKS = 20;
     private static final String MESSAGE_PREFIX = "message.celestialskilltree.";
@@ -47,8 +47,8 @@ public final class SkyEvents {
     }
 
     @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
-        if (event.getServer().getTickCount() % CHECK_INTERVAL_TICKS == 0) {
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.getServer().getTickCount() % CHECK_INTERVAL_TICKS == 0) {
             update(event.getServer());
         }
     }
@@ -64,9 +64,9 @@ public final class SkyEvents {
     }
 
     @SubscribeEvent
-    public static void onSleep(CanPlayerSleepEvent event) {
-        if (isEclipse() && event.getLevel().dimension() == Level.OVERWORLD) {
-            event.setProblem(Player.BedSleepingProblem.OTHER_PROBLEM);
+    public static void onSleep(PlayerSleepInBedEvent event) {
+        if (isEclipse() && event.getEntity().level().dimension() == Level.OVERWORLD) {
+            event.setResult(Player.BedSleepingProblem.OTHER_PROBLEM);
             event.getEntity().displayClientMessage(Component.translatable(MESSAGE_PREFIX + "eclipse_no_sleep"), true);
         }
     }

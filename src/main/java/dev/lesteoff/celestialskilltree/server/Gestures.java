@@ -1,9 +1,9 @@
 package dev.lesteoff.celestialskilltree.server;
 
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -30,6 +30,6 @@ public final class Gestures {
     }
 
     private static void show(ServerPlayer player, String animation) {
-        PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Payloads.Gesture(player.getUUID(), animation));
+        NetworkSetup.sendToTrackingAndSelf(player, new Payloads.Gesture(player.getUUID(), animation));
     }
 }

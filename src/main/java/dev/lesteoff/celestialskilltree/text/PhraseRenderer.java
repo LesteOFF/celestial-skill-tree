@@ -35,14 +35,21 @@ public final class PhraseRenderer {
     }
 
     private String render(Part part) {
-        return switch (part) {
-            case Phrase phrase -> String.format(lookup.translate(KEY_PREFIX + phrase.key(), phrase.key()),
+        if (part instanceof Phrase phrase) {
+            return String.format(lookup.translate(KEY_PREFIX + phrase.key(), phrase.key()),
                     phrase.parts().stream().map(this::render).toArray());
-            case Amount amount -> Numbers.format(amount).replace(DEFAULT_DECIMAL_SEPARATOR,
+        }
+        if (part instanceof Amount amount) {
+            return Numbers.format(amount).replace(DEFAULT_DECIMAL_SEPARATOR,
                     lookup.translate(DECIMAL_SEPARATOR_KEY, DEFAULT_DECIMAL_SEPARATOR));
-            case Named named -> name(named);
-            case Literal literal -> literal.text();
-        };
+        }
+        if (part instanceof Named named) {
+            return name(named);
+        }
+        if (part instanceof Literal literal) {
+            return literal.text();
+        }
+        throw new IllegalStateException("Unexpected part " + part);
     }
 
     private String name(Named named) {

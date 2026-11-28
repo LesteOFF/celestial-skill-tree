@@ -3,7 +3,6 @@ package dev.lesteoff.celestialskilltree.server;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Map;
 import java.util.UUID;
@@ -15,8 +14,8 @@ public final class TreeViewers {
     private TreeViewers() {
     }
 
-    public static void onViewing(Payloads.TreeViewing message, IPayloadContext context) {
-        if (context.player() instanceof ServerPlayer player && (!message.open() || SkillRequests.withinRateLimit(player))) {
+    public static void onViewing(Payloads.TreeViewing message, ServerPlayer player) {
+        if (!message.open() || SkillRequests.withinRateLimit(player)) {
             set(player, message.open(), knownSector(message.sectorKey()) ? message.sectorKey() : "");
         }
     }

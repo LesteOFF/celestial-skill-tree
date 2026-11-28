@@ -13,16 +13,18 @@ import dev.lesteoff.celestialskilltree.effects.EliteBossBars;
 import dev.lesteoff.celestialskilltree.effects.MiningEvents;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.AddReloadListenerEvent;
-import net.neoforged.neoforge.event.OnDatapackSyncEvent;
-import net.neoforged.neoforge.event.server.ServerStartedEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
-import net.neoforged.neoforge.event.server.ServerStoppedEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.event.OnDatapackSyncEvent;
+import net.minecraftforge.event.server.ServerStartedEvent;
+import net.minecraftforge.event.server.ServerStartingEvent;
+import net.minecraftforge.event.server.ServerStoppedEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+import java.util.List;
+
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class LifecycleEvents {
     private LifecycleEvents() {
     }
@@ -55,7 +57,9 @@ public final class LifecycleEvents {
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(SkillService::resync);
+        ServerPlayer joining = event.getPlayer();
+        List<ServerPlayer> players = joining == null ? event.getPlayerList().getPlayers() : List.of(joining);
+        players.forEach(SkillService::resync);
     }
 
     @SubscribeEvent

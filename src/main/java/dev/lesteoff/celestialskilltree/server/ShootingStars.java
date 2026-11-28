@@ -8,11 +8,11 @@ import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.ServerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class ShootingStars {
     private static final double SECONDS_PER_MINUTE = 60.0;
 
@@ -20,7 +20,10 @@ public final class ShootingStars {
     }
 
     @SubscribeEvent
-    public static void onServerTick(ServerTickEvent.Post event) {
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         ServerLevel overworld = event.getServer().overworld();
         boolean rollNow = event.getServer().getTickCount() % SharedConstants.TICKS_PER_SECOND == 0;
         boolean showering = SkyEvents.current() == SkyEvent.STAR_SHOWER;

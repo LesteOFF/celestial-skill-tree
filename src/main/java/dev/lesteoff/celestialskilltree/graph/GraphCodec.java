@@ -212,35 +212,30 @@ public final class GraphCodec {
 
     private static void writeEffect(DataOutputStream out, SkillEffect effect) throws IOException {
         out.writeUTF(effect.type());
-        switch (effect) {
-            case SkillEffect.Attribute attribute -> {
-                out.writeUTF(attribute.attribute());
-                out.writeUTF(attribute.operation());
-                out.writeDouble(attribute.amount());
+        if (effect instanceof SkillEffect.Attribute attribute) {
+            out.writeUTF(attribute.attribute());
+            out.writeUTF(attribute.operation());
+            out.writeDouble(attribute.amount());
+        } else if (effect instanceof SkillEffect.ConditionalAttribute conditional) {
+            out.writeUTF(conditional.attribute());
+            out.writeUTF(conditional.operation());
+            out.writeDouble(conditional.amount());
+            writeCondition(out, conditional.condition());
+        } else if (effect instanceof SkillEffect.DamageModifier damage) {
+            out.writeBoolean(damage.dealt());
+            out.writeUTF(damage.scope());
+            out.writeDouble(damage.amount());
+            out.writeBoolean(damage.condition().isPresent());
+            if (damage.condition().isPresent()) {
+                writeCondition(out, damage.condition().get());
             }
-            case SkillEffect.ConditionalAttribute conditional -> {
-                out.writeUTF(conditional.attribute());
-                out.writeUTF(conditional.operation());
-                out.writeDouble(conditional.amount());
-                writeCondition(out, conditional.condition());
-            }
-            case SkillEffect.DamageModifier damage -> {
-                out.writeBoolean(damage.dealt());
-                out.writeUTF(damage.scope());
-                out.writeDouble(damage.amount());
-                out.writeBoolean(damage.condition().isPresent());
-                if (damage.condition().isPresent()) {
-                    writeCondition(out, damage.condition().get());
-                }
-            }
-            case SkillEffect.Trigger trigger -> {
-                out.writeUTF(trigger.trigger());
-                out.writeInt(trigger.cooldownTicks());
-                writeAction(out, trigger.action());
-                out.writeBoolean(trigger.condition().isPresent());
-                if (trigger.condition().isPresent()) {
-                    writeCondition(out, trigger.condition().get());
-                }
+        } else if (effect instanceof SkillEffect.Trigger trigger) {
+            out.writeUTF(trigger.trigger());
+            out.writeInt(trigger.cooldownTicks());
+            writeAction(out, trigger.action());
+            out.writeBoolean(trigger.condition().isPresent());
+            if (trigger.condition().isPresent()) {
+                writeCondition(out, trigger.condition().get());
             }
         }
     }

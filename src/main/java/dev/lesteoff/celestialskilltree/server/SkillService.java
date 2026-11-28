@@ -10,6 +10,7 @@ import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
@@ -19,9 +20,7 @@ import dev.lesteoff.celestialskilltree.progression.SignService;
 import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Collection;
 import java.util.List;
@@ -97,9 +96,9 @@ public final class SkillService {
                 || EffectEngine.holds(player, conditional.condition(), null));
     }
 
-    static void send(ServerPlayer player, CustomPacketPayload payload) {
-        if (player.connection != null && player.connection.hasChannel(payload)) {
-            PacketDistributor.sendToPlayer(player, payload);
+    static void send(ServerPlayer player, Object payload) {
+        if (player.connection != null) {
+            NetworkSetup.sendToPlayer(player, payload);
         }
     }
 
