@@ -13,8 +13,8 @@ import java.util.List;
 import java.util.Optional;
 
 public final class TooltipPanel {
-    static final ResourceLocation BACKGROUND = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "tooltip");
-    static final ResourceLocation DIVIDER = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "tooltip/divider");
+    static final ResourceLocation BACKGROUND = new ResourceLocation(CelestialSkillTree.MODID, "tooltip");
+    static final ResourceLocation DIVIDER = new ResourceLocation(CelestialSkillTree.MODID, "tooltip/divider");
     private static final int PADDING = 7;
     private static final int LINE_HEIGHT = 10;
     private static final int TITLE_GAP = 3;
@@ -74,7 +74,7 @@ public final class TooltipPanel {
         int lineY = top + HEADER_HEIGHT;
         for (List<Line> lines : sections) {
             lineY += SECTION_GAP;
-            graphics.blitSprite(DIVIDER, left, lineY, innerWidth, DIVIDER_HEIGHT);
+            GuiSprites.blit(graphics, DIVIDER, left, lineY, innerWidth, DIVIDER_HEIGHT);
             lineY += DIVIDER_HEIGHT + SECTION_GAP;
             for (Line line : lines) {
                 drawLine(graphics, font, line, left, lineY);
@@ -93,7 +93,7 @@ public final class TooltipPanel {
     }
 
     private static void drawLine(GuiGraphics graphics, Font font, Line line, int left, int top) {
-        line.marker().ifPresent(marker -> graphics.blitSprite(marker.sprite(), left, top, MARKER_SIZE, MARKER_SIZE));
+        line.marker().ifPresent(marker -> GuiSprites.blit(graphics, marker.sprite(), left, top, MARKER_SIZE, MARKER_SIZE));
         graphics.drawString(font, line.text(), left + MARKER_SPACE, top, TEXT_COLOR, true);
     }
 
@@ -137,6 +137,6 @@ public final class TooltipPanel {
         graphics.pose().pushPose();
         graphics.pose().translate(0f, 0f, IN_FRONT);
         RenderSystem.enableBlend();
-        graphics.blitSprite(BACKGROUND, corner.x(), corner.y(), width, height);
+        GuiSprites.blit(graphics, BACKGROUND, corner.x(), corner.y(), width, height);
     }
 }

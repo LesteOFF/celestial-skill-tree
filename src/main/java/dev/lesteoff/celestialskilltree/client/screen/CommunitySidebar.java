@@ -157,7 +157,7 @@ final class CommunitySidebar {
 
     void render(GuiGraphics graphics, Optional<Payloads.TierInfo> star) {
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, dock.x(), dock.y(), dock.width(), dock.height());
+        GuiSprites.blit(graphics, HudSprites.PANEL, dock.x(), dock.y(), dock.width(), dock.height());
         RenderSystem.disableBlend();
         starButton.setSprites(starOpen ? SkillButton.PRIMARY : SkillButton.PLAIN);
         rankingButton.setSprites(rankingOpen ? SkillButton.PRIMARY : SkillButton.PLAIN);
@@ -249,7 +249,7 @@ final class CommunitySidebar {
 
     private void drawCard(GuiGraphics graphics, Payloads.TierInfo star, List<List<Row>> sections) {
         RenderSystem.enableBlend();
-        graphics.blitSprite(TooltipPanel.BACKGROUND, card.x(), card.y(), card.width(), card.height());
+        GuiSprites.blit(graphics, TooltipPanel.BACKGROUND, card.x(), card.y(), card.width(), card.height());
         int left = card.x() + CARD_PADDING;
         int top = card.y() + CARD_PADDING;
         int innerWidth = card.width() - 2 * CARD_PADDING;
@@ -263,7 +263,7 @@ final class CommunitySidebar {
         int y = top + HEADER_HEIGHT;
         for (List<Row> rows : sections) {
             y += SECTION_GAP;
-            graphics.blitSprite(TooltipPanel.DIVIDER, left, y, innerWidth, DIVIDER_HEIGHT);
+            GuiSprites.blit(graphics, TooltipPanel.DIVIDER, left, y, innerWidth, DIVIDER_HEIGHT);
             y += DIVIDER_HEIGHT + SECTION_GAP;
             for (Row row : rows) {
                 drawRow(graphics, row, left, y, innerWidth);
@@ -286,12 +286,11 @@ final class CommunitySidebar {
     }
 
     private void drawRow(GuiGraphics graphics, Row row, int left, int top, int width) {
-        switch (row) {
-            case Line line -> {
-                graphics.drawString(font, line.text(), left, top, Palette.TEXT, true);
-                graphics.drawString(font, line.right(), left + width - font.width(line.right()), top, Palette.TEXT, true);
-            }
-            case Bar bar -> ProgressBar.drawTrack(graphics, left, left + width, top + (BAR_ROW - BAR_HEIGHT) / 2 - 1, bar.fraction());
+        if (row instanceof Line line) {
+            graphics.drawString(font, line.text(), left, top, Palette.TEXT, true);
+            graphics.drawString(font, line.right(), left + width - font.width(line.right()), top, Palette.TEXT, true);
+        } else if (row instanceof Bar bar) {
+            ProgressBar.drawTrack(graphics, left, left + width, top + (BAR_ROW - BAR_HEIGHT) / 2 - 1, bar.fraction());
         }
     }
 
@@ -302,11 +301,11 @@ final class CommunitySidebar {
         rankingBodyShown = rankingOpen && top + closedHeight + bodyHeight <= bottomLimit;
         ranking = new Box(panelsX, top, PANEL_WIDTH, closedHeight + (rankingBodyShown ? bodyHeight : 0));
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, ranking.x(), ranking.y(), ranking.width(), ranking.height());
+        GuiSprites.blit(graphics, HudSprites.PANEL, ranking.x(), ranking.y(), ranking.width(), ranking.height());
         int left = ranking.x() + GLASS_PADDING;
         int innerWidth = ranking.width() - 2 * GLASS_PADDING;
         int y = top + GLASS_PADDING;
-        graphics.blitSprite(HudSprites.RANKING, left, y, RANKING_ICON, RANKING_ICON);
+        GuiSprites.blit(graphics, HudSprites.RANKING, left, y, RANKING_ICON, RANKING_ICON);
         RenderSystem.disableBlend();
         graphics.drawString(font, GuiText.of("community.ranking").withStyle(ChatFormatting.GOLD), left + RANKING_ICON + 4, y,
                 Palette.TEXT, true);

@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 
 import dev.lesteoff.celestialskilltree.client.render.Palette;
 import net.minecraft.Util;
+import net.minecraft.util.Mth;
 import net.minecraft.client.gui.GuiGraphics;
 
 final class SkyTransition {
@@ -37,6 +38,6 @@ final class SkyTransition {
     static float darknessAt(double elapsedMillis) {
         double darkening = elapsedMillis / FADE_OUT_MILLIS;
         double brightening = (elapsedMillis - FADE_OUT_MILLIS) / FADE_IN_MILLIS;
-        return (float) Math.clamp(elapsedMillis < FADE_OUT_MILLIS ? darkening : 1 - brightening, 0, 1);
+        return (float) Mth.clamp(elapsedMillis < FADE_OUT_MILLIS ? darkening : 1 - brightening, 0, 1);
     }
 }

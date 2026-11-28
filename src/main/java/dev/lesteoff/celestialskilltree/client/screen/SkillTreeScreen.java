@@ -804,7 +804,7 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (statsRenderer.contains(mouseX, mouseY)) {
             statsRenderer.scroll(scrollY);
             return true;
@@ -817,7 +817,7 @@ public final class SkillTreeScreen extends Screen {
             zoomAround(mouseX, mouseY, scrollY);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     private void zoomAround(double screenX, double screenY, double steps) {
@@ -940,8 +940,7 @@ public final class SkillTreeScreen extends Screen {
         return (Util.getMillis() - openedAt) / 1000.0;
     }
 
-    @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    private void renderScene(GuiGraphics graphics, int mouseX, int mouseY) {
         double time = secondsOpen();
         if (stargazing) {
             graphics.fill(0, 0, width, height, REAL_SKY_TINT);
@@ -1038,9 +1037,10 @@ public final class SkillTreeScreen extends Screen {
         int pointerY = effectiveMouseY(mouseY);
         panWithHeldKeys();
         if (interfaceHidden()) {
-            renderBackground(graphics, pointerX, pointerY, partialTick);
+            renderScene(graphics, pointerX, pointerY);
             return;
         }
+        renderScene(graphics, pointerX, pointerY);
         super.render(graphics, pointerX, pointerY, partialTick);
         hud.renderOverlay(graphics, pointerX, pointerY, searchIndex, searchHits.size(), searching());
         Component zoom = text("zoom", String.format(GuiText.locale(), "%.2f×", camera.zoomValue()));

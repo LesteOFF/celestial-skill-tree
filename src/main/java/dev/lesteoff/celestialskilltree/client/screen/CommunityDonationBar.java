@@ -121,9 +121,9 @@ final class CommunityDonationBar {
 
     void renderPanel(GuiGraphics graphics) {
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, x, y, width, TreeHud.ISLAND_HEIGHT);
+        GuiSprites.blit(graphics, HudSprites.PANEL, x, y, width, TreeHud.ISLAND_HEIGHT);
         int iconX = x + width - TreeHud.CONTENT_LEFT - balanceWidth();
-        graphics.blitSprite(HudSprites.POINT, iconX, y + TreeHud.ICON_TOP, HudSprites.ICON_SIZE, HudSprites.ICON_SIZE);
+        GuiSprites.blit(graphics, HudSprites.POINT, iconX, y + TreeHud.ICON_TOP, HudSprites.ICON_SIZE, HudSprites.ICON_SIZE);
         RenderSystem.disableBlend();
     }
 

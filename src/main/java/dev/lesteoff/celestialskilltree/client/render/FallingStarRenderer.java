@@ -29,7 +29,7 @@ public final class FallingStarRenderer extends EntityRenderer<FallingStar> {
     }
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "textures/entity/" + name + ".png");
+        return new ResourceLocation(CelestialSkillTree.MODID, "textures/entity/" + name + ".png");
     }
 
     @Override
@@ -65,12 +65,13 @@ public final class FallingStarRenderer extends EntityRenderer<FallingStar> {
     }
 
     private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, Vec3 position, float[] uv) {
-        consumer.addVertex(pose, (float) position.x, (float) position.y, (float) position.z)
-                .setColor(-1)
-                .setUv(uv[0], uv[1])
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(LightTexture.FULL_BRIGHT)
-                .setNormal(pose, 0f, 1f, 0f);
+        consumer.vertex(pose.pose(), (float) position.x, (float) position.y, (float) position.z)
+                .color(-1)
+                .uv(uv[0], uv[1])
+                .overlayCoords(OverlayTexture.NO_OVERLAY)
+                .uv2(LightTexture.FULL_BRIGHT)
+                .normal(pose.normal(), 0f, 1f, 0f)
+                .endVertex();
     }
 
     @Override

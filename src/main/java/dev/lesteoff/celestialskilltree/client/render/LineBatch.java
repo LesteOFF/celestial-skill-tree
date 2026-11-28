@@ -56,20 +56,21 @@ public final class LineBatch {
         if (colors.isEmpty()) {
             return;
         }
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
         float[] xy = positions.elements();
         for (int quad = 0; quad < colors.size(); quad++) {
             int argb = colors.getInt(quad);
             for (int corner = 0; corner < 4; corner++) {
                 int at = (quad * 4 + corner) * 2;
-                buffer.addVertex(pose, xy[at], xy[at + 1], 0).setColor(argb);
+                buffer.vertex(pose, xy[at], xy[at + 1], 0).color(argb).endVertex();
             }
         }
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        BufferUploader.drawWithShader(buffer.end());
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }

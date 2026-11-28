@@ -106,7 +106,7 @@ final class SkyTabs {
         buttons.values().forEach(button -> button.ease(step));
         arrange();
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, left, TreeHud.EDGE, islandWidth, TreeHud.TOP_HEIGHT);
+        GuiSprites.blit(graphics, HudSprites.PANEL, left, TreeHud.EDGE, islandWidth, TreeHud.TOP_HEIGHT);
         RenderSystem.disableBlend();
     }
 
@@ -159,7 +159,7 @@ final class SkyTabs {
         @Override
         protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
             RenderSystem.enableBlend();
-            graphics.blitSprite(selected ? tab.glass : SkillButton.PLAIN.get(active, isHoveredOrFocused()), getX(), getY(), width, height);
+            GuiSprites.blit(graphics, selected ? tab.glass : SkillButton.PLAIN.get(active, isHoveredOrFocused()), getX(), getY(), width, height);
             renderIcon(graphics);
             if (width > TreeHud.TOOL) {
                 renderLabel(graphics);
@@ -170,15 +170,15 @@ final class SkyTabs {
         private void renderIcon(GuiGraphics graphics) {
             float shade = active ? 1f : SkillButton.INACTIVE_ICON_SHADE;
             graphics.setColor(shade, shade, shade, 1f);
-            graphics.blitSprite(tab.icon, getX() + ICON_INSET, getY() + ICON_INSET, HudSprites.TOOL_ICON_SIZE, HudSprites.TOOL_ICON_SIZE);
+            GuiSprites.blit(graphics, tab.icon, getX() + ICON_INSET, getY() + ICON_INSET, HudSprites.TOOL_ICON_SIZE, HudSprites.TOOL_ICON_SIZE);
             graphics.setColor(1f, 1f, 1f, 1f);
             if (!active) {
-                graphics.blitSprite(HudSprites.TAB_LOCK, getRight() - LOCK_WIDTH - 1, getBottom() - LOCK_HEIGHT - 1, LOCK_WIDTH, LOCK_HEIGHT);
+                GuiSprites.blit(graphics, HudSprites.TAB_LOCK, getX() + getWidth() - LOCK_WIDTH - 1, getY() + getHeight() - LOCK_HEIGHT - 1, LOCK_WIDTH, LOCK_HEIGHT);
             }
         }
 
         private void renderLabel(GuiGraphics graphics) {
-            graphics.enableScissor(getX(), getY(), getRight() - 1, getBottom());
+            graphics.enableScissor(getX(), getY(), getX() + getWidth() - 1, getY() + getHeight());
             graphics.drawString(Minecraft.getInstance().font, getMessage(), getX() + TreeHud.TOOL, getY() + LABEL_TOP, tab.accent, true);
             graphics.disableScissor();
         }

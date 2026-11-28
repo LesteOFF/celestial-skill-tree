@@ -11,7 +11,6 @@ import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -31,6 +30,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
+import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -45,23 +45,23 @@ public final class StatsPanel {
     private static final Pattern SPELL_SCHOOL = Pattern.compile("irons_spellbooks:(\\w+?)_(spell_power|magic_resist)");
     private static final Map<String, String> ICON_BY_ATTRIBUTE = Map.ofEntries(
             entry("minecraft:generic.luck", "luck"),
-            entry("minecraft:generic.oxygen_bonus", "diver"),
-            entry("minecraft:generic.safe_fall_distance", "feather"),
-            entry("minecraft:generic.fall_damage_multiplier", "fall_guard"),
-            entry("minecraft:generic.water_movement_efficiency", "wave"),
-            entry("neoforge:swim_speed", "swim"),
-            entry("minecraft:generic.burning_time", "burning"),
-            entry("minecraft:player.block_break_speed", "cracked_block"),
-            entry("minecraft:player.block_interaction_range", "reach_block"),
-            entry("minecraft:player.entity_interaction_range", "reach_entity"),
+            entry("celestialskilltree:oxygen_bonus", "diver"),
+            entry("celestialskilltree:safe_fall_distance", "feather"),
+            entry("celestialskilltree:fall_damage_multiplier", "fall_guard"),
+            entry("celestialskilltree:water_movement_efficiency", "wave"),
+            entry("forge:swim_speed", "swim"),
+            entry("celestialskilltree:burning_time", "burning"),
+            entry("celestialskilltree:block_break_speed", "cracked_block"),
+            entry("forge:block_reach", "reach_block"),
+            entry("forge:entity_reach", "reach_entity"),
             entry("minecraft:generic.attack_knockback", "fist"),
-            entry("minecraft:generic.step_height", "stairs"),
-            entry("minecraft:generic.jump_strength", "jump"),
-            entry("minecraft:player.sneaking_speed", "sneak_shot"),
-            entry("minecraft:player.submerged_mining_speed", "depth"),
-            entry("minecraft:player.sweeping_damage_ratio", "sweep"),
-            entry("minecraft:generic.movement_efficiency", "boot"),
-            entry("minecraft:generic.explosion_knockback_resistance", "bomb"),
+            entry("forge:step_height_addition", "stairs"),
+            entry("celestialskilltree:jump_strength", "jump"),
+            entry("celestialskilltree:sneaking_speed", "sneak_shot"),
+            entry("celestialskilltree:submerged_mining_speed", "depth"),
+            entry("celestialskilltree:sweeping_damage_ratio", "sweep"),
+            entry("celestialskilltree:movement_efficiency", "boot"),
+            entry("celestialskilltree:explosion_knockback_resistance", "bomb"),
             entry("irons_spellbooks:max_mana", "crystal"),
             entry("irons_spellbooks:mana_regen", "mana_flow"),
             entry("irons_spellbooks:spell_power", "magic"),
@@ -87,20 +87,20 @@ public final class StatsPanel {
             entry("forbidden_arcanus:generic.magic_protection", "ward_circle"),
             entry("forbidden_arcanus:generic.aureal_regeneration", "halo"),
             entry("curseofpandora:spell_tolerance", "ward_circle"),
-            entry("apothic_attributes:fire_damage", "fire"),
-            entry("apothic_attributes:cold_damage", "school_ice"),
-            entry("apothic_attributes:experience_gained", "book"),
-            entry("apothic_attributes:overheal", "heart_plus"),
-            entry("apothic_attributes:current_hp_damage", "damage"),
-            entry("apothic_attributes:ghost_health", "ghost"),
-            entry("apothic_attributes:armor_pierce", "critical"),
-            entry("apothic_attributes:armor_shred", "critical"),
-            entry("apothic_attributes:prot_pierce", "critical"),
-            entry("apothic_attributes:crit_chance", "critical"),
-            entry("apothic_attributes:crit_damage", "point_blank"),
-            entry("apothic_attributes:dodge_chance", "dodge"),
-            entry("apothic_attributes:arrow_velocity", "projectile"),
-            entry("apothic_attributes:draw_speed", "bow_grip"),
+            entry("attributeslib:fire_damage", "fire"),
+            entry("attributeslib:cold_damage", "school_ice"),
+            entry("attributeslib:experience_gained", "book"),
+            entry("attributeslib:overheal", "heart_plus"),
+            entry("attributeslib:current_hp_damage", "damage"),
+            entry("attributeslib:ghost_health", "ghost"),
+            entry("attributeslib:armor_pierce", "critical"),
+            entry("attributeslib:armor_shred", "critical"),
+            entry("attributeslib:prot_pierce", "critical"),
+            entry("attributeslib:crit_chance", "critical"),
+            entry("attributeslib:crit_damage", "point_blank"),
+            entry("attributeslib:dodge_chance", "dodge"),
+            entry("attributeslib:arrow_velocity", "projectile"),
+            entry("attributeslib:draw_speed", "bow_grip"),
             entry("puffish_attributes:melee_damage", "melee"),
             entry("puffish_attributes:ranged_damage", "projectile"),
             entry("puffish_attributes:magic_damage", "magic"),
@@ -129,7 +129,7 @@ public final class StatsPanel {
         NUMBER, PERCENT, MULTIPLIER, BLOCKS_PER_SECOND
     }
 
-    private record Row(Group group, Holder<Attribute> attribute, String icon, Format format, boolean always) {
+    private record Row(Group group, Attribute attribute, String icon, Format format, boolean always) {
     }
 
     private static final List<Row> ROWS = List.of(
@@ -137,28 +137,28 @@ public final class StatsPanel {
             new Row(Group.DEFENSE, Attributes.ARMOR, "plate", Format.NUMBER, true),
             new Row(Group.DEFENSE, Attributes.ARMOR_TOUGHNESS, "shield", Format.NUMBER, true),
             new Row(Group.DEFENSE, Attributes.KNOCKBACK_RESISTANCE, "knockback", Format.NUMBER, true),
-            new Row(Group.DEFENSE, ModAttributes.MAGIC_RESISTANCE, "ward_circle", Format.PERCENT, false),
-            new Row(Group.DEFENSE, ModAttributes.DAMAGE_REDUCTION, "defense", Format.PERCENT, false),
-            new Row(Group.DEFENSE, ModAttributes.DODGE_CHANCE, "dodge", Format.PERCENT, false),
-            new Row(Group.DEFENSE, ModAttributes.HEALING_RECEIVED, "healing", Format.PERCENT, false),
-            new Row(Group.DEFENSE, ModAttributes.LIFESTEAL, "lifesteal", Format.PERCENT, false),
+            new Row(Group.DEFENSE, ModAttributes.MAGIC_RESISTANCE.get(), "ward_circle", Format.PERCENT, false),
+            new Row(Group.DEFENSE, ModAttributes.DAMAGE_REDUCTION.get(), "defense", Format.PERCENT, false),
+            new Row(Group.DEFENSE, ModAttributes.DODGE_CHANCE.get(), "dodge", Format.PERCENT, false),
+            new Row(Group.DEFENSE, ModAttributes.HEALING_RECEIVED.get(), "healing", Format.PERCENT, false),
+            new Row(Group.DEFENSE, ModAttributes.LIFESTEAL.get(), "lifesteal", Format.PERCENT, false),
             new Row(Group.OFFENSE, Attributes.ATTACK_DAMAGE, "damage", Format.NUMBER, true),
             new Row(Group.OFFENSE, Attributes.ATTACK_SPEED, "attack_speed", Format.NUMBER, true),
-            new Row(Group.OFFENSE, ModAttributes.CRIT_CHANCE, "critical", Format.PERCENT, true),
-            new Row(Group.OFFENSE, ModAttributes.CRIT_DAMAGE, "point_blank", Format.MULTIPLIER, true),
-            new Row(Group.OFFENSE, ModAttributes.LIGHT_WEAPON_DAMAGE, "light_weapon", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.HEAVY_WEAPON_DAMAGE, "heavy_weapon", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.PROJECTILE_DAMAGE, "projectile", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.LONG_RANGE_DAMAGE, "range", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.CROSSBOW_DAMAGE, "crossbow", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.CHARGED_SHOT_DAMAGE, "charge", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.LOW_HEALTH_DAMAGE, "last_stand", Format.PERCENT, false),
-            new Row(Group.OFFENSE, ModAttributes.SPELL_ECHO_CHANCE, "echo", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.CRIT_CHANCE.get(), "critical", Format.PERCENT, true),
+            new Row(Group.OFFENSE, ModAttributes.CRIT_DAMAGE.get(), "point_blank", Format.MULTIPLIER, true),
+            new Row(Group.OFFENSE, ModAttributes.LIGHT_WEAPON_DAMAGE.get(), "light_weapon", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.HEAVY_WEAPON_DAMAGE.get(), "heavy_weapon", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.PROJECTILE_DAMAGE.get(), "projectile", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.LONG_RANGE_DAMAGE.get(), "range", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.CROSSBOW_DAMAGE.get(), "crossbow", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.CHARGED_SHOT_DAMAGE.get(), "charge", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.LOW_HEALTH_DAMAGE.get(), "last_stand", Format.PERCENT, false),
+            new Row(Group.OFFENSE, ModAttributes.SPELL_ECHO_CHANCE.get(), "echo", Format.PERCENT, false),
             new Row(Group.UTILITY, Attributes.MOVEMENT_SPEED, "mobility", Format.BLOCKS_PER_SECOND, true),
-            new Row(Group.UTILITY, ModAttributes.MINING_SPEED, "mining", Format.PERCENT, true),
-            new Row(Group.UTILITY, ModAttributes.TOOL_PRESERVATION, "tools", Format.PERCENT, true),
-            new Row(Group.UTILITY, ModAttributes.POTION_DURATION, "potion", Format.PERCENT, false),
-            new Row(Group.UTILITY, ModAttributes.HARVEST_BONUS, "leaf", Format.PERCENT, false));
+            new Row(Group.UTILITY, ModAttributes.MINING_SPEED.get(), "mining", Format.PERCENT, true),
+            new Row(Group.UTILITY, ModAttributes.TOOL_PRESERVATION.get(), "tools", Format.PERCENT, true),
+            new Row(Group.UTILITY, ModAttributes.POTION_DURATION.get(), "potion", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.HARVEST_BONUS.get(), "leaf", Format.PERCENT, false));
 
     private StatsPanel() {
     }
@@ -189,7 +189,7 @@ public final class StatsPanel {
                     .ifPresent(stat -> groups.computeIfAbsent(row.group(), unused -> new ArrayList<>()).add(stat));
         }
         unlisted.forEach((attribute, delta) -> holder(attribute).ifPresent(holder -> stat(player,
-                new Row(Group.UTILITY, holder, iconFor(attribute), attribute.startsWith(MOD_PREFIX) ? Format.PERCENT : Format.NUMBER, false), delta)
+                new Row(Group.UTILITY, holder, iconFor(attribute), ModAttributes.isFraction(attribute) ? Format.PERCENT : Format.NUMBER, false), delta)
                 .ifPresent(stat -> groups.computeIfAbsent(Group.UTILITY, unused -> new ArrayList<>()).add(stat))));
         List<StatsSheet.Section> sections = new ArrayList<>();
         groups.forEach((group, stats) -> sections.add(new StatsSheet.Section(text(group.name().toLowerCase(Locale.ROOT)), stats)));
@@ -206,9 +206,9 @@ public final class StatsPanel {
 
     private static Optional<StatsSheet.Stat> stat(Player player, Row row, double pendingDelta) {
         AttributeInstance instance = player.getAttribute(row.attribute());
-        boolean own = row.attribute().getRegisteredName().startsWith(MOD_PREFIX);
+        boolean own = name(row.attribute()).startsWith(MOD_PREFIX);
         double current = own ? value(player, row.attribute()) : instance == null ? 0 : instance.getValue();
-        double baseline = own ? row.attribute().value().getDefaultValue() : instance == null ? 0 : AttributeMath.withoutTree(instance);
+        double baseline = own ? row.attribute().getDefaultValue() : instance == null ? 0 : AttributeMath.withoutTree(instance);
         boolean changedByTree = Math.abs(current - baseline) > NEGLIGIBLE;
         boolean previewed = Math.abs(pendingDelta) > NEGLIGIBLE;
         if (!row.always() && !changedByTree && !previewed) {
@@ -220,7 +220,7 @@ public final class StatsPanel {
     }
 
     private static Component label(Row row) {
-        return row.format() == Format.BLOCKS_PER_SECOND ? text("movement") : Component.translatable(row.attribute().value().getDescriptionId());
+        return row.format() == Format.BLOCKS_PER_SECOND ? text("movement") : Component.translatable(row.attribute().getDescriptionId());
     }
 
     private static String format(Format format, double value) {
@@ -241,7 +241,7 @@ public final class StatsPanel {
     }
 
     private static ResourceLocation icon(String name) {
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "textures/skill_icons/" + name + ".png");
+        return new ResourceLocation(CelestialSkillTree.MODID, "textures/skill_icons/" + name + ".png");
     }
 
     private static boolean hasConditionalEffect(SkillNodeDefinition node) {
@@ -261,7 +261,7 @@ public final class StatsPanel {
     }
 
     private static StatsSheet.Effect combined(SkillGraphSnapshot graph, PlayerSkillState state, List<SkillNodeDefinition> nodes) {
-        SkillNodeDefinition first = nodes.getFirst();
+        SkillNodeDefinition first = nodes.get(0);
         double strength = nodes.stream().mapToDouble(node -> CompiledBuild.strength(graph, state, node)).sum();
         return new StatsSheet.Effect(SkillTexts.name(first), SkillTexts.description(first, strength), nodes.size());
     }
@@ -272,15 +272,16 @@ public final class StatsPanel {
             String attribute = key.attribute();
             String operation = key.operation();
             ResourceLocation modifierId = EffectEngine.modifierId("tree", key.id());
-            double total = EffectEngine.capped(attribute, operation, appliedAmount(player, attribute, modifierId) + EffectEngine.scaled(pendingSum));
+            double total = EffectEngine.capped(attribute, operation, appliedAmount(player, attribute, EffectEngine.modifierUuid(modifierId))
+                    + EffectEngine.scaled(pendingSum));
             replacements.computeIfAbsent(attribute, unused -> new ArrayList<>())
-                    .add(new AttributeModifier(modifierId, total, EffectEngine.operationFor(attribute, operation)));
+                    .add(EffectEngine.modifier(modifierId, total, EffectEngine.operationFor(attribute, operation)));
         });
         Map<String, Double> deltas = new HashMap<>();
         replacements.forEach((attribute, modifiers) -> holder(attribute).ifPresent(holder -> {
             AttributeInstance instance = player.getAttribute(holder);
             if (instance != null) {
-                deltas.merge(holder.getRegisteredName(), AttributeMath.withReplaced(instance, modifiers) - instance.getValue(), Double::sum);
+                deltas.merge(name(holder), AttributeMath.withReplaced(instance, modifiers) - instance.getValue(), Double::sum);
             }
         }));
         return deltas;
@@ -296,37 +297,41 @@ public final class StatsPanel {
         return sums;
     }
 
-    private static double appliedAmount(Player player, String attribute, ResourceLocation modifierId) {
+    private static double appliedAmount(Player player, String attribute, UUID modifierId) {
         return holder(attribute).map(player::getAttribute)
-                .map(instance -> instance.getModifier(modifierId)).map(AttributeModifier::amount).orElse(0.0);
+                .map(instance -> instance.getModifier(modifierId)).map(AttributeModifier::getAmount).orElse(0.0);
     }
 
-    private static String resolved(Holder<Attribute> attribute) {
-        return holder(attribute.getRegisteredName()).map(Holder::getRegisteredName).orElse(attribute.getRegisteredName());
+    private static String resolved(Attribute attribute) {
+        return holder(name(attribute)).map(StatsPanel::name).orElse(name(attribute));
     }
 
-    public static double value(Player player, Holder<Attribute> attribute) {
-        return AttributeAliases.active(attribute.getRegisteredName())
+    private static String name(Attribute attribute) {
+        return String.valueOf(BuiltInRegistries.ATTRIBUTE.getKey(attribute));
+    }
+
+    public static double value(Player player, Attribute attribute) {
+        return AttributeAliases.active(name(attribute))
                 .map(alias -> aliasedValue(player, alias))
                 .orElseGet(() -> rawValue(player, Optional.of(attribute)));
     }
 
     private static double aliasedValue(Player player, AttributeAliases.Alias alias) {
-        Optional<Holder.Reference<Attribute>> target = holder(alias.target());
+        Optional<Attribute> target = holder(alias.target());
         if (!alias.scalesAnotherValue()) {
             return rawValue(player, target) - alias.baseOffset();
         }
         return target.map(player::getAttribute).map(instance -> instance.getModifiers().stream()
-                .filter(modifier -> modifier.operation() == AttributeModifier.Operation.ADD_MULTIPLIED_BASE)
-                .mapToDouble(AttributeModifier::amount).sum()).orElse(0.0);
+                .filter(modifier -> modifier.getOperation() == AttributeModifier.Operation.MULTIPLY_BASE)
+                .mapToDouble(AttributeModifier::getAmount).sum()).orElse(0.0);
     }
 
-    private static double rawValue(Player player, Optional<? extends Holder<Attribute>> attribute) {
+    private static double rawValue(Player player, Optional<Attribute> attribute) {
         return attribute.filter(player.getAttributes()::hasAttribute).map(player::getAttributeValue).orElse(0.0);
     }
 
-    private static Optional<Holder.Reference<Attribute>> holder(String attribute) {
-        return BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(AttributeAliases.resolve(attribute)));
+    private static Optional<Attribute> holder(String attribute) {
+        return BuiltInRegistries.ATTRIBUTE.getOptional(new ResourceLocation(AttributeAliases.resolve(attribute)));
     }
 
     private static String number(double value) {

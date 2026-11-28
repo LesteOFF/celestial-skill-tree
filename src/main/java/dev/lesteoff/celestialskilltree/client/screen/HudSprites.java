@@ -42,6 +42,6 @@ public final class HudSprites {
     }
 
     private static ResourceLocation hud(String path) {
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "hud/" + path);
+        return new ResourceLocation(CelestialSkillTree.MODID, "hud/" + path);
     }
 }

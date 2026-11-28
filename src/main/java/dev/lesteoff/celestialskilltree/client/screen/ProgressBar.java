@@ -45,11 +45,11 @@ final class ProgressBar {
 
     static void drawTrack(GuiGraphics graphics, int left, int right, int top, double fraction) {
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.XP_TRACK, left, top, right - left, TRACK_HEIGHT);
+        GuiSprites.blit(graphics, HudSprites.XP_TRACK, left, top, right - left, TRACK_HEIGHT);
         int innerWidth = right - left - 2 * FILL_INSET;
         int filled = (int) Math.round(innerWidth * fraction);
         if (filled > 0) {
-            graphics.blitSprite(HudSprites.XP_FILL, left + FILL_INSET, top + FILL_INSET, filled, TRACK_HEIGHT - 2 * FILL_INSET);
+            GuiSprites.blit(graphics, HudSprites.XP_FILL, left + FILL_INSET, top + FILL_INSET, filled, TRACK_HEIGHT - 2 * FILL_INSET);
         }
         RenderSystem.disableBlend();
     }

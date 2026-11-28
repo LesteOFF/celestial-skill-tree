@@ -83,7 +83,7 @@ public final class GraphRenderer {
 
     public static ResourceLocation frameTex(String name) {
         return FRAME_CACHE.computeIfAbsent(name,
-                frame -> ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, FRAMES + frame + ".png"));
+                frame -> new ResourceLocation(CelestialSkillTree.MODID, FRAMES + frame + ".png"));
     }
 
     public static ResourceLocation iconTex(String id) {

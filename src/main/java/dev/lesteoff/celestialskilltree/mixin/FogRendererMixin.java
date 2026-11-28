@@ -12,7 +12,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(FogRenderer.class)
+@Mixin(value = FogRenderer.class, priority = 3000)
 public abstract class FogRendererMixin {
     @Shadow
     private static float fogRed;
@@ -21,7 +21,7 @@ public abstract class FogRendererMixin {
     @Shadow
     private static float fogBlue;
 
-    @Inject(method = "setupColor", at = @At("TAIL"), order = 3000)
+    @Inject(method = "setupColor", at = @At("TAIL"))
     private static void celestialskilltree$tintFogAfterOtherSkies(Camera camera, float partialTick, ClientLevel level, int renderDistanceChunks,
                                                                 float darkenWorldAmount, CallbackInfo callback) {
         if (!SkyTint.active()) {

@@ -3,16 +3,16 @@ package dev.lesteoff.celestialskilltree.client;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.RenderNameTagEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RenderNameTagEvent;
 
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class ClientViewers {
     private static final Map<UUID, String> SECTOR_BY_VIEWER = new ConcurrentHashMap<>();
 

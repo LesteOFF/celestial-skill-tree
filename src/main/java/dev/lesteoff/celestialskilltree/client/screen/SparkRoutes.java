@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import com.google.common.collect.Lists;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -41,11 +42,11 @@ final class SparkRoutes {
         path.add(graph.nodes().get(connection.a()).position());
         path.addAll(connection.points());
         path.add(graph.nodes().get(connection.b()).position());
-        return connection.b().equals(target) ? path : path.reversed();
+        return connection.b().equals(target) ? path : Lists.reverse(path);
     }
 
     static Vec2 along(List<Vec2> path, double fraction) {
-        double remaining = Math.clamp(fraction, 0, 1) * length(path);
+        double remaining = Math.max(0, Math.min(1, fraction)) * length(path);
         for (int i = 1; i < path.size(); i++) {
             Vec2 from = path.get(i - 1);
             Vec2 to = path.get(i);
@@ -56,7 +57,7 @@ final class SparkRoutes {
             }
             remaining -= step;
         }
-        return path.getLast();
+        return path.get(path.size() - 1);
     }
 
     private static double length(List<Vec2> path) {

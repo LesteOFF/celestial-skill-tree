@@ -68,7 +68,7 @@ final class StatsSheetRenderer {
 
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             sign.ifPresentOrElse(own -> drawGlyph(graphics, own.id(), left, top),
-                    () -> graphics.blitSprite(HudSprites.SIGN, left, top, HEADER_ICON, HEADER_ICON));
+                    () -> GuiSprites.blit(graphics, HudSprites.SIGN, left, top, HEADER_ICON, HEADER_ICON));
             graphics.drawString(font, player.copy().withStyle(ChatFormatting.BOLD), left + HEADER_TEXT_LEFT, top, Palette.GOLD, true);
             graphics.drawString(font, badge, left + INNER_WIDTH - font.width(badge), top, Palette.textDim(), true);
             sign.ifPresent(own -> graphics.drawString(font, own.name(), left + HEADER_TEXT_LEFT, top + LINE_HEIGHT - 1, Palette.VIOLET, true));
@@ -99,7 +99,7 @@ final class StatsSheetRenderer {
         }
 
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
-            graphics.blitSprite(TooltipPanel.DIVIDER, left, top + DIVIDER_GAP, INNER_WIDTH, DIVIDER_HEIGHT);
+            GuiSprites.blit(graphics, TooltipPanel.DIVIDER, left, top + DIVIDER_GAP, INNER_WIDTH, DIVIDER_HEIGHT);
         }
     }
 
@@ -200,7 +200,7 @@ final class StatsSheetRenderer {
         }
 
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
-            graphics.blitSprite(marker.sprite(), left, top, MARKER_SIZE, MARKER_SIZE);
+            GuiSprites.blit(graphics, marker.sprite(), left, top, MARKER_SIZE, MARKER_SIZE);
             graphics.drawString(font, name, left + MARKER_SPACE, top, Palette.GOLD, true);
             if (count > 1) {
                 graphics.drawString(font, TIMES + count, left + MARKER_SPACE + font.width(name) + COUNT_GAP, top, Palette.textDim(), true);
@@ -228,7 +228,7 @@ final class StatsSheetRenderer {
         }
 
         int scrollFor(double thumbTop) {
-            return (int) Math.round(Math.clamp((thumbTop - top) / (height - thumbHeight()), 0.0, 1.0) * maxScroll());
+            return (int) Math.round(Mth.clamp((thumbTop - top) / (height - thumbHeight()), 0.0, 1.0) * maxScroll());
         }
     }
 
@@ -334,7 +334,7 @@ final class StatsSheetRenderer {
         graphics.pose().translate(left, top, ABOVE_WIDGETS);
         graphics.pose().scale(scale, scale, 1f);
         RenderSystem.enableBlend();
-        graphics.blitSprite(TooltipPanel.BACKGROUND, 0, 0, WIDTH, sheetHeight);
+        GuiSprites.blit(graphics, TooltipPanel.BACKGROUND, 0, 0, WIDTH, sheetHeight);
         int inset = Math.round(PADDING * scale);
         graphics.enableScissor(left, top + inset, left + width, top + height - inset);
         int y = PADDING - scrollOffset;
@@ -411,7 +411,7 @@ final class StatsSheetRenderer {
         }
         for (StatsSheet.Section section : sheet.sections()) {
             lines.add(new Divider());
-            lines.add(section == sheet.sections().getFirst() ? new TreeColumnHeading(section.title()) : new Heading(section.title(), Component.empty()));
+            lines.add(section == sheet.sections().get(0) ? new TreeColumnHeading(section.title()) : new Heading(section.title(), Component.empty()));
             for (int i = 0; i < section.stats().size(); i++) {
                 lines.add(new Stat(section.stats().get(i), i % 2 == 0));
             }

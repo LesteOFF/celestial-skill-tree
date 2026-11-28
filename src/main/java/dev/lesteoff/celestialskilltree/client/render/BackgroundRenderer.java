@@ -27,7 +27,7 @@ public final class BackgroundRenderer {
     }
 
     private static ResourceLocation tex(String n) {
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, DIR + n + ".png");
+        return new ResourceLocation(CelestialSkillTree.MODID, DIR + n + ".png");
     }
 
     public static void render(GuiGraphics graphics, int w, int h, double panX, double panY, double timeSeconds) {

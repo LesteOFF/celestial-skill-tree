@@ -1,8 +1,7 @@
 package dev.lesteoff.celestialskilltree.client;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.neoforged.neoforge.network.PacketDistributor;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 
 import java.util.UUID;
 
@@ -10,9 +9,9 @@ public final class ClientRequests {
     private ClientRequests() {
     }
 
-    public static void send(CustomPacketPayload payload) {
+    public static void send(Object payload) {
         if (Minecraft.getInstance().getConnection() != null) {
-            PacketDistributor.sendToServer(payload);
+            NetworkSetup.sendToServer(payload);
         }
     }
 

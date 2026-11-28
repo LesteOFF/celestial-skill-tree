@@ -4,7 +4,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 
@@ -103,7 +102,7 @@ final class PanelRenderer {
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, ABOVE_WIDGETS);
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, left, top, width, height);
+        GuiSprites.blit(graphics, HudSprites.PANEL, left, top, width, height);
         RenderSystem.disableBlend();
         int visibleLines = Math.min((height - VERTICAL_PADDING - actionsHeight) / LINE_HEIGHT, wrapped.size());
         scrollOffset = Math.min(scrollOffset, wrapped.size() - visibleLines);
@@ -141,9 +140,9 @@ final class PanelRenderer {
     }
 
     private static void drawButton(GuiGraphics graphics, Font font, Button button, int mouseX, int mouseY) {
-        WidgetSprites sprites = button.action().primary() ? SkillButton.PRIMARY : SkillButton.PLAIN;
+        ButtonSprites sprites = button.action().primary() ? SkillButton.PRIMARY : SkillButton.PLAIN;
         RenderSystem.enableBlend();
-        graphics.blitSprite(sprites.get(true, button.contains(mouseX, mouseY)), button.x(), button.y(), button.width(), BUTTON_HEIGHT);
+        GuiSprites.blit(graphics, sprites.get(true, button.contains(mouseX, mouseY)), button.x(), button.y(), button.width(), BUTTON_HEIGHT);
         RenderSystem.disableBlend();
         graphics.drawCenteredString(font, button.action().label(), button.x() + button.width() / 2,
                 button.y() + (BUTTON_HEIGHT - TEXT_HEIGHT) / 2, Palette.TEXT);

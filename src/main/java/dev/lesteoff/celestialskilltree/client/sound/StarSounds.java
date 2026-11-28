@@ -8,23 +8,22 @@ import net.minecraft.client.resources.sounds.EntityBoundSoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class StarSounds {
-    private static final int START_TICK = 2;
     private static final float FALLING_VOLUME = 4f;
 
     private StarSounds() {
     }
 
     @SubscribeEvent
-    public static void onEntityTick(EntityTickEvent.Post event) {
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
         Entity entity = event.getEntity();
-        if (entity.level().isClientSide() && entity.tickCount == START_TICK && entity instanceof FallingStar) {
+        if (event.getLevel().isClientSide() && entity instanceof FallingStar) {
             Minecraft.getInstance().getSoundManager().play(new Loop(entity, ModSounds.STAR_FALLING.get(), FALLING_VOLUME));
         }
     }

@@ -20,14 +20,14 @@ import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.event.TickEvent;
 import org.joml.Matrix4f;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class SkyEventRenderer {
     private static final ResourceLocation MOON = texture("eclipse_moon");
     private static final ResourceLocation CORONA = texture("eclipse_corona");
@@ -50,11 +50,14 @@ public final class SkyEventRenderer {
     }
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "textures/environment/" + name + ".png");
+        return new ResourceLocation(CelestialSkillTree.MODID, "textures/environment/" + name + ".png");
     }
 
     @SubscribeEvent
-    public static void onClientTick(ClientTickEvent.Post event) {
+    public static void onClientTick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) {
+            return;
+        }
         ClientLevel level = Minecraft.getInstance().level;
         boolean overworld = level != null && level.dimension() == Level.OVERWORLD;
         SkyTint.tick(overworld ? ClientSkillState.worldRules().skyEvent() : SkyEvent.NONE);
@@ -66,12 +69,12 @@ public final class SkyEventRenderer {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY || level == null || !SkyTint.active()) {
             return;
         }
-        float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
+        float partialTick = event.getPartialTick();
         float strength = SkyTint.eclipseStrength(partialTick);
         if (strength <= 0f) {
             return;
         }
-        Matrix4f overSun = overSun(event.getModelViewMatrix(), level.getTimeOfDay(partialTick) * FULL_TURN_DEGREES,
+        Matrix4f overSun = overSun(event.getPoseStack().last().pose(), level.getTimeOfDay(partialTick) * FULL_TURN_DEGREES,
                 (1f - strength) * APPROACH_DEGREES);
         float visibility = 1f - level.getRainLevel(partialTick);
         RenderSystem.depthMask(false);
@@ -108,7 +111,7 @@ public final class SkyEventRenderer {
 
     private static Matrix4f vanillaSun(Matrix4f modelView, float sunDegrees) {
         PoseStack pose = new PoseStack();
-        pose.mulPose(modelView);
+        pose.mulPoseMatrix(modelView);
         pose.mulPose(Axis.YP.rotationDegrees(-90f));
         pose.mulPose(Axis.XP.rotationDegrees(sunDegrees));
         return new Matrix4f(pose.last().pose());
@@ -121,11 +124,12 @@ public final class SkyEventRenderer {
     private static void drawQuad(Matrix4f matrix, ResourceLocation texture, float size, float alpha) {
         RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
         RenderSystem.setShaderTexture(0, texture);
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
-        buffer.addVertex(matrix, -size, SKY_DISTANCE, -size).setUv(0f, 0f);
-        buffer.addVertex(matrix, size, SKY_DISTANCE, -size).setUv(1f, 0f);
-        buffer.addVertex(matrix, size, SKY_DISTANCE, size).setUv(1f, 1f);
-        buffer.addVertex(matrix, -size, SKY_DISTANCE, size).setUv(0f, 1f);
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+        buffer.vertex(matrix, -size, SKY_DISTANCE, -size).uv(0f, 0f).endVertex();
+        buffer.vertex(matrix, size, SKY_DISTANCE, -size).uv(1f, 0f).endVertex();
+        buffer.vertex(matrix, size, SKY_DISTANCE, size).uv(1f, 1f).endVertex();
+        buffer.vertex(matrix, -size, SKY_DISTANCE, size).uv(0f, 1f).endVertex();
+        BufferUploader.drawWithShader(buffer.end());
     }
 }

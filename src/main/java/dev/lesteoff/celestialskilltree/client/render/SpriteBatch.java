@@ -73,12 +73,13 @@ public final class SpriteBatch {
             return;
         }
         RenderSystem.setShaderTexture(0, texture);
-        BufferBuilder buffer = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder buffer = Tesselator.getInstance().getBuilder();
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         float[] data = sprites.elements();
         for (int start = 0; start < sprites.size(); start += FLOATS_PER_SPRITE) {
             quad(buffer, pose, data, start);
         }
-        BufferUploader.drawWithShader(buffer.buildOrThrow());
+        BufferUploader.drawWithShader(buffer.end());
     }
 
     private static void quad(BufferBuilder buffer, Matrix4f pose, float[] data, int start) {
@@ -101,6 +102,6 @@ public final class SpriteBatch {
 
     private static void corner(BufferBuilder buffer, Matrix4f pose, float x, float y, float u, float v,
                                float red, float green, float blue, float alpha) {
-        buffer.addVertex(pose, x, y, 0).setUv(u, v).setColor(red, green, blue, alpha);
+        buffer.vertex(pose, x, y, 0).uv(u, v).color(red, green, blue, alpha).endVertex();
     }
 }

@@ -26,7 +26,7 @@ public record TooltipCard(Icon icon, Component title, Component subtitle, Compon
     public enum Marker {
         GAIN, COST, EFFECT, BLACK_HOLE, SEALED, PAIR, PORTAL, REQUIREMENT, LOCK, CLICK, CHECK, RANK;
 
-        private final ResourceLocation sprite = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID,
+        private final ResourceLocation sprite = new ResourceLocation(CelestialSkillTree.MODID,
                 "tooltip/" + name().toLowerCase(Locale.ROOT));
 
         public ResourceLocation sprite() {

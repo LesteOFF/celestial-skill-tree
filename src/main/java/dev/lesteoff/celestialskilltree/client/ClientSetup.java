@@ -3,20 +3,23 @@ package dev.lesteoff.celestialskilltree.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.render.FallingStarRenderer;
+import dev.lesteoff.celestialskilltree.client.screen.GuiSprites;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.compat.supplementaries.CelestialGlobe;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.registry.ModEntities;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.EntityRenderersEvent;
+import net.minecraftforge.client.event.RegisterClientReloadListenersEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.event.TickEvent;
 import org.lwjgl.glfw.GLFW;
 
 public final class ClientSetup {
@@ -29,7 +32,7 @@ public final class ClientSetup {
     private ClientSetup() {
     }
 
-    @EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+    @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
     public static final class ModEvents {
         private ModEvents() {
         }
@@ -45,9 +48,14 @@ public final class ClientSetup {
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.FALLING_STAR.get(), FallingStarRenderer::new);
         }
+
+        @SubscribeEvent
+        public static void reloadListeners(RegisterClientReloadListenersEvent e) {
+            e.registerReloadListener((ResourceManagerReloadListener) manager -> GuiSprites.clearCache());
+        }
     }
 
-    @EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+    @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
     public static final class GameEvents {
         private static final int INTEGRATION_CHECK_TICKS = 100;
         private static boolean viewingTree;
@@ -57,7 +65,10 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent
-        public static void tick(ClientTickEvent.Post e) {
+        public static void tick(TickEvent.ClientTickEvent e) {
+            if (e.phase != TickEvent.Phase.END) {
+                return;
+            }
             Minecraft minecraft = Minecraft.getInstance();
             announceTreeView(minecraft.screen instanceof SkillTreeScreen, minecraft.screen instanceof SkillTreeScreen tree ? tree.viewedSectorKey() : "");
             if (minecraft.level != null && minecraft.level.getGameTime() % INTEGRATION_CHECK_TICKS == 0) {

@@ -218,7 +218,7 @@
           "texture": "#liquid"
         }
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false
@@ -592,7 +592,7 @@
         "axis": "y",
         "angle": 45
       },
-      "neoforge_data": {
+      "forge_data": {
         "block_light": 15,
         "sky_light": 15,
         "ambient_occlusion": false

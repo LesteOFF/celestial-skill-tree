@@ -1,10 +1,9 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
-import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
-import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
 import dev.lesteoff.celestialskilltree.text.PhraseRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -12,7 +11,6 @@ import net.minecraft.locale.Language;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.neoforge.common.PercentageAttribute;
 
 import java.util.List;
 import java.util.Optional;
@@ -29,14 +27,14 @@ public final class SkillTexts {
 
         @Override
         public String attributeName(String id) {
-            return BuiltInRegistries.ATTRIBUTE.getOptional(ResourceLocation.parse(id))
+            return BuiltInRegistries.ATTRIBUTE.getOptional(new ResourceLocation(id))
                     .map(attribute -> translate(attribute.getDescriptionId(), id))
                     .orElseGet(() -> translate("attribute.name." + id.replace(':', '.'), id));
         }
 
         @Override
         public String mobEffectName(String id) {
-            return BuiltInRegistries.MOB_EFFECT.getOptional(ResourceLocation.parse(id))
+            return BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(id))
                     .map(effect -> translate(effect.getDescriptionId(), id)).orElse(id);
         }
     });
@@ -75,8 +73,6 @@ public final class SkillTexts {
     }
 
     private static boolean isFraction(String attributeId) {
-        boolean ownAttribute = Ids.namespace(attributeId).equals(CelestialSkillTree.MODID);
-        return ownAttribute || BuiltInRegistries.ATTRIBUTE.getOptional(ResourceLocation.parse(attributeId))
-                .filter(PercentageAttribute.class::isInstance).isPresent();
+        return ModAttributes.isFraction(attributeId);
     }
 }

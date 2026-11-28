@@ -14,7 +14,6 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.components.WidgetSprites;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -193,7 +192,7 @@ final class TreeHud {
         int buyX = bottomIsland.x() + CONTENT_LEFT + pointsWidth + SECTION_GAP;
         buyButton = textButton(buyX, bottomIsland.y() + PAD, buyLabel,
                 () -> actions.buy(Screen.hasShiftDown() ? bulkBuyTarget() : 1), SkillButton.BUY, add);
-        xpLeft = buyButton.getRight() + SECTION_GAP;
+        xpLeft = buyButton.getX() + buyButton.getWidth() + SECTION_GAP;
         xpRight = xpLeft + xpWidth;
     }
 
@@ -208,7 +207,7 @@ final class TreeHud {
         int islandWidth = 2 * PAD + confirmButton.getWidth() + GAP + cancelButton.getWidth();
         pendingIsland = new Island((width - islandWidth) / 2, bottomIsland.y() - ISLAND_GAP - ISLAND_HEIGHT, islandWidth, ISLAND_HEIGHT);
         confirmButton.setPosition(pendingIsland.x() + PAD, pendingIsland.y() + PAD);
-        cancelButton.setPosition(confirmButton.getRight() + GAP, pendingIsland.y() + PAD);
+        cancelButton.setPosition(confirmButton.getX() + confirmButton.getWidth() + GAP, pendingIsland.y() + PAD);
     }
 
     private int textWidth(Component label) {
@@ -222,7 +221,7 @@ final class TreeHud {
         return button;
     }
 
-    private SkillButton textButton(int x, int y, Component label, Runnable action, WidgetSprites sprites, Consumer<AbstractWidget> add) {
+    private SkillButton textButton(int x, int y, Component label, Runnable action, ButtonSprites sprites, Consumer<AbstractWidget> add) {
         SkillButton button = new SkillButton(x, y, textWidth(label), CONTROL, label, pressed -> action.run(), sprites);
         add.accept(button);
         return button;
@@ -249,15 +248,15 @@ final class TreeHud {
         if (confirmButton.visible) {
             panel(graphics, pendingIsland, HudSprites.PANEL);
         }
-        graphics.blitSprite(HudSprites.SEARCH, searchIsland.x() + CONTENT_LEFT, searchIsland.y() + SEARCH_ICON_TOP,
+        GuiSprites.blit(graphics, HudSprites.SEARCH, searchIsland.x() + CONTENT_LEFT, searchIsland.y() + SEARCH_ICON_TOP,
                 HudSprites.TOOL_ICON_SIZE, HudSprites.TOOL_ICON_SIZE);
-        graphics.blitSprite(HudSprites.POINT, bottomIsland.x() + CONTENT_LEFT, bottomIsland.y() + ICON_TOP, HudSprites.ICON_SIZE,
+        GuiSprites.blit(graphics, HudSprites.POINT, bottomIsland.x() + CONTENT_LEFT, bottomIsland.y() + ICON_TOP, HudSprites.ICON_SIZE,
                 HudSprites.ICON_SIZE);
         RenderSystem.disableBlend();
     }
 
     private static void panel(GuiGraphics graphics, Island island, ResourceLocation sprite) {
-        graphics.blitSprite(sprite, island.x(), island.y(), island.width(), island.height());
+        GuiSprites.blit(graphics, sprite, island.x(), island.y(), island.width(), island.height());
     }
 
     void renderOverlay(GuiGraphics graphics, int mouseX, int mouseY, int hitIndex, int hitCount, boolean searching) {

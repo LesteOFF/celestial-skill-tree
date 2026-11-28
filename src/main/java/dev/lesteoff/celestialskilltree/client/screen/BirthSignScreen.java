@@ -113,13 +113,14 @@ public final class BirthSignScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics) {
         BackgroundRenderer.render(graphics, width, height, 0, 0, seconds());
         graphics.fill(0, 0, width, height, NIGHT_TINT);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         List<Placed> placed = placedSigns();
         Optional<Placed> simulated = placed.stream().filter(sign -> sign.signId().equals(simulatedHover)).findFirst();

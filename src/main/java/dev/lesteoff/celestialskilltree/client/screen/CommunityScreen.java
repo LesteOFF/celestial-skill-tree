@@ -210,12 +210,12 @@ public final class CommunityScreen extends Screen {
     }
 
     @Override
-    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollY) {
         if (modal != Modal.NONE) {
             modalRenderer.scroll(scrollY);
             return true;
         }
-        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);
+        return super.mouseScrolled(mouseX, mouseY, scrollY);
     }
 
     @Override
@@ -232,7 +232,7 @@ public final class CommunityScreen extends Screen {
     }
 
     @Override
-    public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+    public void renderBackground(GuiGraphics graphics) {
         BackgroundRenderer.render(graphics, width, height, 0, 0, seconds());
         tabs.render(graphics);
         if (CommunityConstellation.stars().isEmpty()) {
@@ -243,8 +243,8 @@ public final class CommunityScreen extends Screen {
         donationBar.renderPanel(graphics);
         Badge badge = litBadge();
         RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
-        graphics.blitSprite(HudSprites.POINT, badge.x() + TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
+        GuiSprites.blit(graphics, HudSprites.PANEL, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
+        GuiSprites.blit(graphics, HudSprites.POINT, badge.x() + TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
                 HudSprites.ICON_SIZE);
         RenderSystem.disableBlend();
     }
@@ -259,6 +259,7 @@ public final class CommunityScreen extends Screen {
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         boolean blocked = modal != Modal.NONE;
+        renderBackground(graphics);
         super.render(graphics, blocked ? -1 : mouseX, blocked ? -1 : mouseY, partialTick);
         if (CommunityConstellation.stars().isEmpty()) {
             graphics.drawCenteredString(font, GuiText.of("community.none"), width / 2, height / 2, Palette.TEXT);

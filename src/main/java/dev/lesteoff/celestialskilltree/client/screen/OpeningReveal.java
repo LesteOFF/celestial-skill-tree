@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import net.minecraft.Util;
+import net.minecraft.util.Mth;
 
 final class OpeningReveal {
     private static final double WAVE_PIXELS_PER_SECOND = 700;
@@ -27,6 +28,6 @@ final class OpeningReveal {
     }
 
     static float grown(double secondsSinceWave) {
-        return (float) Math.clamp(secondsSinceWave / GROW_SECONDS, 0, 1);
+        return (float) Mth.clamp(secondsSinceWave / GROW_SECONDS, 0, 1);
     }
 }
