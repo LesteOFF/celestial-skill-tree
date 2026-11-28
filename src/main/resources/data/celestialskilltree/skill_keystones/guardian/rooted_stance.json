@@ -17,7 +17,7 @@
     },
     {
       "type": "attribute",
-      "attribute": "minecraft:generic.jump_strength",
+      "attribute": "celestialskilltree:jump_strength",
       "operation": "add_multiplied_base",
       "amount": -0.15
     }

@@ -1,29 +1,21 @@
 {
-  "neoforge:conditions": [
+  "conditions": [
     {
-      "type": "neoforge:mod_loaded",
+      "type": "forge:mod_loaded",
       "modid": "apotheosis"
     }
   ],
   "type": "apotheosis:attribute",
   "attribute": "celestialskilltree:borrowed_keystones",
-  "categories": [
-    "apotheosis:bow"
-  ],
-  "definition": {
-    "affix_type": "ability",
-    "exclusive_set": [],
-    "weights": {
-      "quality": 0.5,
-      "weight": 4
+  "operation": "ADDITION",
+  "values": {
+    "mythic": {
+      "min": 1.0,
+      "steps": 0,
+      "step": 0
     }
   },
-  "operation": "add_value",
-  "values": {
-    "apotheosis:mythic": {
-      "min": 1.0,
-      "max": 1.0,
-      "step": 1.0
-    }
-  }
+  "types": [
+    "bow"
+  ]
 }

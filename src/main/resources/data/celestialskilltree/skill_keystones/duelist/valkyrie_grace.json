@@ -8,19 +8,19 @@
   "effects": [
     {
       "type": "attribute",
-      "attribute": "minecraft:player.entity_interaction_range",
+      "attribute": "forge:entity_reach",
       "operation": "add_value",
       "amount": 2
     },
     {
       "type": "attribute",
-      "attribute": "minecraft:player.block_interaction_range",
+      "attribute": "forge:block_reach",
       "operation": "add_value",
       "amount": 2
     },
     {
       "type": "attribute",
-      "attribute": "minecraft:generic.fall_damage_multiplier",
+      "attribute": "celestialskilltree:fall_damage_multiplier",
       "operation": "add_value",
       "amount": -1
     }

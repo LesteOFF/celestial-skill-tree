@@ -1,7 +1,7 @@
 {
   "class": "celestialskilltree:arcanist",
-  "requires_mod": "enigmaticlegacyplus",
-  "hidden_until": "celestialskilltree:worn/enigmaticlegacyplus/cosmic_scroll",
+  "requires_mod": "enigmaticlegacy",
+  "hidden_until": "celestialskilltree:worn/enigmaticlegacy/cosmic_scroll",
   "name": "skill.celestialskilltree.arcanist.architects_favor.name",
   "text": "skill.celestialskilltree.arcanist.architects_favor.text",
   "icon": "celestialskilltree:textures/skill_icons/star.png",

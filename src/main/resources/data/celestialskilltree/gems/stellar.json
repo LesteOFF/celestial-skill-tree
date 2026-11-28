@@ -1,49 +1,54 @@
 {
-  "neoforge:conditions": [
+  "conditions": [
     {
-      "type": "neoforge:mod_loaded",
+      "type": "forge:mod_loaded",
       "modid": "apotheosis"
     }
   ],
-  "type": "apotheosis:gem",
+  "weight": 50,
+  "quality": 0.1,
+  "dimensions": [],
   "unique": true,
-  "weights": {
-    "quality": 0.1,
-    "weight": 50
-  },
   "bonuses": [
     {
       "type": "apotheosis:attribute",
-      "attribute": "apothic_attributes:crit_chance",
-      "gem_class": "apotheosis:melee_weapon",
-      "operation": "add_value",
+      "gem_class": {
+        "key": "melee_weapon",
+        "types": [
+          "sword",
+          "trident",
+          "heavy_weapon"
+        ]
+      },
+      "attribute": "attributeslib:crit_chance",
+      "operation": "ADDITION",
       "values": {
-        "cracked": 0.02,
-        "chipped": 0.04,
-        "flawed": 0.06,
-        "normal": 0.08,
-        "flawless": 0.1,
-        "perfect": 0.12
+        "common": 0.02,
+        "uncommon": 0.04,
+        "rare": 0.06,
+        "epic": 0.08,
+        "mythic": 0.1,
+        "ancient": 0.12
       }
     },
     {
       "type": "apotheosis:attribute",
-      "attribute": "apothic_attributes:dodge_chance",
       "gem_class": {
         "key": "core_armor",
         "types": [
-          "apotheosis:chestplate",
-          "apotheosis:leggings"
+          "chestplate",
+          "leggings"
         ]
       },
-      "operation": "add_value",
+      "attribute": "attributeslib:dodge_chance",
+      "operation": "ADDITION",
       "values": {
-        "cracked": 0.0133,
-        "chipped": 0.0267,
-        "flawed": 0.04,
-        "normal": 0.0533,
-        "flawless": 0.0667,
-        "perfect": 0.08
+        "common": 0.0133,
+        "uncommon": 0.0267,
+        "rare": 0.04,
+        "epic": 0.0533,
+        "mythic": 0.0667,
+        "ancient": 0.08
       }
     }
   ]

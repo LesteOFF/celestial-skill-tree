@@ -10,12 +10,12 @@
   ],
   "partner_effects": [
     {
-      "requires_mod": "apothic_attributes",
+      "requires_mod": "attributeslib",
       "description": "sign.celestialskilltree.ember.description.apothic_attributes",
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:fire_damage",
+          "attribute": "attributeslib:fire_damage",
           "operation": "add_value",
           "amount": 0.5
         }

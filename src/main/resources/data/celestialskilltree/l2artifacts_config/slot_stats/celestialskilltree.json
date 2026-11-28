@@ -1,0 +1,46 @@
+{
+  "available_main_stats": {
+    "l2artifacts:body": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ],
+    "l2artifacts:head": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ],
+    "l2artifacts:necklace": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ]
+  },
+  "available_sub_stats": {
+    "l2artifacts:belt": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ],
+    "l2artifacts:body": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ],
+    "l2artifacts:bracelet": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ],
+    "l2artifacts:head": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ],
+    "l2artifacts:necklace": [
+      "celestialskilltree:crit_chance_add",
+      "celestialskilltree:dodge_chance_add",
+      "celestialskilltree:lifesteal_add"
+    ]
+  }
+}

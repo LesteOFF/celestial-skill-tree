@@ -16,7 +16,7 @@
       "cooldown_ticks": 200,
       "action": {
         "type": "target_effect",
-        "effect": "l2complements:incarceration",
+        "effect": "l2complements:stone_cage",
         "duration_ticks": 40,
         "amplifier": 0
       },

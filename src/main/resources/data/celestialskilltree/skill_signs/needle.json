@@ -10,12 +10,12 @@
   ],
   "partner_effects": [
     {
-      "requires_mod": "apothic_attributes",
+      "requires_mod": "attributeslib",
       "description": "sign.celestialskilltree.needle.description.apothic_attributes",
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:prot_pierce",
+          "attribute": "attributeslib:prot_pierce",
           "operation": "add_value",
           "amount": 1.0
         }

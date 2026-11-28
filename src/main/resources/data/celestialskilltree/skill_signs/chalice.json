@@ -10,12 +10,12 @@
   ],
   "partner_effects": [
     {
-      "requires_mod": "apothic_attributes",
+      "requires_mod": "attributeslib",
       "description": "sign.celestialskilltree.chalice.description.apothic_attributes",
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:overheal",
+          "attribute": "attributeslib:overheal",
           "operation": "add_value",
           "amount": 0.04
         }

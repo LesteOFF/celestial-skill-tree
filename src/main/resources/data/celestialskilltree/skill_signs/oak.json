@@ -15,9 +15,9 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "l2damagetracker:regen",
+          "attribute": "l2damagetracker:damage_reduction",
           "operation": "add_multiplied_base",
-          "amount": 0.05
+          "amount": -0.05
         }
       ]
     }

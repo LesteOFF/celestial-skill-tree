@@ -3,11 +3,11 @@
   "base": 0.02,
   "base_high": 2.0,
   "base_low": 1.0,
-  "mainWeight": 50,
+  "icon": "l2artifacts:textures/stat_type/speed_mult.png",
   "main_high": 0.4,
   "main_low": 0.2,
-  "op": "ADD_VALUE",
-  "subWeight": 50,
+  "op": "ADDITION",
   "sub_high": 0.4,
-  "sub_low": 0.2
+  "sub_low": 0.2,
+  "usePercent": true
 }

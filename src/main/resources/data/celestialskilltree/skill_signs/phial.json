@@ -10,12 +10,12 @@
   ],
   "partner_effects": [
     {
-      "requires_mod": "apothic_attributes",
+      "requires_mod": "attributeslib",
       "description": "sign.celestialskilltree.phial.description.apothic_attributes",
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:experience_gained",
+          "attribute": "attributeslib:experience_gained",
           "operation": "add_value",
           "amount": 0.03
         }
