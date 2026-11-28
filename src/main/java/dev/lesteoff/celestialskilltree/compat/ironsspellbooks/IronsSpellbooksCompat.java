@@ -8,9 +8,8 @@ import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.server.Discoveries;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
 public final class IronsSpellbooksCompat {
     public static final String MOD_ID = "irons_spellbooks";
@@ -49,9 +48,9 @@ public final class IronsSpellbooksCompat {
 
     private static void onCooldownAdded(Event event) {
         boolean echoes = Reflection.call(event, "getEntity") instanceof ServerPlayer player
-                && player.getRandom().nextDouble() < player.getAttributeValue(ModAttributes.SPELL_ECHO_CHANCE);
+                && player.getRandom().nextDouble() < player.getAttributeValue(ModAttributes.SPELL_ECHO_CHANCE.get());
         if (echoes) {
-            ((ICancellableEvent) event).setCanceled(true);
+            event.setCanceled(true);
         }
     }
 

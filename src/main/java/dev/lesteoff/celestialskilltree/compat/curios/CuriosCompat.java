@@ -8,12 +8,12 @@ import dev.lesteoff.celestialskilltree.graph.Condition;
 import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.registry.WornItems;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,7 +28,7 @@ public final class CuriosCompat {
     public static final String MOD_ID = "curios";
     private static final String API = "top.theillusivec4.curios.api.CuriosApi";
     private static final String CHANGE_EVENT = "top.theillusivec4.curios.api.event.CurioChangeEvent";
-    private static final Map<UUID, Map<String, Set<ResourceLocation>>> GRANTED_SLOTS = new HashMap<>();
+    private static final Map<UUID, Map<String, Set<UUID>>> GRANTED_SLOTS = new HashMap<>();
 
     private CuriosCompat() {
     }
@@ -55,7 +55,7 @@ public final class CuriosCompat {
     }
 
     private static Optional<?> inventory(Player player) {
-        return (Optional<?>) Reflection.callStatic(API, "getCuriosInventory", player);
+        return ((LazyOptional<?>) Reflection.callStatic(API, "getCuriosInventory", player)).resolve();
     }
 
     private static boolean wears(Player player, Condition condition) {
@@ -67,15 +67,16 @@ public final class CuriosCompat {
         public void apply(ServerPlayer player, String attribute, AttributeModifier modifier) {
             String slot = Ids.path(attribute);
             OptionalEvents.guard(MOD_ID, () -> inventory(player).ifPresent(curios -> {
-                Reflection.call(curios, "addTransientSlotModifier", slot, modifier.id(), modifier.amount(), modifier.operation());
+                Reflection.call(curios, "addTransientSlotModifier", slot, modifier.getId(), modifier.getName(), modifier.getAmount(),
+                        modifier.getOperation());
                 GRANTED_SLOTS.computeIfAbsent(player.getUUID(), id -> new HashMap<>())
-                        .computeIfAbsent(slot, key -> new HashSet<>()).add(modifier.id());
+                        .computeIfAbsent(slot, key -> new HashSet<>()).add(modifier.getId());
             }));
         }
 
         @Override
         public void clear(ServerPlayer player) {
-            Map<String, Set<ResourceLocation>> granted = GRANTED_SLOTS.remove(player.getUUID());
+            Map<String, Set<UUID>> granted = GRANTED_SLOTS.remove(player.getUUID());
             if (granted == null) {
                 return;
             }

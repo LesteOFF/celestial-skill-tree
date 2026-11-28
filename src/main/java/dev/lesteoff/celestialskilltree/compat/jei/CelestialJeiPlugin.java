@@ -11,7 +11,7 @@ import net.minecraft.world.item.ItemStack;
 
 @JeiPlugin
 public final class CelestialJeiPlugin implements IModPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "atlas");
+    private static final ResourceLocation UID = new ResourceLocation(CelestialSkillTree.MODID, "atlas");
 
     public static String infoKey(String itemPath) {
         return "jei." + CelestialSkillTree.MODID + ".info." + itemPath;

@@ -10,9 +10,10 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
 
 import java.util.Map;
 import java.util.Optional;
@@ -21,7 +22,7 @@ import java.util.Set;
 public final class L2HostilityCompat {
     public static final String MOD_ID = "l2hostility";
     private static final int MAX_EXTRA_NODES = 60;
-    private static final String CAPABILITIES = "dev.xkmc.l2hostility.init.registrate.LHMiscs";
+    private static final String CAPABILITIES = "dev.xkmc.l2hostility.content.capability.mob.MobTraitCap";
 
     private L2HostilityCompat() {
     }
@@ -30,7 +31,7 @@ public final class L2HostilityCompat {
         Reflection.requireTypes(CAPABILITIES);
         EliteMobs.registerRival(monster -> OptionalEvents.guarded(MOD_ID, false, () -> hasTraits(monster)));
         EliteMobs.registerNodeBonus(monster -> OptionalEvents.guarded(MOD_ID, 0, () -> nodesForLevel(monster)));
-        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent.class,
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDeathEvent.class,
                 event -> OptionalEvents.guard(MOD_ID, () -> revealSlainTraits(event)));
     }
 
@@ -61,7 +62,6 @@ public final class L2HostilityCompat {
     }
 
     private static Optional<?> capability(LivingEntity mob) {
-        Object mobCapability = Reflection.call(Reflection.staticField(CAPABILITIES, "MOB"), "type");
-        return (Optional<?>) Reflection.call(mobCapability, "getExisting", mob);
+        return mob.getCapability((Capability<?>) Reflection.staticField(CAPABILITIES, "CAPABILITY")).resolve();
     }
 }

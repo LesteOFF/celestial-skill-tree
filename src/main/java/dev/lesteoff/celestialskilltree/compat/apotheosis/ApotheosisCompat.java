@@ -16,7 +16,7 @@ import java.util.Map;
 
 public final class ApotheosisCompat {
     public static final String MOD_ID = "apotheosis";
-    private static final String AFFIX_HELPER = "dev.shadowsoffire.apotheosis.affix.AffixHelper";
+    private static final String AFFIX_HELPER = "dev.shadowsoffire.apotheosis.adventure.affix.AffixHelper";
     private static final String KEYSTONE_FOLDER = "keystone/";
     private static final String BOSS_KEY = "apoth.boss";
 

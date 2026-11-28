@@ -14,7 +14,7 @@ import snownee.jade.api.ITooltip;
 import snownee.jade.api.config.IPluginConfig;
 
 final class BasinProgress implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
-    static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "xp_basin");
+    static final ResourceLocation UID = new ResourceLocation(CelestialSkillTree.MODID, "xp_basin");
     private static final String ABSORBED = "absorbed_points";
     private static final String NEEDED = "needed_points";
 

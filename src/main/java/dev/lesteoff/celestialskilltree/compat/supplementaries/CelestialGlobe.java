@@ -6,7 +6,7 @@ import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
@@ -27,7 +27,7 @@ public final class CelestialGlobe {
     }
 
     private static ResourceLocation texture(String name) {
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "textures/entity/globes/" + name + ".png");
+        return new ResourceLocation(CelestialSkillTree.MODID, "textures/entity/globes/" + name + ".png");
     }
 
     public static void keepRegistered() {

@@ -8,10 +8,11 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.phys.EntityHitResult;
-import net.neoforged.bus.api.Event;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
 public final class ScorchedGunsCompat {
     public static final String MOD_ID = "scguns";
@@ -27,7 +28,7 @@ public final class ScorchedGunsCompat {
         Reflection.requireTypes(RELOADED, PROJECTILE_HIT, BULLET, DETAILED_HIT);
         OptionalEvents.listen(MOD_ID, RELOADED, ScorchedGunsCompat::onReloaded);
         OptionalEvents.listen(MOD_ID, PROJECTILE_HIT, ScorchedGunsCompat::onProjectileHit);
-        NeoForge.EVENT_BUS.addListener(EntityJoinLevelEvent.class,
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, EntityJoinLevelEvent.class,
                 event -> OptionalEvents.guard(MOD_ID, () -> rememberBulletOrigin(event.getEntity())));
     }
 

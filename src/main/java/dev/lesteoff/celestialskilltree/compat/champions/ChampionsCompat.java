@@ -4,7 +4,7 @@ import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
 import net.minecraft.world.entity.monster.Monster;
-import net.neoforged.fml.ModLoadingContext;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 import java.util.Optional;
 
@@ -20,7 +20,7 @@ public final class ChampionsCompat {
         Reflection.requireTypes(API);
         boolean hasApi = Reflection.exists(API);
         if (hasApi) {
-            AstralAffix.register(ModLoadingContext.get().getActiveContainer().getEventBus());
+            AstralAffix.register(FMLJavaModLoadingContext.get().getModEventBus());
         }
         EliteMobs.registerRival(monster -> OptionalEvents.guarded(MOD_ID, false,
                 () -> hasApi ? isChampion(monster) : isLegacyChampion(monster)));

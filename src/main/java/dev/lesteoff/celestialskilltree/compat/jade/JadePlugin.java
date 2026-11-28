@@ -28,7 +28,7 @@ import snownee.jade.api.config.IPluginConfig;
 
 @WailaPlugin
 public final class JadePlugin implements IWailaPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "constellation");
+    private static final ResourceLocation UID = new ResourceLocation(CelestialSkillTree.MODID, "constellation");
     private static final String SIGN = "sign";
     private static final String SPENT = "spent";
     private static final String BONUSES = "bonuses";
@@ -99,11 +99,11 @@ public final class JadePlugin implements IWailaPlugin {
 
         private static Component line(CompoundTag bonus) {
             String attributeId = bonus.getString(ATTRIBUTE);
-            boolean flat = AttributeModifier.Operation.valueOf(bonus.getString(OPERATION)) == AttributeModifier.Operation.ADD_VALUE
+            boolean flat = AttributeModifier.Operation.valueOf(bonus.getString(OPERATION)) == AttributeModifier.Operation.ADDITION
                     && !attributeId.startsWith(CelestialSkillTree.MODID + ":");
             double amount = bonus.getDouble(AMOUNT);
             String value = flat ? String.format("%+.2f", amount) : String.format("%+.1f%%", amount * PERCENT);
-            Component name = BuiltInRegistries.ATTRIBUTE.getOptional(ResourceLocation.parse(attributeId))
+            Component name = BuiltInRegistries.ATTRIBUTE.getOptional(new ResourceLocation(attributeId))
                     .map(attribute -> (Component) Component.translatable(attribute.getDescriptionId())).orElse(Component.literal(attributeId));
             return Component.empty().append(name).append(" " + value).withStyle(ChatFormatting.GRAY);
         }

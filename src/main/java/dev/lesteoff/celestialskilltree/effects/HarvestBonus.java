@@ -4,32 +4,36 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.CropBlock;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.level.BlockDropsEvent;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class HarvestBonus {
     private HarvestBonus() {
     }
 
-    @SubscribeEvent
-    public static void onHarvest(BlockDropsEvent event) {
-        boolean ripeCrop = event.getState().getBlock() instanceof CropBlock crop && crop.isMaxAge(event.getState());
-        boolean lucky = ripeCrop && BossRewards.isRealPlayer(event.getBreaker())
-                && ((ServerPlayer) event.getBreaker()).getRandom().nextDouble()
-                < ((ServerPlayer) event.getBreaker()).getAttributeValue(ModAttributes.HARVEST_BONUS);
-        if (lucky) {
-            event.getDrops().stream().filter(drop -> drop.getItem().is(ModTags.BONUS_HARVEST)).findFirst()
-                    .ifPresent(drop -> event.getDrops().add(extraOf(event, drop)));
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onHarvest(BlockEvent.BreakEvent event) {
+        BlockState state = event.getState();
+        boolean ripeCrop = state.getBlock() instanceof CropBlock crop && crop.isMaxAge(state);
+        if (!ripeCrop || !BossRewards.isRealPlayer(event.getPlayer()) || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
         }
-    }
-
-    private static ItemEntity extraOf(BlockDropsEvent event, ItemEntity drop) {
+        ServerPlayer player = (ServerPlayer) event.getPlayer();
+        if (player.isCreative() || player.getRandom().nextDouble() >= player.getAttributeValue(ModAttributes.HARVEST_BONUS.get())) {
+            return;
+        }
         BlockPos pos = event.getPos();
-        return new ItemEntity(event.getLevel(), pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, drop.getItem().copyWithCount(1));
+        Block.getDrops(state, level, pos, level.getBlockEntity(pos), player, player.getMainHandItem()).stream()
+                .filter(drop -> drop.is(ModTags.BONUS_HARVEST)).findFirst()
+                .ifPresent(drop -> Block.popResource(level, pos, drop.copyWithCount(1)));
     }
 }

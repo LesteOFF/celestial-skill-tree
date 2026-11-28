@@ -1,9 +1,9 @@
 package dev.lesteoff.celestialskilltree.compat;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.common.MinecraftForge;
 
 import java.util.Map;
 import java.util.Set;
@@ -24,7 +24,7 @@ public final class OptionalEvents {
     public static <E extends Event> void listen(String integration, String eventClass, Consumer<E> handler) {
         try {
             Class<E> type = (Class<E>) Class.forName(eventClass);
-            NeoForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, type, event -> guard(integration, () -> handler.accept(event)));
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, type, event -> guard(integration, () -> handler.accept(event)));
         } catch (ReflectiveOperationException | LinkageError failure) {
             disable(integration, "listening to " + eventClass, failure);
         }

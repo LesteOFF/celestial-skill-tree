@@ -19,17 +19,17 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 
 import java.util.Set;
 
 public final class EnigmaticLegacyCompat {
-    public static final String MOD_ID = "enigmaticlegacyplus";
-    private static final ResourceLocation CURSED_RING = ResourceLocation.fromNamespaceAndPath(MOD_ID, "cursed_ring");
-    private static final Set<ResourceLocation> XP_SCROLLS = Set.of(ResourceLocation.fromNamespaceAndPath(MOD_ID, "xp_scroll"),
-            ResourceLocation.fromNamespaceAndPath(MOD_ID, "cursed_xp_scroll"));
-    private static final ResourceLocation XP_STORED = ResourceLocation.fromNamespaceAndPath(MOD_ID, "xp_stored");
+    public static final String MOD_ID = "enigmaticlegacy";
+    private static final ResourceLocation CURSED_RING = new ResourceLocation(MOD_ID, "cursed_ring");
+    private static final Set<ResourceLocation> XP_SCROLLS = Set.of(new ResourceLocation(MOD_ID, "xp_scroll"));
+    private static final String XP_STORED = "XPStored";
     private static final String RING_POINTS_KEY = "celestialskilltree_cursed_ring_points";
     private static final int CHECK_PERIOD_TICKS = 20;
 
@@ -37,12 +37,13 @@ public final class EnigmaticLegacyCompat {
     }
 
     public static void register() {
-        XpWallets.register(new ComponentXpWallet(MOD_ID, XP_SCROLLS, XP_STORED, Long::valueOf));
-        NeoForge.EVENT_BUS.addListener(PlayerTickEvent.Post.class, event -> OptionalEvents.guard(MOD_ID, () -> onPlayerTick(event)));
+        XpWallets.register(new ComponentXpWallet(MOD_ID, XP_SCROLLS, XP_STORED, Math::toIntExact));
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, TickEvent.PlayerTickEvent.class,
+                event -> OptionalEvents.guard(MOD_ID, () -> onPlayerTick(event)));
     }
 
-    private static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % CHECK_PERIOD_TICKS == 0) {
+    private static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.tickCount % CHECK_PERIOD_TICKS == 0) {
             settleRingPoints(player);
         }
     }

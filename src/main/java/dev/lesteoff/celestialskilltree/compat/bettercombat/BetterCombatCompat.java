@@ -9,8 +9,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
 
 import java.util.Optional;
 import java.util.Set;
@@ -29,13 +30,13 @@ public final class BetterCombatCompat {
     public static void register() {
         Reflection.requireTypes(WEAPON_REGISTRY);
         WeaponClasses.registerClassifier(stack -> OptionalEvents.guarded(MOD_ID, Optional.empty(), () -> classOf(stack)));
-        NeoForge.EVENT_BUS.addListener(LivingDamageEvent.Post.class,
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, LivingDamageEvent.class,
                 event -> OptionalEvents.guard(MOD_ID, () -> onDamageDealt(event)));
     }
 
-    private static void onDamageDealt(LivingDamageEvent.Post event) {
+    private static void onDamageDealt(LivingDamageEvent event) {
         DamageSource source = event.getSource();
-        boolean meleeHit = source.is(DamageTypes.PLAYER_ATTACK) && event.getNewDamage() > 0;
+        boolean meleeHit = source.is(DamageTypes.PLAYER_ATTACK) && event.getAmount() > 0;
         if (meleeHit && source.getDirectEntity() instanceof ServerPlayer player && finishesCombo(player)) {
             Triggers.fire(player, Triggers.ON_COMBO_FINISHER, event.getEntity());
         }

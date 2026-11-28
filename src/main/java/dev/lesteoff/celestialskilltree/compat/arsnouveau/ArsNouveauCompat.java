@@ -4,8 +4,8 @@ import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.effects.Triggers;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.Event;
-import net.neoforged.neoforge.event.entity.living.LivingEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 public final class ArsNouveauCompat {
     public static final String MOD_ID = "ars_nouveau";

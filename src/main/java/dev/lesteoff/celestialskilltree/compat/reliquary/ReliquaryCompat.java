@@ -8,8 +8,8 @@ import java.util.Set;
 
 public final class ReliquaryCompat {
     public static final String MOD_ID = "reliquary";
-    private static final ResourceLocation HERO_MEDALLION = ResourceLocation.fromNamespaceAndPath(MOD_ID, "hero_medallion");
-    private static final ResourceLocation EXPERIENCE = ResourceLocation.fromNamespaceAndPath(MOD_ID, "experience");
+    private static final ResourceLocation HERO_MEDALLION = new ResourceLocation(MOD_ID, "hero_medallion");
+    private static final String EXPERIENCE = "experience";
 
     private ReliquaryCompat() {
     }

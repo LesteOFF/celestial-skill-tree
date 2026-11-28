@@ -4,7 +4,7 @@ import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.effects.Triggers;
 import net.minecraft.server.level.ServerPlayer;
-import net.neoforged.bus.api.Event;
+import net.minecraftforge.eventbus.api.Event;
 
 import java.util.Map;
 

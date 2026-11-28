@@ -64,7 +64,7 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
     }
 
     private static int ranks(SkillNodeDefinition node, PlayerSkillState state) {
-        return Math.clamp(state.rank(node.id()), SkillNodeDefinition.SINGLE_RANK, Math.max(SkillNodeDefinition.SINGLE_RANK, node.maxRank()));
+        return Math.max(SkillNodeDefinition.SINGLE_RANK, Math.min(Math.max(SkillNodeDefinition.SINGLE_RANK, node.maxRank()), state.rank(node.id())));
     }
 
     private static double amplification(SkillGraphSnapshot graph, PlayerSkillState state, String nodeId) {
@@ -79,15 +79,20 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
     }
 
     public static SkillEffect scaled(SkillEffect effect, double factor) {
-        return switch (effect) {
-            case SkillEffect.Attribute attribute ->
-                    new SkillEffect.Attribute(attribute.attribute(), attribute.operation(), attribute.amount() * factor);
-            case SkillEffect.ConditionalAttribute conditional -> new SkillEffect.ConditionalAttribute(conditional.attribute(),
+        if (effect instanceof SkillEffect.Attribute attribute) {
+            return new SkillEffect.Attribute(attribute.attribute(), attribute.operation(), attribute.amount() * factor);
+        }
+        if (effect instanceof SkillEffect.ConditionalAttribute conditional) {
+            return new SkillEffect.ConditionalAttribute(conditional.attribute(),
                     conditional.operation(), conditional.amount() * factor, conditional.condition());
-            case SkillEffect.DamageModifier damage ->
-                    new SkillEffect.DamageModifier(damage.dealt(), damage.scope(), damage.amount() * factor, damage.condition());
-            case SkillEffect.Trigger trigger -> trigger;
-        };
+        }
+        if (effect instanceof SkillEffect.DamageModifier damage) {
+            return new SkillEffect.DamageModifier(damage.dealt(), damage.scope(), damage.amount() * factor, damage.condition());
+        }
+        if (effect instanceof SkillEffect.Trigger trigger) {
+            return trigger;
+        }
+        throw new IllegalStateException("Unexpected effect " + effect);
     }
 
     private static final class Collector {
@@ -104,12 +109,14 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
         }
 
         private void add(String sourceId, int index, SkillEffect effect) {
-            switch (effect) {
-                case SkillEffect.Attribute attribute ->
-                        attributeSums.merge(sumKey(attribute.attribute(), attribute.operation()), attribute.amount(), Double::sum);
-                case SkillEffect.ConditionalAttribute conditionalAttribute -> conditional.add(new Keyed<>(key(sourceId, index), conditionalAttribute));
-                case SkillEffect.DamageModifier damageModifier -> damage.add(new Keyed<>(key(sourceId, index), damageModifier));
-                case SkillEffect.Trigger trigger -> triggers.add(new Keyed<>(key(sourceId, index), trigger));
+            if (effect instanceof SkillEffect.Attribute attribute) {
+                attributeSums.merge(sumKey(attribute.attribute(), attribute.operation()), attribute.amount(), Double::sum);
+            } else if (effect instanceof SkillEffect.ConditionalAttribute conditionalAttribute) {
+                conditional.add(new Keyed<>(key(sourceId, index), conditionalAttribute));
+            } else if (effect instanceof SkillEffect.DamageModifier damageModifier) {
+                damage.add(new Keyed<>(key(sourceId, index), damageModifier));
+            } else if (effect instanceof SkillEffect.Trigger trigger) {
+                triggers.add(new Keyed<>(key(sourceId, index), trigger));
             }
         }
 

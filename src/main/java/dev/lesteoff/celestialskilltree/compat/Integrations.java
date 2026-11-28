@@ -23,7 +23,7 @@ import dev.lesteoff.celestialskilltree.compat.parcool.ParCoolCompat;
 import dev.lesteoff.celestialskilltree.compat.relics.RelicsCompat;
 import dev.lesteoff.celestialskilltree.compat.reliquary.ReliquaryCompat;
 import dev.lesteoff.celestialskilltree.compat.scguns.ScorchedGunsCompat;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 import java.util.List;
 import java.util.Map;

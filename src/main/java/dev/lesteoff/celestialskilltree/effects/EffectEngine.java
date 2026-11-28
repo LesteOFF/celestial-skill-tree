@@ -13,7 +13,6 @@ import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.server.CommunityTree;
 import dev.lesteoff.celestialskilltree.server.ExtraSign;
 import dev.lesteoff.celestialskilltree.server.SkyEvents;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
@@ -26,7 +25,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraftforge.registries.RegistryObject;
 
+import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -45,7 +46,9 @@ public final class EffectEngine {
     private static final Map<UUID, Set<String>> ACTIVE_CONDITIONALS = new HashMap<>();
     private static final Map<UUID, Set<OwnedModifier>> OWNED = new HashMap<>();
 
-    private record OwnedModifier(Holder<Attribute> attribute, ResourceLocation id) {
+    private static final Set<String> WARNED_ATTRIBUTES = ConcurrentHashMap.newKeySet();
+
+    private record OwnedModifier(Attribute attribute, UUID id) {
     }
     private static final Map<String, Supplier<Double>> ADDITIVE_CAPS = Map.of(
             "celestialskilltree:crit_chance", ServerConfig.CAP_CRIT_CHANCE,
@@ -100,15 +103,32 @@ public final class EffectEngine {
 
     public static ResourceLocation modifierId(String kind, String key) {
         String path = kind + "/" + key.replace(':', '.').replace('|', '.').replace('#', '.');
-        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, path);
+        return new ResourceLocation(CelestialSkillTree.MODID, path);
     }
 
-    public static double attributeValue(LivingEntity entity, Holder<Attribute> attribute) {
+    public static UUID modifierUuid(ResourceLocation id) {
+        return UUID.nameUUIDFromBytes(id.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    public static AttributeModifier modifier(ResourceLocation id, double amount, AttributeModifier.Operation operation) {
+        return new AttributeModifier(modifierUuid(id), id.toString(), amount, operation);
+    }
+
+    public static void addOrUpdateTransient(AttributeInstance instance, AttributeModifier modifier) {
+        instance.removeModifier(modifier.getId());
+        instance.addTransientModifier(modifier);
+    }
+
+    public static double attributeValue(LivingEntity entity, Attribute attribute) {
         return entity.getAttributes().hasAttribute(attribute) ? entity.getAttributeValue(attribute) : 0.0;
     }
 
-    public static boolean isOwnModifier(ResourceLocation modifierId, String kind) {
-        return modifierId.getNamespace().equals(CelestialSkillTree.MODID) && modifierId.getPath().startsWith(kind + "/");
+    public static double attributeValue(LivingEntity entity, RegistryObject<Attribute> attribute) {
+        return attributeValue(entity, attribute.get());
+    }
+
+    public static boolean isOwnModifier(AttributeModifier modifier, String kind) {
+        return modifier.getName().startsWith(CelestialSkillTree.MODID + ":" + kind + "/");
     }
 
     public static void refresh(ServerPlayer player) {
@@ -135,18 +155,18 @@ public final class EffectEngine {
         if (amount == 0) {
             return;
         }
-        AttributeModifier modifier = new AttributeModifier(modifierId(TREE_KIND, key.id()), amount,
+        AttributeModifier modifier = modifier(modifierId(TREE_KIND, key.id()), amount,
                 operationFor(key.attribute(), key.operation()));
         AttributeTarget target = ATTRIBUTE_TARGETS.get(Ids.namespace(key.attribute()));
         if (target != null) {
             target.apply(player, key.attribute(), modifier);
             return;
         }
-        holder(key.attribute()).ifPresent(attribute -> {
+        attribute(key.attribute()).ifPresent(attribute -> {
             AttributeInstance instance = player.getAttribute(attribute);
             if (instance != null) {
-                instance.addTransientModifier(modifier);
-                owned(player).add(new OwnedModifier(attribute, modifier.id()));
+                addOrUpdateTransient(instance, modifier);
+                owned(player).add(new OwnedModifier(attribute, modifier.getId()));
             }
         });
     }
@@ -156,11 +176,12 @@ public final class EffectEngine {
     }
 
     public static double capped(String attribute, String operation, double amount) {
-        if (attribute.equals("minecraft:generic.movement_speed") && operation.equals("add_multiplied_base")) {
+        AttributeModifier.Operation parsed = op(operation);
+        if (attribute.equals("minecraft:generic.movement_speed") && parsed == AttributeModifier.Operation.MULTIPLY_BASE) {
             return Math.min(amount, scaledCap(ServerConfig.CAP_MOVEMENT_SPEED));
         }
         Supplier<Double> cap = ADDITIVE_CAPS.get(attribute);
-        return cap == null || !operation.equals("add_value") ? amount : Math.min(amount, scaledCap(cap));
+        return cap == null || parsed != AttributeModifier.Operation.ADDITION ? amount : Math.min(amount, scaledCap(cap));
     }
 
     private static double scaledCap(Supplier<Double> cap) {
@@ -176,22 +197,23 @@ public final class EffectEngine {
         for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
             boolean holds = holds(player, keyed.effect().condition(), null);
             if (holds != active.contains(keyed.key())) {
-                holder(keyed.effect().attribute()).ifPresent(attribute -> toggleConditional(player, attribute, keyed, holds, active));
+                attribute(keyed.effect().attribute()).ifPresent(attribute -> toggleConditional(player, attribute, keyed, holds, active));
             }
         }
         clampHealth(player);
     }
 
-    private static void toggleConditional(ServerPlayer player, Holder<Attribute> attribute,
+    private static void toggleConditional(ServerPlayer player, Attribute attribute,
                                           CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed, boolean enable, Set<String> active) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) {
             return;
         }
-        ResourceLocation id = modifierId(CONDITIONAL_KIND, keyed.key());
+        ResourceLocation modifierId = modifierId(CONDITIONAL_KIND, keyed.key());
+        UUID id = modifierUuid(modifierId);
         if (enable) {
             SkillEffect.ConditionalAttribute effect = keyed.effect();
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, scaled(effect.amount()),
+            addOrUpdateTransient(instance, modifier(modifierId, scaled(effect.amount()),
                     operationFor(effect.attribute(), effect.operation())));
             owned(player).add(new OwnedModifier(attribute, id));
             active.add(keyed.key());
@@ -226,8 +248,16 @@ public final class EffectEngine {
         return OWNED.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
     }
 
-    private static Optional<Holder.Reference<Attribute>> holder(String attributeId) {
-        return BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(AttributeAliases.resolve(attributeId)));
+    public static Optional<Attribute> attribute(String attributeId) {
+        return registered(AttributeAliases.resolve(attributeId));
+    }
+
+    public static Optional<Attribute> registered(String attributeId) {
+        Optional<Attribute> attribute = Optional.ofNullable(ResourceLocation.tryParse(attributeId)).flatMap(BuiltInRegistries.ATTRIBUTE::getOptional);
+        if (attribute.isEmpty() && WARNED_ATTRIBUTES.add(attributeId)) {
+            CelestialSkillTree.LOGGER.warn("Skipping unknown attribute {} in skill data", attributeId);
+        }
+        return attribute;
     }
 
     public static AttributeModifier.Operation operationFor(String attribute, String operation) {
@@ -236,9 +266,9 @@ public final class EffectEngine {
 
     public static AttributeModifier.Operation op(String operation) {
         return switch (operation) {
-            case "add_multiplied_base" -> AttributeModifier.Operation.ADD_MULTIPLIED_BASE;
-            case "add_multiplied_total" -> AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
-            default -> AttributeModifier.Operation.ADD_VALUE;
+            case "add_multiplied_base", "multiply_base" -> AttributeModifier.Operation.MULTIPLY_BASE;
+            case "add_multiplied_total", "multiply_total" -> AttributeModifier.Operation.MULTIPLY_TOTAL;
+            default -> AttributeModifier.Operation.ADDITION;
         };
     }
 
@@ -271,7 +301,7 @@ public final class EffectEngine {
             case "sky_event" -> player.level().dimension() == Level.OVERWORLD && SkyEvents.current().id().equals(condition.string("event"));
             case "wearing" -> wears(player, ModTags.itemTag(condition.string("tag")));
             case "dual_wielding" -> WeaponClasses.isWeapon(player.getMainHandItem()) && WeaponClasses.isWeapon(player.getOffhandItem());
-            case "attribute_at_least" -> BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(condition.string("attribute")))
+            case "attribute_at_least" -> registered(condition.string("attribute"))
                     .filter(attribute -> attributeValue(player, attribute) >= condition.number("value")).isPresent();
             default -> EXTRA_CONDITIONS.getOrDefault(condition.type(), (anyPlayer, anyCondition) -> false).test(player, condition);
         };

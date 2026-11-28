@@ -3,7 +3,7 @@ package dev.lesteoff.celestialskilltree.compat.nomansland;
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import net.minecraft.server.level.ServerLevel;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 
 public final class NoMansLandCompat {
     public static final String MOD_ID = "nomansland";

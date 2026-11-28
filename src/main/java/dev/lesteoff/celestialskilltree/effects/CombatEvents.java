@@ -20,22 +20,24 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.bus.api.EventPriority;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
-import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.ShieldBlockEvent;
+import net.minecraftforge.event.entity.player.CriticalHitEvent;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class CombatEvents {
     static final String ORIGIN_KEY = "celestialskilltree_origin";
     private static final double LONG_RANGE_BLOCKS = 12.0;
@@ -131,35 +133,41 @@ public final class CombatEvents {
         projectile.getPersistentData().put(ORIGIN_KEY, origin);
     }
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onVanillaCrit(CriticalHitEvent event) {
-        if (event.isCriticalHit() && event.getEntity() instanceof ServerPlayer player) {
+        boolean critical = event.getResult() == Event.Result.ALLOW
+                || event.getResult() == Event.Result.DEFAULT && event.isVanillaCritical();
+        if (critical && event.getEntity() instanceof ServerPlayer player) {
             VANILLA_CRIT_TICK.put(player.getUUID(), player.serverLevel().getGameTime());
         }
     }
 
     @SubscribeEvent(priority = EventPriority.LOW)
-    public static void onIncomingDamage(LivingIncomingDamageEvent event) {
+    public static void onAttacked(LivingAttackEvent event) {
+        DamageSource source = event.getSource();
+        if (event.getEntity() instanceof ServerPlayer defender && dodges(defender, source)) {
+            event.setCanceled(true);
+            defender.level().playSound(null, defender.blockPosition(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 0.8f, 1.4f);
+            Triggers.fire(defender, "on_dodge", livingAttacker(source));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOW)
+    public static void onIncomingDamage(LivingHurtEvent event) {
         LivingEntity victim = event.getEntity();
         if (victim.level().isClientSide()) {
             return;
         }
         DamageSource source = event.getSource();
-        if (victim instanceof ServerPlayer defender && !defend(event, defender, source)) {
-            return;
+        if (victim instanceof ServerPlayer defender) {
+            defend(event, defender, source);
         }
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim) {
             attack(event, attacker, victim, source);
         }
     }
 
-    private static boolean defend(LivingIncomingDamageEvent event, ServerPlayer defender, DamageSource source) {
-        if (dodges(defender, source)) {
-            event.setCanceled(true);
-            defender.level().playSound(null, defender.blockPosition(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 0.8f, 1.4f);
-            Triggers.fire(defender, "on_dodge", livingAttacker(source));
-            return false;
-        }
+    private static void defend(LivingHurtEvent event, ServerPlayer defender, DamageSource source) {
         EffectEngine.DamageContext context = new EffectEngine.DamageContext(livingAttacker(source), shotDistance(source, defender));
         double multiplier = 1.0 + modifierSum(defender, source, false, context);
         if (source.is(ModTags.MAGIC)) {
@@ -170,18 +178,18 @@ public final class CombatEvents {
             double clamped = Math.max(MIN_DAMAGE_MULTIPLIER, Math.min(MAX_TAKEN_MULTIPLIER, multiplier));
             event.setAmount((float) (event.getAmount() * clamped));
         }
-        return true;
     }
 
     private static boolean dodges(ServerPlayer defender, DamageSource source) {
         boolean dodgeable = !source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && !defender.isInvulnerableTo(source) && !defender.getAbilities().invulnerable
                 && (source.getDirectEntity() instanceof LivingEntity || byProjectile(source))
                 && source.getEntity() != defender;
         double chance = EffectEngine.attributeValue(defender, ModAttributes.DODGE_CHANCE);
         return dodgeable && chance > 0 && defender.getRandom().nextDouble() < chance;
     }
 
-    private static void attack(LivingIncomingDamageEvent event, ServerPlayer attacker, LivingEntity victim,
+    private static void attack(LivingHurtEvent event, ServerPlayer attacker, LivingEntity victim,
                                DamageSource source) {
         boolean isMelee = melee(source, attacker);
         boolean isSpell = source.is(ModTags.SPELL_DAMAGE);
@@ -219,8 +227,8 @@ public final class CombatEvents {
             bonus += EffectEngine.attributeValue(attacker, ModAttributes.LONG_RANGE_DAMAGE);
         }
         if (source.getDirectEntity() instanceof AbstractArrow arrow) {
-            ItemStack weapon = arrow.getWeaponItem();
-            if (weapon != null && weapon.is(ModTags.itemTag(ServerConfig.CROSSBOW_TAG.get()))) {
+            boolean crossbow = arrow.shotFromCrossbow() || attacker.getMainHandItem().is(ModTags.itemTag(ServerConfig.CROSSBOW_TAG.get()));
+            if (crossbow) {
                 bonus += EffectEngine.attributeValue(attacker, ModAttributes.CROSSBOW_DAMAGE);
             } else if (arrow.isCritArrow()) {
                 bonus += EffectEngine.attributeValue(attacker, ModAttributes.CHARGED_SHOT_DAMAGE);
@@ -251,18 +259,18 @@ public final class CombatEvents {
         return multiplier;
     }
 
-    @SubscribeEvent
-    public static void onDamagePost(LivingDamageEvent.Post event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamagePost(LivingDamageEvent event) {
         LivingEntity victim = event.getEntity();
-        if (victim.level().isClientSide() || event.getNewDamage() <= 0) {
+        if (victim.level().isClientSide() || event.getAmount() <= 0) {
             return;
         }
         DamageSource source = event.getSource();
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim) {
-            afterDealingDamage(attacker, victim, source, event.getNewDamage());
+            afterDealingDamage(attacker, victim, source, event.getAmount());
         }
-        if (victim instanceof ServerPlayer hurt && hurt.isAlive()) {
-            afterTakingDamage(hurt, source, event.getNewDamage());
+        if (victim instanceof ServerPlayer hurt && hurt.getHealth() - event.getAmount() > 0) {
+            afterTakingDamage(hurt, source, event.getAmount());
         }
     }
 
@@ -282,15 +290,15 @@ public final class CombatEvents {
     private static void afterTakingDamage(ServerPlayer hurt, DamageSource source, float taken) {
         Triggers.fire(hurt, "on_hurt", livingAttacker(source));
         float threshold = hurt.getMaxHealth() * LOW_HEALTH_TRIGGER_FRACTION;
-        float after = hurt.getHealth();
+        float after = hurt.getHealth() - taken;
         if (after + taken >= threshold && after < threshold) {
             Triggers.fire(hurt, "on_low_health", null);
         }
     }
 
     @SubscribeEvent
-    public static void onShieldBlock(LivingShieldBlockEvent event) {
-        if (event.getBlocked() && event.getEntity() instanceof ServerPlayer player) {
+    public static void onShieldBlock(ShieldBlockEvent event) {
+        if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer player) {
             Triggers.fire(player, "on_block", livingAttacker(event.getDamageSource()));
         }
     }

@@ -3,7 +3,7 @@ package dev.lesteoff.celestialskilltree.compat.kubejs;
 import com.google.gson.JsonObject;
 import dev.latvian.mods.kubejs.event.EventGroup;
 import dev.latvian.mods.kubejs.event.EventHandler;
-import dev.latvian.mods.kubejs.event.KubeEvent;
+import dev.latvian.mods.kubejs.event.EventJS;
 import dev.latvian.mods.kubejs.script.ScriptType;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
@@ -12,9 +12,9 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -67,29 +67,45 @@ public final class SkillKubeEvents {
         forwardCancellable(SkillEvents.TriggerFiring.class, TRIGGER_FIRING);
     }
 
-    private static <E extends Event> void forward(Class<E> type, EventHandler handler, Function<E, KubeEvent> wrap) {
+    private static <E extends Event> void forward(Class<E> type, EventHandler handler, Function<E, EventJS> wrap) {
         listen(type, handler, event -> handler.post(ScriptType.SERVER, wrap.apply(event)));
     }
 
-    private static <E extends Event & ICancellableEvent> void forwardCancellable(Class<E> type, EventHandler handler) {
-        listen(type, handler, event -> handler.post(ScriptType.SERVER, new ApiKubeEvent(event)).applyCancel(event));
+    private static <E extends Event> void forwardCancellable(Class<E> type, EventHandler handler) {
+        listen(type, handler, event -> {
+            if (handler.post(ScriptType.SERVER, new ApiKubeEvent(event)).interruptFalse()) {
+                event.setCanceled(true);
+            }
+        });
     }
 
     private static <E extends Event> void listen(Class<E> type, EventHandler handler, Consumer<E> post) {
-        NeoForge.EVENT_BUS.addListener(type, event -> OptionalEvents.guard(CelestialSkillTreePlugin.MOD_ID, "posting " + type.getSimpleName(), () -> {
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, type, event -> OptionalEvents.guard(CelestialSkillTreePlugin.MOD_ID, "posting " + type.getSimpleName(), () -> {
             if (handler.hasListeners()) {
                 post.accept(event);
             }
         }));
     }
 
-    public record ApiKubeEvent(Event event) implements KubeEvent {
+    public static final class ApiKubeEvent extends EventJS {
+        private final Event event;
+
+        public ApiKubeEvent(Event event) {
+            this.event = event;
+        }
+
         public Event getEvent() {
             return event;
         }
     }
 
-    public record CatalogKubeEvent(SkillEvents.CatalogLoading event) implements KubeEvent {
+    public static final class CatalogKubeEvent extends EventJS {
+        private final SkillEvents.CatalogLoading event;
+
+        public CatalogKubeEvent(SkillEvents.CatalogLoading event) {
+            this.event = event;
+        }
+
         public void addClass(String id, JsonObject definition) {
             event.getCatalog().addClass(id, definition);
         }
@@ -119,7 +135,13 @@ public final class SkillKubeEvents {
         }
     }
 
-    public record PointsBoughtKubeEvent(SkillEvents.PointsBought event) implements KubeEvent {
+    public static final class PointsBoughtKubeEvent extends EventJS {
+        private final SkillEvents.PointsBought event;
+
+        public PointsBoughtKubeEvent(SkillEvents.PointsBought event) {
+            this.event = event;
+        }
+
         public ServerPlayer getPlayer() {
             return event.getPlayer();
         }
@@ -133,7 +155,13 @@ public final class SkillKubeEvents {
         }
     }
 
-    public record NodesLearnedKubeEvent(SkillEvents.NodesLearned event) implements KubeEvent {
+    public static final class NodesLearnedKubeEvent extends EventJS {
+        private final SkillEvents.NodesLearned event;
+
+        public NodesLearnedKubeEvent(SkillEvents.NodesLearned event) {
+            this.event = event;
+        }
+
         public ServerPlayer getPlayer() {
             return event.getPlayer();
         }
@@ -143,7 +171,13 @@ public final class SkillKubeEvents {
         }
     }
 
-    public record NodesRemovedKubeEvent(SkillEvents.NodesRemoved event) implements KubeEvent {
+    public static final class NodesRemovedKubeEvent extends EventJS {
+        private final SkillEvents.NodesRemoved event;
+
+        public NodesRemovedKubeEvent(SkillEvents.NodesRemoved event) {
+            this.event = event;
+        }
+
         public ServerPlayer getPlayer() {
             return event.getPlayer();
         }
@@ -157,7 +191,13 @@ public final class SkillKubeEvents {
         }
     }
 
-    public record SkyEventChangedKubeEvent(SkillEvents.SkyEventChanged event) implements KubeEvent {
+    public static final class SkyEventChangedKubeEvent extends EventJS {
+        private final SkillEvents.SkyEventChanged event;
+
+        public SkyEventChangedKubeEvent(SkillEvents.SkyEventChanged event) {
+            this.event = event;
+        }
+
         public MinecraftServer getServer() {
             return event.getServer();
         }
@@ -171,7 +211,13 @@ public final class SkillKubeEvents {
         }
     }
 
-    public record StarLandedKubeEvent(SkillEvents.StarLanded event) implements KubeEvent {
+    public static final class StarLandedKubeEvent extends EventJS {
+        private final SkillEvents.StarLanded event;
+
+        public StarLandedKubeEvent(SkillEvents.StarLanded event) {
+            this.event = event;
+        }
+
         public ServerLevel getLevel() {
             return event.getLevel();
         }
@@ -181,7 +227,13 @@ public final class SkillKubeEvents {
         }
     }
 
-    public record EliteSpawnedKubeEvent(SkillEvents.EliteSpawned event) implements KubeEvent {
+    public static final class EliteSpawnedKubeEvent extends EventJS {
+        private final SkillEvents.EliteSpawned event;
+
+        public EliteSpawnedKubeEvent(SkillEvents.EliteSpawned event) {
+            this.event = event;
+        }
+
         public Monster getMonster() {
             return event.getMonster();
         }

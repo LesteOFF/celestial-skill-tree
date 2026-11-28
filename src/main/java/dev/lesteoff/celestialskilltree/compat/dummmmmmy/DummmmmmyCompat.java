@@ -3,7 +3,8 @@ package dev.lesteoff.celestialskilltree.compat.dummmmmmy;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
 
 public final class DummmmmmyCompat {
     public static final String MOD_ID = "dummmmmmy";
@@ -14,7 +15,7 @@ public final class DummmmmmyCompat {
 
     public static void register() {
         Reflection.requireTypes(CRIT_TRACKER);
-        NeoForge.EVENT_BUS.addListener(SkillEvents.TreeCriticalHit.class,
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, SkillEvents.TreeCriticalHit.class,
                 event -> OptionalEvents.guard(MOD_ID, () -> showAsCritical(event)));
     }
 

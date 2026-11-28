@@ -1,7 +1,8 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
-import net.neoforged.fml.ModList;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.fml.ModList;
 
 import java.util.List;
 import java.util.Map;
@@ -10,19 +11,19 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public final class AttributeAliases {
-    public static final String APOTHIC_ATTRIBUTES = "apothic_attributes";
+    public static final String APOTHIC_ATTRIBUTES = "attributeslib";
     public static final String L2_DAMAGE_TRACKER = "l2damagetracker";
     public static final String PUFFISH_ATTRIBUTES = "puffish_attributes";
     private static final double FRACTION_BASE = 0;
     private static final double MULTIPLIER_BASE = 1;
     private static final double L2_CRIT_DAMAGE_BASE = 0.5;
     private static final Map<String, Alias> APOTHIC = Map.of(
-            "celestialskilltree:crit_chance", Alias.direct("apothic_attributes:crit_chance", FRACTION_BASE),
-            "celestialskilltree:crit_damage", Alias.direct("apothic_attributes:crit_damage", MULTIPLIER_BASE),
-            "celestialskilltree:dodge_chance", Alias.direct("apothic_attributes:dodge_chance", FRACTION_BASE),
-            "celestialskilltree:lifesteal", Alias.direct("apothic_attributes:life_steal", FRACTION_BASE),
-            "celestialskilltree:mining_speed", Alias.direct("apothic_attributes:mining_speed", MULTIPLIER_BASE),
-            "celestialskilltree:healing_received", Alias.direct("apothic_attributes:healing_received", MULTIPLIER_BASE));
+            "celestialskilltree:crit_chance", Alias.direct("attributeslib:crit_chance", FRACTION_BASE),
+            "celestialskilltree:crit_damage", Alias.direct("attributeslib:crit_damage", MULTIPLIER_BASE),
+            "celestialskilltree:dodge_chance", Alias.direct("attributeslib:dodge_chance", FRACTION_BASE),
+            "celestialskilltree:lifesteal", Alias.direct("attributeslib:life_steal", FRACTION_BASE),
+            "celestialskilltree:mining_speed", Alias.direct("attributeslib:mining_speed", MULTIPLIER_BASE),
+            "celestialskilltree:healing_received", Alias.direct("attributeslib:healing_received", MULTIPLIER_BASE));
     private static final Map<String, Alias> L2 = Map.of(
             "celestialskilltree:crit_chance", Alias.direct("l2damagetracker:crit_rate", FRACTION_BASE),
             "celestialskilltree:crit_damage", Alias.direct("l2damagetracker:crit_damage", L2_CRIT_DAMAGE_BASE));
@@ -47,7 +48,7 @@ public final class AttributeAliases {
         }
 
         public String operation(String original) {
-            return scalesAnotherValue && original.equals("add_value") ? "add_multiplied_base" : original;
+            return scalesAnotherValue && EffectEngine.op(original) == AttributeModifier.Operation.ADDITION ? "add_multiplied_base" : original;
         }
     }
 

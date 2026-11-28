@@ -7,17 +7,17 @@ import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.level.BlockEvent;
+import net.minecraftforge.event.TickEvent;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class MiningEvents {
     private static final double MIN_MINING_MULTIPLIER = 0.1;
     private static final Map<UUID, PendingWear> PENDING_WEAR = new HashMap<>();
@@ -67,13 +67,13 @@ public final class MiningEvents {
         if (preservation > 0 && wear.roll() < preservation) {
             wear.stack().setDamageValue(wear.damageBefore());
         } else if (preservation < 0 && wear.roll() < -preservation) {
-            wear.stack().hurtAndBreak(1, player.serverLevel(), player, item -> { });
+            wear.stack().hurtAndBreak(1, player, item -> { });
         }
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player) {
             PendingWear wear = PENDING_WEAR.remove(player.getUUID());
             if (wear != null && !wear.stack().isEmpty() && wear.stack().getDamageValue() > wear.damageBefore()) {
                 settleWear(player, wear);

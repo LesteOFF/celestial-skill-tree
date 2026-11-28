@@ -14,7 +14,7 @@ import net.minecraft.world.phys.HitResult;
 public final class MowziesMobsCompat {
     public static final String MOD_ID = "mowziesmobs";
     private static final String SUNSTRIKE = "com.bobmowzie.mowziesmobs.server.entity.effects.EntitySunstrike";
-    private static final ResourceLocation SUNSTRIKE_TYPE = ResourceLocation.fromNamespaceAndPath(MOD_ID, "sunstrike");
+    private static final ResourceLocation SUNSTRIKE_TYPE = new ResourceLocation(MOD_ID, "sunstrike");
 
     private MowziesMobsCompat() {
     }

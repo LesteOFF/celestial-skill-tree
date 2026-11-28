@@ -14,10 +14,10 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.fml.LogicalSide;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.fml.LogicalSide;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.common.ForgeConfigSpec;
+import net.minecraftforge.event.entity.player.PlayerEvent;
 
 import java.util.Collection;
 import java.util.Locale;
@@ -98,7 +98,7 @@ public final class AstralSorceryCompat {
     }
 
     private static int dayLength() {
-        return (Integer) ((ModConfigSpec.IntValue) Reflection.field(Reflection.staticField(GENERAL_CONFIG, "CONFIG"), "dayLength")).get();
+        return (Integer) ((ForgeConfigSpec.IntValue) Reflection.field(Reflection.staticField(GENERAL_CONFIG, "CONFIG"), "dayLength")).get();
     }
 
     private static boolean hasReachedTier(Player player, Condition condition) {
@@ -130,6 +130,7 @@ public final class AstralSorceryCompat {
     }
 
     private static Optional<String> id(Object constellation) {
-        return ((Optional<?>) Reflection.call(constellation, "getHolder")).map(holder -> ((Holder<?>) holder).getRegisteredName());
+        return ((Optional<?>) Reflection.call(constellation, "getHolder")).flatMap(holder -> ((Holder<?>) holder).unwrapKey())
+                .map(key -> key.location().toString());
     }
 }

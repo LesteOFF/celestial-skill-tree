@@ -14,7 +14,6 @@ import dev.lesteoff.celestialskilltree.registry.ModItems;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.SectionPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -32,13 +31,13 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
-import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
-import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.entity.EntityJoinLevelEvent;
+import net.minecraftforge.event.entity.EntityLeaveLevelEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
@@ -46,11 +45,12 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class EliteMobs {
     private static final String ROLLED_KEY = "celestialskilltree_elite_rolled";
     private static final String ELITE_KEY = "celestialskilltree_elite";
@@ -63,7 +63,7 @@ public final class EliteMobs {
     private static final Set<MobSpawnType> WILD_SPAWNS = EnumSet.of(MobSpawnType.NATURAL, MobSpawnType.CHUNK_GENERATION,
             MobSpawnType.STRUCTURE, MobSpawnType.PATROL, MobSpawnType.EVENT, MobSpawnType.REINFORCEMENT,
             MobSpawnType.JOCKEY);
-    private static final Set<MobSpawnType> SPAWNER_SPAWNS = EnumSet.of(MobSpawnType.SPAWNER, MobSpawnType.TRIAL_SPAWNER);
+    private static final Set<MobSpawnType> SPAWNER_SPAWNS = EnumSet.of(MobSpawnType.SPAWNER);
 
     private static final List<Predicate<Monster>> RIVAL_CLAIMS = new CopyOnWriteArrayList<>();
     private static final List<ToIntFunction<Monster>> NODE_BONUSES = new CopyOnWriteArrayList<>();
@@ -156,15 +156,15 @@ public final class EliteMobs {
         }
     }
 
-    private record EliteModifier(Holder.Reference<Attribute> attribute, AttributeInstance instance, AttributeModifier modifier) {
+    private record EliteModifier(Attribute attribute, AttributeInstance instance, AttributeModifier modifier) {
     }
 
     private static List<EliteModifier> eliteModifiers(LivingEntity monster) {
         List<EliteModifier> found = new ArrayList<>();
-        for (Holder.Reference<Attribute> attribute : BuiltInRegistries.ATTRIBUTE.holders().toList()) {
+        for (Attribute attribute : BuiltInRegistries.ATTRIBUTE) {
             AttributeInstance instance = monster.getAttribute(attribute);
             if (instance != null) {
-                instance.getModifiers().stream().filter(modifier -> EffectEngine.isOwnModifier(modifier.id(), MODIFIER_KIND))
+                instance.getModifiers().stream().filter(modifier -> EffectEngine.isOwnModifier(modifier, MODIFIER_KIND))
                         .forEach(modifier -> found.add(new EliteModifier(attribute, instance, modifier)));
             }
         }
@@ -172,7 +172,7 @@ public final class EliteMobs {
     }
 
     private static void demote(LivingEntity copy) {
-        eliteModifiers(copy).forEach(owned -> owned.instance().removeModifier(owned.modifier().id()));
+        eliteModifiers(copy).forEach(owned -> owned.instance().removeModifier(owned.modifier().getId()));
         copy.getPersistentData().remove(ELITE_KEY);
         copy.getPersistentData().remove(ORIGINAL_KEY);
         copy.setCustomName(null);
@@ -217,8 +217,8 @@ public final class EliteMobs {
     }
 
     public static List<Bonus> bonuses(LivingEntity monster) {
-        return eliteModifiers(monster).stream().map(owned -> new Bonus(owned.attribute().key().location().toString(),
-                owned.modifier().operation(), owned.modifier().amount())).toList();
+        return eliteModifiers(monster).stream().map(owned -> new Bonus(BuiltInRegistries.ATTRIBUTE.getKey(owned.attribute()).toString(),
+                owned.modifier().getOperation(), owned.modifier().getAmount())).toList();
     }
 
     public static boolean isElite(LivingEntity entity) {
@@ -252,15 +252,16 @@ public final class EliteMobs {
 
     private static void applyModifier(Monster monster, CompiledBuild.AttributeKey key, double amount) {
         ResourceLocation id = EffectEngine.modifierId(MODIFIER_KIND, key.id());
-        BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(key.attribute())).map(monster::getAttribute)
+        EffectEngine.registered(key.attribute()).map(monster::getAttribute)
                 .ifPresent(instance -> addOrIncrease(instance, id, amount, EffectEngine.op(key.operation())));
     }
 
     private static void addOrIncrease(AttributeInstance instance, ResourceLocation id, double amount,
                                       AttributeModifier.Operation operation) {
-        double existing = Optional.ofNullable(instance.getModifier(id)).map(AttributeModifier::amount).orElse(0.0);
-        instance.removeModifier(id);
-        instance.addPermanentModifier(new AttributeModifier(id, existing + amount, operation));
+        UUID uuid = EffectEngine.modifierUuid(id);
+        double existing = Optional.ofNullable(instance.getModifier(uuid)).map(AttributeModifier::getAmount).orElse(0.0);
+        instance.removeModifier(uuid);
+        instance.addPermanentModifier(EffectEngine.modifier(id, existing + amount, operation));
     }
 
     private static PlayerSkillState randomConstellation(SkillGraphSnapshot graph, RandomSource random, int nodeCount) {

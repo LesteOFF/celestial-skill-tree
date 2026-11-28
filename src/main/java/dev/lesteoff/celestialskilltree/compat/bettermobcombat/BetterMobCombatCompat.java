@@ -4,8 +4,8 @@ import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
 import net.minecraft.world.entity.monster.Monster;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
 public final class BetterMobCombatCompat {
     public static final String MOD_ID = "better_mob_combat_reimagined";
@@ -18,10 +18,10 @@ public final class BetterMobCombatCompat {
 
     public static void register() {
         Reflection.requireTypes(COMBAT_STATE);
-        NeoForge.EVENT_BUS.addListener(EntityTickEvent.Post.class, BetterMobCombatCompat::onTick);
+        MinecraftForge.EVENT_BUS.addListener(BetterMobCombatCompat::onTick);
     }
 
-    private static void onTick(EntityTickEvent.Post event) {
+    private static void onTick(LivingEvent.LivingTickEvent event) {
         boolean hastened = event.getEntity() instanceof Monster monster && !monster.level().isClientSide()
                 && monster.tickCount % HASTE_PERIOD_TICKS == 0 && !monster.getMainHandItem().isEmpty()
                 && EliteMobs.isElite(monster);

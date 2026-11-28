@@ -69,7 +69,7 @@ public final class Triggers {
             case "heal" -> player.heal((float) action.amount());
             case "self_effect" -> applyMobEffect(player, action, player);
             case "target_effect" -> applyMobEffect(player, action, target);
-            case "ignite_target" -> target.igniteForTicks(action.durationTicks());
+            case "ignite_target" -> BoonActions.ignite(target, action.durationTicks());
             case "gust" -> BoonActions.gust(player, action.amount());
             case "pull" -> BoonActions.pull(player, action.amount());
             case "burst" -> BoonActions.burst(player, target, action.amount());
@@ -93,7 +93,7 @@ public final class Triggers {
     }
 
     private static void applyMobEffect(ServerPlayer player, SkillEffect.Action action, LivingEntity receiver) {
-        BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect ->
+        BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(action.effect())).ifPresent(mobEffect ->
                 receiver.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player));
     }
 }

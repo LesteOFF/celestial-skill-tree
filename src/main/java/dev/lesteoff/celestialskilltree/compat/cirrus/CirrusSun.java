@@ -2,7 +2,7 @@ package dev.lesteoff.celestialskilltree.compat.cirrus;
 
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
-import net.neoforged.fml.ModList;
+import net.minecraftforge.fml.ModList;
 import org.joml.Matrix4f;
 
 import java.util.Optional;

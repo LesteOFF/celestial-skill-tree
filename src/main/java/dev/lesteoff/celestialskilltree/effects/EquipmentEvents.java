@@ -3,12 +3,12 @@ package dev.lesteoff.celestialskilltree.effects;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
+import net.minecraftforge.event.TickEvent;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class EquipmentEvents {
     private static final int CONDITIONAL_REFRESH_TICKS = 10;
 
@@ -29,12 +29,12 @@ public final class EquipmentEvents {
         }
         ItemStack worn = from.copy();
         worn.setDamageValue(to.getDamageValue());
-        return ItemStack.isSameItemSameComponents(worn, to);
+        return ItemStack.isSameItemSameTags(worn, to);
     }
 
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
             EffectEngine.updateConditionals(player);
         }
     }

@@ -5,6 +5,7 @@ import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -25,9 +26,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.BlockSnapshot;
-import net.neoforged.neoforge.event.level.BlockEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.BlockSnapshot;
+import net.minecraftforge.event.level.BlockEvent;
 
 import java.util.Comparator;
 import java.util.List;
@@ -49,13 +50,13 @@ final class BoonActions {
 
     static void gust(ServerPlayer player, double radius) {
         shove(player, radius, 1);
-        player.serverLevel().sendParticles(ParticleTypes.GUST_EMITTER_SMALL, player.getX(), player.getY(0.5), player.getZ(), 1, 0, 0, 0, 0);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.WIND_CHARGE_BURST.value(), SoundSource.PLAYERS, 1f, 1f);
+        player.serverLevel().sendParticles(ParticleTypes.CLOUD, player.getX(), player.getY(0.5), player.getZ(), 24, radius / 2, 0.3, radius / 2, 0.1);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.ENDER_DRAGON_FLAP, SoundSource.PLAYERS, 1f, 1f);
     }
 
     static void pull(ServerPlayer player, double radius) {
         shove(player, radius, -1);
-        player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1.value(), SoundSource.PLAYERS, 1f, 1f);
+        player.level().playSound(null, player.blockPosition(), SoundEvents.TRIDENT_RIPTIDE_1, SoundSource.PLAYERS, 1f, 1f);
     }
 
     private static void shove(ServerPlayer player, double radius, int awayFromPlayer) {
@@ -65,7 +66,7 @@ final class BoonActions {
     }
 
     static void areaEffect(ServerPlayer player, SkillEffect.Action action) {
-        BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect ->
+        BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(action.effect())).ifPresent(mobEffect ->
                 enemiesAround(player, action.amount()).forEach(near ->
                         near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
     }
@@ -89,7 +90,7 @@ final class BoonActions {
             bolt.setVisualOnly(true);
             player.level().addFreshEntity(bolt);
         }
-        target.hurt(player.damageSources().source(DamageTypes.LIGHTNING_BOLT, player), (float) damage);
+        target.hurt(new DamageSource(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(DamageTypes.LIGHTNING_BOLT), player), (float) damage);
     }
 
     static void lunge(ServerPlayer player, double speed) {
@@ -101,8 +102,14 @@ final class BoonActions {
         switch (player.getRandom().nextInt(CHAOS_OUTCOMES)) {
             case 0 -> smite(player, target, damage);
             case 1 -> launch(target, CHAOS_LAUNCH_SPEED);
-            case 2 -> target.igniteForTicks(CHAOS_BURN_TICKS);
+            case 2 -> ignite(target, CHAOS_BURN_TICKS);
             default -> burst(player, target, damage);
+        }
+    }
+
+    static void ignite(LivingEntity target, int ticks) {
+        if (target.getRemainingFireTicks() < ticks) {
+            target.setRemainingFireTicks(ticks);
         }
     }
 
@@ -119,7 +126,7 @@ final class BoonActions {
             return false;
         }
         BlockSnapshot snapshot = BlockSnapshot.create(level.dimension(), level, pos);
-        return !NeoForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snapshot, level.getBlockState(pos.below()), player)).isCanceled();
+        return !MinecraftForge.EVENT_BUS.post(new BlockEvent.EntityPlaceEvent(snapshot, level.getBlockState(pos.below()), player));
     }
 
     private static List<LivingEntity> enemiesAround(ServerPlayer player, double radius) {
@@ -135,7 +142,7 @@ final class BoonActions {
             near.hurt(blast, (float) damage);
         }
         player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, center.getX(), center.getY(0.5), center.getZ(), 1, 0, 0, 0, 0);
-        player.level().playSound(null, center.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1f, 1f);
+        player.level().playSound(null, center.blockPosition(), SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 1f, 1f);
     }
 
     static void blinkBehind(ServerPlayer player, LivingEntity target) {
@@ -149,7 +156,7 @@ final class BoonActions {
     }
 
     static void stackEffect(ServerPlayer player, SkillEffect.Action action) {
-        BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect -> {
+        BuiltInRegistries.MOB_EFFECT.getOptional(new ResourceLocation(action.effect())).ifPresent(mobEffect -> {
             MobEffectInstance current = player.getEffect(mobEffect);
             int amplifier = current == null ? 0 : Math.min(action.amplifier(), current.getAmplifier() + 1);
             player.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), amplifier));
@@ -158,7 +165,7 @@ final class BoonActions {
 
     static void raiseAlly(ServerPlayer player, SkillEffect.Action action, LivingEntity fallen) {
         Entity origin = fallen != null ? fallen : player;
-        Entity raised = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(action.effect()))
+        Entity raised = BuiltInRegistries.ENTITY_TYPE.getOptional(new ResourceLocation(action.effect()))
                 .map(type -> type.create(player.serverLevel())).orElse(null);
         if (!(raised instanceof TamableAnimal ally)) {
             return;

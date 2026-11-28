@@ -10,12 +10,13 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.common.util.FakePlayer;
-import net.neoforged.neoforge.event.entity.living.LivingDamageEvent;
-import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.items.ItemHandlerHelper;
 
 import java.util.HashSet;
 import java.util.Map;
@@ -25,7 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class BossRewards {
     private static final Map<LivingEntity, Set<UUID>> PARTICIPANTS = new WeakHashMap<>();
 
@@ -36,10 +37,10 @@ public final class BossRewards {
         return killer instanceof ServerPlayer && !(killer instanceof FakePlayer);
     }
 
-    @SubscribeEvent
-    public static void onBossHurt(LivingDamageEvent.Post event) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBossHurt(LivingDamageEvent event) {
         LivingEntity boss = event.getEntity();
-        boolean joinsTheFight = event.getNewDamage() > 0 && !boss.level().isClientSide()
+        boolean joinsTheFight = event.getAmount() > 0 && !boss.level().isClientSide()
                 && boss.getType().is(ModTags.FIRST_KILL_FRAGMENT) && isRealPlayer(event.getSource().getEntity());
         if (joinsTheFight) {
             PARTICIPANTS.computeIfAbsent(boss, fought -> new HashSet<>()).add(event.getSource().getEntity().getUUID());
@@ -61,9 +62,7 @@ public final class BossRewards {
 
     private static void reward(ServerPlayer killer, LivingEntity boss, int fragments) {
         String type = BuiltInRegistries.ENTITY_TYPE.getKey(boss.getType()).toString();
-        Set<String> killed = killer.getData(ModAttachments.BOSS_KILLS);
-        if (killed.add(type)) {
-            killer.setData(ModAttachments.BOSS_KILLS, killed);
+        if (ModAttachments.bossKills(killer).add(type)) {
             ItemHandlerHelper.giveItemToPlayer(killer, new ItemStack(ModItems.STAR_FRAGMENT.get(), fragments));
             killer.sendSystemMessage(Component.translatable("message.celestialskilltree.boss_fragments", fragments, boss.getDisplayName()));
         }

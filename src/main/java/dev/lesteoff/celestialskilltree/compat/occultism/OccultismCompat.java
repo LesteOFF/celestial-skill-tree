@@ -22,8 +22,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 
 import java.util.Collection;
 import java.util.List;
@@ -44,7 +45,7 @@ public final class OccultismCompat {
 
     public static void register() {
         Reflection.requireTypes(FAMILIAR);
-        NeoForge.EVENT_BUS.addListener(PlayerInteractEvent.EntityInteract.class,
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, PlayerInteractEvent.EntityInteract.class,
                 event -> OptionalEvents.guard(MOD_ID, () -> onInteract(event)));
     }
 

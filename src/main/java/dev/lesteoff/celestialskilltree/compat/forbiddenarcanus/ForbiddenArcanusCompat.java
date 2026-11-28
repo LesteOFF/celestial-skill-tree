@@ -13,7 +13,7 @@ import java.util.List;
 
 public final class ForbiddenArcanusCompat {
     public static final String MOD_ID = "forbidden_arcanus";
-    private static final ResourceLocation XPETRIFIED_ORB = ResourceLocation.fromNamespaceAndPath(MOD_ID, "xpetrified_orb");
+    private static final ResourceLocation XPETRIFIED_ORB = new ResourceLocation(MOD_ID, "xpetrified_orb");
     private static final String ESSENCE_HELPER = "com.stal111.forbidden_arcanus.common.essence.EssenceHelper";
     private static final String ESSENCE_TYPE = "com.stal111.forbidden_arcanus.common.block.entity.forge.essence.EssenceType";
 

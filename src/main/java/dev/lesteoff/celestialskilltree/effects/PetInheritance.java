@@ -3,19 +3,17 @@ package dev.lesteoff.celestialskilltree.effects;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.entity.living.LivingEvent;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -23,7 +21,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class PetInheritance {
     private static final String MODIFIER_KIND = "pet";
     private static final int REFRESH_PERIOD_TICKS = 100;
@@ -35,18 +33,19 @@ public final class PetInheritance {
     }
 
     @SubscribeEvent
-    public static void onTick(EntityTickEvent.Post event) {
-        boolean refreshesNow = event.getEntity() instanceof LivingEntity pet && !pet.level().isClientSide()
+    public static void onTick(LivingEvent.LivingTickEvent event) {
+        LivingEntity pet = event.getEntity();
+        boolean refreshesNow = !pet.level().isClientSide()
                 && pet.tickCount % REFRESH_PERIOD_TICKS == 1 && pet instanceof OwnableEntity
                 && pet.getType().is(ModTags.INHERITS_TREE);
-        if (refreshesNow && ((OwnableEntity) event.getEntity()).getOwner() instanceof ServerPlayer owner) {
-            inherit((LivingEntity) event.getEntity(), owner);
+        if (refreshesNow && ((OwnableEntity) pet).getOwner() instanceof ServerPlayer owner) {
+            inherit(pet, owner);
         }
     }
 
     public static void inherit(LivingEntity pet, ServerPlayer owner) {
         Map<AttributeModifier, AttributeInstance> wanted = wantedModifiers(pet, owner);
-        if (wanted.keySet().equals(inheritedModifiers(pet))) {
+        if (signature(wanted.keySet()).equals(signature(inheritedModifiers(pet)))) {
             return;
         }
         float healthBefore = pet.getHealth() / pet.getMaxHealth();
@@ -63,28 +62,32 @@ public final class PetInheritance {
             double amount = EffectEngine.scaled(sum) * share;
             if (instance != null && amount != 0) {
                 ResourceLocation id = EffectEngine.modifierId(MODIFIER_KIND, key.id());
-                wanted.put(new AttributeModifier(id, amount, EffectEngine.op(key.operation())), instance);
+                wanted.put(EffectEngine.modifier(id, amount, EffectEngine.op(key.operation())), instance);
             }
         });
         return wanted;
     }
 
+    private static Set<List<Object>> signature(Collection<AttributeModifier> modifiers) {
+        return modifiers.stream().map(modifier -> List.<Object>of(modifier.getId(), modifier.getAmount(), modifier.getOperation()))
+                .collect(Collectors.toSet());
+    }
+
     private static Set<AttributeModifier> inheritedModifiers(LivingEntity pet) {
         return INHERITED.stream().map(attributeId -> instanceOf(pet, attributeId)).filter(Objects::nonNull)
                 .flatMap(instance -> instance.getModifiers().stream())
-                .filter(modifier -> EffectEngine.isOwnModifier(modifier.id(), MODIFIER_KIND)).collect(Collectors.toSet());
+                .filter(modifier -> EffectEngine.isOwnModifier(modifier, MODIFIER_KIND)).collect(Collectors.toSet());
     }
 
     private static void clearInherited(AttributeInstance instance) {
         if (instance == null) {
             return;
         }
-        List.copyOf(instance.getModifiers()).stream().map(AttributeModifier::id)
-                .filter(id -> EffectEngine.isOwnModifier(id, MODIFIER_KIND)).forEach(instance::removeModifier);
+        List.copyOf(instance.getModifiers()).stream().filter(modifier -> EffectEngine.isOwnModifier(modifier, MODIFIER_KIND))
+                .map(AttributeModifier::getId).forEach(instance::removeModifier);
     }
 
     private static AttributeInstance instanceOf(LivingEntity pet, String attributeId) {
-        Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(attributeId)).orElse(null);
-        return attribute == null ? null : pet.getAttribute(attribute);
+        return EffectEngine.registered(attributeId).map(pet::getAttribute).orElse(null);
     }
 }
