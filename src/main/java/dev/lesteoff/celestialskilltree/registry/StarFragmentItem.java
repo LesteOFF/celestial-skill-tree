@@ -5,6 +5,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
 
@@ -26,7 +28,7 @@ public final class StarFragmentItem extends RedeemableItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.celestialskilltree.star_fragment.tooltip").withStyle(ChatFormatting.GRAY));
     }
 }

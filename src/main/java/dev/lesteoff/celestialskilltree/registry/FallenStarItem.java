@@ -11,13 +11,13 @@ import dev.lesteoff.celestialskilltree.progression.FallenStarService;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.server.SkillService;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.Level;
 
 import java.util.List;
 import java.util.Locale;
@@ -44,16 +44,15 @@ public final class FallenStarItem extends RedeemableItem {
         tag.putString(NODE, allocation.nodeId());
         tag.putInt(COST, allocation.paidCost());
         ItemStack stack = new ItemStack(ModItems.FALLEN_STAR.get());
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(tag));
+        stack.setTag(tag);
         return stack;
     }
 
     public static Optional<Contents> contents(ItemStack stack) {
-        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
-        if (data == null || !data.contains(OWNER) || !data.contains(NODE)) {
+        CompoundTag tag = stack.getTag();
+        if (tag == null || !tag.hasUUID(OWNER) || !tag.contains(NODE)) {
             return Optional.empty();
         }
-        CompoundTag tag = data.copyTag();
         return Optional.of(new Contents(tag.getUUID(OWNER), tag.getString(OWNER_NAME), tag.getString(NODE), Math.max(0, tag.getInt(COST))));
     }
 
@@ -95,7 +94,7 @@ public final class FallenStarItem extends RedeemableItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         contents(stack).ifPresent(star -> {
             String nameKey = SkillTreeManager.graph().flatMap(graph -> graph.node(star.nodeId())).map(SkillNodeDefinition::nameKey)
                     .orElse(star.nodeId());

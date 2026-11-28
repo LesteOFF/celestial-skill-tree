@@ -11,11 +11,11 @@ public final class McKnownIds implements KnownIds {
 
     @Override
     public boolean isAttribute(String id) {
-        return Ids.isValid(id) && (BuiltInRegistries.ATTRIBUTE.containsKey(ResourceLocation.parse(id)) || EffectEngine.hasAttributeTarget(id));
+        return Ids.isValid(id) && (BuiltInRegistries.ATTRIBUTE.containsKey(new ResourceLocation(id)) || EffectEngine.hasAttributeTarget(id));
     }
 
     @Override
     public boolean isMobEffect(String id) {
-        return Ids.isValid(id) && BuiltInRegistries.MOB_EFFECT.containsKey(ResourceLocation.parse(id));
+        return Ids.isValid(id) && BuiltInRegistries.MOB_EFFECT.containsKey(new ResourceLocation(id));
     }
 }

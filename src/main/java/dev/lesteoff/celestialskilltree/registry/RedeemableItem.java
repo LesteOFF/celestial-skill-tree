@@ -42,7 +42,9 @@ abstract class RedeemableItem extends Item {
                     .withStyle(ChatFormatting.RED), true);
             return false;
         }
-        stack.consume(1, player);
+        if (!player.getAbilities().instabuild) {
+            stack.shrink(1);
+        }
         SkillEvents.post(new SkillEvents.PointsGranted(player, points, SkillEvents.GrantSource.ITEM));
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, pitch);
         player.displayClientMessage(message.apply(result.available()).withStyle(ChatFormatting.AQUA), true);

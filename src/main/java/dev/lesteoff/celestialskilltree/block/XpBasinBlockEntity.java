@@ -6,7 +6,7 @@ import dev.lesteoff.celestialskilltree.registry.ModItems;
 import dev.lesteoff.celestialskilltree.server.CommunityTree;
 import dev.lesteoff.celestialskilltree.server.FluidXpWallet;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
@@ -15,11 +15,15 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler.FluidAction;
-import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemHandlerHelper;
-import net.neoforged.neoforge.items.ItemStackHandler;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.fluids.capability.IFluidHandler.FluidAction;
+import net.minecraftforge.fluids.capability.templates.FluidTank;
+import net.minecraftforge.items.IItemHandler;
+import net.minecraftforge.items.ItemHandlerHelper;
+import net.minecraftforge.items.ItemStackHandler;
 
 public final class XpBasinBlockEntity extends BlockEntity {
     private static final int TANK_CAPACITY_MB = 4_000;
@@ -28,7 +32,7 @@ public final class XpBasinBlockEntity extends BlockEntity {
     private static final String OUTPUT_KEY = "output";
     private static final String ABSORBED_KEY = "absorbed_mb";
 
-    private final FluidTank tank = new FluidTank(TANK_CAPACITY_MB, fluid -> fluid.is(FluidXpWallet.EXPERIENCE)) {
+    private final FluidTank tank = new FluidTank(TANK_CAPACITY_MB, fluid -> fluid.getFluid().is(FluidXpWallet.EXPERIENCE)) {
         @Override
         protected void onContentsChanged() {
             setChanged();
@@ -45,6 +49,8 @@ public final class XpBasinBlockEntity extends BlockEntity {
             setChanged();
         }
     };
+    private final LazyOptional<IFluidHandler> tankCapability = LazyOptional.of(() -> tank);
+    private final LazyOptional<IItemHandler> outputCapability = LazyOptional.of(() -> output);
     private long absorbedMb;
 
     public XpBasinBlockEntity(BlockPos pos, BlockState state) {
@@ -126,18 +132,36 @@ public final class XpBasinBlockEntity extends BlockEntity {
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        tag.put(TANK_KEY, tank.writeToNBT(registries, new CompoundTag()));
-        tag.put(OUTPUT_KEY, output.serializeNBT(registries));
+    public <T> LazyOptional<T> getCapability(Capability<T> capability, Direction side) {
+        if (capability == ForgeCapabilities.FLUID_HANDLER) {
+            return tankCapability.cast();
+        }
+        if (capability == ForgeCapabilities.ITEM_HANDLER) {
+            return outputCapability.cast();
+        }
+        return super.getCapability(capability, side);
+    }
+
+    @Override
+    public void invalidateCaps() {
+        super.invalidateCaps();
+        tankCapability.invalidate();
+        outputCapability.invalidate();
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag tag) {
+        super.saveAdditional(tag);
+        tag.put(TANK_KEY, tank.writeToNBT(new CompoundTag()));
+        tag.put(OUTPUT_KEY, output.serializeNBT());
         tag.putLong(ABSORBED_KEY, absorbedMb);
     }
 
     @Override
-    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        tank.readFromNBT(registries, tag.getCompound(TANK_KEY));
-        output.deserializeNBT(registries, tag.getCompound(OUTPUT_KEY));
+    public void load(CompoundTag tag) {
+        super.load(tag);
+        tank.readFromNBT(tag.getCompound(TANK_KEY));
+        output.deserializeNBT(tag.getCompound(OUTPUT_KEY));
         absorbedMb = tag.getLong(ABSORBED_KEY);
     }
 }

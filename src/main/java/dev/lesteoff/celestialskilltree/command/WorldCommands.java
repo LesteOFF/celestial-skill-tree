@@ -41,8 +41,8 @@ final class WorldCommands {
 
     static int constellate(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
-        Optional<Holder<EntityType<?>>> type = BuiltInRegistries.ENTITY_TYPE.getRandomElementOf(ModTags.RITUAL_CONSTELLATED,
-                source.getLevel().getRandom());
+        Optional<Holder<EntityType<?>>> type = BuiltInRegistries.ENTITY_TYPE.getTag(ModTags.RITUAL_CONSTELLATED)
+                .flatMap(tagged -> tagged.getRandomElement(source.getLevel().getRandom()));
         Entity summoned = type.map(Holder::value)
                 .map(chosen -> chosen.spawn(source.getLevel(), BlockPos.containing(source.getPosition()), MobSpawnType.COMMAND))
                 .orElse(null);

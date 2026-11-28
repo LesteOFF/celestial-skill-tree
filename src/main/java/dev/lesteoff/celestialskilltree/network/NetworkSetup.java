@@ -1,35 +1,90 @@
 package dev.lesteoff.celestialskilltree.network;
 
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.server.SkillRequests;
 import dev.lesteoff.celestialskilltree.server.TreeViewers;
-import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
-import net.neoforged.neoforge.network.registration.PayloadRegistrar;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.function.BiConsumer;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 public final class NetworkSetup {
     public static final String VERSION = "11";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(CelestialSkillTree.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
+    private static int nextId;
 
     private NetworkSetup() {
     }
 
-    public static void register(RegisterPayloadHandlersEvent e) {
-        PayloadRegistrar payloadRegistrar = e.registrar(VERSION);
-        payloadRegistrar.playToServer(Payloads.RequestSync.TYPE, Payloads.RequestSync.CODEC, SkillRequests::onRequestSync);
-        payloadRegistrar.playToServer(Payloads.BuyPoint.TYPE, Payloads.BuyPoint.CODEC, SkillRequests::onBuyPoint);
-        payloadRegistrar.playToServer(Payloads.ConfirmAllocation.TYPE, Payloads.ConfirmAllocation.CODEC, SkillRequests::onConfirm);
-        payloadRegistrar.playToServer(Payloads.RequestReset.TYPE, Payloads.RequestReset.CODEC, SkillRequests::onReset);
-        payloadRegistrar.playToServer(Payloads.RequestRefund.TYPE, Payloads.RequestRefund.CODEC, SkillRequests::onRefund);
-        payloadRegistrar.playToServer(Payloads.ToggleNode.TYPE, Payloads.ToggleNode.CODEC, SkillRequests::onToggle);
-        payloadRegistrar.playToServer(Payloads.DonateXp.TYPE, Payloads.DonateXp.CODEC, SkillRequests::onDonate);
-        payloadRegistrar.playToServer(Payloads.TreeViewing.TYPE, Payloads.TreeViewing.CODEC, TreeViewers::onViewing);
-        payloadRegistrar.playToServer(Payloads.UseBoon.TYPE, Payloads.UseBoon.CODEC, SkillRequests::onUseBoon);
-        payloadRegistrar.playToClient(Payloads.TreeViewer.TYPE, Payloads.TreeViewer.CODEC, (msg, ctx) -> ClientHandlers.viewer(msg));
-        payloadRegistrar.playToClient(Payloads.Gesture.TYPE, Payloads.Gesture.CODEC, (msg, ctx) -> ClientHandlers.gesture(msg));
-        payloadRegistrar.playToClient(Payloads.Stargaze.TYPE, Payloads.Stargaze.CODEC, (msg, ctx) -> ClientHandlers.stargaze());
-        payloadRegistrar.playToClient(Payloads.GraphSync.TYPE, Payloads.GraphSync.CODEC, (msg, ctx) -> ClientHandlers.graph(msg));
-        payloadRegistrar.playToClient(Payloads.StateSync.TYPE, Payloads.StateSync.CODEC, (msg, ctx) -> ClientHandlers.state(msg));
-        payloadRegistrar.playToClient(Payloads.CommunityProgressSync.TYPE, Payloads.CommunityProgressSync.CODEC,
-                (msg, ctx) -> ClientHandlers.community(msg));
-        payloadRegistrar.playToClient(Payloads.TransactionResult.TYPE, Payloads.TransactionResult.CODEC, (msg, ctx) -> ClientHandlers.result(msg));
-        payloadRegistrar.playToClient(Payloads.OpenScreen.TYPE, Payloads.OpenScreen.CODEC, (msg, ctx) -> ClientHandlers.open(msg));
+    public static void register() {
+        toServer(Payloads.RequestSync.class, Payloads.RequestSync::encode, Payloads.RequestSync::decode, SkillRequests::onRequestSync);
+        toServer(Payloads.BuyPoint.class, Payloads.BuyPoint::encode, Payloads.BuyPoint::decode, SkillRequests::onBuyPoint);
+        toServer(Payloads.ConfirmAllocation.class, Payloads.ConfirmAllocation::encode, Payloads.ConfirmAllocation::decode,
+                SkillRequests::onConfirm);
+        toServer(Payloads.RequestReset.class, Payloads.RequestReset::encode, Payloads.RequestReset::decode, SkillRequests::onReset);
+        toServer(Payloads.RequestRefund.class, Payloads.RequestRefund::encode, Payloads.RequestRefund::decode, SkillRequests::onRefund);
+        toServer(Payloads.ToggleNode.class, Payloads.ToggleNode::encode, Payloads.ToggleNode::decode, SkillRequests::onToggle);
+        toServer(Payloads.DonateXp.class, Payloads.DonateXp::encode, Payloads.DonateXp::decode, SkillRequests::onDonate);
+        toServer(Payloads.TreeViewing.class, Payloads.TreeViewing::encode, Payloads.TreeViewing::decode, TreeViewers::onViewing);
+        toServer(Payloads.UseBoon.class, Payloads.UseBoon::encode, Payloads.UseBoon::decode, SkillRequests::onUseBoon);
+        toClient(Payloads.TreeViewer.class, Payloads.TreeViewer::encode, Payloads.TreeViewer::decode, msg -> ClientHandlers.viewer(msg));
+        toClient(Payloads.Gesture.class, Payloads.Gesture::encode, Payloads.Gesture::decode, msg -> ClientHandlers.gesture(msg));
+        toClient(Payloads.Stargaze.class, Payloads.Stargaze::encode, Payloads.Stargaze::decode, msg -> ClientHandlers.stargaze());
+        toClient(Payloads.GraphSync.class, Payloads.GraphSync::encode, Payloads.GraphSync::decode, msg -> ClientHandlers.graph(msg));
+        toClient(Payloads.StateSync.class, Payloads.StateSync::encode, Payloads.StateSync::decode, msg -> ClientHandlers.state(msg));
+        toClient(Payloads.CommunityProgressSync.class, Payloads.CommunityProgressSync::encode, Payloads.CommunityProgressSync::decode,
+                msg -> ClientHandlers.community(msg));
+        toClient(Payloads.TransactionResult.class, Payloads.TransactionResult::encode, Payloads.TransactionResult::decode,
+                msg -> ClientHandlers.result(msg));
+        toClient(Payloads.OpenScreen.class, Payloads.OpenScreen::encode, Payloads.OpenScreen::decode, msg -> ClientHandlers.open(msg));
+    }
+
+    public static void sendToPlayer(ServerPlayer player, Object message) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), message);
+    }
+
+    public static void sendToServer(Object message) {
+        CHANNEL.sendToServer(message);
+    }
+
+    public static void sendToAll(Object message) {
+        CHANNEL.send(PacketDistributor.ALL.noArg(), message);
+    }
+
+    public static void sendToTracking(Entity entity, Object message) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity), message);
+    }
+
+    public static void sendToTrackingAndSelf(Entity entity, Object message) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), message);
+    }
+
+    private static <M> void toServer(Class<M> type, BiConsumer<M, FriendlyByteBuf> encoder, Function<FriendlyByteBuf, M> decoder,
+                                     BiConsumer<M, ServerPlayer> handler) {
+        CHANNEL.messageBuilder(type, nextId++, NetworkDirection.PLAY_TO_SERVER).encoder(encoder).decoder(decoder)
+                .consumerMainThread((message, context) -> {
+                    ServerPlayer sender = context.get().getSender();
+                    if (sender != null) {
+                        handler.accept(message, sender);
+                    }
+                }).add();
+    }
+
+    private static <M> void toClient(Class<M> type, BiConsumer<M, FriendlyByteBuf> encoder, Function<FriendlyByteBuf, M> decoder,
+                                     Consumer<M> handler) {
+        CHANNEL.messageBuilder(type, nextId++, NetworkDirection.PLAY_TO_CLIENT).encoder(encoder).decoder(decoder)
+                .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> handler.accept(message)))
+                .add();
     }
 }

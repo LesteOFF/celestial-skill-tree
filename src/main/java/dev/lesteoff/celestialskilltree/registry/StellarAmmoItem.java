@@ -13,14 +13,15 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
+import org.jetbrains.annotations.Nullable;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class StellarAmmoItem extends Item {
     private static final String SHOTS_KEY = "celestialskilltree_stellar_shots";
     private static final int MAX_LOADED_SHOTS = 10_000;
@@ -35,7 +36,9 @@ public final class StellarAmmoItem extends Item {
         if (player instanceof ServerPlayer shooter) {
             int loaded = Math.min(MAX_LOADED_SHOTS, shots(shooter) + ServerConfig.STELLAR_AMMO_SHOTS.get());
             setShots(shooter, loaded);
-            stack.consume(1, shooter);
+            if (!shooter.getAbilities().instabuild) {
+                stack.shrink(1);
+            }
             level.playSound(null, shooter.blockPosition(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.PLAYERS, 1f, 1.6f);
             shooter.displayClientMessage(Component.translatable("message.celestialskilltree.stellar_ammo.loaded", loaded)
                     .withStyle(ChatFormatting.LIGHT_PURPLE), true);
@@ -44,7 +47,7 @@ public final class StellarAmmoItem extends Item {
     }
 
     @SubscribeEvent
-    public static void onGunshotLands(LivingIncomingDamageEvent event) {
+    public static void onGunshotLands(LivingHurtEvent event) {
         boolean stellarShot = event.getSource().is(ModTags.COUNTS_AS_PROJECTILE) && event.getAmount() > 0
                 && event.getSource().getEntity() instanceof ServerPlayer shooter && shots(shooter) > 0;
         if (stellarShot) {
@@ -72,7 +75,7 @@ public final class StellarAmmoItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.celestialskilltree.stellar_ammo.tooltip", ServerConfig.STELLAR_AMMO_SHOTS.get(),
                 Math.round(ServerConfig.STELLAR_AMMO_BONUS.get() * 100)).withStyle(ChatFormatting.GRAY));
     }

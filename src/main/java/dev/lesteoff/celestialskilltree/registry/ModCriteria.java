@@ -1,22 +1,18 @@
 package dev.lesteoff.celestialskilltree.registry;
 
-import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.server.MilestoneTrigger;
-import net.minecraft.advancements.CriterionTrigger;
-import net.minecraft.core.registries.Registries;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.neoforge.registries.DeferredHolder;
-import net.neoforged.neoforge.registries.DeferredRegister;
+import net.minecraft.advancements.CriteriaTriggers;
+
+import java.util.function.Supplier;
 
 public final class ModCriteria {
-    public static final DeferredRegister<CriterionTrigger<?>> TRIGGERS = DeferredRegister.create(Registries.TRIGGER_TYPE, CelestialSkillTree.MODID);
-
-    public static final DeferredHolder<CriterionTrigger<?>, MilestoneTrigger> MILESTONE = TRIGGERS.register("milestone", MilestoneTrigger::new);
+    private static final MilestoneTrigger MILESTONE_TRIGGER = new MilestoneTrigger();
+    public static final Supplier<MilestoneTrigger> MILESTONE = () -> MILESTONE_TRIGGER;
 
     private ModCriteria() {
     }
 
-    public static void register(IEventBus modBus) {
-        TRIGGERS.register(modBus);
+    public static void register() {
+        CriteriaTriggers.register(MILESTONE_TRIGGER);
     }
 }

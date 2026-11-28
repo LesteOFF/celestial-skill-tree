@@ -8,9 +8,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Monster;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.common.NeoForge;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.Cancelable;
+import net.minecraftforge.eventbus.api.Event;
 
 import java.util.List;
 import java.util.Set;
@@ -20,11 +20,12 @@ public final class SkillEvents {
     }
 
     public static <E extends Event> E post(E event) {
-        return NeoForge.EVENT_BUS.post(event);
+        MinecraftForge.EVENT_BUS.post(event);
+        return event;
     }
 
-    public static <E extends Event & ICancellableEvent> boolean allows(E event) {
-        return !post(event).isCanceled();
+    public static <E extends Event> boolean allows(E event) {
+        return !MinecraftForge.EVENT_BUS.post(event);
     }
 
     public abstract static class OfPlayer extends Event {
@@ -245,7 +246,8 @@ public final class SkillEvents {
         }
     }
 
-    public static final class PointsBuying extends OfPlayer implements ICancellableEvent {
+    @Cancelable
+    public static final class PointsBuying extends OfPlayer {
         private final int count;
 
         public PointsBuying(ServerPlayer player, int count) {
@@ -258,7 +260,8 @@ public final class SkillEvents {
         }
     }
 
-    public static final class NodesLearning extends OfPlayer implements ICancellableEvent {
+    @Cancelable
+    public static final class NodesLearning extends OfPlayer {
         private final List<String> nodes;
 
         public NodesLearning(ServerPlayer player, List<String> nodes) {
@@ -271,7 +274,8 @@ public final class SkillEvents {
         }
     }
 
-    public static final class RefundRequested extends OfPlayer implements ICancellableEvent {
+    @Cancelable
+    public static final class RefundRequested extends OfPlayer {
         private final String node;
         private final List<String> nodesRemoved;
         private final int pointsReturned;
@@ -296,7 +300,8 @@ public final class SkillEvents {
         }
     }
 
-    public static final class EliteSpawning extends Event implements ICancellableEvent {
+    @Cancelable
+    public static final class EliteSpawning extends Event {
         private final Monster monster;
         private int nodeCount;
 
@@ -318,13 +323,15 @@ public final class SkillEvents {
         }
     }
 
-    public static final class StarFalling extends OfPlayer implements ICancellableEvent {
+    @Cancelable
+    public static final class StarFalling extends OfPlayer {
         public StarFalling(ServerPlayer player) {
             super(player);
         }
     }
 
-    public static final class FallenStarDropping extends OfPlayer implements ICancellableEvent {
+    @Cancelable
+    public static final class FallenStarDropping extends OfPlayer {
         private final String node;
 
         public FallenStarDropping(ServerPlayer player, String node) {
@@ -337,7 +344,8 @@ public final class SkillEvents {
         }
     }
 
-    public static final class TriggerFiring extends OfPlayer implements ICancellableEvent {
+    @Cancelable
+    public static final class TriggerFiring extends OfPlayer {
         private final String trigger;
         private final String action;
         private final LivingEntity target;

@@ -1,6 +1,5 @@
 package dev.lesteoff.celestialskilltree.network;
 
-import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
@@ -10,138 +9,181 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
 import dev.lesteoff.celestialskilltree.registry.StateCodecs;
-import io.netty.buffer.ByteBuf;
-import net.minecraft.core.UUIDUtil;
-import net.minecraft.network.RegistryFriendlyByteBuf;
+import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.EncoderException;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class Payloads {
+    static final int NODE_ID_LENGTH = 64;
+
     private Payloads() {
     }
 
-    private static <T extends CustomPacketPayload> CustomPacketPayload.Type<T> typeOf(String name) {
-        return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, name));
+    static String readNodeId(FriendlyByteBuf buf) {
+        return buf.readUtf(NODE_ID_LENGTH);
     }
 
-    static final StreamCodec<ByteBuf, String> NODE_ID = ByteBufCodecs.stringUtf8(64);
+    static void writeNodeId(FriendlyByteBuf buf, String nodeId) {
+        buf.writeUtf(nodeId, NODE_ID_LENGTH);
+    }
 
-    public record RequestSync(String knownFingerprint) implements CustomPacketPayload {
-        public static final Type<RequestSync> TYPE = typeOf("request_sync");
-        public static final StreamCodec<ByteBuf, RequestSync> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(64), RequestSync::knownFingerprint, RequestSync::new);
+    static <T> List<T> readList(FriendlyByteBuf buf, int max, FriendlyByteBuf.Reader<T> reader) {
+        int size = buf.readVarInt();
+        if (size > max) {
+            throw new DecoderException(size + " elements exceed the limit of " + max);
+        }
+        List<T> list = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            list.add(reader.apply(buf));
+        }
+        return list;
+    }
 
-        public Type<RequestSync> type() {
-            return TYPE;
+    static <T> void writeList(FriendlyByteBuf buf, List<T> list, int max, FriendlyByteBuf.Writer<T> writer) {
+        if (list.size() > max) {
+            throw new EncoderException(list.size() + " elements exceed the limit of " + max);
+        }
+        buf.writeCollection(list, writer);
+    }
+
+    static void writeCurve(FriendlyByteBuf buf, XpCurve curve) {
+        buf.writeVarInt(curve.base());
+        buf.writeVarInt(curve.linear());
+        buf.writeVarInt(curve.quadratic());
+        buf.writeDouble(curve.discount());
+    }
+
+    static XpCurve readCurve(FriendlyByteBuf buf) {
+        return new XpCurve(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(), buf.readDouble());
+    }
+
+    static void writeState(FriendlyByteBuf buf, PlayerSkillState state) {
+        buf.writeNbt((CompoundTag) StateCodecs.STATE.encodeStart(NbtOps.INSTANCE, state)
+                .getOrThrow(false, error -> {
+                }));
+    }
+
+    static PlayerSkillState readState(FriendlyByteBuf buf) {
+        CompoundTag tag = buf.readNbt();
+        if (tag == null) {
+            throw new DecoderException("Missing skill state");
+        }
+        return StateCodecs.STATE.parse(NbtOps.INSTANCE, tag).result()
+                .orElseThrow(() -> new DecoderException("Failed to decode skill state"));
+    }
+
+    public record RequestSync(String knownFingerprint) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUtf(knownFingerprint, 64);
+        }
+
+        public static RequestSync decode(FriendlyByteBuf buf) {
+            return new RequestSync(buf.readUtf(64));
         }
     }
 
-    public record BuyPoint(UUID requestId, long expectedStateRevision, int count) implements CustomPacketPayload {
-        public static final Type<BuyPoint> TYPE = typeOf("buy_point");
-        public static final StreamCodec<ByteBuf, BuyPoint> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, BuyPoint::requestId, ByteBufCodecs.VAR_LONG, BuyPoint::expectedStateRevision,
-                ByteBufCodecs.VAR_INT, BuyPoint::count, BuyPoint::new);
+    public record BuyPoint(UUID requestId, long expectedStateRevision, int count) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarLong(expectedStateRevision);
+            buf.writeVarInt(count);
+        }
 
-        public Type<BuyPoint> type() {
-            return TYPE;
+        public static BuyPoint decode(FriendlyByteBuf buf) {
+            return new BuyPoint(buf.readUUID(), buf.readVarLong(), buf.readVarInt());
         }
     }
 
-    public record DonateXp(UUID requestId, long expectedStateRevision, String starId, int amount) implements CustomPacketPayload {
-        public static final Type<DonateXp> TYPE = typeOf("donate_xp");
-        public static final StreamCodec<ByteBuf, DonateXp> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, DonateXp::requestId, ByteBufCodecs.VAR_LONG, DonateXp::expectedStateRevision,
-                NODE_ID, DonateXp::starId, ByteBufCodecs.VAR_INT, DonateXp::amount, DonateXp::new);
+    public record DonateXp(UUID requestId, long expectedStateRevision, String starId, int amount) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarLong(expectedStateRevision);
+            writeNodeId(buf, starId);
+            buf.writeVarInt(amount);
+        }
 
-        public Type<DonateXp> type() {
-            return TYPE;
+        public static DonateXp decode(FriendlyByteBuf buf) {
+            return new DonateXp(buf.readUUID(), buf.readVarLong(), readNodeId(buf), buf.readVarInt());
         }
     }
 
-    public record ConfirmAllocation(UUID requestId, long expectedStateRevision, int expectedGraphRevision,
-                                    List<String> nodes) implements CustomPacketPayload {
-        public static final Type<ConfirmAllocation> TYPE = typeOf("confirm_allocation");
-        public static final StreamCodec<ByteBuf, ConfirmAllocation> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, ConfirmAllocation::requestId,
-                ByteBufCodecs.VAR_LONG, ConfirmAllocation::expectedStateRevision,
-                ByteBufCodecs.VAR_INT, ConfirmAllocation::expectedGraphRevision,
-                NODE_ID.apply(ByteBufCodecs.list(AllocationService.MAX_BATCH)), ConfirmAllocation::nodes,
-                ConfirmAllocation::new);
+    public record ConfirmAllocation(UUID requestId, long expectedStateRevision, int expectedGraphRevision, List<String> nodes) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarLong(expectedStateRevision);
+            buf.writeVarInt(expectedGraphRevision);
+            writeList(buf, nodes, AllocationService.MAX_BATCH, Payloads::writeNodeId);
+        }
 
-        public Type<ConfirmAllocation> type() {
-            return TYPE;
+        public static ConfirmAllocation decode(FriendlyByteBuf buf) {
+            return new ConfirmAllocation(buf.readUUID(), buf.readVarLong(), buf.readVarInt(),
+                    readList(buf, AllocationService.MAX_BATCH, Payloads::readNodeId));
         }
     }
 
-    public record RequestReset(UUID requestId, long expectedStateRevision, int expectedGraphRevision)
-            implements CustomPacketPayload {
-        public static final Type<RequestReset> TYPE = typeOf("request_reset");
-        public static final StreamCodec<ByteBuf, RequestReset> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, RequestReset::requestId, ByteBufCodecs.VAR_LONG, RequestReset::expectedStateRevision,
-                ByteBufCodecs.VAR_INT, RequestReset::expectedGraphRevision, RequestReset::new);
+    public record RequestReset(UUID requestId, long expectedStateRevision, int expectedGraphRevision) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarLong(expectedStateRevision);
+            buf.writeVarInt(expectedGraphRevision);
+        }
 
-        public Type<RequestReset> type() {
-            return TYPE;
+        public static RequestReset decode(FriendlyByteBuf buf) {
+            return new RequestReset(buf.readUUID(), buf.readVarLong(), buf.readVarInt());
         }
     }
 
-    public record RequestRefund(UUID requestId, long expectedStateRevision, int expectedGraphRevision, String nodeId)
-            implements CustomPacketPayload {
-        public static final Type<RequestRefund> TYPE = typeOf("request_refund");
-        public static final StreamCodec<ByteBuf, RequestRefund> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, RequestRefund::requestId,
-                ByteBufCodecs.VAR_LONG, RequestRefund::expectedStateRevision,
-                ByteBufCodecs.VAR_INT, RequestRefund::expectedGraphRevision,
-                NODE_ID, RequestRefund::nodeId, RequestRefund::new);
+    public record RequestRefund(UUID requestId, long expectedStateRevision, int expectedGraphRevision, String nodeId) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarLong(expectedStateRevision);
+            buf.writeVarInt(expectedGraphRevision);
+            writeNodeId(buf, nodeId);
+        }
 
-        public Type<RequestRefund> type() {
-            return TYPE;
+        public static RequestRefund decode(FriendlyByteBuf buf) {
+            return new RequestRefund(buf.readUUID(), buf.readVarLong(), buf.readVarInt(), readNodeId(buf));
         }
     }
 
-    public record ToggleNode(UUID requestId, long expectedStateRevision, int expectedGraphRevision, String nodeId)
-            implements CustomPacketPayload {
-        public static final Type<ToggleNode> TYPE = typeOf("toggle_node");
-        public static final StreamCodec<ByteBuf, ToggleNode> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, ToggleNode::requestId,
-                ByteBufCodecs.VAR_LONG, ToggleNode::expectedStateRevision,
-                ByteBufCodecs.VAR_INT, ToggleNode::expectedGraphRevision,
-                NODE_ID, ToggleNode::nodeId, ToggleNode::new);
+    public record ToggleNode(UUID requestId, long expectedStateRevision, int expectedGraphRevision, String nodeId) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarLong(expectedStateRevision);
+            buf.writeVarInt(expectedGraphRevision);
+            writeNodeId(buf, nodeId);
+        }
 
-        public Type<ToggleNode> type() {
-            return TYPE;
+        public static ToggleNode decode(FriendlyByteBuf buf) {
+            return new ToggleNode(buf.readUUID(), buf.readVarLong(), buf.readVarInt(), readNodeId(buf));
         }
     }
 
-    public record GraphSync(int revision, byte[] data) implements CustomPacketPayload {
-        public static final Type<GraphSync> TYPE = typeOf("graph_sync");
-        public static final StreamCodec<ByteBuf, GraphSync> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, GraphSync::revision, ByteBufCodecs.byteArray(GraphCodec.MAX_BYTES), GraphSync::data,
-                GraphSync::new);
+    public record GraphSync(int revision, byte[] data) {
+        public void encode(FriendlyByteBuf buf) {
+            if (data.length > GraphCodec.MAX_BYTES) {
+                throw new EncoderException(data.length + " bytes exceed the limit of " + GraphCodec.MAX_BYTES);
+            }
+            buf.writeVarInt(revision);
+            buf.writeByteArray(data);
+        }
 
-        public Type<GraphSync> type() {
-            return TYPE;
+        public static GraphSync decode(FriendlyByteBuf buf) {
+            return new GraphSync(buf.readVarInt(), buf.readByteArray(GraphCodec.MAX_BYTES));
         }
     }
 
     public record Economy(int nextPointCost, int pointLimit, boolean xpPurchaseEnabled, boolean orbRequired,
                           boolean nodeRefundsEnabled, boolean orbRequiredForNodeRefund, long walletXp) {
-        private static final StreamCodec<ByteBuf, Economy> RULES = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, Economy::nextPointCost, ByteBufCodecs.VAR_INT, Economy::pointLimit,
-                ByteBufCodecs.BOOL, Economy::xpPurchaseEnabled, ByteBufCodecs.BOOL, Economy::orbRequired,
-                ByteBufCodecs.BOOL, Economy::nodeRefundsEnabled, ByteBufCodecs.BOOL, Economy::orbRequiredForNodeRefund,
-                Economy::new);
-        public static final StreamCodec<ByteBuf, Economy> CODEC = StreamCodec.composite(
-                RULES, economy -> economy, ByteBufCodecs.VAR_LONG, Economy::walletXp, Economy::withWalletXp);
-
         public Economy(int nextPointCost, int pointLimit, boolean xpPurchaseEnabled, boolean orbRequired,
                        boolean nodeRefundsEnabled, boolean orbRequiredForNodeRefund) {
             this(nextPointCost, pointLimit, xpPurchaseEnabled, orbRequired, nodeRefundsEnabled, orbRequiredForNodeRefund, 0);
@@ -151,23 +193,35 @@ public final class Payloads {
             return new Economy(nextPointCost, pointLimit, xpPurchaseEnabled, orbRequired, nodeRefundsEnabled,
                     orbRequiredForNodeRefund, stored);
         }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(nextPointCost);
+            buf.writeVarInt(pointLimit);
+            buf.writeBoolean(xpPurchaseEnabled);
+            buf.writeBoolean(orbRequired);
+            buf.writeBoolean(nodeRefundsEnabled);
+            buf.writeBoolean(orbRequiredForNodeRefund);
+            buf.writeVarLong(walletXp);
+        }
+
+        public static Economy decode(FriendlyByteBuf buf) {
+            return new Economy(buf.readVarInt(), buf.readVarInt(), buf.readBoolean(), buf.readBoolean(), buf.readBoolean(),
+                    buf.readBoolean(), buf.readVarLong());
+        }
     }
 
-    static final StreamCodec<ByteBuf, XpCurve> CURVE = StreamCodec.composite(
-            ByteBufCodecs.VAR_INT, XpCurve::base, ByteBufCodecs.VAR_INT, XpCurve::linear,
-            ByteBufCodecs.VAR_INT, XpCurve::quadratic, ByteBufCodecs.DOUBLE, XpCurve::discount, XpCurve::new);
-
     public record Position(float x, float y) {
-        public static final StreamCodec<ByteBuf, Position> CODEC = StreamCodec.composite(
-                ByteBufCodecs.FLOAT, Position::x, ByteBufCodecs.FLOAT, Position::y, Position::new);
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeFloat(x);
+            buf.writeFloat(y);
+        }
+
+        public static Position decode(FriendlyByteBuf buf) {
+            return new Position(buf.readFloat(), buf.readFloat());
+        }
     }
 
     public record TierInfo(String id, long xpRequired, String parent, String exclusive, String icon, Position position) {
-        public static final StreamCodec<ByteBuf, TierInfo> CODEC = StreamCodec.composite(
-                NODE_ID, TierInfo::id, ByteBufCodecs.VAR_LONG, TierInfo::xpRequired, NODE_ID, TierInfo::parent,
-                NODE_ID, TierInfo::exclusive, ByteBufCodecs.STRING_UTF8, TierInfo::icon, Position.CODEC, TierInfo::position,
-                TierInfo::new);
-
         public float x() {
             return position.x();
         }
@@ -179,34 +233,59 @@ public final class Payloads {
         public boolean rivals(TierInfo other) {
             return !id.equals(other.id) && !exclusive.isEmpty() && exclusive.equals(other.exclusive);
         }
+
+        public void encode(FriendlyByteBuf buf) {
+            writeNodeId(buf, id);
+            buf.writeVarLong(xpRequired);
+            writeNodeId(buf, parent);
+            writeNodeId(buf, exclusive);
+            buf.writeUtf(icon);
+            position.encode(buf);
+        }
+
+        public static TierInfo decode(FriendlyByteBuf buf) {
+            return new TierInfo(readNodeId(buf), buf.readVarLong(), readNodeId(buf), readNodeId(buf), buf.readUtf(),
+                    Position.decode(buf));
+        }
     }
 
     public record Patron(String name, long xp) {
-        public static final StreamCodec<ByteBuf, Patron> CODEC = StreamCodec.composite(
-                ByteBufCodecs.stringUtf8(16), Patron::name, ByteBufCodecs.VAR_LONG, Patron::xp, Patron::new);
+        private static final int MAX_NAME_LENGTH = 16;
 
         public boolean anonymous() {
             return name.isEmpty();
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUtf(name, MAX_NAME_LENGTH);
+            buf.writeVarLong(xp);
+        }
+
+        public static Patron decode(FriendlyByteBuf buf) {
+            return new Patron(buf.readUtf(MAX_NAME_LENGTH), buf.readVarLong());
         }
     }
 
     public record StarProgress(String id, long donated, CommunityProgress.StarStatus status, List<Patron> patrons) {
         public static final int MAX_PATRONS = 3;
-        public static final StreamCodec<ByteBuf, StarProgress> CODEC = StreamCodec.composite(
-                NODE_ID, StarProgress::id, ByteBufCodecs.VAR_LONG, StarProgress::donated,
-                ByteBufCodecs.idMapper(CommunityProgress.StarStatus::byId, CommunityProgress.StarStatus::ordinal), StarProgress::status,
-                Patron.CODEC.apply(ByteBufCodecs.list(MAX_PATRONS)), StarProgress::patrons, StarProgress::new);
+
+        public void encode(FriendlyByteBuf buf) {
+            writeNodeId(buf, id);
+            buf.writeVarLong(donated);
+            buf.writeVarInt(status.ordinal());
+            writeList(buf, patrons, MAX_PATRONS, (out, patron) -> patron.encode(out));
+        }
+
+        public static StarProgress decode(FriendlyByteBuf buf) {
+            return new StarProgress(readNodeId(buf), buf.readVarLong(), CommunityProgress.StarStatus.byId(buf.readVarInt()),
+                    readList(buf, MAX_PATRONS, Patron::decode));
+        }
     }
 
     public record Community(List<StarProgress> stars, List<Patron> ranking, int ownRank, long ownTotal, long anonymousXp,
                             int patronCount) {
         public static final int MAX_RANKING = 256;
         public static final Community NONE = new Community(List.of(), List.of(), 0, 0, 0, 0);
-        public static final StreamCodec<ByteBuf, Community> CODEC = StreamCodec.composite(
-                StarProgress.CODEC.apply(ByteBufCodecs.list(CommunityParser.MAX_STARS)), Community::stars,
-                Patron.CODEC.apply(ByteBufCodecs.list(MAX_RANKING)), Community::ranking,
-                ByteBufCodecs.VAR_INT, Community::ownRank, ByteBufCodecs.VAR_LONG, Community::ownTotal,
-                ByteBufCodecs.VAR_LONG, Community::anonymousXp, ByteBufCodecs.VAR_INT, Community::patronCount, Community::new);
 
         public Optional<StarProgress> progress(String starId) {
             return stars.stream().filter(star -> star.id().equals(starId)).findFirst();
@@ -223,18 +302,35 @@ public final class Payloads {
         public long litCount() {
             return stars.stream().filter(star -> star.status() == CommunityProgress.StarStatus.LIT).count();
         }
+
+        public void encode(FriendlyByteBuf buf) {
+            writeList(buf, stars, CommunityParser.MAX_STARS, (out, star) -> star.encode(out));
+            writeList(buf, ranking, MAX_RANKING, (out, patron) -> patron.encode(out));
+            buf.writeVarInt(ownRank);
+            buf.writeVarLong(ownTotal);
+            buf.writeVarLong(anonymousXp);
+            buf.writeVarInt(patronCount);
+        }
+
+        public static Community decode(FriendlyByteBuf buf) {
+            return new Community(readList(buf, CommunityParser.MAX_STARS, StarProgress::decode), readList(buf, MAX_RANKING, Patron::decode),
+                    buf.readVarInt(), buf.readVarLong(), buf.readVarLong(), buf.readVarInt());
+        }
     }
 
     public record SignBonus(String descriptionKey, boolean active) {
-        public static final StreamCodec<ByteBuf, SignBonus> CODEC = StreamCodec.composite(
-                ByteBufCodecs.STRING_UTF8, SignBonus::descriptionKey, ByteBufCodecs.BOOL, SignBonus::active, SignBonus::new);
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUtf(descriptionKey);
+            buf.writeBoolean(active);
+        }
+
+        public static SignBonus decode(FriendlyByteBuf buf) {
+            return new SignBonus(buf.readUtf(), buf.readBoolean());
+        }
     }
 
     public record SignInfo(String id, String descriptionKey, List<SignBonus> bonuses) {
         public static final int MAX_BONUSES = 8;
-        public static final StreamCodec<ByteBuf, SignInfo> CODEC = StreamCodec.composite(
-                NODE_ID, SignInfo::id, ByteBufCodecs.STRING_UTF8, SignInfo::descriptionKey,
-                SignBonus.CODEC.apply(ByteBufCodecs.list(MAX_BONUSES)), SignInfo::bonuses, SignInfo::new);
 
         public static MutableComponent describe(List<String> descriptionKeys) {
             MutableComponent description = Component.empty();
@@ -246,16 +342,21 @@ public final class Payloads {
             }
             return description;
         }
+
+        public void encode(FriendlyByteBuf buf) {
+            writeNodeId(buf, id);
+            buf.writeUtf(descriptionKey);
+            writeList(buf, bonuses, MAX_BONUSES, (out, bonus) -> bonus.encode(out));
+        }
+
+        public static SignInfo decode(FriendlyByteBuf buf) {
+            return new SignInfo(readNodeId(buf), buf.readUtf(), readList(buf, MAX_BONUSES, SignBonus::decode));
+        }
     }
 
     public record WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs) {
         public static final int MAX_SIGNS = 64;
         public static final WorldRules NONE = new WorldRules(SkyEvent.NONE, List.of(), Community.NONE, List.of());
-        public static final StreamCodec<ByteBuf, WorldRules> CODEC = StreamCodec.composite(
-                ByteBufCodecs.idMapper(SkyEvent::byId, SkyEvent::ordinal), WorldRules::skyEvent,
-                TierInfo.CODEC.apply(ByteBufCodecs.list(CommunityParser.MAX_STARS)), WorldRules::communityTiers,
-                Community.CODEC, WorldRules::community,
-                SignInfo.CODEC.apply(ByteBufCodecs.list(MAX_SIGNS)), WorldRules::signs, WorldRules::new);
 
         public List<String> signIds() {
             return signs.stream().map(SignInfo::id).toList();
@@ -276,107 +377,126 @@ public final class Payloads {
         public WorldRules withCommunity(Community updated) {
             return new WorldRules(skyEvent, communityTiers, updated, signs);
         }
-    }
 
-    public record CommunityProgressSync(Community community) implements CustomPacketPayload {
-        public static final Type<CommunityProgressSync> TYPE = typeOf("community_progress");
-        public static final StreamCodec<ByteBuf, CommunityProgressSync> CODEC = StreamCodec.composite(
-                Community.CODEC, CommunityProgressSync::community, CommunityProgressSync::new);
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(skyEvent.ordinal());
+            writeList(buf, communityTiers, CommunityParser.MAX_STARS, (out, tier) -> tier.encode(out));
+            community.encode(buf);
+            writeList(buf, signs, MAX_SIGNS, (out, sign) -> sign.encode(out));
+        }
 
-        public Type<CommunityProgressSync> type() {
-            return TYPE;
+        public static WorldRules decode(FriendlyByteBuf buf) {
+            return new WorldRules(SkyEvent.byId(buf.readVarInt()), readList(buf, CommunityParser.MAX_STARS, TierInfo::decode),
+                    Community.decode(buf), readList(buf, MAX_SIGNS, SignInfo::decode));
         }
     }
 
-    public record StateSync(int graphRevision, PlayerSkillState state, Economy economy, XpCurve curve,
-                            WorldRules worldRules) implements CustomPacketPayload {
-        public static final Type<StateSync> TYPE = typeOf("state_sync");
-        public static final StreamCodec<RegistryFriendlyByteBuf, StateSync> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_INT, StateSync::graphRevision,
-                ByteBufCodecs.fromCodec(StateCodecs.STATE), StateSync::state,
-                Economy.CODEC, StateSync::economy, CURVE, StateSync::curve,
-                WorldRules.CODEC, StateSync::worldRules, StateSync::new);
+    public record CommunityProgressSync(Community community) {
+        public void encode(FriendlyByteBuf buf) {
+            community.encode(buf);
+        }
 
-        public Type<StateSync> type() {
-            return TYPE;
+        public static CommunityProgressSync decode(FriendlyByteBuf buf) {
+            return new CommunityProgressSync(Community.decode(buf));
         }
     }
 
-    public record TransactionResult(UUID requestId, boolean ok, String messageKey, List<String> arguments)
-            implements CustomPacketPayload {
+    public record StateSync(int graphRevision, PlayerSkillState state, Economy economy, XpCurve curve, WorldRules worldRules) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeVarInt(graphRevision);
+            writeState(buf, state);
+            economy.encode(buf);
+            writeCurve(buf, curve);
+            worldRules.encode(buf);
+        }
+
+        public static StateSync decode(FriendlyByteBuf buf) {
+            return new StateSync(buf.readVarInt(), readState(buf), Economy.decode(buf), readCurve(buf), WorldRules.decode(buf));
+        }
+    }
+
+    public record TransactionResult(UUID requestId, boolean ok, String messageKey, List<String> arguments) {
         public static final String ALLOCATED = "message.celestialskilltree.allocated";
         public static final String POINT_BOUGHT = "message.celestialskilltree.point_bought";
         public static final String POINTS_BOUGHT = "message.celestialskilltree.points_bought";
         public static final int MAX_ARGUMENTS = 8;
-        public static final Type<TransactionResult> TYPE = typeOf("transaction_result");
-        public static final StreamCodec<ByteBuf, TransactionResult> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, TransactionResult::requestId, ByteBufCodecs.BOOL, TransactionResult::ok,
-                ByteBufCodecs.stringUtf8(128), TransactionResult::messageKey,
-                ByteBufCodecs.stringUtf8(256).apply(ByteBufCodecs.list(MAX_ARGUMENTS)), TransactionResult::arguments,
-                TransactionResult::new);
+        private static final int MAX_KEY_LENGTH = 128;
+        private static final int MAX_ARGUMENT_LENGTH = 256;
 
-        public Type<TransactionResult> type() {
-            return TYPE;
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeBoolean(ok);
+            buf.writeUtf(messageKey, MAX_KEY_LENGTH);
+            writeList(buf, arguments, MAX_ARGUMENTS, (out, argument) -> out.writeUtf(argument, MAX_ARGUMENT_LENGTH));
+        }
+
+        public static TransactionResult decode(FriendlyByteBuf buf) {
+            return new TransactionResult(buf.readUUID(), buf.readBoolean(), buf.readUtf(MAX_KEY_LENGTH),
+                    readList(buf, MAX_ARGUMENTS, in -> in.readUtf(MAX_ARGUMENT_LENGTH)));
         }
     }
 
-    public record TreeViewing(boolean open, String sectorKey) implements CustomPacketPayload {
+    public record TreeViewing(boolean open, String sectorKey) {
         public static final int MAX_SECTOR_KEY_LENGTH = 128;
-        public static final Type<TreeViewing> TYPE = typeOf("tree_viewing");
-        public static final StreamCodec<ByteBuf, TreeViewing> CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, TreeViewing::open, ByteBufCodecs.stringUtf8(MAX_SECTOR_KEY_LENGTH), TreeViewing::sectorKey, TreeViewing::new);
 
-        public Type<TreeViewing> type() {
-            return TYPE;
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeBoolean(open);
+            buf.writeUtf(sectorKey, MAX_SECTOR_KEY_LENGTH);
+        }
+
+        public static TreeViewing decode(FriendlyByteBuf buf) {
+            return new TreeViewing(buf.readBoolean(), buf.readUtf(MAX_SECTOR_KEY_LENGTH));
         }
     }
 
-    public record UseBoon() implements CustomPacketPayload {
-        public static final Type<UseBoon> TYPE = typeOf("use_boon");
-        public static final StreamCodec<ByteBuf, UseBoon> CODEC = StreamCodec.unit(new UseBoon());
+    public record UseBoon() {
+        public void encode(FriendlyByteBuf buf) {
+        }
 
-        public Type<UseBoon> type() {
-            return TYPE;
+        public static UseBoon decode(FriendlyByteBuf buf) {
+            return new UseBoon();
         }
     }
 
-    public record TreeViewer(UUID player, boolean open, String sectorKey) implements CustomPacketPayload {
-        public static final Type<TreeViewer> TYPE = typeOf("tree_viewer");
-        public static final StreamCodec<ByteBuf, TreeViewer> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, TreeViewer::player, ByteBufCodecs.BOOL, TreeViewer::open,
-                ByteBufCodecs.STRING_UTF8, TreeViewer::sectorKey, TreeViewer::new);
+    public record TreeViewer(UUID player, boolean open, String sectorKey) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(player);
+            buf.writeBoolean(open);
+            buf.writeUtf(sectorKey);
+        }
 
-        public Type<TreeViewer> type() {
-            return TYPE;
+        public static TreeViewer decode(FriendlyByteBuf buf) {
+            return new TreeViewer(buf.readUUID(), buf.readBoolean(), buf.readUtf());
         }
     }
 
-    public record Gesture(UUID player, String animation) implements CustomPacketPayload {
-        public static final Type<Gesture> TYPE = typeOf("gesture");
-        public static final StreamCodec<ByteBuf, Gesture> CODEC = StreamCodec.composite(
-                UUIDUtil.STREAM_CODEC, Gesture::player, ByteBufCodecs.STRING_UTF8, Gesture::animation, Gesture::new);
+    public record Gesture(UUID player, String animation) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(player);
+            buf.writeUtf(animation);
+        }
 
-        public Type<Gesture> type() {
-            return TYPE;
+        public static Gesture decode(FriendlyByteBuf buf) {
+            return new Gesture(buf.readUUID(), buf.readUtf());
         }
     }
 
-    public record Stargaze() implements CustomPacketPayload {
-        public static final Type<Stargaze> TYPE = typeOf("stargaze");
-        public static final StreamCodec<ByteBuf, Stargaze> CODEC = StreamCodec.unit(new Stargaze());
+    public record Stargaze() {
+        public void encode(FriendlyByteBuf buf) {
+        }
 
-        public Type<Stargaze> type() {
-            return TYPE;
+        public static Stargaze decode(FriendlyByteBuf buf) {
+            return new Stargaze();
         }
     }
 
-    public record OpenScreen(boolean resetMode) implements CustomPacketPayload {
-        public static final Type<OpenScreen> TYPE = typeOf("open_screen");
-        public static final StreamCodec<ByteBuf, OpenScreen> CODEC = StreamCodec.composite(
-                ByteBufCodecs.BOOL, OpenScreen::resetMode, OpenScreen::new);
+    public record OpenScreen(boolean resetMode) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeBoolean(resetMode);
+        }
 
-        public Type<OpenScreen> type() {
-            return TYPE;
+        public static OpenScreen decode(FriendlyByteBuf buf) {
+            return new OpenScreen(buf.readBoolean());
         }
     }
 }

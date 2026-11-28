@@ -11,6 +11,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.DiscoveryService;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
@@ -21,14 +22,13 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.resources.ResourceLocation;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterCommandsEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.RegisterCommandsEvent;
 
 import java.util.List;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class SkillCommands {
     static final String PLAYER = "player";
     static final String TARGETS = "targets";
@@ -44,9 +44,9 @@ public final class SkillCommands {
     private static final SuggestionProvider<CommandSourceStack> DISCOVERY_KEYS = (context, builder) -> SharedSuggestionProvider.suggest(
             SkillTreeManager.graph().map(graph -> DiscoveryService.keys(graph).stream().sorted().toList()).orElse(List.of()), builder);
     private static final SuggestionProvider<CommandSourceStack> SIGNS = (context, builder) -> SharedSuggestionProvider.suggestResource(
-            SkillTreeManager.sortedSignIds().stream().map(ResourceLocation::parse), builder);
+            SkillTreeManager.sortedSignIds().stream().map(ResourceLocation::new), builder);
     private static final SuggestionProvider<CommandSourceStack> COMMUNITY_STARS = (context, builder) -> SharedSuggestionProvider.suggestResource(
-            SkillTreeManager.communityTiers().stream().map(star -> ResourceLocation.parse(star.id())), builder);
+            SkillTreeManager.communityTiers().stream().map(star -> new ResourceLocation(star.id())), builder);
 
     private SkillCommands() {
     }
@@ -134,7 +134,7 @@ public final class SkillCommands {
     }
 
     private static int open(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        PacketDistributor.sendToPlayer(context.getSource().getPlayerOrException(), new Payloads.OpenScreen(false));
+        NetworkSetup.sendToPlayer(context.getSource().getPlayerOrException(), new Payloads.OpenScreen(false));
         return 1;
     }
 }

@@ -3,7 +3,7 @@ package dev.lesteoff.celestialskilltree.registry;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.component.DataComponents;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
@@ -11,14 +11,15 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
-import net.minecraft.world.item.component.CustomData;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.entity.player.PlayerXpEvent;
+import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.List;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class LivingFragmentItem extends RedeemableItem {
     public static final int MAX_LEVEL = 5;
     private static final String GROWTH_KEY = "growth";
@@ -48,7 +49,7 @@ public final class LivingFragmentItem extends RedeemableItem {
     private static void grow(ServerPlayer player, ItemStack stack, int experience) {
         int levelBefore = level(stack);
         int growth = Math.min(fullGrowth(), growth(stack) + experience);
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.putInt(GROWTH_KEY, growth));
+        stack.getOrCreateTag().putInt(GROWTH_KEY, growth);
         if (level(stack) > levelBefore) {
             player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_CLUSTER_STEP, SoundSource.PLAYERS, 1f, 1.2f);
             player.displayClientMessage(Component.translatable("message.celestialskilltree.living_fragment.level", level(stack), MAX_LEVEL)
@@ -57,7 +58,8 @@ public final class LivingFragmentItem extends RedeemableItem {
     }
 
     private static int growth(ItemStack stack) {
-        return stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getInt(GROWTH_KEY);
+        CompoundTag tag = stack.getTag();
+        return tag == null ? 0 : tag.getInt(GROWTH_KEY);
     }
 
     private static int fullGrowth() {
@@ -89,7 +91,7 @@ public final class LivingFragmentItem extends RedeemableItem {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> lines, TooltipFlag flag) {
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> lines, TooltipFlag flag) {
         lines.add(Component.translatable("item.celestialskilltree.living_fragment.tooltip", ServerConfig.LIVING_FRAGMENT_POINTS.get()).withStyle(ChatFormatting.GRAY));
         lines.add(Component.translatable("item.celestialskilltree.living_fragment.level", level(stack), MAX_LEVEL, growth(stack), fullGrowth())
                 .withStyle(ChatFormatting.LIGHT_PURPLE));

@@ -6,7 +6,6 @@ import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.progression.SkyEventSchedule;
 import dev.lesteoff.celestialskilltree.progression.WorldClock;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.Tag;
@@ -44,10 +43,10 @@ public final class WorldSkillData extends SavedData {
     private long skyTimeOfDay;
 
     public static WorldSkillData of(MinecraftServer server) {
-        return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(WorldSkillData::new, WorldSkillData::load), FILE_NAME);
+        return server.overworld().getDataStorage().computeIfAbsent(WorldSkillData::load, WorldSkillData::new, FILE_NAME);
     }
 
-    private static WorldSkillData load(CompoundTag tag, HolderLookup.Provider registries) {
+    private static WorldSkillData load(CompoundTag tag) {
         WorldSkillData data = new WorldSkillData();
         data.eclipseDay = scheduledDay(tag, ECLIPSE_DAY);
         data.showerDay = scheduledDay(tag, SHOWER_DAY);
@@ -82,7 +81,7 @@ public final class WorldSkillData extends SavedData {
     }
 
     @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save(CompoundTag tag) {
         tag.putLong(ECLIPSE_DAY, eclipseDay);
         tag.putLong(SHOWER_DAY, showerDay);
         tag.putString(FORCED_EVENT, forcedEvent.id());
