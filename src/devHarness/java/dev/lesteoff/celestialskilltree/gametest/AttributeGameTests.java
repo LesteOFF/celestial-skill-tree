@@ -21,8 +21,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
@@ -58,7 +58,7 @@ public final class AttributeGameTests {
 
     private static float shotDamage(ServerPlayer archer, Cow target, double blocksAway) {
         target.setHealth(target.getMaxHealth());
-        Arrow arrow = new Arrow(target.level(), archer, new ItemStack(Items.ARROW), null);
+        Arrow arrow = new Arrow(target.level(), archer);
         arrow.setPos(target.position().add(blocksAway, 0, 0));
         CombatEvents.rememberOrigin(arrow);
         return Scenario.strike(target, archer.damageSources().arrow(arrow, archer), HIT);

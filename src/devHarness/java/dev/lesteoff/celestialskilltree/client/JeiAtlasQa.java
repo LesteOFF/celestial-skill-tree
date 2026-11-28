@@ -6,12 +6,12 @@ import dev.lesteoff.celestialskilltree.registry.ModItems;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ItemLike;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class JeiAtlasQa {
     private static final boolean ENABLED = Boolean.getBoolean("celestialskilltree.atlas");
     private static final String REPORT_FILE = "celestialskilltree_jei_atlas.txt";
@@ -24,8 +24,8 @@ public final class JeiAtlasQa {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !ENABLED) {
             return;
         }
         if (script == null) {
@@ -44,8 +44,8 @@ public final class JeiAtlasQa {
         qa.waitFor("wait for JEI", JeiAtlasPages::ready, RUNTIME_TICKS);
         qa.then("check every item has a page", () -> ModItems.ITEMS.getEntries().forEach(item ->
                 qa.expect("JEI has a page for " + item.getId().getPath(), JeiAtlasPages.hasPage(new ItemStack(item.get())))));
-        addPage(qa, ModItems.STAR_FRAGMENT, "gallery_jei_atlas.png");
-        addPage(qa, ModBlocks.TELESCOPE_ITEM, "celestialskilltree_jei_atlas_telescope.png");
+        addPage(qa, ModItems.STAR_FRAGMENT.get(), "gallery_jei_atlas.png");
+        addPage(qa, ModBlocks.TELESCOPE_ITEM.get(), "celestialskilltree_jei_atlas_telescope.png");
         return qa;
     }
 

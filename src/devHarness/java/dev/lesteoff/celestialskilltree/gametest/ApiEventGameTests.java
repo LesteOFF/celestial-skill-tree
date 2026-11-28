@@ -18,11 +18,11 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -41,15 +41,15 @@ public final class ApiEventGameTests {
     }
 
     private static <E extends Event> void whileListening(Class<E> type, Consumer<E> listener, Runnable body) {
-        NeoForge.EVENT_BUS.addListener(type, listener);
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, type, listener);
         try {
             body.run();
         } finally {
-            NeoForge.EVENT_BUS.unregister(listener);
+            MinecraftForge.EVENT_BUS.unregister(listener);
         }
     }
 
-    private static <E extends Event & ICancellableEvent> void whileCancelling(Class<E> type, Runnable body) {
+    private static <E extends Event> void whileCancelling(Class<E> type, Runnable body) {
         whileListening(type, event -> event.setCanceled(true), body);
     }
 

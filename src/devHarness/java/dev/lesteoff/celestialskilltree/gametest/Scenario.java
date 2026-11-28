@@ -19,7 +19,6 @@ import dev.lesteoff.celestialskilltree.server.LifecycleEvents;
 import dev.lesteoff.celestialskilltree.server.SkyEvents;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestAssertException;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,7 +28,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -42,9 +40,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.network.registration.NetworkRegistry;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.fml.ModList;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -55,6 +52,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 final class Scenario {
@@ -67,7 +65,7 @@ final class Scenario {
     private static final int STARTING_POINTS = 60;
     private static final int POINT_CAP = 120;
     private static final int SPAWN_PROTECTION_TICKS = 61;
-    private static final List<String> OTHER_MOD_CRIT_CHANCES = List.of("apothic_attributes:crit_chance", "l2damagetracker:crit_rate",
+    private static final List<String> OTHER_MOD_CRIT_CHANCES = List.of("attributeslib:crit_chance", "l2damagetracker:crit_rate",
             "puffish_attributes:crit_chance");
     private static final List<String> DAMAGE_CHANGING_MODS = List.of("l2hostility", "apotheosis", "champions");
 
@@ -143,13 +141,11 @@ final class Scenario {
 
     ServerPlayer player() {
         MinecraftServer server = server();
-        CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), MOCK_NAME), false);
-        ServerPlayer player = new ServerPlayer(server, level(), cookie.gameProfile(), cookie.clientInformation());
+        ServerPlayer player = new ServerPlayer(server, level(), new GameProfile(UUID.randomUUID(), MOCK_NAME));
         Connection connection = new Connection(PacketFlow.SERVERBOUND);
         new EmbeddedChannel(connection);
-        NetworkRegistry.configureMockConnection(connection);
         try {
-            server.getPlayerList().placeNewPlayer(connection, player, cookie);
+            server.getPlayerList().placeNewPlayer(connection, player);
         } catch (RuntimeException otherModLoginFailure) {
             CelestialSkillTree.LOGGER.warn("another mod failed while the mock player logged in; running this mod's login only", otherModLoginFailure);
             LifecycleEvents.onLogin(new PlayerEvent.PlayerLoggedInEvent(player));
@@ -183,7 +179,7 @@ final class Scenario {
 
     private static void withoutRandomCriticals(ServerPlayer player) {
         OTHER_MOD_CRIT_CHANCES.stream()
-                .flatMap(id -> BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(id)).stream())
+                .flatMap(id -> BuiltInRegistries.ATTRIBUTE.getOptional(new ResourceLocation(id)).stream())
                 .map(player::getAttribute)
                 .filter(Objects::nonNull)
                 .forEach(otherModCritChance -> otherModCritChance.setBaseValue(0));
@@ -193,10 +189,10 @@ final class Scenario {
         return DAMAGE_CHANGING_MODS.stream().anyMatch(ModList.get()::isLoaded);
     }
 
-    static double treeValue(ServerPlayer player, Holder<Attribute> attribute) {
-        String id = attribute.unwrapKey().orElseThrow().location().toString();
+    static double treeValue(ServerPlayer player, Attribute attribute) {
+        String id = BuiltInRegistries.ATTRIBUTE.getKey(attribute).toString();
         return AttributeAliases.active(id)
-                .flatMap(alias -> BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(alias.target()))
+                .flatMap(alias -> BuiltInRegistries.ATTRIBUTE.getOptional(new ResourceLocation(alias.target()))
                         .map(target -> player.getAttributeValue(target)))
                 .orElseGet(() -> player.getAttributeValue(attribute));
     }
@@ -268,8 +264,8 @@ final class Scenario {
         return NS + path;
     }
 
-    static void set(ServerPlayer player, Holder<Attribute> attribute, double value) {
-        player.getAttribute(attribute).setBaseValue(value);
+    static void set(ServerPlayer player, Supplier<Attribute> attribute, double value) {
+        player.getAttribute(attribute.get()).setBaseValue(value);
     }
 
     static float strike(LivingEntity victim, DamageSource source, float amount) {
@@ -284,8 +280,8 @@ final class Scenario {
     }
 
     static int treeModifiers(ServerPlayer player) {
-        return (int) BuiltInRegistries.ATTRIBUTE.holders().map(player::getAttribute).filter(Objects::nonNull)
+        return (int) BuiltInRegistries.ATTRIBUTE.stream().map(player::getAttribute).filter(Objects::nonNull)
                 .map(AttributeInstance::getModifiers).flatMap(Collection::stream)
-                .filter(modifier -> modifier.id().getNamespace().equals(CelestialSkillTree.MODID)).count();
+                .filter(modifier -> modifier.getName().startsWith(NS)).count();
     }
 }

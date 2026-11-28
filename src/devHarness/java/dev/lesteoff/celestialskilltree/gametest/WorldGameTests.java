@@ -25,7 +25,7 @@ import dev.lesteoff.celestialskilltree.server.FallenStars;
 import dev.lesteoff.celestialskilltree.server.PlayerExperience;
 import dev.lesteoff.celestialskilltree.server.SkillService;
 import dev.lesteoff.celestialskilltree.server.SkyEvents;
-import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
@@ -48,10 +48,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.capabilities.Capabilities;
-import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
+import net.minecraftforge.fluids.capability.IFluidHandler;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -97,7 +97,7 @@ public final class WorldGameTests {
         Scenario.run(helper, scenario -> {
             for (Block basin : List.of(ModBlocks.STELLAR_CONDENSER.get(), ModBlocks.COMMUNITY_BASIN.get())) {
                 helper.setBlock(Scenario.CENTER, basin);
-                IFluidHandler tank = scenario.level().getCapability(Capabilities.FluidHandler.BLOCK, helper.absolutePos(Scenario.CENTER), null);
+                IFluidHandler tank = helper.getBlockEntity(Scenario.CENTER).getCapability(ForgeCapabilities.FLUID_HANDLER).resolve().orElse(null);
                 scenario.check(tank != null && tank.getTanks() == 1 && tank.getTankCapacity(0) > 0,
                         BuiltInRegistries.BLOCK.getKey(basin) + " exposes its liquid experience tank");
             }
@@ -161,7 +161,7 @@ public final class WorldGameTests {
             scenario.check(wolf.getMaxHealth() > plain, "the pet inherits its owner's max health");
             List<AttributeModifier> applied = List.copyOf(maxHealth.getModifiers());
             PetInheritance.inherit(wolf, owner);
-            scenario.check(applied.stream().allMatch(modifier -> maxHealth.getModifier(modifier.id()) == modifier),
+            scenario.check(applied.stream().allMatch(modifier -> maxHealth.getModifier(modifier.getId()) == modifier),
                     "an unchanged tree leaves the pet's modifiers alone");
             ModAttachments.setState(owner, new PlayerSkillState());
             EffectEngine.refresh(owner);
@@ -174,8 +174,8 @@ public final class WorldGameTests {
     public static void learningASkillEarnsTheFirstSkillAdvancement(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
-            AdvancementHolder firstSkill = scenario.server().getAdvancements()
-                    .get(ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "first_skill"));
+            Advancement firstSkill = scenario.server().getAdvancements()
+                    .getAdvancement(new ResourceLocation(CelestialSkillTree.MODID, "first_skill"));
             scenario.check(firstSkill != null, "the first skill advancement is loaded");
             scenario.check(!player.getAdvancements().getOrStartProgress(firstSkill).isDone(), "a blank player has not earned it");
             PlayerSkillState state = scenario.learn(player, GUARDIAN_HUB);
@@ -188,8 +188,8 @@ public final class WorldGameTests {
     public static void slayingAConstellatedMonsterEarnsStarslayer(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer killer = scenario.blankPlayer();
-            AdvancementHolder starslayer = scenario.server().getAdvancements()
-                    .get(ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "constellated_kill"));
+            Advancement starslayer = scenario.server().getAdvancements()
+                    .getAdvancement(new ResourceLocation(CelestialSkillTree.MODID, "constellated_kill"));
             Zombie elite = scenario.mob(EntityType.ZOMBIE);
             EliteMobs.empower(elite, RandomSource.create(ELITE_SEED), ELITE_NODES);
             slay(elite, killer);

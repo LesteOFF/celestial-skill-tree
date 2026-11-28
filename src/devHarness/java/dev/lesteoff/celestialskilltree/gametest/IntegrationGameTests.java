@@ -17,23 +17,21 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.scores.Objective;
-import net.minecraft.world.scores.ReadOnlyScoreInfo;
-import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import net.neoforged.bus.api.Event;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegisterGameTestsEvent;
+import net.minecraftforge.eventbus.api.Event;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 @PrefixGameTestTemplate(false)
 public final class IntegrationGameTests {
     private static final List<String> PACK_MODS = List.of("apotheosis", "irons_spellbooks", "curios", "kubejs");
@@ -72,7 +70,7 @@ public final class IntegrationGameTests {
             }
             ServerPlayer bearer = scenario.blankPlayer();
             long before = Scenario.experience(bearer);
-            NeoForge.EVENT_BUS.post(relicExperience(bearer, RELIC_EXPERIENCE));
+            MinecraftForge.EVENT_BUS.post(relicExperience(bearer, RELIC_EXPERIENCE));
             long shared = Math.round(RELIC_EXPERIENCE * ServerConfig.RELIC_XP_SHARE.get());
             scenario.same(before + shared, Scenario.experience(bearer), "experience after a relic gained " + RELIC_EXPERIENCE);
             scenario.check(!OptionalEvents.disabled().contains("relics"), "the relics integration stays enabled");
@@ -86,7 +84,7 @@ public final class IntegrationGameTests {
             Scoreboard scoreboard = server.getScoreboard();
             Objective objective = scoreboard.getObjective(KUBEJS_OBJECTIVE) != null ? scoreboard.getObjective(KUBEJS_OBJECTIVE)
                     : scoreboard.addObjective(KUBEJS_OBJECTIVE, ObjectiveCriteria.DUMMY, Component.literal(KUBEJS_OBJECTIVE),
-                    ObjectiveCriteria.RenderType.INTEGER, false, null);
+                    ObjectiveCriteria.RenderType.INTEGER);
             ServerPlayer player = scenario.blankPlayer();
             List<String> nodes = List.of(Scenario.id("duelist/hub"));
             SkillEvents.post(new SkillEvents.PointsBought(player, 1, 100));
@@ -97,8 +95,8 @@ public final class IntegrationGameTests {
             SkillEvents.post(new SkillEvents.StarLanded(helper.getLevel(), new ItemEntity(helper.getLevel(), 0, 0, 0, new ItemStack(Items.STICK))));
             SkillEvents.post(new SkillEvents.EliteSpawned(scenario.mob(EntityType.ZOMBIE)));
             for (String name : KUBEJS_EVENTS) {
-                ReadOnlyScoreInfo seen = scoreboard.getPlayerScoreInfo(ScoreHolder.forNameOnly(name), objective);
-                scenario.check(seen != null && seen.value() > 0, "the KubeJS script did not receive " + name);
+                boolean seen = scoreboard.hasPlayerScore(name, objective) && scoreboard.getOrCreatePlayerScore(name, objective).getScore() > 0;
+                scenario.check(seen, "the KubeJS script did not receive " + name);
             }
             scenario.check(scenario.graph().contains(KUBEJS_PROBE_NOTABLE), "the KubeJS catalog event did not add its theme");
         });

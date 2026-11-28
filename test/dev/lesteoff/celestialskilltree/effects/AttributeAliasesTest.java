@@ -14,7 +14,7 @@ class AttributeAliasesTest {
                 .of("celestialskilltree:crit_damage", AttributeAliases.L2_DAMAGE_TRACKER::equals).orElseThrow().target());
         assertEquals("l2damagetracker:crit_rate",
                 AttributeAliases.of("celestialskilltree:crit_chance", mod -> true).orElseThrow().target());
-        assertEquals("apothic_attributes:crit_chance", AttributeAliases
+        assertEquals("attributeslib:crit_chance", AttributeAliases
                 .of("celestialskilltree:crit_chance", AttributeAliases.APOTHIC_ATTRIBUTES::equals).orElseThrow().target());
         assertTrue(AttributeAliases.of("celestialskilltree:lifesteal", AttributeAliases.L2_DAMAGE_TRACKER::equals).isEmpty());
     }

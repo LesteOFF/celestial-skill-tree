@@ -9,11 +9,11 @@ import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import net.minecraft.client.Minecraft;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.ScreenEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.client.event.ScreenEvent;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class RenderBench {
     private static final boolean ENABLED = Boolean.getBoolean("celestialskilltree.renderbench");
     private static final String REPORT_FILE = "celestialskilltree_bench_client.txt";
@@ -56,8 +56,8 @@ public final class RenderBench {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !ENABLED) {
             return;
         }
         if (script == null) {

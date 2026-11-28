@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.InWorldQa.Snapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.Allocation;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
@@ -15,14 +16,12 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.WinScreen;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.multiplayer.resolver.ServerAddress;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.Level;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -32,7 +31,7 @@ import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class MultiplayerQa {
     private static final String ROLE = System.getProperty("celestialskilltree.mpqa", "");
     private static final String ADDRESS = System.getProperty("celestialskilltree.mpqa.address", "127.0.0.1:25565");
@@ -66,8 +65,8 @@ public final class MultiplayerQa {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
-        if (ROLE.isEmpty()) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || ROLE.isEmpty()) {
             return;
         }
         if (script == null) {
@@ -104,7 +103,7 @@ public final class MultiplayerQa {
     }
 
     private static double projectileDamage() {
-        return minecraft().player.getAttributeValue(ModAttributes.PROJECTILE_DAMAGE);
+        return minecraft().player.getAttributeValue(ModAttributes.PROJECTILE_DAMAGE.get());
     }
 
     private static boolean healthIs(double expected) {
@@ -135,18 +134,18 @@ public final class MultiplayerQa {
         script.expect("ledger holds " + when, state().ledgerHolds());
     }
 
-    private static void send(Function<UUID, CustomPacketPayload> request) {
+    private static void send(Function<UUID, Object> request) {
         UUID id = UUID.randomUUID();
         ClientSkillState.markInFlight(id);
-        PacketDistributor.sendToServer(request.apply(id));
+        NetworkSetup.sendToServer(request.apply(id));
     }
 
-    private static void burst(int requests, Function<UUID, CustomPacketPayload> request) {
+    private static void burst(int requests, Function<UUID, Object> request) {
         ANSWERS.clear();
         ClientSkillState.setListeners(result -> ANSWERS.add(result.ok() ? ACCEPTED : result.messageKey()), () -> { });
         UUID replayed = UUID.randomUUID();
         for (int sent = 0; sent < requests; sent++) {
-            PacketDistributor.sendToServer(request.apply(sent < REPLAYED_REQUESTS ? replayed : UUID.randomUUID()));
+            NetworkSetup.sendToServer(request.apply(sent < REPLAYED_REQUESTS ? replayed : UUID.randomUUID()));
         }
     }
 
@@ -179,8 +178,8 @@ public final class MultiplayerQa {
     private static void addConnectStep() {
         script.step("connect to " + ADDRESS, () -> {
             ClientSkillState.reset();
-            ServerData server = new ServerData("celestialskilltree qa", ADDRESS, ServerData.Type.OTHER);
-            ConnectScreen.startConnecting(new TitleScreen(), minecraft(), ServerAddress.parseString(ADDRESS), server, false, null);
+            ServerData server = new ServerData("celestialskilltree qa", ADDRESS, false);
+            ConnectScreen.startConnecting(new TitleScreen(), minecraft(), ServerAddress.parseString(ADDRESS), server, false);
         }, () -> InWorldQa.joined() && minecraft().getConnection() != null, CONNECT_TICKS);
     }
 
@@ -231,7 +230,7 @@ public final class MultiplayerQa {
         script.step("log out", () -> {
             remember();
             minecraft().level.disconnect();
-            minecraft().disconnect(new TitleScreen());
+            minecraft().clearLevel(new TitleScreen());
         }, () -> minecraft().level == null && minecraft().getConnection() == null, SERVER_ANSWER_TICKS);
         addConnectStep();
         script.waitFor("effects return after the login", () -> healthIs(before.maxHealth()), COMMAND_TICKS);

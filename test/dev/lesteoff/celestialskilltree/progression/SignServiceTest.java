@@ -95,7 +95,7 @@ class SignServiceTest {
             String after = SignService.reroll(state, List.of("a", "b", "c"), random).orElseThrow();
             assertFalse(after.equals(before));
         }
-        assertTrue(state.audit().getLast().startsWith("sign set to "));
+        assertTrue(state.audit().get(state.audit().size() - 1).startsWith("sign set to "));
     }
 
     @Test

@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.Allocation;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
@@ -21,7 +22,7 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.GenericMessageScreen;
+import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
@@ -41,7 +42,6 @@ import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -304,7 +304,7 @@ final class InWorldQa {
                 WorldDataConfiguration.DEFAULT);
         minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(WORLD_SEED, false, false),
                 registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
-                        .createWorldDimensions(), new TitleScreen());
+                        .createWorldDimensions());
     }
 
     void addScenario() {
@@ -425,7 +425,7 @@ final class InWorldQa {
             UUID replayed = UUID.randomUUID();
             for (int request = 0; request < BURST_REQUESTS; request++) {
                 UUID id = request < REPLAYED_REQUESTS ? replayed : UUID.randomUUID();
-                PacketDistributor.sendToServer(new Payloads.BuyPoint(id, revision, 1));
+                NetworkSetup.sendToServer(new Payloads.BuyPoint(id, revision, 1));
             }
         }, () -> answers.size() >= BURST_REQUESTS, SERVER_ANSWER_TICKS);
         script.then("check the burst", () -> {
@@ -447,11 +447,11 @@ final class InWorldQa {
         script.step("save and quit the world", () -> {
             remember();
             minecraft().level.disconnect();
-            minecraft().disconnect(new GenericMessageScreen(Component.literal("Saving world")));
+            minecraft().clearLevel(new GenericDirtMessageScreen(Component.literal("Saving world")));
         }, () -> minecraft().level == null && minecraft().getSingleplayerServer() == null, RELOAD_TICKS);
         script.step("open the world again", () -> {
             ClientSkillState.reset();
-            minecraft().createWorldOpenFlows().openWorld(WORLD, () -> script.note("the world could not be opened again"));
+            minecraft().createWorldOpenFlows().loadLevel(new TitleScreen(), WORLD);
         }, () -> joined() && healthIs(before.maxHealth()), WORLD_LOAD_TICKS);
         script.then("check the build after the restart", () -> expectUnchanged("after saving, quitting and reopening the world"));
     }

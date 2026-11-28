@@ -9,16 +9,16 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.fml.util.ObfuscationReflectionHelper;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 
 import java.util.Optional;
 import java.util.stream.Stream;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class LegendaryTabsQa {
     private static final boolean ENABLED = Boolean.getBoolean("celestialskilltree.legendarytabs");
     private static final String REPORT_FILE = "celestialskilltree_legendarytabs.txt";
@@ -40,8 +40,8 @@ public final class LegendaryTabsQa {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !ENABLED) {
             return;
         }
         if (script == null) {

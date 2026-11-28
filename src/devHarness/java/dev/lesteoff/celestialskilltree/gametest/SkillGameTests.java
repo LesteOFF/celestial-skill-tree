@@ -22,7 +22,6 @@ import dev.lesteoff.celestialskilltree.registry.StateCodecs;
 import dev.lesteoff.celestialskilltree.server.ExtraSign;
 import dev.lesteoff.celestialskilltree.server.PlayerExperience;
 import dev.lesteoff.celestialskilltree.server.SkillService;
-import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
@@ -30,14 +29,15 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.neoforged.neoforge.gametest.GameTestHolder;
-import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
+import net.minecraftforge.gametest.GameTestHolder;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Supplier;
 
 @GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
@@ -56,12 +56,12 @@ public final class SkillGameTests {
     private static final int STOLEN_SECONDS = 30;
     private static final int REPEATED_REFRESHES = 5;
 
-    private record ClassRoute(String hub, String target, Holder<Attribute> attribute, double minimumGain) {
+    private record ClassRoute(String hub, String target, Supplier<Attribute> attribute, double minimumGain) {
     }
 
     private static final List<ClassRoute> CLASS_ROUTES = List.of(
             new ClassRoute("duelist/hub", "duelist/measured_cut", ModAttributes.CRIT_CHANCE, 0.03),
-            new ClassRoute(GUARDIAN_HUB, GATEKEEPER, Attributes.MAX_HEALTH, 6.0),
+            new ClassRoute(GUARDIAN_HUB, GATEKEEPER, () -> Attributes.MAX_HEALTH, 6.0),
             new ClassRoute("arcanist/hub", "arcanist/steady_hand", ModAttributes.POTION_DURATION, 0.15),
             new ClassRoute("marksman/hub", "marksman/eagle_eye", ModAttributes.LONG_RANGE_DAMAGE, 0.10),
             new ClassRoute("artificer/hub", "artificer/rich_seams", ModAttributes.MINING_SPEED, 0.15),
@@ -131,9 +131,9 @@ public final class SkillGameTests {
         Scenario.run(helper, scenario -> {
             for (ClassRoute route : CLASS_ROUTES) {
                 ServerPlayer player = scenario.blankPlayer();
-                double before = Scenario.treeValue(player, route.attribute());
+                double before = Scenario.treeValue(player, route.attribute().get());
                 scenario.learn(player, route.hub(), route.target());
-                scenario.atLeast(before + route.minimumGain(), Scenario.treeValue(player, route.attribute()),
+                scenario.atLeast(before + route.minimumGain(), Scenario.treeValue(player, route.attribute().get()),
                         route.hub() + " -> " + route.target());
             }
         });
@@ -348,8 +348,8 @@ public final class SkillGameTests {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
             PlayerSkillState state = scenario.learn(player, "marksman/hub", "marksman/patient_aim");
-            Tag saved = StateCodecs.STATE.encodeStart(NbtOps.INSTANCE, state).getOrThrow();
-            PlayerSkillState loaded = StateCodecs.STATE.parse(NbtOps.INSTANCE, saved).getOrThrow();
+            Tag saved = StateCodecs.STATE.encodeStart(NbtOps.INSTANCE, state).getOrThrow(false, error -> { });
+            PlayerSkillState loaded = StateCodecs.STATE.parse(NbtOps.INSTANCE, saved).getOrThrow(false, error -> { });
             scenario.same(state.allocations(), loaded.allocations(), "allocations");
             scenario.same(state.availablePoints(), loaded.availablePoints(), "available points");
             scenario.same(state.stateRevision(), loaded.stateRevision(), "state revision");

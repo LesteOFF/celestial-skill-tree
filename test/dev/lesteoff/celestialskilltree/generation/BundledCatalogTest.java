@@ -42,11 +42,14 @@ class BundledCatalogTest {
     private static final Set<String> OWN_ATTRIBUTES = Set.of("crit_chance", "crit_damage", "dodge_chance",
             "light_weapon_damage", "heavy_weapon_damage", "projectile_damage", "long_range_damage", "crossbow_damage",
             "charged_shot_damage", "mining_speed", "tool_preservation", "potion_duration", "magic_resistance",
-            "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus");
+            "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus",
+            "burning_time", "explosion_knockback_resistance", "fall_damage_multiplier", "jump_strength", "movement_efficiency",
+            "oxygen_bonus", "safe_fall_distance", "water_movement_efficiency", "block_break_speed", "sneaking_speed",
+            "submerged_mining_speed", "sweeping_damage_ratio");
     private static final KnownIds WITHOUT_MODS = new KnownIds() {
         @Override
         public boolean isAttribute(String id) {
-            return id.startsWith("minecraft:generic.") || id.startsWith("minecraft:player.")
+            return id.startsWith("minecraft:generic.") || id.startsWith("minecraft:player.") || id.startsWith("forge:")
                     || (id.startsWith(NS + ":") && OWN_ATTRIBUTES.contains(Ids.path(id)));
         }
 

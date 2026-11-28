@@ -16,7 +16,7 @@ import java.util.List;
 
 @JeiPlugin
 public final class JeiAtlasPages implements IModPlugin {
-    private static final ResourceLocation UID = ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "atlas_qa");
+    private static final ResourceLocation UID = new ResourceLocation(CelestialSkillTree.MODID, "atlas_qa");
 
     private static IJeiRuntime runtime;
 

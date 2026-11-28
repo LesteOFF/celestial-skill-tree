@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.client;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.astralsorcery.AstralSorceryCompat;
@@ -14,18 +15,17 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SignService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.tutorial.TutorialSteps;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
+@Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, value = Dist.CLIENT)
 public final class VisualQa {
     private static final boolean ENABLED = Boolean.getBoolean("celestialskilltree.visualqa");
     private static final boolean GALLERY = Boolean.getBoolean("celestialskilltree.gallery");
@@ -124,8 +124,8 @@ public final class VisualQa {
     }
 
     @SubscribeEvent
-    public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED && !GALLERY) {
+    public static void tick(TickEvent.ClientTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !ENABLED && !GALLERY) {
             return;
         }
         if (script == null) {
@@ -272,7 +272,7 @@ public final class VisualQa {
         ClientConfig.DETAILED_TOOLTIPS.set(false);
         resize(HD);
         ClientSkillState.reset();
-        PacketDistributor.sendToServer(new Payloads.RequestSync(""));
+        NetworkSetup.sendToServer(new Payloads.RequestSync(""));
     }
 
     private static SkillTreeScreen screen() {
