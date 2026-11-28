@@ -1,13 +1,13 @@
 {
   "class": "celestialskilltree:marksman",
-  "requires_mod": "apothic_attributes",
+  "requires_mod": "attributeslib",
   "name": "theme.celestialskilltree.marksman.taut_bowstring",
   "icon": "celestialskilltree:textures/skill_icons/bow.png",
   "minor": {
     "effects": [
       {
         "type": "attribute",
-        "attribute": "apothic_attributes:arrow_velocity",
+        "attribute": "attributeslib:arrow_velocity",
         "operation": "add_value",
         "amount": 0.02
       }
@@ -20,7 +20,7 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:draw_speed",
+          "attribute": "attributeslib:draw_speed",
           "operation": "add_value",
           "amount": 0.1
         }

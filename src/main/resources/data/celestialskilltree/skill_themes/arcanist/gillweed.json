@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:generic.oxygen_bonus",
+        "attribute": "celestialskilltree:oxygen_bonus",
         "operation": "add_value",
         "amount": 0.2
       }

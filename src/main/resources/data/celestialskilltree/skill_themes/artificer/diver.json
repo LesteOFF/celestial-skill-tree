@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:player.submerged_mining_speed",
+        "attribute": "celestialskilltree:submerged_mining_speed",
         "operation": "add_value",
         "amount": 0.05
       }
@@ -21,7 +21,7 @@
       "effects": [
         {
           "type": "conditional_attribute",
-          "attribute": "minecraft:generic.water_movement_efficiency",
+          "attribute": "celestialskilltree:water_movement_efficiency",
           "operation": "add_value",
           "amount": 0.3,
           "condition": {

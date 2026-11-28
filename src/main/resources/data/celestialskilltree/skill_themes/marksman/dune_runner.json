@@ -16,7 +16,7 @@
         "amount": 0.015,
         "condition": {
           "type": "in_biome_tag",
-          "tag": "c:is_desert"
+          "tag": "forge:is_desert"
         }
       }
     ]
@@ -33,7 +33,7 @@
           "amount": 0.04,
           "condition": {
             "type": "in_biome_tag",
-            "tag": "c:is_desert"
+            "tag": "forge:is_desert"
           }
         }
       ]
@@ -49,7 +49,7 @@
           "amount": 0.05,
           "condition": {
             "type": "in_biome_tag",
-            "tag": "c:is_desert"
+            "tag": "forge:is_desert"
           }
         }
       ]

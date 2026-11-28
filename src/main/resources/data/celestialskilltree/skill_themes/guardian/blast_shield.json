@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:generic.explosion_knockback_resistance",
+        "attribute": "celestialskilltree:explosion_knockback_resistance",
         "operation": "add_value",
         "amount": 0.05
       }

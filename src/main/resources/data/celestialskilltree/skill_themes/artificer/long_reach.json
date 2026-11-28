@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:player.block_interaction_range",
+        "attribute": "forge:block_reach",
         "operation": "add_value",
         "amount": 0.1
       }
@@ -20,7 +20,7 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "minecraft:player.block_interaction_range",
+          "attribute": "forge:block_reach",
           "operation": "add_value",
           "amount": 0.5
         }

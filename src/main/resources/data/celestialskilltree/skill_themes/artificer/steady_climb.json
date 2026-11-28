@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:generic.step_height",
+        "attribute": "forge:step_height_addition",
         "operation": "add_value",
         "amount": 0.05
       }

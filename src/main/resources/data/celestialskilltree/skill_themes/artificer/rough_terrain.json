@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:generic.movement_efficiency",
+        "attribute": "celestialskilltree:movement_efficiency",
         "operation": "add_value",
         "amount": 0.03
       }

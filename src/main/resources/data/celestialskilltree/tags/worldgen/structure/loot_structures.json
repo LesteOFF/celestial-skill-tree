@@ -26,7 +26,10 @@
     "minecraft:shipwreck_beached",
     "minecraft:stronghold",
     "minecraft:trail_ruins",
-    "minecraft:trial_chambers",
+    {
+      "id": "minecraft:trial_chambers",
+      "required": false
+    },
     "minecraft:village_desert",
     "minecraft:village_plains",
     "minecraft:village_savanna",

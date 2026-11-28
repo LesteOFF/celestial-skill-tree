@@ -1,12 +1,2045 @@
 {
-  "type": "neoforge:add_table",
+  "type": "celestialskilltree:add_table",
   "table": "celestialskilltree:gameplay/structure_bonus",
   "conditions": [
     {
-      "condition": "minecraft:location_check",
-      "predicate": {
-        "structures": "#celestialskilltree:loot_structures"
-      }
+      "condition": "minecraft:any_of",
+      "terms": [
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ancient_city"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:bastion_remnant"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:buried_treasure"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:desert_pyramid"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:end_city"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:fortress"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:igloo"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:jungle_pyramid"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:mansion"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:mineshaft"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:mineshaft_mesa"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ocean_ruin_cold"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ocean_ruin_warm"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:pillager_outpost"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal_desert"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal_jungle"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal_mountain"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal_nether"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal_ocean"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ruined_portal_swamp"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:shipwreck"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:shipwreck_beached"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:stronghold"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:trail_ruins"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:trial_chambers"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_desert"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_plains"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_savanna"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_snowy"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_taiga"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "aether_villages:olympic_citadel"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:basalt_hut"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:blackstone_castle"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:blackstone_remnant"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:campsite"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:checkerboard_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:flaming_pillar"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:large_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:large_pedestal"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:large_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:nether_wart_field"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:obsidian_pillar"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:ore_shard"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:parkour_challenge"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:quartz_spikes"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:respawn_anchor_altar"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:rib_cage"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:small_fire_arena"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:small_lava_arena"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:small_lava_shrine"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:small_pedestal"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsnether:sphere_cage"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:bamboo_hut"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:campsite"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:cobble_hole"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:copper_spire"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:desert_houses"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:farmland_field"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:fountain"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:graveyard"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:hobbit_hole"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:ice_castle"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:ice_spire"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:igloo"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:large_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:log_shelter"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:log_spikes"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:mesoamerican_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:meteor"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:mushroom_hut"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:offering"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:raft"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:small_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:small_statue"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:small_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:stone_ore_spikes"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:stone_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:tiny_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:tower_remnant"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:wagon"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "formationsoverworld:witch_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:astral_hideaway"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:astral_meteorite"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:ender_spire"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:enderbloom_grove"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:enderkeep_courtyard"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:enderpin_spikes"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:enderskog"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:enderwatch_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:endscraps"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:manuscript_shrine"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_basic"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_crashed"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_crashed_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_crashed_deepslate"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_deepslate"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_deepslate_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mega_ship_deepslate_3"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:monolith"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mystical_archway"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:mythic_garden"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:phantom_citadel"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:placid_prairie"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:ruined_pillar"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mes:starlight_voyager"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:ancient_city"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:pillager_outpost"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:swamp_hut"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_desert"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_plains"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_savanna"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_snowy"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "minecraft:village_taiga"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:bridge_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:bridge_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:bridge_3"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:bridge_4"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:bridge_5"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:bridge_6"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:circle_blackstone"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:circle_nether_brick"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:copper_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:crimson_forge"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:crimson_lava_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:dragon_arena"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:giant_skull"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:grave_yard"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:large_arena"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:large_blackstone_pillars"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:large_blackstone_walls"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:large_house_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:large_nether_brick"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:lava_pool"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:leafy_rubble"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_blackstone"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_crimson_fungus"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_crimson_fungus_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_crimson_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_house_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_warped_fungus"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_warped_fungus_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:medium_warped_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:mega_fortress"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:nether_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:nether_wart_farm"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:ruined_portal"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:sandy_skull"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:shrine"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:small_arena"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:small_nether_brick"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:smoking_shrine"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:soul_fire"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:sword"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:train"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_blackstone"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_blackstone_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_blackstone_3"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_blackstone_4"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_nether_brick"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_nether_brick_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:very_small_nether_brick_3"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:warped_dome"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:warped_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mns:warped_pool"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:arena"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:birch_river"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:calcite_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:castle_ruin"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:castle_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:cherry_river"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:desert_pyramid"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:desert_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:diorite_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:frozen_pond"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:jungle"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:large_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:leaf_hollow"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:mangrove"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:muddy_water_hole"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:mushroom"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:nether_portal"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:palm_island"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:red_sand"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:small_deepslate_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:small_oak_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:small_pond"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:small_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:spruce_huts"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:taiga"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_3"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_4"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_5"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_6"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_7"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:tree_8"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:volcano"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mss:white_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mtr:badlands_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mtr:desert_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mtr:jungle_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mtr:nether_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mtr:ocean_temple"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mtr:stronghold"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:acacia_log_pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:acacia_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:acacia_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:azelea_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:barn"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:beach_bar"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:bee_dome"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:bench"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:big_oak_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:birch_log_pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:birch_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:birch_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:blue_stall"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:boulder"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:campsite"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:cart"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:cartographer_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:castle_ruins"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:cathedral"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:cherry_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:crimson_enchanting_table"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:crystal"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dark_oak_log_pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dark_oak_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dark_oak_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_acacia"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_birch"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_cherry"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_dark_oak"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_jungle"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_mangrove"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_oak"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:dead_tree_spruce"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:deepslate_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:desert_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:desert_pump"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:desert_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:diorite_and_deepslate_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:diorite_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:duck"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:fire_camp"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:floating_islands"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:flower_hole"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:fox_hut"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:gallows"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:haystack"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:horse_campsite"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:horse_pen"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:jungle_log_pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:jungle_palm_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:jungle_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:jungle_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:jungle_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:lamp_chest"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:large_cart_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:large_cart_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:large_floating_island"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:large_mushroom"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:large_warped_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:lecturn_garden"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:lil_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:log_ruin"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:medium_bamboo_cart"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:medium_igloo_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:medium_igloo_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:medium_oak_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:mine_with_campsite"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:mud_brick_house_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:mushroom_pond"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:mushroom_statue"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:mushroom_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:nether_devil"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:nether_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:oak_log_pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:oak_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:oak_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:ocean_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:orange_stall"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:out_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:paths"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:pink_stall"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:prismarine_house_1"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:prismarine_house_2"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:railway"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:rare_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:red_stall"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:red_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:rocky_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:ruined_beacon"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:shed"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_acacia_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_bamboo_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_birch_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_campfire_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_cherry_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_copper_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_dark_oak_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_igloo"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_jungle_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_mangrove_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_oak_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_oak_pond"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_pillager_tower"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_ruin"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_ship"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_spruce_lantern"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_swamp_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_tower_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:small_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:snowy_dog_hut"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:snowy_fossil"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:snowy_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:spruce_log_pile"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:spruce_tree"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:spruce_well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:statue_ruins"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:stone_fountain"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:stone_pillars"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:stone_rock"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:sunzi_gate"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:tall_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:tree_monument"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:villager_statue"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:warped_house"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:well"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:wheat_grain_bin"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:windmill"
+          }
+        },
+        {
+          "condition": "minecraft:location_check",
+          "predicate": {
+            "structure": "mvs:wooden_wheat_farm"
+          }
+        }
+      ]
     },
     {
       "condition": "minecraft:inverted",

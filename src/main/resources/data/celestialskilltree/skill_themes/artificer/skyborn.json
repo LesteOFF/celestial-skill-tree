@@ -24,7 +24,7 @@
       "effects": [
         {
           "type": "conditional_attribute",
-          "attribute": "minecraft:generic.fall_damage_multiplier",
+          "attribute": "celestialskilltree:fall_damage_multiplier",
           "operation": "add_multiplied_base",
           "amount": -0.2,
           "condition": {

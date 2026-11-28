@@ -1,13 +1,13 @@
 {
   "class": "celestialskilltree:berserker",
-  "requires_mod": "apothic_attributes",
+  "requires_mod": "attributeslib",
   "name": "theme.celestialskilltree.berserker.overflowing_vigor",
   "icon": "celestialskilltree:textures/skill_icons/healing.png",
   "minor": {
     "effects": [
       {
         "type": "attribute",
-        "attribute": "apothic_attributes:overheal",
+        "attribute": "attributeslib:overheal",
         "operation": "add_value",
         "amount": 0.02
       }
@@ -20,7 +20,7 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:ghost_health",
+          "attribute": "attributeslib:ghost_health",
           "operation": "add_value",
           "amount": 2
         }
@@ -32,7 +32,7 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:current_hp_damage",
+          "attribute": "attributeslib:current_hp_damage",
           "operation": "add_value",
           "amount": 0.02
         }

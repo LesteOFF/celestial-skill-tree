@@ -1,0 +1,16 @@
+{
+  "values": [
+    {
+      "id": "#c:crops",
+      "required": false
+    },
+    {
+      "id": "#forge:crops",
+      "required": false
+    },
+    {
+      "id": "#mysticalagriculture:essences",
+      "required": false
+    }
+  ]
+}

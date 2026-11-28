@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:generic.water_movement_efficiency",
+        "attribute": "celestialskilltree:water_movement_efficiency",
         "operation": "add_value",
         "amount": 0.03
       }

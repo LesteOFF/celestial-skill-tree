@@ -1,13 +1,13 @@
 {
   "class": "celestialskilltree:berserker",
-  "requires_mod": "apothic_attributes",
+  "requires_mod": "attributeslib",
   "name": "theme.celestialskilltree.berserker.piercing_blows",
   "icon": "celestialskilltree:textures/skill_icons/damage.png",
   "minor": {
     "effects": [
       {
         "type": "attribute",
-        "attribute": "apothic_attributes:armor_pierce",
+        "attribute": "attributeslib:armor_pierce",
         "operation": "add_value",
         "amount": 0.5
       }
@@ -20,13 +20,13 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:armor_shred",
+          "attribute": "attributeslib:armor_shred",
           "operation": "add_value",
           "amount": 0.05
         },
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:prot_pierce",
+          "attribute": "attributeslib:prot_pierce",
           "operation": "add_value",
           "amount": 2
         }

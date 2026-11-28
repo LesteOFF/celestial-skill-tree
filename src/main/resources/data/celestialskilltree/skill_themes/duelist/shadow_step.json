@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:player.sneaking_speed",
+        "attribute": "celestialskilltree:sneaking_speed",
         "operation": "add_value",
         "amount": 0.02
       }

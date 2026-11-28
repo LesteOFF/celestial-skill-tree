@@ -1,13 +1,13 @@
 {
   "class": "celestialskilltree:berserker",
-  "requires_mod": "apothic_attributes",
+  "requires_mod": "attributeslib",
   "name": "theme.celestialskilltree.berserker.elemental_edge",
   "icon": "celestialskilltree:textures/skill_icons/fire.png",
   "minor": {
     "effects": [
       {
         "type": "attribute",
-        "attribute": "apothic_attributes:fire_damage",
+        "attribute": "attributeslib:fire_damage",
         "operation": "add_value",
         "amount": 0.25
       }
@@ -20,7 +20,7 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:fire_damage",
+          "attribute": "attributeslib:fire_damage",
           "operation": "add_value",
           "amount": 1
         }
@@ -32,7 +32,7 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "apothic_attributes:cold_damage",
+          "attribute": "attributeslib:cold_damage",
           "operation": "add_value",
           "amount": 1
         }

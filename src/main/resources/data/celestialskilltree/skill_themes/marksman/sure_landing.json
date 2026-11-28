@@ -6,7 +6,7 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "minecraft:generic.safe_fall_distance",
+        "attribute": "celestialskilltree:safe_fall_distance",
         "operation": "add_value",
         "amount": 0.4
       }

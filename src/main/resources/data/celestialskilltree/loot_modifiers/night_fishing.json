@@ -1,18 +1,18 @@
 {
-  "type": "neoforge:add_table",
+  "type": "celestialskilltree:add_table",
   "table": "celestialskilltree:gameplay/night_fishing",
   "conditions": [
     {
       "condition": "minecraft:match_tool",
       "predicate": {
-        "items": "#c:tools/fishing_rod"
+        "tag": "forge:tools/fishing_rods"
       }
     },
     {
       "condition": "minecraft:location_check",
       "predicate": {
         "fluid": {
-          "fluids": "minecraft:water"
+          "fluid": "minecraft:water"
         }
       }
     },
