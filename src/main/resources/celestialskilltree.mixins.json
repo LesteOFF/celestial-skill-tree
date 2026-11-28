@@ -2,14 +2,21 @@
   "required": true,
   "minVersion": "0.8",
   "package": "dev.lesteoff.celestialskilltree.mixin",
-  "compatibilityLevel": "JAVA_21",
+  "refmap": "celestialskilltree.refmap.json",
+  "compatibilityLevel": "JAVA_17",
   "mixins": [
-    "LevelMixin"
+    "EntityMixin",
+    "ExplosionMixin",
+    "LevelMixin",
+    "LivingEntityMixin",
+    "PlayerMixin"
   ],
   "client": [
     "ClientLevelMixin",
     "FogRendererMixin",
-    "CirrusCloudRendererMixin"
+    "CirrusCloudRendererMixin",
+    "LocalPlayerMixin",
+    "ModListScreenMixin"
   ],
   "injectors": {
     "defaultRequire": 1
