@@ -2,22 +2,22 @@
 
 ## [2.1.4]
 
-**Celestial Skill Tree is on 1.20.1!** This is my first port to Forge 1.20.1, and it's the same mod you play on
-1.21.1: the whole star chart, every class, the eclipse, the shooting stars and the shared constellation. If your
-favorite modpack is still on 1.20.1 and you've been waiting, this one's for you.
+Celestial Skill Tree is on 1.20.1! This is my first port to Forge 1.20.1, and it's the same mod you play on 1.21.1,
+with the whole star chart, every class, the eclipse, the shooting stars and the shared constellation. I know some of
+you have been waiting because your favorite modpack is still on 1.20.1.
 
-It also comes with the biggest change the shared constellation has had so far. It's no longer a straight line the
-server fills up. Now it's a sky you build together, and some choices can't be undone.
+This release also has the biggest change to the shared constellation so far. The server used to fill it up in a
+straight line. Now you build it together across branches, and some choices can't be undone.
 
 ### Highlights
 
-- **First 1.20.1 release.** Runs on Forge 47 with Java 17.
-- **A constellation for the whole server.** The shared constellation now has ten stars spread over branches. Pick a
-  star and donate to it; the next one opens once it's lit.
-- **Rival stars.** The Forge and the Hunt are rivals, and so are the Bulwark and the Mirage. Light one and the other
-  closes for good, so your server has to decide together.
-- **Patrons get the credit.** The server remembers who donated. Stars show who lit them, the community screen ranks
-  the top five patrons, and the top one wears a golden ✦ in the player list.
+- This is the first 1.20.1 release. It runs on Forge 47 with Java 17.
+- The shared constellation now has ten stars spread over branches. Pick a star and donate to it; the next one opens
+  once it's lit.
+- The Forge and the Hunt are rival stars, and so are the Bulwark and the Mirage. Light one and the other closes for
+  good, so your server has to decide together.
+- The server remembers who donated. Stars show who lit them, the community screen ranks the top five patrons, and the
+  top one wears a golden ✦ in the player list.
 
 ### Playing on 1.20.1
 
@@ -40,7 +40,7 @@ A few things work a little differently here, mostly because some mods aren't on 
 ### New
 
 - Six new community stars: Forge, Deep Vein, Hunt, Blood Moon, Bulwark and Mirage.
-- The community screen got a full makeover to match the skill tree: the same sky, stars drawn as nodes with icons, a
+- The community screen was redesigned to match the skill tree, with the same sky, stars drawn as nodes with icons, a
   side column with the selected star and the patrons ranking, a donation bar, a help panel and the full list of
   patrons. Prefer it on the right? Set `communityPanelSide` in the client config.
 
@@ -64,15 +64,15 @@ out). `communityTierUnlocked` (KubeJS) and `CommunityTierUnlocked` fire once for
 
 ## [2.1.3]
 
-This one is all about feeling at home in the star chart: a proper character sheet, tabs that make sense, advancements
-to chase and a much nicer moment when you confirm your skills. It also fixes a nasty freeze when joining new worlds.
+This update works on the star chart itself, with a proper character sheet, reorganized tabs, advancements and a new
+animation when you confirm your skills. It also fixes a nasty freeze when joining new worlds.
 
 ### Highlights
 
-- **A real character sheet.** The stats panel shows everything about your build in one place.
-- **Advancements.** Seven of them to collect, from your first skill to witnessing an eclipse.
-- **A prettier confirm.** A golden comet runs along each new link and your skills light up.
-- **No more frozen servers** when joining a new world.
+- The stats panel is now a character sheet that shows everything about your build in one place.
+- There are seven advancements to collect, from your first skill to witnessing an eclipse.
+- When you confirm, a golden comet runs along each new link and your skills light up.
+- Joining a new world no longer freezes the server.
 
 ### New
 
@@ -119,16 +119,14 @@ to chase and a much nicer moment when you confirm your skills. It also fixes a n
 
 ## [2.1.2]
 
-Astral Sorcery fans, this one's for you. The two mods now share the same sky: their eclipses, their constellations and
-their research all feed into your skill tree.
+This update is for Astral Sorcery players. Its eclipses, constellations and research now feed into your skill tree.
 
 ### Highlights
 
-- **The eclipses line up.** The eclipse follows Astral Sorcery's solar eclipse, and the star shower follows its lunar
-  eclipse.
-- **Research pays off.** Each research tier and each memorized constellation gives you Star Fragments.
-- **New skills.** Three keystones and three themes that only exist with Astral Sorcery.
-- **Birth signs grow stronger.** Each sign doubles its bonus once you discover its paired constellation.
+- The eclipse follows Astral Sorcery's solar eclipse, and the star shower follows its lunar eclipse.
+- Each research tier and each memorized constellation gives you Star Fragments.
+- Three new keystones and three new themes only exist with Astral Sorcery.
+- Each birth sign doubles its bonus once you discover its paired constellation.
 
 > **Already have a world?** A world keeps the tree it was drawn with, so the new Astral Sorcery skills only show up
 > after an operator runs `/celestialskilltree regenerate confirm`. It draws the whole tree again from the current
@@ -167,13 +165,13 @@ also game tests for the Astral Sorcery and No Man's Land integrations, run with 
 
 ## [2.1.1]
 
-A fresh coat of paint for the whole tree. Every icon and frame was redrawn, and the sky behind it is new.
+A visual update for the whole tree. Every icon and frame was redrawn, and the sky behind it is new.
 
 ### Highlights
 
-- **Every icon redrawn.** Skills, HUD and tooltip markers.
-- **New node frames.** Each node type has its own frame, dim until you learn the skill and lit once you do.
-- **A new sky.** New background and planet, dimmed so the tree stands out.
+- Skill, HUD and tooltip marker icons were all redrawn.
+- Each node type has its own frame, dim until you learn the skill and lit once you do.
+- The background and planet are new, and dimmed so the tree stands out.
 
 ### Changed
 
@@ -192,15 +190,15 @@ A fresh coat of paint for the whole tree. Every icon and frame was redrawn, and 
 
 ## [2.1.0]
 
-**Celestial Skill Tree**. Along with the name came a new class for spellcasters, a
-floating glass HUD and a lot of polish under the hood.
+The mod is now called Celestial Skill Tree. This release also adds a class for spellcasters, a floating glass HUD and
+many internal improvements.
 
 ### Highlights
 
-- **A new name.** The mod id is now `celestialskilltree`, the command `/celestialskilltree` (or just `/celestial`)
+- With the new name, the mod id is now `celestialskilltree`, the command `/celestialskilltree` (or just `/celestial`)
   and the config files `celestialskilltree-*.toml`.
-- **The Mage class** for Ars Nouveau, Malum and Iron's Spells 'n Spellbooks, with its own themes and keystones.
-- **A floating astral-glass HUD** with search filters, a help panel, undo and redo, rebindable shortcuts and an
+- The new Mage class, for Ars Nouveau, Malum and Iron's Spells 'n Spellbooks, has its own themes and keystones.
+- The new floating astral-glass HUD has search filters, a help panel, undo and redo, rebindable shortcuts and an
   in-game config screen.
 
 ### New
@@ -231,7 +229,7 @@ floating glass HUD and a lot of polish under the hood.
 
 ## [2.0.0]
 
-The tree grows up: skills can now be ranked, some keystones make you choose, and black holes appear in the sky.
+Skills can now be ranked, some keystones make you choose, and black holes appear in the sky.
 
 - Ranked skills, exclusive keystone pairs and black holes.
 - Skill tooltips as cards, and a command to draw the tree again.
