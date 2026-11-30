@@ -248,6 +248,7 @@ final class TreeHud {
         if (confirmButton.visible) {
             panel(graphics, pendingIsland, HudSprites.PANEL);
         }
+        RenderSystem.enableBlend();
         GuiSprites.blit(graphics, HudSprites.SEARCH, searchIsland.x() + CONTENT_LEFT, searchIsland.y() + SEARCH_ICON_TOP,
                 HudSprites.TOOL_ICON_SIZE, HudSprites.TOOL_ICON_SIZE);
         GuiSprites.blit(graphics, HudSprites.POINT, bottomIsland.x() + CONTENT_LEFT, bottomIsland.y() + ICON_TOP, HudSprites.ICON_SIZE,
@@ -256,6 +257,8 @@ final class TreeHud {
     }
 
     private static void panel(GuiGraphics graphics, Island island, ResourceLocation sprite) {
+        HudSprites.fillPanelBackdrop(graphics, island.x(), island.y(), island.width(), island.height());
+        RenderSystem.enableBlend();
         GuiSprites.blit(graphics, sprite, island.x(), island.y(), island.width(), island.height());
     }
 
