@@ -1,5 +1,29 @@
 # Changelog
 
+## [2.1.5]
+
+### Changed
+
+- The mod now accepts NeoForge 21.1.252 and newer 21.1.x versions. It used to require 21.1.256.
+- The community screen moves with the same camera as the skill tree. Drag with the left or middle mouse button or use
+  WASD to pan, and zoom around the cursor with the scroll wheel or with `=` and `-`. The current zoom shows in the bottom
+  right corner, and dragging no longer picks the star under the cursor.
+- The skill tree shortcuts work on the community screen: F fits the whole constellation, Home centers the selected star,
+  H opens and closes the help, and O closes the help or patrons list, or the screen when neither is open.
+- The dock of the community screen has a Fit button. Fit uses the whole screen while the panels are hidden.
+- Stars, links and rings on the community screen scale with the zoom, and the stars follow `uiScale`. The lock hides when
+  you zoom far out, the background moves with the camera, and the tabs and HUD stay above the constellation.
+- Closing the star card or the patrons ranking, from the dock or from its own header, now hides it completely instead of
+  leaving a collapsed bar.
+
+### Fixed
+
+- The game no longer crashes when a Constellated monster that is not on the `celestialskilltree_constellated` team
+  despawns, dies or unloads.
+- A closed panel on the community screen no longer blocks clicks and tooltips on the stars behind it.
+- The See all button hides as soon as the ranking closes.
+- The ranking marker shows ▶ when the ranking is open but the screen has no room for its list.
+
 ## [2.1.4]
 
 > **Updating an existing world:** the XP already donated to the shared constellation moves onto its main path in
