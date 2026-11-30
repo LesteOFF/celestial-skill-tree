@@ -105,6 +105,7 @@ final class SkyTabs {
         lastFrame = now;
         buttons.values().forEach(button -> button.ease(step));
         arrange();
+        HudSprites.fillPanelBackdrop(graphics, left, TreeHud.EDGE, islandWidth, TreeHud.TOP_HEIGHT);
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, left, TreeHud.EDGE, islandWidth, TreeHud.TOP_HEIGHT);
         RenderSystem.disableBlend();

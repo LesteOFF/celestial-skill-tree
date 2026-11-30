@@ -80,7 +80,6 @@ final class CommunitySidebar {
     private Box ranking = new Box(0, 0, 0, 0);
     private int panelsX;
     private int bottomLimit;
-    private boolean rankingBodyShown;
 
     static boolean onLeft() {
         return ClientConfig.COMMUNITY_PANEL_SIDE.get() == ClientConfig.PanelSide.LEFT;
@@ -91,13 +90,19 @@ final class CommunitySidebar {
         return onLeft() ? TreeHud.EDGE + column : screenWidth - TreeHud.EDGE - column;
     }
 
-    void layout(Font font, int screenWidth, Consumer<AbstractWidget> add, Runnable openHelp, Runnable openPatrons) {
+    static int visibleInnerEdge(int screenWidth) {
+        int column = starOpen || rankingOpen ? TreeHud.TOP_HEIGHT + TreeHud.ISLAND_GAP + PANEL_WIDTH : TreeHud.TOP_HEIGHT;
+        return onLeft() ? TreeHud.EDGE + column : screenWidth - TreeHud.EDGE - column;
+    }
+
+    void layout(Font font, int screenWidth, Consumer<AbstractWidget> add, Runnable fit, Runnable openHelp, Runnable openPatrons) {
         this.font = font;
         int dockX = onLeft() ? TreeHud.EDGE : screenWidth - TreeHud.EDGE - TreeHud.TOP_HEIGHT;
         panelsX = onLeft() ? dockX + TreeHud.TOP_HEIGHT + TreeHud.ISLAND_GAP : dockX - TreeHud.ISLAND_GAP - PANEL_WIDTH;
         starButton = dockButton(HudSprites.POINT, "community.star_panel", CommunitySidebar::toggleStar, add);
         rankingButton = dockButton(HudSprites.RANKING, "community.ranking_panel", CommunitySidebar::toggleRanking, add);
-        List<SkillButton> tools = List.of(starButton, rankingButton, dockButton(HudSprites.HELP, "community.help", openHelp, add));
+        List<SkillButton> tools = List.of(starButton, rankingButton, dockButton(HudSprites.FIT, "fit", fit, add),
+                dockButton(HudSprites.HELP, "community.help", openHelp, add));
         int y = TreeHud.DOCK_TOP + TreeHud.PAD;
         for (SkillButton tool : tools) {
             tool.setPosition(dockX + TreeHud.PAD, y);
@@ -105,6 +110,7 @@ final class CommunitySidebar {
         }
         dock = new Box(dockX, TreeHud.DOCK_TOP, TreeHud.TOP_HEIGHT, y - TreeHud.GAP + TreeHud.PAD - TreeHud.DOCK_TOP);
         seeAllButton = new SkillButton(0, 0, PANEL_WIDTH - 2 * GLASS_PADDING, TreeHud.CONTROL, Component.empty(), pressed -> openPatrons.run());
+        seeAllButton.visible = false;
         add.accept(seeAllButton);
     }
 
@@ -140,11 +146,11 @@ final class CommunitySidebar {
     }
 
     boolean click(double mouseX, double mouseY) {
-        if (header(card, CARD_PADDING, HEADER_HEIGHT).contains(mouseX, mouseY)) {
+        if (card.height() > 0 && header(card, CARD_PADDING, HEADER_HEIGHT).contains(mouseX, mouseY)) {
             toggleStar();
             return true;
         }
-        if (header(ranking, GLASS_PADDING, LINE_HEIGHT).contains(mouseX, mouseY)) {
+        if (ranking.height() > 0 && header(ranking, GLASS_PADDING, LINE_HEIGHT).contains(mouseX, mouseY)) {
             toggleRanking();
             return true;
         }
@@ -156,16 +162,27 @@ final class CommunitySidebar {
     }
 
     void render(GuiGraphics graphics, Optional<Payloads.TierInfo> star) {
+        HudSprites.fillPanelBackdrop(graphics, dock.x(), dock.y(), dock.width(), dock.height());
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, dock.x(), dock.y(), dock.width(), dock.height());
         RenderSystem.disableBlend();
         starButton.setSprites(starOpen ? SkillButton.PRIMARY : SkillButton.PLAIN);
         rankingButton.setSprites(rankingOpen ? SkillButton.PRIMARY : SkillButton.PLAIN);
-        List<List<Row>> sections = star.filter(shown -> starOpen).map(this::cardSections).orElse(List.of());
-        card = star.isEmpty() ? new Box(panelsX, TreeHud.DOCK_TOP, 0, 0)
-                : new Box(panelsX, TreeHud.DOCK_TOP, PANEL_WIDTH, 2 * CARD_PADDING + HEADER_HEIGHT + sectionsHeight(sections));
-        star.ifPresent(shown -> drawCard(graphics, shown, sections));
-        drawRanking(graphics, card.height() == 0 ? TreeHud.DOCK_TOP : card.bottom() + TreeHud.ISLAND_GAP);
+        if (starOpen && star.isPresent()) {
+            Payloads.TierInfo shown = star.get();
+            List<List<Row>> sections = cardSections(shown);
+            card = new Box(panelsX, TreeHud.DOCK_TOP, PANEL_WIDTH, 2 * CARD_PADDING + HEADER_HEIGHT + sectionsHeight(sections));
+            drawCard(graphics, shown, sections);
+        } else {
+            card = new Box(panelsX, TreeHud.DOCK_TOP, 0, 0);
+        }
+        int rankingTop = card.height() == 0 ? TreeHud.DOCK_TOP : card.bottom() + TreeHud.ISLAND_GAP;
+        if (rankingOpen) {
+            drawRanking(graphics, rankingTop);
+        } else {
+            ranking = new Box(panelsX, rankingTop, 0, 0);
+            seeAllButton.visible = false;
+        }
     }
 
     private List<List<Row>> cardSections(Payloads.TierInfo star) {
@@ -248,6 +265,7 @@ final class CommunitySidebar {
     }
 
     private void drawCard(GuiGraphics graphics, Payloads.TierInfo star, List<List<Row>> sections) {
+        HudSprites.fillCardBackdrop(graphics, card.x(), card.y(), card.width(), card.height());
         RenderSystem.enableBlend();
         graphics.blitSprite(TooltipPanel.BACKGROUND, card.x(), card.y(), card.width(), card.height());
         int left = card.x() + CARD_PADDING;
@@ -299,8 +317,9 @@ final class CommunitySidebar {
         Payloads.Community community = CommunityConstellation.community();
         int closedHeight = 2 * GLASS_PADDING + LINE_HEIGHT;
         int bodyHeight = rankingBodyHeight(community);
-        rankingBodyShown = rankingOpen && top + closedHeight + bodyHeight <= bottomLimit;
-        ranking = new Box(panelsX, top, PANEL_WIDTH, closedHeight + (rankingBodyShown ? bodyHeight : 0));
+        boolean bodyShown = top + closedHeight + bodyHeight <= bottomLimit;
+        ranking = new Box(panelsX, top, PANEL_WIDTH, closedHeight + (bodyShown ? bodyHeight : 0));
+        HudSprites.fillPanelBackdrop(graphics, ranking.x(), ranking.y(), ranking.width(), ranking.height());
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, ranking.x(), ranking.y(), ranking.width(), ranking.height());
         int left = ranking.x() + GLASS_PADDING;
@@ -314,9 +333,9 @@ final class CommunitySidebar {
                 : Component.literal("—").withStyle(ChatFormatting.GRAY);
         int markWidth = font.width(OPEN_MARK) + 3;
         graphics.drawString(font, own, left + innerWidth - markWidth - font.width(own), y, Palette.TEXT, true);
-        drawMark(graphics, rankingOpen, left + innerWidth, y);
-        seeAllButton.visible = rankingBodyShown;
-        if (rankingBodyShown) {
+        drawMark(graphics, bodyShown, left + innerWidth, y);
+        seeAllButton.visible = bodyShown;
+        if (bodyShown) {
             drawRankingBody(graphics, community, left, y + LINE_HEIGHT, innerWidth);
         }
     }

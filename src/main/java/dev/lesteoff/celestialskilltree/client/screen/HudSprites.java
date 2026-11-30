@@ -1,9 +1,12 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
 public final class HudSprites {
+    private static final int GLASS_BACKDROP = 0xF508131B;
+    private static final int CARD_BACKDROP = 0xF50D1A1F;
     public static final int ICON_SIZE = 9;
     public static final int TOOL_ICON_SIZE = 16;
     public static final ResourceLocation PANEL = hud("glass_panel");
@@ -35,6 +38,24 @@ public final class HudSprites {
     public static final ResourceLocation RANKING = icon("ranking");
 
     private HudSprites() {
+    }
+
+    static void fillPanelBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
+        if (width <= 4 || height <= 4) {
+            return;
+        }
+        graphics.fill(x + 2, y + 1, x + width - 2, y + 2, GLASS_BACKDROP);
+        graphics.fill(x + 1, y + 2, x + width - 1, y + height - 2, GLASS_BACKDROP);
+        graphics.fill(x + 2, y + height - 2, x + width - 2, y + height - 1, GLASS_BACKDROP);
+        graphics.flush();
+    }
+
+    static void fillCardBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
+        if (width <= 4 || height <= 4) {
+            return;
+        }
+        graphics.fill(x + 2, y + 2, x + width - 2, y + height - 2, CARD_BACKDROP);
+        graphics.flush();
     }
 
     static ResourceLocation icon(String name) {

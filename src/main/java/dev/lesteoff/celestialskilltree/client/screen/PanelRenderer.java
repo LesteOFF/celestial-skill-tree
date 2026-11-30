@@ -102,6 +102,7 @@ final class PanelRenderer {
         area = new Area(left, top, left + width, top + height);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, ABOVE_WIDGETS);
+        HudSprites.fillPanelBackdrop(graphics, left, top, width, height);
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, left, top, width, height);
         RenderSystem.disableBlend();

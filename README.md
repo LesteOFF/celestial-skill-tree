@@ -19,7 +19,7 @@ classes of your world, confirm it in one batch, and reshape your build with the 
 | | Version |
 |---|---|
 | Minecraft | 1.21.1 |
-| NeoForge | 21.1.256 or newer 21.1.x (`[21.1.256,21.2)`) |
+| NeoForge | 21.1.252 or newer 21.1.x (`[21.1.252,21.2)`) |
 | Java | 21 (64-bit) |
 
 Install the jar in `mods/` on **both** the client and the server. No other mods are required; every integration is

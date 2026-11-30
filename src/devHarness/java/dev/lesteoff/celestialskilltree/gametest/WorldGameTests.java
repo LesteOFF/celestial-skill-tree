@@ -48,6 +48,8 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
 import net.neoforged.neoforge.gametest.GameTestHolder;
@@ -146,6 +148,23 @@ public final class WorldGameTests {
             scenario.atLeast(health * 1.5, zombie.getMaxHealth(), "max health");
             scenario.atLeast(damage * 1.25, zombie.getAttributeValue(Attributes.ATTACK_DAMAGE), "attack damage");
             scenario.near(zombie.getMaxHealth(), zombie.getHealth(), "health after being empowered");
+        });
+    }
+
+    @GameTest(template = Scenario.EMPTY)
+    public static void aConstellatedMonsterOutsideTheRadarTeamDespawnsSafely(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            Zombie zombie = scenario.mob(EntityType.ZOMBIE);
+            EliteMobs.empower(zombie, RandomSource.create(ELITE_SEED), ELITE_NODES);
+            Scoreboard scoreboard = scenario.level().getScoreboard();
+            PlayerTeam radarTeam = scoreboard.getPlayerTeam(CONSTELLATED_TEAM);
+            scoreboard.removePlayerFromTeam(zombie.getScoreboardName(), radarTeam);
+            zombie.discard();
+            scenario.check(zombie.isRemoved(), "a monster without a team despawns");
+            Zombie member = scenario.mob(EntityType.ZOMBIE);
+            EliteMobs.empower(member, RandomSource.create(ELITE_SEED), ELITE_NODES);
+            member.discard();
+            scenario.check(!radarTeam.getPlayers().contains(member.getScoreboardName()), "a member leaves the radar team when it despawns");
         });
     }
 
