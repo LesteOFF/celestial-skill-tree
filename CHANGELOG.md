@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.1.4]
+## [2.1.5]
 
 Celestial Skill Tree is on 1.20.1! This is my first port to Forge 1.20.1, and it's the same mod you play on 1.21.1,
 with the whole star chart, every class, the eclipse, the shooting stars and the shared constellation. I know some of
@@ -17,7 +17,10 @@ straight line. Now you build it together across branches, and some choices can't
 - The Forge and the Hunt are rival stars, and so are the Bulwark and the Mirage. Light one and the other closes for
   good, so your server has to decide together.
 - The server remembers who donated. Stars show who lit them, the community screen ranks the top five patrons, and the
-  top one wears a golden ✦ in the player list.
+  top patron wears a golden ✦ in the player list.
+- The community screen uses the same camera and shortcuts as the skill tree.
+- Panels you close on the community screen go away completely.
+- The game no longer crashes when some Constellated monsters despawn, die or unload.
 
 ### Playing on 1.20.1
 
@@ -32,6 +35,43 @@ A few things work a little differently here, mostly because some mods aren't on 
   exist on 1.20.1.
 - Celestial keystone affixes on Apotheosis gear roll as regular stat affixes.
 - Percentage attributes from other mods show up as plain numbers in the stats sheet.
+
+### New
+
+- Drag the community screen with the left or middle mouse button, or use WASD. Zoom around the cursor with the scroll
+  wheel, or with `=` and `-`. The current zoom shows in the bottom right corner.
+- The skill tree shortcuts work there too: F fits the whole constellation, Home centers the selected star, H opens and
+  closes the help, and O closes the help or patrons list, or the screen when neither is open.
+- There's a Fit button in the community dock. It uses the whole screen while the panels are hidden.
+
+### Changed
+
+- Stars, links and rings on the community screen scale with the zoom, and the stars follow `uiScale`. The lock hides
+  when you zoom far out, the background moves with the camera, and the tabs and HUD stay above the constellation.
+- Dragging doesn't pick the star under your cursor.
+- When you close the star card or the patrons ranking, from the dock or from its own header, it's hidden completely. It
+  used to leave a collapsed bar behind.
+
+### Fixed
+
+- The game crashed when a Constellated monster left the world while it wasn't on the `celestialskilltree_constellated`
+  team.
+- A closed panel on the community screen no longer blocks clicks and tooltips on the stars behind it.
+- The See all button hides as soon as the ranking closes.
+- The ranking marker shows ▶ when the ranking is open but the screen has no room for its list.
+
+## [2.1.4]
+
+The shared constellation used to be a straight line. In 2.1.4 it became a sky of branches that the whole server builds.
+
+### Highlights
+
+- The shared constellation now has ten stars spread over branches. Pick a star and donate to it; the next one opens
+  once it's lit.
+- The Forge and the Hunt are rival stars, and so are the Bulwark and the Mirage. Light one and the other closes for
+  good, so your server has to decide together.
+- The server remembers who donated. Stars show who lit them, the community screen ranks the top five patrons, and the
+  top one wears a golden ✦ in the player list.
 
 > **Already have a world?** The XP your server donated before moves onto the main path in order (Kindling, Hearth,
 > Beacon, then Zenith), so nobody loses the community bonuses they had. Those donations show up as "Earlier patrons and
