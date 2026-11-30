@@ -120,6 +120,7 @@ final class CommunityDonationBar {
     }
 
     void renderPanel(GuiGraphics graphics) {
+        HudSprites.fillPanelBackdrop(graphics, x, y, width, TreeHud.ISLAND_HEIGHT);
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, x, y, width, TreeHud.ISLAND_HEIGHT);
         int iconX = x + width - TreeHud.CONTENT_LEFT - balanceWidth();

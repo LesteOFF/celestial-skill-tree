@@ -90,13 +90,19 @@ final class CommunitySidebar {
         return onLeft() ? TreeHud.EDGE + column : screenWidth - TreeHud.EDGE - column;
     }
 
-    void layout(Font font, int screenWidth, Consumer<AbstractWidget> add, Runnable openHelp, Runnable openPatrons) {
+    static int visibleInnerEdge(int screenWidth) {
+        int column = starOpen || rankingOpen ? TreeHud.TOP_HEIGHT + TreeHud.ISLAND_GAP + PANEL_WIDTH : TreeHud.TOP_HEIGHT;
+        return onLeft() ? TreeHud.EDGE + column : screenWidth - TreeHud.EDGE - column;
+    }
+
+    void layout(Font font, int screenWidth, Consumer<AbstractWidget> add, Runnable fit, Runnable openHelp, Runnable openPatrons) {
         this.font = font;
         int dockX = onLeft() ? TreeHud.EDGE : screenWidth - TreeHud.EDGE - TreeHud.TOP_HEIGHT;
         panelsX = onLeft() ? dockX + TreeHud.TOP_HEIGHT + TreeHud.ISLAND_GAP : dockX - TreeHud.ISLAND_GAP - PANEL_WIDTH;
         starButton = dockButton(HudSprites.POINT, "community.star_panel", CommunitySidebar::toggleStar, add);
         rankingButton = dockButton(HudSprites.RANKING, "community.ranking_panel", CommunitySidebar::toggleRanking, add);
-        List<SkillButton> tools = List.of(starButton, rankingButton, dockButton(HudSprites.HELP, "community.help", openHelp, add));
+        List<SkillButton> tools = List.of(starButton, rankingButton, dockButton(HudSprites.FIT, "fit", fit, add),
+                dockButton(HudSprites.HELP, "community.help", openHelp, add));
         int y = TreeHud.DOCK_TOP + TreeHud.PAD;
         for (SkillButton tool : tools) {
             tool.setPosition(dockX + TreeHud.PAD, y);
@@ -156,6 +162,7 @@ final class CommunitySidebar {
     }
 
     void render(GuiGraphics graphics, Optional<Payloads.TierInfo> star) {
+        HudSprites.fillPanelBackdrop(graphics, dock.x(), dock.y(), dock.width(), dock.height());
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, dock.x(), dock.y(), dock.width(), dock.height());
         RenderSystem.disableBlend();
@@ -258,6 +265,7 @@ final class CommunitySidebar {
     }
 
     private void drawCard(GuiGraphics graphics, Payloads.TierInfo star, List<List<Row>> sections) {
+        HudSprites.fillCardBackdrop(graphics, card.x(), card.y(), card.width(), card.height());
         RenderSystem.enableBlend();
         graphics.blitSprite(TooltipPanel.BACKGROUND, card.x(), card.y(), card.width(), card.height());
         int left = card.x() + CARD_PADDING;
@@ -311,6 +319,7 @@ final class CommunitySidebar {
         int bodyHeight = rankingBodyHeight(community);
         boolean bodyShown = top + closedHeight + bodyHeight <= bottomLimit;
         ranking = new Box(panelsX, top, PANEL_WIDTH, closedHeight + (bodyShown ? bodyHeight : 0));
+        HudSprites.fillPanelBackdrop(graphics, ranking.x(), ranking.y(), ranking.width(), ranking.height());
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, ranking.x(), ranking.y(), ranking.width(), ranking.height());
         int left = ranking.x() + GLASS_PADDING;
