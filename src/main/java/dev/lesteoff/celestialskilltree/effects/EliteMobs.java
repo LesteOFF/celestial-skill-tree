@@ -193,9 +193,10 @@ public final class EliteMobs {
         boolean tracked = !event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living && isElite(living);
         if (tracked) {
             Scoreboard scoreboard = event.getLevel().getScoreboard();
-            PlayerTeam team = scoreboard.getPlayerTeam(RADAR_TEAM);
-            if (team != null) {
-                scoreboard.removePlayerFromTeam(event.getEntity().getScoreboardName(), team);
+            String member = event.getEntity().getScoreboardName();
+            PlayerTeam team = scoreboard.getPlayersTeam(member);
+            if (team != null && team.getName().equals(RADAR_TEAM)) {
+                scoreboard.removePlayerFromTeam(member, team);
             }
         }
     }
