@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.1.6]
+
+The tree now keeps up with your modpack, and the hidden skills got a balance pass that started with player comments.
+
+### New
+
+- The tree grows with the modpack. Each player's damage and survival skills get stronger as the monsters they kill and are
+  hit by get stronger, starting from a floor set by the monsters the installed mods add. With the defaults, a 0.5% damage
+  skill is worth about 4% against monsters with 500,000 health. Drawbacks and utility skills stay as they are, and skill
+  texts keep showing the original numbers. Set `enabled` to false under `attunement` in the server config to turn it off.
+- Attunement also covers the hidden skills. Their chances grow more than ordinary ones, so Vampiric Grip can reach 10%
+  lifesteal, and their powers last longer. Powers without a cooldown are held back: Stigma of Flesh heals once every 4
+  seconds, and Stigma of Metabolism works once every 10 seconds and starts as a small meal, so the two now work together.
+- `/celestialskilltree inspect` shows the player's attunement.
+
+### Changed
+
+- Nine hidden skills are stronger: Vampiric Grip, Lyra's Song, Mark of Nihility, Mark of Desire, Mark of Chaos, Yeti Pelt,
+  Phantom Guard, Captain's Flourish and Shipbreaker Survivor.
+
+### Fixed
+
+- `/kill` and the void now kill a player whose Shipbreaker Survivor is ready.
+- Milk and other drinks that don't feed no longer trigger skills that work when you eat, such as Stigma of Flesh.
+
 ## [2.1.5]
 
 You can now pan and zoom the community screen like the skill tree. Two more changes come from player comments: a crash with
