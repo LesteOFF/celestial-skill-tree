@@ -13,8 +13,19 @@
       "action": {
         "type": "self_effect",
         "effect": "minecraft:speed",
-        "duration_ticks": 60,
+        "duration_ticks": 100,
         "amplifier": 1
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "on_dodge",
+      "cooldown_ticks": 100,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:strength",
+        "duration_ticks": 100,
+        "amplifier": 0
       }
     }
   ]
