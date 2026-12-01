@@ -127,7 +127,7 @@ public final class EffectEngine {
         Map<String, List<SkillEffect>> extras = ExtraEffects.of(state, CommunityTree.litStars(player.server));
         extras.putAll(BorrowedNodes.effects(graph, player));
         extras.putAll(ExtraSign.effects(player, state));
-        return CompiledBuild.compile(graph, state, extras, StolenNodes.of(player));
+        return CompiledBuild.compile(graph, state, extras, StolenNodes.of(player), AttunementEvents.tuning(player));
     }
 
     private static void applyPermanent(ServerPlayer player, CompiledBuild.AttributeKey key, double sum) {
