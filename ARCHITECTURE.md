@@ -18,7 +18,7 @@ network/      payload records + registration (client-bound handlers reach client
 server/       SkillRequests (authoritative intents), SkillService (state and graph sync), PlayerExperience, LifecycleEvents, RateLimiter, SkyEvents, ShootingStars,
               CommunityTree, XpWallets, TreeViewers
 effects/      CompiledBuild, EffectEngine (attribute modifiers), CombatEvents, ConsumptionEvents, MiningEvents, EquipmentEvents, Triggers,
-              BoonActions, EliteMobs, PetInheritance, BorrowedNodes, StolenNodes
+              BoonActions, EliteMobs, PetInheritance, BorrowedNodes, StolenNodes, Attunement
 block/        Telescope, Stellar Condenser and Community Basin (XpBasinBlockEntity)
 entity/       FallingStar
 api/          SkillEvents: NeoForge events other mods and scripts may listen to (cancellable "pre" events and "post" events)
@@ -188,6 +188,16 @@ Offline players go through the same path on their next login, before effects are
 - **Respec and refunds:** removing allocations and calling `refresh` removes every effect of the removed nodes
   (a single-skill refund rebuilds the whole modifier set, so nothing of the removed branch can linger); cooldowns
   keep running.
+
+- **Attunement** (`progression/Difficulty`, `effects/Attunement`, `effects/AttunementEvents`): per player, the maximum
+  health of the last 32 monster types killed and the raw hits taken from the last 32 types. The four strongest types of
+  each set how far above vanilla the player fights, never below the floor measured from the default attributes of the
+  installed monsters at server start. `EffectEngine` passes `AttunementEvents.tuning` to `CompiledBuild.compile`, which applies
+  it to each effect before summing and says whether the node is hidden, so drawbacks (negative amounts) are left alone and Constellated monsters, compiled
+  without it, are not affected. Levels move in quarter steps; `EffectEngine.refresh` runs only when a step changes. The
+  player's own damage and gear are never measured, so the tree does not feed back into itself. Hidden nodes get larger
+  chance factors and longer mob effects; triggers without a cooldown never get longer effects, and the heals and meals among
+  them gain a cooldown.
 
 ## Client
 
