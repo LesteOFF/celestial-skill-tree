@@ -305,7 +305,7 @@ public final class CombatEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onFatalBlow(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
+        if (event.getEntity() instanceof ServerPlayer player && !event.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
             Triggers.fire(player, Triggers.ON_FATAL_BLOW, null);
             if (player.getHealth() > 0) {
                 event.setCanceled(true);

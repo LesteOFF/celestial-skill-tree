@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.registry;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.progression.Difficulty;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -59,6 +60,10 @@ public final class ModAttachments {
 
     public static Map<String, Long> stolenNodes(Player player) {
         return data(player).stolenNodes();
+    }
+
+    public static Difficulty difficulty(Player player) {
+        return data(player).difficulty();
     }
 
     private static void registerCapability(RegisterCapabilitiesEvent event) {

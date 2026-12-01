@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.gametest;
 
 import com.mojang.authlib.GameProfile;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.effects.AttributeAliases;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
@@ -81,6 +82,7 @@ final class Scenario {
     }
 
     static void run(GameTestHelper helper, Consumer<Scenario> body) {
+        ServerConfig.ATTUNEMENT_ENABLED.set(false);
         Scenario scenario = new Scenario(helper);
         scenario.step(() -> body.accept(scenario));
     }
@@ -153,6 +155,13 @@ final class Scenario {
         player.setGameMode(GameType.SURVIVAL);
         players.add(player);
         return player;
+    }
+
+    ServerPlayer respawn(ServerPlayer player) {
+        ServerPlayer respawned = server().getPlayerList().respawn(player, false);
+        players.remove(player);
+        players.add(respawned);
+        return respawned;
     }
 
     ServerPlayer blankPlayer() {
