@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.gametest;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.effects.CombatEvents;
+import dev.lesteoff.celestialskilltree.effects.ConsumptionEvents;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
@@ -201,6 +202,15 @@ public final class AttributeGameTests {
             Scenario.set(archer, ModAttributes.LONG_RANGE_DAMAGE, HALF);
             scenario.near(plainShot * (1 + HALF), shotDamage(archer, target, CLOSE_SHOT_BLOCKS), "damage of a close shot");
             scenario.near(plainShot * (1 + HALF + HALF), shotDamage(archer, target, LONG_SHOT_BLOCKS), "damage of a long shot");
+        });
+    }
+
+    @GameTest(template = Scenario.EMPTY)
+    public static void milkIsNotAMeal(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            scenario.check(!ConsumptionEvents.feeds(new ItemStack(Items.MILK_BUCKET)), "milk does not feed");
+            scenario.check(ConsumptionEvents.feeds(new ItemStack(Items.BREAD)), "bread feeds");
+            scenario.check(ConsumptionEvents.feeds(new ItemStack(Items.HONEY_BOTTLE)), "honey feeds");
         });
     }
 
