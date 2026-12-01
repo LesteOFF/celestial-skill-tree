@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.registry;
 
 import com.mojang.serialization.Codec;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.progression.Difficulty;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
@@ -35,6 +36,9 @@ public final class ModAttachments {
             () -> AttachmentType.builder((Supplier<Map<String, Long>>) HashMap::new)
                     .serialize(Codec.unboundedMap(Codec.STRING, Codec.LONG).xmap(map -> (Map<String, Long>) new HashMap<>(map), Map::copyOf))
                     .copyOnDeath().build());
+
+    public static final Supplier<AttachmentType<Difficulty>> DIFFICULTY = TYPES.register("difficulty",
+            () -> AttachmentType.builder(() -> new Difficulty()).serialize(StateCodecs.DIFFICULTY).copyOnDeath().build());
 
     private ModAttachments() {
     }

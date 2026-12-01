@@ -5,6 +5,7 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.progression.Allocation;
+import dev.lesteoff.celestialskilltree.progression.Difficulty;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 
 import java.util.List;
@@ -41,6 +42,16 @@ public final class StateCodecs {
             CORE.forGetter(state -> state),
             Codec.STRING.listOf().optionalFieldOf("disabled", List.of()).forGetter(s -> List.copyOf(s.disabled()))
     ).apply(i, PlayerSkillState::withRestoredDisabled));
+
+    private static final Codec<Difficulty.Sample> DIFFICULTY_SAMPLE = RecordCodecBuilder.create(i -> i.group(
+            Codec.STRING.fieldOf("type").forGetter(Difficulty.Sample::type),
+            Codec.DOUBLE.fieldOf("value").forGetter(Difficulty.Sample::value)
+    ).apply(i, Difficulty.Sample::new));
+
+    public static final Codec<Difficulty> DIFFICULTY = RecordCodecBuilder.create(i -> i.group(
+            DIFFICULTY_SAMPLE.listOf().optionalFieldOf("health", List.of()).forGetter(difficulty -> difficulty.health().samples()),
+            DIFFICULTY_SAMPLE.listOf().optionalFieldOf("damage", List.of()).forGetter(difficulty -> difficulty.damage().samples())
+    ).apply(i, Difficulty::new));
 
     private StateCodecs() {
     }
