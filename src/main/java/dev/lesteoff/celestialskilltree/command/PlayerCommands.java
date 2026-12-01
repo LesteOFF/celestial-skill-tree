@@ -6,6 +6,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.effects.Attunement;
+import dev.lesteoff.celestialskilltree.effects.AttunementEvents;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
@@ -25,6 +27,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 
 final class PlayerCommands {
@@ -69,7 +72,15 @@ final class PlayerCommands {
         context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.inspect.details",
                 state.sign().orElse("-"), state.discoveries().size(), state.disabled().size(), state.lifetimeSpent(),
                 state.lifetimeRefunded(), nextPointCost, state.audit().size()).withStyle(ChatFormatting.GRAY), false);
+        Attunement attunement = AttunementEvents.of(player);
+        context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.inspect.attunement",
+                factor(attunement.percentOffense()), factor(attunement.flatOffense()),
+                factor(attunement.percentSurvival()), factor(attunement.flatSurvival())).withStyle(ChatFormatting.GRAY), false);
         return state.allocations().size();
+    }
+
+    private static String factor(double value) {
+        return String.format(Locale.ROOT, "%.2f", value);
     }
 
     static int audit(CommandContext<CommandSourceStack> context, int lines) throws CommandSyntaxException {

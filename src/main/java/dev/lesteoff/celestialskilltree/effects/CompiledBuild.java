@@ -16,6 +16,13 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
                             List<Keyed<SkillEffect.DamageModifier>> damage, List<Keyed<SkillEffect.Trigger>> triggers) {
     public static final CompiledBuild EMPTY = new CompiledBuild(Map.of(), List.of(), List.of(), List.of());
 
+    @FunctionalInterface
+    public interface Tuning {
+        Tuning NONE = (effect, hidden) -> effect;
+
+        SkillEffect apply(SkillEffect effect, boolean hidden);
+    }
+
     public record Keyed<T>(String key, T effect) {
     }
 
@@ -45,17 +52,22 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
 
     public static CompiledBuild compile(SkillGraphSnapshot graph, PlayerSkillState state,
                                         Map<String, List<SkillEffect>> extraSources, Set<String> silenced) {
-        Collector collector = new Collector();
+        return compile(graph, state, extraSources, silenced, Tuning.NONE);
+    }
+
+    public static CompiledBuild compile(SkillGraphSnapshot graph, PlayerSkillState state, Map<String, List<SkillEffect>> extraSources,
+                                        Set<String> silenced, Tuning tuning) {
+        Collector collector = new Collector(tuning);
         for (String id : state.allocations().keySet()) {
             if (silenced.contains(id) || state.isDisabled(id)) {
                 continue;
             }
             SkillNodeDefinition node = graph.nodes().get(id);
             if (node != null) {
-                collector.addAll(id, node.effects(), strength(graph, state, node));
+                collector.addAll(id, node.effects(), strength(graph, state, node), node.traits().hiddenUntil().isPresent());
             }
         }
-        extraSources.forEach((sourceId, effects) -> collector.addAll(sourceId, effects, 1.0));
+        extraSources.forEach((sourceId, effects) -> collector.addAll(sourceId, effects, 1.0, false));
         return collector.build();
     }
 
@@ -91,14 +103,19 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
     }
 
     private static final class Collector {
+        private final Tuning tuning;
         private final Map<AttributeKey, Double> attributeSums = new HashMap<>();
         private final List<Keyed<SkillEffect.ConditionalAttribute>> conditional = new ArrayList<>();
         private final List<Keyed<SkillEffect.DamageModifier>> damage = new ArrayList<>();
         private final List<Keyed<SkillEffect.Trigger>> triggers = new ArrayList<>();
 
-        void addAll(String sourceId, List<SkillEffect> effects, double factor) {
+        Collector(Tuning tuning) {
+            this.tuning = tuning;
+        }
+
+        void addAll(String sourceId, List<SkillEffect> effects, double factor, boolean hidden) {
             for (int i = 0; i < effects.size(); i++) {
-                SkillEffect effect = effects.get(i);
+                SkillEffect effect = tuning.apply(effects.get(i), hidden);
                 add(sourceId, i, factor == 1.0 ? effect : scaled(effect, factor));
             }
         }

@@ -29,7 +29,11 @@ public final class ConsumptionEvents {
 
     private static boolean isMeal(ItemStack stack) {
         return !(stack.getItem() instanceof PotionItem)
-                && (stack.has(DataComponents.FOOD) || stack.getUseAnimation() == UseAnim.EAT || stack.getUseAnimation() == UseAnim.DRINK);
+                && (feeds(stack) || stack.getUseAnimation() == UseAnim.DRINK);
+    }
+
+    public static boolean feeds(ItemStack stack) {
+        return stack.has(DataComponents.FOOD) || stack.getUseAnimation() == UseAnim.EAT;
     }
 
     @SubscribeEvent
@@ -47,7 +51,7 @@ public final class ConsumptionEvents {
         EFFECTS_BEFORE_MEAL.remove(event.getEntity().getUUID());
     }
 
-    private static void finishMeal(ServerPlayer player, Map<Holder<MobEffect>, Integer> before) {
+    private static void finishMeal(ServerPlayer player, ItemStack meal, Map<Holder<MobEffect>, Integer> before) {
         double bonus = EffectEngine.attributeValue(player, ModAttributes.POTION_DURATION);
         if (bonus != 0) {
             for (MobEffectInstance active : List.copyOf(player.getActiveEffects())) {
@@ -58,14 +62,16 @@ public final class ConsumptionEvents {
                 }
             }
         }
-        Triggers.fire(player, "on_eat", null);
+        if (feeds(meal)) {
+            Triggers.fire(player, "on_eat", null);
+        }
     }
 
     @SubscribeEvent
     public static void onUseFinish(LivingEntityUseItemEvent.Finish event) {
         Map<Holder<MobEffect>, Integer> beforeMeal = EFFECTS_BEFORE_MEAL.remove(event.getEntity().getUUID());
         if (event.getEntity() instanceof ServerPlayer eater && beforeMeal != null && isMeal(event.getItem())) {
-            finishMeal(eater, beforeMeal);
+            finishMeal(eater, event.getItem(), beforeMeal);
             return;
         }
         if (!(event.getEntity() instanceof ServerPlayer player) || !(event.getItem().getItem() instanceof PotionItem)) {
