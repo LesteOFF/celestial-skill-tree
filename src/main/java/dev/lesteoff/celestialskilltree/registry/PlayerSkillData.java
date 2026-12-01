@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.registry;
 
 import com.mojang.serialization.Codec;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.progression.Difficulty;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -23,11 +24,13 @@ public final class PlayerSkillData {
     private static final String COOLDOWNS_KEY = "cooldowns";
     private static final String BOSS_KILLS_KEY = "boss_kills";
     private static final String STOLEN_NODES_KEY = "stolen_nodes";
+    private static final String DIFFICULTY_KEY = "difficulty";
 
     private PlayerSkillState state = new PlayerSkillState();
     private SkillCooldowns cooldowns = new SkillCooldowns();
     private Set<String> bossKills = new HashSet<>();
     private Map<String, Long> stolenNodes = new HashMap<>();
+    private Difficulty difficulty = new Difficulty();
 
     public PlayerSkillState state() {
         return state;
@@ -49,6 +52,10 @@ public final class PlayerSkillData {
         return stolenNodes;
     }
 
+    public Difficulty difficulty() {
+        return difficulty;
+    }
+
     public void copyFrom(PlayerSkillData other, boolean includeState) {
         CompoundTag tag = other.save();
         if (!includeState) {
@@ -63,6 +70,7 @@ public final class PlayerSkillData {
         put(tag, COOLDOWNS_KEY, SkillCooldowns.CODEC, cooldowns);
         put(tag, BOSS_KILLS_KEY, BOSS_KILLS_CODEC, bossKills);
         put(tag, STOLEN_NODES_KEY, STOLEN_NODES_CODEC, stolenNodes);
+        put(tag, DIFFICULTY_KEY, StateCodecs.DIFFICULTY, difficulty);
         return tag;
     }
 
@@ -71,6 +79,7 @@ public final class PlayerSkillData {
         read(tag, COOLDOWNS_KEY, SkillCooldowns.CODEC, value -> cooldowns = value);
         read(tag, BOSS_KILLS_KEY, BOSS_KILLS_CODEC, value -> bossKills = value);
         read(tag, STOLEN_NODES_KEY, STOLEN_NODES_CODEC, value -> stolenNodes = value);
+        read(tag, DIFFICULTY_KEY, StateCodecs.DIFFICULTY, value -> difficulty = value);
     }
 
     private static <T> void put(CompoundTag tag, String key, Codec<T> codec, T value) {
