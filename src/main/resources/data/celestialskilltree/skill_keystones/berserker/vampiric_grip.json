@@ -10,7 +10,16 @@
       "type": "attribute",
       "attribute": "celestialskilltree:lifesteal",
       "operation": "add_value",
-      "amount": 0.04
+      "amount": 0.06
+    },
+    {
+      "type": "trigger",
+      "trigger": "on_crit",
+      "cooldown_ticks": 100,
+      "action": {
+        "type": "heal",
+        "amount": 2
+      }
     }
   ]
 }

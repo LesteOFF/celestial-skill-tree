@@ -9,10 +9,10 @@
     {
       "type": "trigger",
       "trigger": "on_block",
-      "cooldown_ticks": 120,
+      "cooldown_ticks": 100,
       "action": {
         "type": "heal",
-        "amount": 2
+        "amount": 4
       }
     }
   ]
