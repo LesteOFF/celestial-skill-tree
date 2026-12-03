@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.effects;
 
+import dev.lesteoff.celestialskilltree.effects.summon.Allies;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -32,7 +33,7 @@ import net.neoforged.neoforge.event.level.BlockEvent;
 import java.util.Comparator;
 import java.util.List;
 
-final class BoonActions {
+public final class BoonActions {
     private static final double GUST_STRENGTH = 1.2;
     private static final double BURST_RADIUS = 4;
     private static final double BLINK_DISTANCE = 1.5;
@@ -70,7 +71,7 @@ final class BoonActions {
                         near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
     }
 
-    static void cheatDeath(ServerPlayer player, double health) {
+    public static void cheatDeath(ServerPlayer player, double health) {
         player.setHealth((float) health);
         player.clearFire();
         player.resetFallDistance();
@@ -127,7 +128,7 @@ final class BoonActions {
                 other -> isFoe(other, player));
     }
 
-    static void burst(ServerPlayer player, LivingEntity fallen, double damage) {
+    public static void burst(ServerPlayer player, LivingEntity fallen, double damage) {
         Entity center = fallen != null ? fallen : player;
         DamageSource blast = player.damageSources().explosion(player, player);
         for (LivingEntity near : player.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(BURST_RADIUS),
@@ -180,7 +181,7 @@ final class BoonActions {
 
     private static boolean isFoe(LivingEntity other, ServerPlayer player) {
         boolean bystander = other == player || !other.isAlive() || other instanceof ArmorStand || other instanceof Npc
-                || other instanceof OwnableEntity owned && owned.getOwnerUUID() != null;
+                || other instanceof OwnableEntity owned && owned.getOwnerUUID() != null || Allies.isAlly(other);
         return !bystander && (!(other instanceof Player victim) || player.canHarmPlayer(victim));
     }
 }

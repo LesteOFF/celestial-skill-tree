@@ -20,6 +20,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> POINT_BUY = sound("ui.point_buy");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONFIRM = sound("ui.confirm");
     public static final DeferredHolder<SoundEvent, SoundEvent> KEYSTONE = sound("ui.keystone");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SUMMON = sound("entity.ally.summon");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONVERT = sound("entity.soul.convert");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CONVERT_FAIL = sound("entity.soul.convert_fail");
 
     private ModSounds() {
     }

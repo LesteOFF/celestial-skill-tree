@@ -16,6 +16,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EffectPhrasesTest {
     private static final String ATTACK_SPEED = "minecraft:generic.attack_speed";
@@ -66,6 +67,25 @@ class EffectPhrasesTest {
 
     private static Condition condition(String type, Map<String, Object> parameters) {
         return new Condition(type, parameters);
+    }
+
+    @Test
+    void summonerTriggersAndActionsHaveTheirOwnPhrases() {
+        SkillEffect.Action consume = new SkillEffect.Action("consume_allies", 0, "minecraft:strength", 200, 2);
+        SkillEffect.Action exchange = new SkillEffect.Action("shadow_exchange", 0, "", 0, 0);
+        SkillEffect.Action sacrifice = new SkillEffect.Action("sacrifice_ally", 6, "", 0, 0);
+        for (String trigger : List.of("on_ally_kill", "on_ally_hurt", "on_extract", "on_summon")) {
+            for (SkillEffect.Action action : List.of(consume, exchange, sacrifice)) {
+                SkillEffect effect = new SkillEffect.Trigger("celestialskilltree:" + trigger, action, 40);
+                assertFalse(english(effect).contains("effect.") || english(effect).contains("celestialskilltree:"),
+                        () -> "en_us lacks " + trigger + " or " + action.type() + ": " + english(effect));
+                assertFalse(portuguese(effect).contains("effect.") || portuguese(effect).contains("celestialskilltree:"),
+                        () -> "pt_br lacks " + trigger + " or " + action.type() + ": " + portuguese(effect));
+            }
+        }
+        String consumeText = english(new SkillEffect.Trigger("celestialskilltree:on_ally_kill", consume, 40));
+        assertTrue(consumeText.contains("Strength") && consumeText.contains("III"), consumeText);
+        assertTrue(portuguese(new SkillEffect.Trigger("celestialskilltree:on_summon", sacrifice, 40)).contains("3 corações"));
     }
 
     @Test

@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
@@ -36,6 +37,11 @@ public final class HudSprites {
     public static final ResourceLocation POINT = icon("point");
     public static final ResourceLocation TAB_LOCK = icon("tab_lock");
     public static final ResourceLocation RANKING = icon("ranking");
+    public static final ResourceLocation SEAL_FRAME = summoner("seal_frame");
+    public static final ResourceLocation SEAL_INSIDE = summoner("seal_inside");
+    public static final ResourceLocation ALLY = summoner("ally");
+    public static final ResourceLocation ATTEMPT_FULL = summoner("attempt_full");
+    public static final ResourceLocation ATTEMPT_EMPTY = summoner("attempt_empty");
 
     private HudSprites() {
     }
@@ -50,6 +56,13 @@ public final class HudSprites {
         graphics.flush();
     }
 
+    static void glass(GuiGraphics graphics, int x, int y, int width, int height) {
+        fillPanelBackdrop(graphics, x, y, width, height);
+        RenderSystem.enableBlend();
+        graphics.blitSprite(PANEL, x, y, width, height);
+        RenderSystem.disableBlend();
+    }
+
     static void fillCardBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
         if (width <= 4 || height <= 4) {
             return;
@@ -60,6 +73,10 @@ public final class HudSprites {
 
     static ResourceLocation icon(String name) {
         return hud("icon/" + name);
+    }
+
+    static ResourceLocation summoner(String name) {
+        return hud("summoner/" + name);
     }
 
     private static ResourceLocation hud(String path) {

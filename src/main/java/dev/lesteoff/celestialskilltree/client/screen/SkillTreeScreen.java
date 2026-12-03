@@ -104,6 +104,16 @@ public final class SkillTreeScreen extends Screen {
         }
 
         @Override
+        public void openClass() {
+            minecraft.setScreen(new ClassScreen(SkillTreeScreen.this));
+        }
+
+        @Override
+        public void openAscension() {
+            minecraft.setScreen(new AscensionScreen(SkillTreeScreen.this));
+        }
+
+        @Override
         public void openSign() {
             minecraft.setScreen(new BirthSignScreen(SkillTreeScreen.this));
         }

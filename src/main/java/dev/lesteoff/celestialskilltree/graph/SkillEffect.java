@@ -61,6 +61,7 @@ public sealed interface SkillEffect {
     record Action(String type, double amount, String effect, int durationTicks, int amplifier) {
         public static final Set<String> TYPES = Set.of("heal", "restore_mana", "blood_for_mana", "self_effect", "target_effect",
                 "ignite_target", "gust", "pull", "raise_ally", "cheat_death", "sunstrike",
-                "stacking_self_effect", "blink_behind_target", "burst", "area_effect", "web_target", "launch_target", "smite_target", "lunge", "chaos_target");
+                "stacking_self_effect", "blink_behind_target", "burst", "area_effect", "web_target", "launch_target", "smite_target", "lunge", "chaos_target",
+                "consume_allies", "shadow_exchange", "sacrifice_ally");
     }
 }

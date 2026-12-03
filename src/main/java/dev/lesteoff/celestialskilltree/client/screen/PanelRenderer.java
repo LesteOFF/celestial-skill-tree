@@ -102,10 +102,7 @@ final class PanelRenderer {
         area = new Area(left, top, left + width, top + height);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, ABOVE_WIDGETS);
-        HudSprites.fillPanelBackdrop(graphics, left, top, width, height);
-        RenderSystem.enableBlend();
-        graphics.blitSprite(HudSprites.PANEL, left, top, width, height);
-        RenderSystem.disableBlend();
+        HudSprites.glass(graphics, left, top, width, height);
         int visibleLines = Math.min((height - VERTICAL_PADDING - actionsHeight) / LINE_HEIGHT, wrapped.size());
         scrollOffset = Math.min(scrollOffset, wrapped.size() - visibleLines);
         for (int i = 0; i < visibleLines; i++) {

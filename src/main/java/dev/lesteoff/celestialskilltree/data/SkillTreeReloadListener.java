@@ -5,6 +5,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
+import dev.lesteoff.celestialskilltree.classes.AscensionTree;
+import dev.lesteoff.celestialskilltree.classes.ClassCatalogs;
+import dev.lesteoff.celestialskilltree.classes.ClassTrees;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.generation.CatalogEditor;
 import dev.lesteoff.celestialskilltree.generation.CatalogParser;
@@ -42,7 +45,7 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
 
     public record Prepared(Map<String, String> migrations, List<String> errors,
                            Map<String, JsonElement> signFiles, Map<String, JsonElement> communityFiles,
-                           CatalogSources catalog) {
+                           Map<String, JsonElement> classFiles, Optional<JsonElement> ascensionFile, CatalogSources catalog) {
     }
 
     @Override
@@ -54,8 +57,10 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         List<String> signReadErrors = new ArrayList<>();
         Map<String, JsonElement> signFiles = read(resourceManager, "skill_signs", signReadErrors);
         Map<String, JsonElement> communityFiles = read(resourceManager, "skill_community", signReadErrors);
+        Map<String, JsonElement> classFiles = read(resourceManager, ClassCatalogs.FOLDER, signReadErrors);
         signReadErrors.forEach(error -> CelestialSkillTree.LOGGER.error("[skill signs] {}", error));
-        return new Prepared(migrations, errors, signFiles, communityFiles,
+        Optional<JsonElement> ascensionFile = Optional.ofNullable(read(resourceManager, AscensionTree.FOLDER, signReadErrors).get("celestialskilltree:main"));
+        return new Prepared(migrations, errors, signFiles, communityFiles, classFiles, ascensionFile,
                 readCatalog(resourceManager, errors));
     }
 
@@ -112,6 +117,15 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         applyCatalog(prepared);
         installSigns(prepared.signFiles());
         installCommunityTiers(prepared.communityFiles());
+        installClassTrees(prepared.classFiles());
+        ClassTrees.installAscension(prepared.ascensionFile()).errors()
+                .forEach(issue -> CelestialSkillTree.LOGGER.error("[ascension tree] {}", issue));
+    }
+
+    private static void installClassTrees(Map<String, JsonElement> classFiles) {
+        ValidationReport report = ClassTrees.install(classFiles, McKnownIds.INSTANCE);
+        report.errors().forEach(issue -> CelestialSkillTree.LOGGER.error("[class trees] {}", issue));
+        CelestialSkillTree.LOGGER.info("Class trees loaded: {}", ClassTrees.all().size());
     }
 
     private static void applyCatalog(Prepared prepared) {

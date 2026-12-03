@@ -71,7 +71,11 @@ public final class SkillTexts {
     }
 
     private static MutableComponent exactEffects(SkillNodeDefinition node) {
-        return Component.literal(RENDERER.sentence(EffectPhrases.describe(node.effects(), SkillTexts::isFraction)));
+        return effectsSentence(node.effects());
+    }
+
+    static MutableComponent effectsSentence(List<SkillEffect> effects) {
+        return Component.literal(RENDERER.sentence(EffectPhrases.describe(effects, SkillTexts::isFraction)));
     }
 
     private static boolean isFraction(String attributeId) {

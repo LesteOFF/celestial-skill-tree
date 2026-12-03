@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
+import dev.lesteoff.celestialskilltree.effects.summon.SummonActions;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -26,6 +27,10 @@ public final class Triggers {
     public static final String ON_ROLL = "celestialskilltree:on_roll";
     public static final String ON_BOON_KEY = "celestialskilltree:on_boon_key";
     public static final String ON_FATAL_BLOW = "celestialskilltree:on_fatal_blow";
+    public static final String ON_ALLY_KILL = "celestialskilltree:on_ally_kill";
+    public static final String ON_ALLY_HURT = "celestialskilltree:on_ally_hurt";
+    public static final String ON_EXTRACT = "celestialskilltree:on_extract";
+    public static final String ON_SUMMON = "celestialskilltree:on_summon";
     private static final Set<String> NEEDING_A_LIVING_TARGET = Set.of("target_effect", "ignite_target", "blink_behind_target", "web_target",
             "launch_target", "smite_target", "chaos_target");
 
@@ -83,6 +88,9 @@ public final class Triggers {
             case "smite_target" -> BoonActions.smite(player, target, action.amount());
             case "cheat_death" -> BoonActions.cheatDeath(player, action.amount());
             case "raise_ally" -> BoonActions.raiseAlly(player, action, target);
+            case "consume_allies" -> SummonActions.consumeAllies(player, action);
+            case "shadow_exchange" -> SummonActions.shadowExchange(player, action);
+            case "sacrifice_ally" -> SummonActions.sacrificeAlly(player, action);
             default -> {
                 ActionHandler extra = EXTRA_ACTIONS.get(action.type());
                 if (extra != null) {

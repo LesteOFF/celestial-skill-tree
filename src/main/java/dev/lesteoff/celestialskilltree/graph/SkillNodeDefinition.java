@@ -33,6 +33,11 @@ public record SkillNodeDefinition(
         return maxRank > SINGLE_RANK;
     }
 
+    public SkillNodeDefinition withLook(String newIcon, String newFrame) {
+        return new SkillNodeDefinition(id, tree, sector, type, position, nameKey, descriptionKey, newIcon, newFrame, cost, maxRank,
+                requirements, effects, tags, cluster, exclusiveGroup, traits);
+    }
+
     public SkillNodeDefinition withCost(int newCost) {
         return new SkillNodeDefinition(id, tree, sector, type, position, nameKey, descriptionKey, icon, frame, newCost, maxRank,
                 requirements, effects, tags, cluster, exclusiveGroup, traits);

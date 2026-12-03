@@ -205,6 +205,7 @@ public final class SkillRequests {
         EffectEngine.refresh(request.player());
         SkillEvents.post(new SkillEvents.NodesLearned(request.player(), result.nodeIds()));
         Gestures.keystonesLearned(request.player(), graph, result.nodeIds());
+        ClassRequests.checkMilestones(request.player());
         request.accept(Payloads.TransactionResult.ALLOCATED, result.accepted().size(), result.totalCost());
     }
 

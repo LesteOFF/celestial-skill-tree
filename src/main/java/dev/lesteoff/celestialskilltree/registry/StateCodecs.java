@@ -5,11 +5,19 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.progression.Allocation;
+import dev.lesteoff.celestialskilltree.progression.AllyMode;
+import dev.lesteoff.celestialskilltree.progression.ClassProgress;
 import dev.lesteoff.celestialskilltree.progression.Difficulty;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.Soul;
+import dev.lesteoff.celestialskilltree.progression.SoulBook;
+import dev.lesteoff.celestialskilltree.progression.SoulRules;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public final class StateCodecs {
     public static final Codec<Allocation> ALLOCATION = RecordCodecBuilder.create(i -> i.group(
@@ -52,6 +60,50 @@ public final class StateCodecs {
             DIFFICULTY_SAMPLE.listOf().optionalFieldOf("health", List.of()).forGetter(difficulty -> difficulty.health().samples()),
             DIFFICULTY_SAMPLE.listOf().optionalFieldOf("damage", List.of()).forGetter(difficulty -> difficulty.damage().samples())
     ).apply(i, Difficulty::new));
+
+    public static final Codec<Soul> SOUL = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.fieldOf("level").forGetter(Soul::level),
+            Codec.DOUBLE.optionalFieldOf("xp", 0.0).forGetter(Soul::xp),
+            Codec.STRING.listOf().optionalFieldOf("nodes", List.of()).forGetter(Soul::nodes),
+            Codec.STRING.optionalFieldOf("name").forGetter(Soul::name),
+            Codec.LONG.optionalFieldOf("cooldown_until", 0L).forGetter(Soul::cooldownUntil),
+            Codec.BOOL.optionalFieldOf("awaiting_approval", false).forGetter(Soul::awaitingApproval)
+    ).apply(i, Soul::new));
+
+    private static final Codec<AllyMode> ALLY_MODE = Codec.STRING.xmap(
+            name -> Arrays.stream(AllyMode.values()).filter(mode -> mode.name().equals(name)).findFirst().orElse(AllyMode.FOLLOW),
+            AllyMode::name);
+
+    public static final Codec<SoulBook> SOULS = RecordCodecBuilder.create(i -> i.group(
+            Codec.unboundedMap(Codec.STRING, SOUL).optionalFieldOf("souls", Map.of()).forGetter(SoulBook::souls),
+            Codec.STRING.optionalFieldOf("selected").forGetter(SoulBook::selected),
+            Codec.INT.optionalFieldOf("color", SoulBook.DEFAULT_COLOR).forGetter(SoulBook::color),
+            ALLY_MODE.optionalFieldOf("mode", AllyMode.FOLLOW).forGetter(SoulBook::mode),
+            Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf)
+                    .optionalFieldOf("held_abilities", Set.of()).forGetter(SoulBook::heldAbilities),
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("chosen_attacks", Map.of()).forGetter(SoulBook::chosenAttacks)
+    ).apply(i, SoulBook::new));
+
+    public static final Codec<SoulRules> SOUL_RULES = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.listOf().fieldOf("grade_starts").forGetter(SoulRules::gradeStarts),
+            Codec.DOUBLE.fieldOf("xp_base").forGetter(SoulRules::xpBase),
+            Codec.DOUBLE.fieldOf("xp_exponent").forGetter(SoulRules::xpExponent),
+            Codec.DOUBLE.fieldOf("bonus_per_level").forGetter(SoulRules::bonusPerLevel),
+            Codec.DOUBLE.fieldOf("seal_at_normal").forGetter(SoulRules::sealAtNormal),
+            Codec.DOUBLE.fieldOf("seal_at_marshal").forGetter(SoulRules::sealAtMarshal),
+            Codec.INT.fieldOf("boss_slots").forGetter(SoulRules::bossSlots)
+    ).apply(i, SoulRules::new));
+
+    public static final Codec<ClassProgress> CLASSES = RecordCodecBuilder.create(i -> i.group(
+            Codec.INT.optionalFieldOf("essence", 0).forGetter(ClassProgress::essence),
+            Codec.STRING.listOf().optionalFieldOf("milestone_keys", List.of()).forGetter(p -> List.copyOf(p.awardedMilestones())),
+            Codec.STRING.listOf().optionalFieldOf("unlocked", List.of()).forGetter(p -> List.copyOf(p.unlocked())),
+            Codec.STRING.listOf().optionalFieldOf("active", List.of()).forGetter(ClassProgress::active),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("points", Map.of()).forGetter(ClassProgress::allPoints),
+            Codec.unboundedMap(Codec.STRING, Codec.unboundedMap(Codec.STRING, Codec.INT)).optionalFieldOf("nodes", Map.of())
+                    .forGetter(ClassProgress::allPaidNodes),
+            Codec.unboundedMap(Codec.STRING, Codec.INT).optionalFieldOf("species_grants", Map.of()).forGetter(ClassProgress::allSpeciesGrants)
+    ).apply(i, ClassProgress::new));
 
     private StateCodecs() {
     }

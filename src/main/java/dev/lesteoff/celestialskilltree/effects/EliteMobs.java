@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -237,10 +238,10 @@ public final class EliteMobs {
         if (graph.isEmpty() || !SkillEvents.allows(spawning)) {
             return false;
         }
-        applyModifier(monster, BASE_HEALTH, ServerConfig.ELITE_HEALTH_BONUS.get());
-        applyModifier(monster, BASE_DAMAGE, ServerConfig.ELITE_DAMAGE_BONUS.get());
+        applyModifier(monster, MODIFIER_KIND, BASE_HEALTH, ServerConfig.ELITE_HEALTH_BONUS.get());
+        applyModifier(monster, MODIFIER_KIND, BASE_DAMAGE, ServerConfig.ELITE_DAMAGE_BONUS.get());
         PlayerSkillState constellation = randomConstellation(graph.get(), random, spawning.getNodeCount());
-        CompiledBuild.compile(graph.get(), constellation).attributeSums().forEach((sumKey, sum) -> applyModifier(monster, sumKey, sum));
+        applyAttributeSums(monster, MODIFIER_KIND, CompiledBuild.compile(graph.get(), constellation).attributeSums());
         monster.setHealth(monster.getMaxHealth());
         monster.setCustomName(Component.translatable("entity.celestialskilltree.elite", monster.getType().getDescription())
                 .withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -251,9 +252,13 @@ public final class EliteMobs {
         return true;
     }
 
-    private static void applyModifier(Monster monster, CompiledBuild.AttributeKey key, double amount) {
-        ResourceLocation id = EffectEngine.modifierId(MODIFIER_KIND, key.id());
-        BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(key.attribute())).map(monster::getAttribute)
+    public static void applyAttributeSums(LivingEntity target, String kind, Map<CompiledBuild.AttributeKey, Double> sums) {
+        sums.forEach((sumKey, sum) -> applyModifier(target, kind, sumKey, sum));
+    }
+
+    private static void applyModifier(LivingEntity target, String kind, CompiledBuild.AttributeKey key, double amount) {
+        ResourceLocation id = EffectEngine.modifierId(kind, key.id());
+        BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse(key.attribute())).map(target::getAttribute)
                 .ifPresent(instance -> addOrIncrease(instance, id, amount, EffectEngine.op(key.operation())));
     }
 

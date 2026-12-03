@@ -2,8 +2,11 @@ package dev.lesteoff.celestialskilltree.registry;
 
 import com.mojang.serialization.Codec;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.effects.summon.AllyMark;
+import dev.lesteoff.celestialskilltree.progression.ClassProgress;
 import dev.lesteoff.celestialskilltree.progression.Difficulty;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.SoulBook;
 import net.minecraft.world.entity.player.Player;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.attachment.AttachmentType;
@@ -40,7 +43,24 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Difficulty>> DIFFICULTY = TYPES.register("difficulty",
             () -> AttachmentType.builder(() -> new Difficulty()).serialize(StateCodecs.DIFFICULTY).copyOnDeath().build());
 
+    public static final Supplier<AttachmentType<SoulBook>> SOULS = TYPES.register("souls",
+            () -> AttachmentType.builder(() -> new SoulBook()).serialize(StateCodecs.SOULS).copyOnDeath().build());
+
+    public static final Supplier<AttachmentType<ClassProgress>> CLASSES = TYPES.register("classes",
+            () -> AttachmentType.builder(() -> new ClassProgress()).serialize(StateCodecs.CLASSES).copyOnDeath().build());
+
+    public static final Supplier<AttachmentType<AllyMark>> ALLY = TYPES.register("ally",
+            () -> AttachmentType.builder(() -> AllyMark.NONE).build());
+
     private ModAttachments() {
+    }
+
+    public static SoulBook souls(Player player) {
+        return player.getData(SOULS);
+    }
+
+    public static ClassProgress classes(Player player) {
+        return player.getData(CLASSES);
     }
 
     public static void register(IEventBus modBus) {

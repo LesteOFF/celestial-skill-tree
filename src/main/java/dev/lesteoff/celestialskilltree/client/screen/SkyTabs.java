@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.lesteoff.celestialskilltree.client.ClientClassState;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
@@ -21,6 +22,8 @@ final class SkyTabs {
     enum Tab {
         CHART(HudSprites.CHART, HudSprites.TAB_CHART, Palette.GOLD, "chart"),
         HIDDEN(HudSprites.HIDDEN, HudSprites.TAB_HIDDEN, Palette.VIOLET, "hidden"),
+        CLASS(HudSprites.STATS, HudSprites.TAB_HIDDEN, Palette.VIOLET, "class"),
+        ASCENSION(HudSprites.POINT, HudSprites.TAB_CHART, Palette.GOLD, "ascension"),
         COMMUNITY(HudSprites.COMMUNITY, HudSprites.TAB_COMMUNITY, Palette.PENDING, "community");
 
         final ResourceLocation icon;
@@ -42,6 +45,10 @@ final class SkyTabs {
         void showHiddenRegion();
 
         void openCommunity();
+
+        void openClass();
+
+        void openAscension();
     }
 
     static final int BOTTOM = TreeHud.EDGE + TreeHud.TOP_HEIGHT;
@@ -78,6 +85,8 @@ final class SkyTabs {
         switch (tab) {
             case CHART -> actions.showChart();
             case HIDDEN -> actions.showHiddenRegion();
+            case CLASS -> actions.openClass();
+            case ASCENSION -> actions.openAscension();
             case COMMUNITY -> actions.openCommunity();
         }
     }
@@ -90,6 +99,8 @@ final class SkyTabs {
     void refresh() {
         offer(Tab.CHART, true);
         offer(Tab.HIDDEN, ClientSkillState.graph().flatMap(TreeRegion::hidden).isPresent());
+        offer(Tab.CLASS, !ClientClassState.progress().unlocked().isEmpty());
+        offer(Tab.ASCENSION, true);
         offer(Tab.COMMUNITY, !ClientSkillState.worldRules().communityTiers().isEmpty());
     }
 

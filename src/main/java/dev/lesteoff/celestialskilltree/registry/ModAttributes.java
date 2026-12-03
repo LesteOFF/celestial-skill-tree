@@ -38,6 +38,13 @@ public final class ModAttributes {
     public static final DeferredHolder<Attribute, Attribute> SPELL_ECHO_CHANCE = reg("spell_echo_chance", 0.0, 0.0, 1.0);
     public static final DeferredHolder<Attribute, Attribute> HARVEST_BONUS = reg("harvest_bonus", 0.0, 0.0, 1.0);
     public static final DeferredHolder<Attribute, Attribute> BORROWED_KEYSTONES = reg("borrowed_keystones", 0.0, 0.0, 16.0);
+    public static final DeferredHolder<Attribute, Attribute> SUMMON_CAP = reg("summon_cap", 0.0, 0.0, 20.0);
+    public static final DeferredHolder<Attribute, Attribute> EXTRACTION_CHANCE = reg("extraction_chance", 0.0, 0.0, 1.0);
+    public static final DeferredHolder<Attribute, Attribute> EXTRACTION_ATTEMPTS = reg("extraction_attempts", 0.0, 0.0, 10.0);
+    public static final DeferredHolder<Attribute, Attribute> SOUL_RECOVERY = reg("soul_recovery", 0.0, 0.0, 0.9);
+    public static final DeferredHolder<Attribute, Attribute> MONARCH_DOMAIN = reg("monarch_domain", 0.0, 0.0, 5.0);
+    public static final DeferredHolder<Attribute, Attribute> MARTYR = reg("martyr", 0.0, 0.0, 1.0);
+    public static final DeferredHolder<Attribute, Attribute> SOUL_XP_GAIN = reg("soul_xp_gain", 0.0, 0.0, 10.0);
 
     private ModAttributes() {
     }

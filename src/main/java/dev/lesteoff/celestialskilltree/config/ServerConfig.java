@@ -1,13 +1,17 @@
 package dev.lesteoff.celestialskilltree.config;
 
+import dev.lesteoff.celestialskilltree.classes.Milestones;
 import dev.lesteoff.celestialskilltree.effects.Attunement;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
+import dev.lesteoff.celestialskilltree.progression.ExtractionOdds;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
+import dev.lesteoff.celestialskilltree.progression.SoulRules;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
 import dev.lesteoff.celestialskilltree.server.FallenStars;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 public final class ServerConfig {
@@ -88,6 +92,38 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue STAR_SHOWER_FOLLOWS_ASTRAL_SORCERY;
     public static final ModConfigSpec.IntValue ASTRAL_TIER_FRAGMENTS;
     public static final ModConfigSpec.IntValue ASTRAL_CONSTELLATION_FRAGMENTS;
+    public static final ModConfigSpec.IntValue EXTRACTION_WINDOW_SECONDS;
+    public static final ModConfigSpec.IntValue REMEMBERED_DEATHS;
+    public static final ModConfigSpec.IntValue BASE_ATTEMPTS;
+    public static final ModConfigSpec.DoubleValue EXTRACTION_BASE_CHANCE;
+    public static final ModConfigSpec.DoubleValue EXTRACTION_PER_STRENGTH;
+    public static final ModConfigSpec.DoubleValue EXTRACTION_PER_SECOND;
+    public static final ModConfigSpec.DoubleValue EXTRACTION_FLOOR;
+    public static final ModConfigSpec.DoubleValue EXTRACTION_BOSS_FLOOR;
+    public static final ModConfigSpec.DoubleValue EXTRACTION_CEILING;
+    public static final ModConfigSpec.IntValue SOUL_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.IntValue BOSS_SOUL_COOLDOWN_SECONDS;
+    public static final ModConfigSpec.IntValue BOSS_LIFETIME_SECONDS;
+    public static final ModConfigSpec.IntValue BOSS_SLOTS;
+    public static final ModConfigSpec.DoubleValue BOSS_SEAL_AT_NORMAL;
+    public static final ModConfigSpec.DoubleValue BOSS_SEAL_AT_MARSHAL;
+    public static final ModConfigSpec.DoubleValue SOUL_BONUS_PER_LEVEL;
+    public static final ModConfigSpec.DoubleValue SOUL_XP_BASE;
+    public static final ModConfigSpec.DoubleValue SOUL_XP_EXPONENT;
+    public static final ModConfigSpec.ConfigValue<List<? extends Integer>> SOUL_GRADE_STARTS;
+    public static final ModConfigSpec.IntValue DISMISS_DISTANCE;
+    public static final ModConfigSpec.IntValue FOLLOW_TELEPORT_DISTANCE;
+    public static final ModConfigSpec.IntValue GUARD_RADIUS;
+    public static final ModConfigSpec.IntValue MAX_ACTIVE_CLASSES;
+    public static final ModConfigSpec.IntValue CLASS_POINTS_PER_KILL;
+    public static final ModConfigSpec.IntValue CLASS_POINTS_PER_EXTRACTION;
+    public static final ModConfigSpec.DoubleValue CLASS_POINT_DECAY;
+    public static final ModConfigSpec.IntValue CLASS_POINT_FLOOR;
+    public static final ModConfigSpec.IntValue CLASS_SWAP_COMBAT_SECONDS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> MILESTONES;
+    public static final ModConfigSpec.IntValue FOCUS_RANGE;
+    public static final ModConfigSpec.IntValue MONARCH_DOMAIN_RADIUS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> BOSS_SOULS;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -225,6 +261,76 @@ public final class ServerConfig {
         COMMUNITY_ENABLED = builder.comment("Players may donate XP to the server-wide constellation; each tier reached rewards everyone")
                 .define("communityEnabled", true);
         builder.pop();
+        builder.comment("Summoner: soul extraction and allies").push("summoner");
+        EXTRACTION_WINDOW_SECONDS = builder.comment("Seconds after a kill during which the soul can be raised")
+                .defineInRange("extractionWindowSeconds", 5, 1, 60);
+        REMEMBERED_DEATHS = builder.comment("Recent kills per player that stay open for extraction at once")
+                .defineInRange("rememberedDeaths", 3, 1, 10);
+        BASE_ATTEMPTS = builder.comment("Extraction attempts per kill before extraction_attempts is added")
+                .defineInRange("baseAttempts", 3, 1, 10);
+        EXTRACTION_BASE_CHANCE = builder.comment("Extraction chance against a monster as strong as the player's reference health, raised at once")
+                .defineInRange("extractionBaseChance", 0.70, 0.0, 1.0);
+        EXTRACTION_PER_STRENGTH = builder.comment("Chance lost per extra multiple of the reference health")
+                .defineInRange("extractionPerStrength", 0.20, 0.0, 1.0);
+        EXTRACTION_PER_SECOND = builder.comment("Chance lost per second since the kill")
+                .defineInRange("extractionPerSecond", 0.08, 0.0, 1.0);
+        EXTRACTION_FLOOR = builder.comment("Lowest extraction chance of an ordinary monster")
+                .defineInRange("extractionFloor", 0.05, 0.0, 1.0);
+        EXTRACTION_BOSS_FLOOR = builder.comment("Lowest extraction chance of a boss")
+                .defineInRange("extractionBossFloor", 0.01, 0.0, 1.0);
+        EXTRACTION_CEILING = builder.comment("Highest extraction chance")
+                .defineInRange("extractionCeiling", 0.95, 0.0, 1.0);
+        SOUL_COOLDOWN_SECONDS = builder.comment("Seconds a soul regenerates in the shadow after its ally dies")
+                .defineInRange("soulCooldownSeconds", 60, 0, 3600);
+        BOSS_SOUL_COOLDOWN_SECONDS = builder.comment("Seconds a boss soul regenerates in the shadow after its ally dies")
+                .defineInRange("bossSoulCooldownSeconds", 600, 0, 36000);
+        BOSS_LIFETIME_SECONDS = builder.comment("Seconds a summoned boss stays before returning to the shadow")
+                .defineInRange("bossLifetimeSeconds", 60, 1, 3600);
+        BOSS_SLOTS = builder.comment("Summon slots a boss ally takes")
+                .defineInRange("bossSlots", 3, 1, 20);
+        BOSS_SEAL_AT_NORMAL = builder.comment("Fraction of health and damage a boss ally keeps at the Normal grade")
+                .defineInRange("bossSealAtNormal", 0.30, 0.01, 1.0);
+        BOSS_SEAL_AT_MARSHAL = builder.comment("Fraction of health and damage a boss ally keeps from the Marshal grade on")
+                .defineInRange("bossSealAtMarshal", 0.80, 0.01, 1.0);
+        SOUL_BONUS_PER_LEVEL = builder.comment("Extra health and damage of an ally per soul level above the first (0.02 = +2%)")
+                .defineInRange("soulBonusPerLevel", 0.02, 0.0, 1.0);
+        SOUL_XP_BASE = builder.comment("Soul XP needed to leave level 1; a kill gives the victim's maximum health")
+                .defineInRange("soulXpBase", 100.0, 1.0, 1_000_000.0);
+        SOUL_XP_EXPONENT = builder.comment("Growth of the soul XP per level: soulXpBase * level ^ soulXpExponent")
+                .defineInRange("soulXpExponent", 1.5, 0.0, 5.0);
+        SOUL_GRADE_STARTS = builder.comment("First level of each grade: Normal, Elite, Knight, Elite Knight, Commander, Marshal, Grand Marshal")
+                .defineList("soulGradeStarts", List.of(1, 5, 10, 15, 20, 25, 30), () -> 1, value -> value instanceof Integer level && level >= 1);
+        DISMISS_DISTANCE = builder.comment("Blocks between an ally and its owner beyond which the ally returns to the shadow")
+                .defineInRange("dismissDistance", 64, 8, 512);
+        FOLLOW_TELEPORT_DISTANCE = builder.comment("Blocks beyond which a following ally teleports next to its owner")
+                .defineInRange("followTeleportDistance", 24, 4, 256);
+        GUARD_RADIUS = builder.comment("Radius in blocks a guarding ally holds")
+                .defineInRange("guardRadius", 8, 1, 64);
+        FOCUS_RANGE = builder.comment("Range in blocks of the order key and of a focused target")
+                .defineInRange("focusRange", 32, 4, 128);
+        MONARCH_DOMAIN_RADIUS = builder.comment("Radius in blocks around the owner where monarch_domain empowers allies")
+                .defineInRange("monarchDomainRadius", 8, 1, 64);
+        BOSS_SOULS = builder.comment("Extra entity ids treated as bosses besides the #c:bosses tag")
+                .defineListAllowEmpty("bossSouls", List.of("minecraft:warden"), () -> "minecraft:wither", ServerConfig::isResourceId);
+        builder.pop();
+        builder.comment("Classes and ascension milestones").push("classes");
+        MAX_ACTIVE_CLASSES = builder.comment("Classes a player may have active at once")
+                .defineInRange("maxActiveClasses", 1, 1, 8);
+        CLASS_POINTS_PER_KILL = builder.comment("Summoner class points when an ally kills a monster, before the repeat decay")
+                .defineInRange("classPointsPerKill", 1, 0, 100);
+        CLASS_POINTS_PER_EXTRACTION = builder.comment("Summoner class points per soul extraction, before the repeat decay")
+                .defineInRange("classPointsPerExtraction", 3, 0, 100);
+        CLASS_POINT_DECAY = builder.comment("Each earlier grant for the same species multiplies the next one by this")
+                .defineInRange("classPointDecay", 0.85, 0.0, 1.0);
+        CLASS_POINT_FLOOR = builder.comment("Fewest class points a repeated species still gives; 0 lets farming stop paying")
+                .defineInRange("classPointFloor", 0, 0, 100);
+        CLASS_SWAP_COMBAT_SECONDS = builder.comment("Seconds after dealing or taking damage during which the active class cannot change")
+                .defineInRange("classSwapCombatSeconds", 5, 0, 600);
+        MILESTONES = builder.comment("Ascension milestones as points:fraction:essence; both the spent points and the fraction of",
+                        "the skill tree allocated must be reached; each pays its essence once")
+                .defineListAllowEmpty("milestones", List.of("20:0.05:10", "60:0.15:15", "150:0.35:25", "300:0.6:40", "500:0.9:60"),
+                        () -> "20:0.05:10", value -> value instanceof String text && Milestones.isValid(text));
+        builder.pop();
         builder.comment("Optional mod integrations").push("integrations");
         REDIRECT_TO_APOTHIC_ATTRIBUTES = builder.comment("With Apothic Attributes installed, skills that grant critical chance, critical damage, dodge,",
                         "lifesteal, mining speed and healing received raise the Apothic attribute instead of this mod's own,",
@@ -258,6 +364,21 @@ public final class ServerConfig {
     public static Attunement.Settings attunement() {
         return new Attunement.Settings(ATTUNEMENT_PERCENT_GROWTH.get(), ATTUNEMENT_FLAT_EXPONENT.get(),
                 ATTUNEMENT_MAX_PERCENT_FACTOR.get(), ATTUNEMENT_MAX_FLAT_FACTOR.get());
+    }
+
+    public static List<Milestones.Milestone> milestones() {
+        return MILESTONES.get().stream().map(Milestones::parse).toList();
+    }
+
+    public static SoulRules soulRules() {
+        List<Integer> starts = SOUL_GRADE_STARTS.get().stream().map(Integer.class::cast).sorted().toList();
+        return new SoulRules(starts, SOUL_XP_BASE.get(), SOUL_XP_EXPONENT.get(), SOUL_BONUS_PER_LEVEL.get(),
+                BOSS_SEAL_AT_NORMAL.get(), BOSS_SEAL_AT_MARSHAL.get(), BOSS_SLOTS.get());
+    }
+
+    public static ExtractionOdds extractionOdds() {
+        return new ExtractionOdds(EXTRACTION_BASE_CHANCE.get(), EXTRACTION_PER_STRENGTH.get(), EXTRACTION_PER_SECOND.get(),
+                EXTRACTION_FLOOR.get(), EXTRACTION_BOSS_FLOOR.get(), EXTRACTION_CEILING.get());
     }
 
     private static boolean isResourceId(Object value) {

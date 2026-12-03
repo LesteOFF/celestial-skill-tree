@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
+import dev.lesteoff.celestialskilltree.compat.PunchyCompat;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -25,9 +26,11 @@ public final class PlayerGestures {
         ResourceLocation animationId = ResourceLocation.tryBuild(CelestialSkillTree.MODID, animation);
         boolean playable = animationId != null && minecraft.level != null;
         if (playable && minecraft.level.getPlayerByUUID(playerId) instanceof AbstractClientPlayer player) {
+            boolean punchyQueued = player == minecraft.player && minecraft.options.getCameraType().isFirstPerson()
+                    && PunchyCompat.playFirstPerson(animation);
             if (ModList.get().isLoaded(ANIMATOR)) {
                 OptionalEvents.guard(ANIMATOR, () -> animate(player, animationId));
-            } else {
+            } else if (!punchyQueued) {
                 player.swing(InteractionHand.MAIN_HAND);
             }
         }

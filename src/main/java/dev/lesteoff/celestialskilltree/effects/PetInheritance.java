@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
+import dev.lesteoff.celestialskilltree.effects.summon.Allies;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -36,12 +38,16 @@ public final class PetInheritance {
 
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post event) {
-        boolean refreshesNow = event.getEntity() instanceof LivingEntity pet && !pet.level().isClientSide()
-                && pet.tickCount % REFRESH_PERIOD_TICKS == 1 && pet instanceof OwnableEntity
-                && pet.getType().is(ModTags.INHERITS_TREE);
-        if (refreshesNow && ((OwnableEntity) event.getEntity()).getOwner() instanceof ServerPlayer owner) {
-            inherit((LivingEntity) event.getEntity(), owner);
+        if (event.getEntity() instanceof LivingEntity pet && !pet.level().isClientSide() && pet.tickCount % REFRESH_PERIOD_TICKS == 1) {
+            heirOwner(pet).ifPresent(owner -> inherit(pet, owner));
         }
+    }
+
+    private static Optional<ServerPlayer> heirOwner(LivingEntity pet) {
+        if (pet instanceof OwnableEntity ownable && pet.getType().is(ModTags.INHERITS_TREE) && ownable.getOwner() instanceof ServerPlayer owner) {
+            return Optional.of(owner);
+        }
+        return Allies.ownerOf(pet);
     }
 
     public static void inherit(LivingEntity pet, ServerPlayer owner) {

@@ -21,6 +21,11 @@ class DifficultyTest {
     }
 
     @Test
+    void theHealthTrackExposesTheOrdinaryHealth() {
+        assertEquals(Difficulty.ORDINARY_HEALTH, new Difficulty().health().ordinary(), TOLERANCE);
+    }
+
+    @Test
     void aFreshPlayerStartsAtTheFloor() {
         assertEquals(0, new Difficulty().health().doublings(NO_FLOOR), TOLERANCE);
         assertEquals(2, new Difficulty().health().doublings(4), TOLERANCE);

@@ -50,5 +50,23 @@
     "sounds": [
       "celestialskilltree:ui/keystone"
     ]
+  },
+  "entity.ally.summon": {
+    "subtitle": "subtitles.celestialskilltree.ally.summon",
+    "sounds": [
+      {"name": "celestialskilltree:summon/summon", "volume": 0.35}
+    ]
+  },
+  "entity.soul.convert": {
+    "subtitle": "subtitles.celestialskilltree.soul.convert",
+    "sounds": [
+      {"name": "celestialskilltree:summon/convert", "volume": 0.35}
+    ]
+  },
+  "entity.soul.convert_fail": {
+    "subtitle": "subtitles.celestialskilltree.soul.convert_fail",
+    "sounds": [
+      {"name": "celestialskilltree:summon/convert_fail", "volume": 0.35}
+    ]
   }
 }

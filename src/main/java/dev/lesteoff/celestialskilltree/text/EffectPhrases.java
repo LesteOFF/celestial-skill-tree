@@ -98,7 +98,9 @@ public final class EffectPhrases {
             case "restore_mana" -> Phrase.of("effect.action.restore_mana", plain(action.amount()));
             case "blood_for_mana" -> Phrase.of("effect.action.blood_for_mana", plain(action.amount()),
                     plain(action.amount() / MANA_PER_HEALTH / HEALTH_PER_HEART));
-            case "blink_behind_target", "web_target" -> Phrase.of("effect.action." + action.type());
+            case "blink_behind_target", "web_target", "shadow_exchange" -> Phrase.of("effect.action." + action.type());
+            case "sacrifice_ally" -> Phrase.of(countedHearts("effect.action.sacrifice_ally", action.amount()), plain(action.amount()),
+                    plain(action.amount() / HEALTH_PER_HEART));
             case "area_effect" -> Phrase.of("effect.action.area_effect", new Named(Named.Kind.MOB_EFFECT, action.effect()),
                     new Literal(Numbers.roman(action.amplifier() + 1)), seconds(action.durationTicks()), plain(action.amount()));
             case "gust", "pull", "sunstrike", "burst", "launch_target", "smite_target", "lunge", "chaos_target" -> Phrase.of("effect.action." + action.type(), plain(action.amount()));

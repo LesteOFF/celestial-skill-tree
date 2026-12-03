@@ -46,6 +46,10 @@ public final class AttunementEvents {
                 ServerConfig.attunement());
     }
 
+    public static double healthDoublings(ServerPlayer player) {
+        return ServerConfig.ATTUNEMENT_ENABLED.get() ? player.getData(ModAttachments.DIFFICULTY).health().doublings(healthFloor) : 0;
+    }
+
     public static CompiledBuild.Tuning tuning(ServerPlayer player) {
         return ServerConfig.ATTUNEMENT_ENABLED.get() ? of(player)::attune : CompiledBuild.Tuning.NONE;
     }

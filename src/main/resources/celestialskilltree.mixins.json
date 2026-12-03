@@ -4,10 +4,16 @@
   "package": "dev.lesteoff.celestialskilltree.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "LevelMixin"
+    "BrainMixin",
+    "CataclysmAnimationMixin",
+    "LevelMixin",
+    "TargetingConditionsMixin"
   ],
   "client": [
     "ClientLevelMixin",
+    "EntityRenderDispatcherMixin",
+    "BufferSourceMixin",
+    "BossHealthOverlayMixin",
     "FogRendererMixin",
     "CirrusCloudRendererMixin"
   ],
