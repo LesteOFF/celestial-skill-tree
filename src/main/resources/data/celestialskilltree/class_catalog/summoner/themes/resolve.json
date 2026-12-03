@@ -1,0 +1,30 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.resolve",
+  "icon": "celestialskilltree:textures/skill_icons/last_stand.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.knockback_resistance",
+        "operation": "add_value",
+        "amount": 0.02
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "unyielding",
+      "name": "skill.celestialskilltree.summoner.unyielding.name",
+      "icon": "celestialskilltree:textures/skill_icons/last_stand.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "minecraft:generic.knockback_resistance",
+          "operation": "add_value",
+          "amount": 0.1
+        }
+      ]
+    }
+  ]
+}

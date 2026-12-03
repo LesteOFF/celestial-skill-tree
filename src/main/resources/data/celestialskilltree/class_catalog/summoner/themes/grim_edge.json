@@ -1,0 +1,30 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.grim_edge",
+  "icon": "celestialskilltree:textures/skill_icons/damage.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.attack_damage",
+        "operation": "add_value",
+        "amount": 0.08
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "reapers_cut",
+      "name": "skill.celestialskilltree.summoner.reapers_cut.name",
+      "icon": "celestialskilltree:textures/skill_icons/critical.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:crit_chance",
+          "operation": "add_value",
+          "amount": 0.03
+        }
+      ]
+    }
+  ]
+}

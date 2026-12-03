@@ -1,0 +1,46 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.living_shadow",
+  "icon": "celestialskilltree:textures/skill_icons/eclipse.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:soul_recovery",
+        "operation": "add_value",
+        "amount": 0.02
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "shadow_mend",
+      "name": "skill.celestialskilltree.summoner.shadow_mend.name",
+      "icon": "celestialskilltree:textures/skill_icons/healing.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_ally_kill",
+          "action": {
+            "type": "heal",
+            "amount": 2
+          },
+          "cooldown_ticks": 40
+        }
+      ]
+    },
+    {
+      "id": "swift_return",
+      "name": "skill.celestialskilltree.summoner.swift_return.name",
+      "icon": "celestialskilltree:textures/skill_icons/hourglass.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:soul_recovery",
+          "operation": "add_value",
+          "amount": 0.1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.bone_bastion",
+  "icon": "celestialskilltree:textures/skill_icons/defense.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:damage_reduction",
+        "operation": "add_value",
+        "amount": 0.003
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "bone_wall",
+      "name": "skill.celestialskilltree.summoner.bone_wall.name",
+      "icon": "celestialskilltree:textures/skill_icons/defense.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:damage_reduction",
+          "operation": "add_value",
+          "amount": 0.03
+        }
+      ]
+    }
+  ]
+}

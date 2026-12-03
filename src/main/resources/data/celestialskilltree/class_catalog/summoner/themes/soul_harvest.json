@@ -1,0 +1,33 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.soul_harvest",
+  "icon": "celestialskilltree:textures/skill_icons/lifesteal.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:lifesteal",
+        "operation": "add_value",
+        "amount": 0.003
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "siphon",
+      "name": "skill.celestialskilltree.summoner.siphon.name",
+      "icon": "celestialskilltree:textures/skill_icons/lifesteal.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_kill",
+          "action": {
+            "type": "heal",
+            "amount": 2
+          },
+          "cooldown_ticks": 40
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.command",
+  "icon": "celestialskilltree:textures/skill_icons/lodestar.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.attack_damage",
+        "operation": "add_multiplied_total",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "rally_cry",
+      "name": "skill.celestialskilltree.summoner.rally_cry.name",
+      "icon": "celestialskilltree:textures/skill_icons/defense.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_ally_hurt",
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:resistance",
+            "duration_ticks": 60,
+            "amplifier": 0
+          },
+          "cooldown_ticks": 200
+        }
+      ]
+    },
+    {
+      "id": "warlords_call",
+      "name": "skill.celestialskilltree.summoner.warlords_call.name",
+      "icon": "celestialskilltree:textures/skill_icons/damage.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_ally_kill",
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:strength",
+            "duration_ticks": 100,
+            "amplifier": 0
+          },
+          "cooldown_ticks": 200
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "skill.celestialskilltree.summoner.release_extraction.name",
+  "text": "skill.celestialskilltree.summoner.release_extraction.text",
+  "icon": "celestialskilltree:textures/skill_icons/crystal.png",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_boon_key",
+      "action": {
+        "type": "consume_allies",
+        "effect": "minecraft:strength",
+        "duration_ticks": 200,
+        "amplifier": 3
+      },
+      "cooldown_ticks": 600
+    }
+  ]
+}

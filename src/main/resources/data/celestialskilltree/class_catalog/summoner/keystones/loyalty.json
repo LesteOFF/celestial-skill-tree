@@ -1,0 +1,18 @@
+{
+  "class": "celestialskilltree:summoner",
+  "exclusive_with": "celestialskilltree:summoner/martyr",
+  "name": "skill.celestialskilltree.summoner.loyalty.name",
+  "text": "skill.celestialskilltree.summoner.loyalty.text",
+  "icon": "celestialskilltree:textures/skill_icons/last_stand.png",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_fatal_blow",
+      "action": {
+        "type": "sacrifice_ally",
+        "amount": 6
+      },
+      "cooldown_ticks": 1200
+    }
+  ]
+}

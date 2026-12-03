@@ -1,0 +1,15 @@
+{
+  "class": "celestialskilltree:summoner",
+  "exclusive_with": "celestialskilltree:summoner/loyalty",
+  "name": "skill.celestialskilltree.summoner.martyr.name",
+  "text": "skill.celestialskilltree.summoner.martyr.text",
+  "icon": "celestialskilltree:textures/skill_icons/bomb.png",
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:martyr",
+      "operation": "add_value",
+      "amount": 1
+    }
+  ]
+}

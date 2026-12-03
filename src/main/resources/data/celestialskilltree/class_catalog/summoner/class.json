@@ -1,0 +1,38 @@
+{
+  "name": "sector.celestialskilltree.summoner",
+  "icon": "celestialskilltree:textures/skill_icons/ghost.png",
+  "hub": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:summon_cap",
+        "operation": "add_value",
+        "amount": 1
+      },
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:extraction_chance",
+        "operation": "add_value",
+        "amount": 0.05
+      }
+    ]
+  },
+  "trunk": {
+    "name": "trunk.celestialskilltree.summoner",
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:extraction_chance",
+        "operation": "add_value",
+        "amount": 0.01
+      },
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.max_health",
+        "operation": "add_value",
+        "amount": 1
+      }
+    ]
+  },
+  "unlock_cost": 10
+}

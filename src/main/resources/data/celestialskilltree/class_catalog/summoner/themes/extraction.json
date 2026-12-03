@@ -1,0 +1,43 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.extraction",
+  "icon": "celestialskilltree:textures/skill_icons/crystal.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:extraction_chance",
+        "operation": "add_value",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "soul_grip",
+      "name": "skill.celestialskilltree.summoner.soul_grip.name",
+      "icon": "celestialskilltree:textures/skill_icons/crystal.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:extraction_attempts",
+          "operation": "add_value",
+          "amount": 1
+        }
+      ]
+    },
+    {
+      "id": "reapers_eye",
+      "name": "skill.celestialskilltree.summoner.reapers_eye.name",
+      "icon": "celestialskilltree:textures/skill_icons/insight.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:extraction_chance",
+          "operation": "add_value",
+          "amount": 0.05
+        }
+      ]
+    }
+  ]
+}

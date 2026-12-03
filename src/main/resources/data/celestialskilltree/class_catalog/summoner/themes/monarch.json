@@ -1,0 +1,54 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.monarch",
+  "icon": "celestialskilltree:textures/skill_icons/eclipse.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.armor",
+        "operation": "add_value",
+        "amount": 0.25
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "shadow_sovereign",
+      "name": "skill.celestialskilltree.summoner.shadow_sovereign.name",
+      "icon": "celestialskilltree:textures/skill_icons/eclipse.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:summon_cap",
+          "operation": "add_value",
+          "amount": 1
+        },
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:extraction_chance",
+          "operation": "add_value",
+          "amount": 0.03
+        }
+      ]
+    },
+    {
+      "id": "dread_aura",
+      "name": "skill.celestialskilltree.summoner.dread_aura.name",
+      "icon": "celestialskilltree:textures/skill_icons/ghost.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_summon",
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:absorption",
+            "duration_ticks": 200,
+            "amplifier": 0
+          },
+          "cooldown_ticks": 400
+        }
+      ]
+    }
+  ]
+}
