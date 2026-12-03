@@ -267,6 +267,20 @@ Dist.CLIENT)` classes, which is why the dedicated server starts without loading 
   (`UNDISCOVERED`, `CONSUMED`); `Reconciler` replays with everything discovered so learned skills are never lost.
   `server/Discoveries` records advancements as they are earned and on login; the client hides `NodeState.HIDDEN` nodes
   and their edges.
+- **Summoner** (`effects/summon`): the class only exists in data (`skill_classes/summoner.json`); everything else keys
+  off the `summon_cap` attribute. `Extraction` remembers up to three recent kills per player in memory (never an
+  entity) and rolls `progression/ExtractionOdds` on the raise key. Souls live in the `souls` player attachment
+  (`progression/SoulBook`, codec in `StateCodecs.SOULS`), keyed by entity type id; `SoulRules` holds the grades, the
+  XP curve, the boss seal and the slot rule, and travels to the client inside `SoulPayloads.SoulSync`. `Allies` spawns
+  the real mob, marks it with the unsaved `ally` entity attachment plus the saved `celestialskilltree.summoned` tag,
+  and keeps an in-memory owner registry: an ally is never meant to survive a save, so `AllyEvents` rejects a tagged
+  entity that joins without a live registry entry and dismisses one that stops being tracked. `AllyGoals` replaces the
+  target goals (focus, owner's attacker, owner's target, guard intruder) and adds a station goal; friendly fire is
+  cancelled through `Allies.spares(actor, other)`. Soul XP and grade-up nodes go through `SoulProgress`; the new
+  triggers (`on_ally_kill`, `on_ally_hurt`, `on_extract`, `on_summon`) and actions (`consume_allies`,
+  `shadow_exchange`, `sacrifice_ally`) follow the usual `Triggers` path. On the client, `client/summon/HologramRenderer`
+  redraws allies through a wrapped `MultiBufferSource` that swaps entity render types for translucent ones and tints
+  them; `client/screen/SummonHud` and `SoulScreen` read `ClientSouls`.
 
 ## Hooks other integrations plug into
 
