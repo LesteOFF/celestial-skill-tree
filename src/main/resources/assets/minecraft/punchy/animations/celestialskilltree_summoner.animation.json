@@ -1,0 +1,350 @@
+{
+  "format_version": "1.8.0",
+  "animations": {
+    "celestialskilltree_summon": {
+      "animation_length": 1.2,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": {
+              "post": [
+                25,
+                24,
+                -23
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.5": {
+              "post": [
+                25,
+                24,
+                -23
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.8": {
+              "post": [
+                -15,
+                -9,
+                9
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.9": {
+              "post": [
+                -15,
+                -9,
+                9
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.2": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.3": {
+              "post": [
+                4,
+                2,
+                4
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.5": {
+              "post": [
+                4,
+                2,
+                4
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.8": {
+              "post": [
+                2,
+                2,
+                -4
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.9": {
+              "post": [
+                2,
+                2,
+                -4
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.2": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.5": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.8": {
+              "post": [
+                22,
+                -7,
+                -12
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.9": {
+              "post": [
+                22,
+                -7,
+                -12
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.2": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          }
+        }
+      },
+      "timeline": {
+        "0.0": "use_keyframes_v2;dual_handed;show_offhand_if_empty;anim_speed_1;"
+      }
+    },
+    "celestialskilltree_raise": {
+      "animation_length": 1.0,
+      "loop": false,
+      "bones": {
+        "right_arm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": {
+              "post": [
+                18,
+                -7,
+                9
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.5": {
+              "post": [
+                -40,
+                14,
+                -10
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeOutBack"
+            },
+            "0.65": {
+              "post": [
+                -40,
+                14,
+                -10
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.0": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": {
+              "post": [
+                -2,
+                -2,
+                1
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.5": {
+              "post": [
+                1,
+                5,
+                -3
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeOutBack"
+            },
+            "0.65": {
+              "post": [
+                1,
+                5,
+                -3
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.0": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          }
+        },
+        "left_arm": {
+          "rotation": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": {
+              "post": [
+                18,
+                7,
+                -9
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.5": {
+              "post": [
+                -40,
+                -14,
+                10
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeOutBack"
+            },
+            "0.65": {
+              "post": [
+                -40,
+                -14,
+                10
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.0": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          },
+          "position": {
+            "0.0": [
+              0,
+              0,
+              0
+            ],
+            "0.25": {
+              "post": [
+                2,
+                -2,
+                1
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "0.5": {
+              "post": [
+                -1,
+                5,
+                -3
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeOutBack"
+            },
+            "0.65": {
+              "post": [
+                -1,
+                5,
+                -3
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            },
+            "1.0": {
+              "post": [
+                0,
+                0,
+                0
+              ],
+              "lerp_mode": "linear",
+              "easing": "easeInOutQuad"
+            }
+          }
+        }
+      },
+      "timeline": {
+        "0.0": "use_keyframes_v2;dual_handed;show_offhand_if_empty;anim_speed_1;"
+      }
+    }
+  }
+}
