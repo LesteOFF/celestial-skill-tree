@@ -43,10 +43,10 @@ public final class TreeShapeGenerator {
     }
 
     public static TreeShape generate(ShapeRequest request) {
-        Wheel wheel = new Wheel(request.classes().size());
+        Wheel wheel = new Wheel(request.slices());
         List<ClassShape> classes = new ArrayList<>();
         List<Link> links = new ArrayList<>();
-        List<PortalPair> portalPairs = request.portals() ? portalPairs(wheel.classCount()) : List.of();
+        List<PortalPair> portalPairs = request.portals() ? portalPairs(request.classes().size()) : List.of();
         for (int index = 0; index < request.classes().size(); index++) {
             int classIndex = index;
             int portals = (int) portalPairs.stream().filter(pair -> pair.joins(classIndex)).count();

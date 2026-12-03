@@ -59,7 +59,7 @@ public final class TreeGenerator {
         int[] skills = pools.stream()
                 .mapToInt(pool -> pool.definition().skills().orElse(rules.nodesPerClass()) + pool.pairedKeystones()).toArray();
         while (true) {
-            TreeShape shape = TreeShapeGenerator.generate(new ShapeRequest(budgets(pools, skills), rules.portals()));
+            TreeShape shape = TreeShapeGenerator.generate(new ShapeRequest(budgets(pools, skills), rules.portals(), rules.wheelSlices()));
             boolean fits = true;
             for (ClassShape classShape : shape.classes()) {
                 ClassPool pool = pools.get(classShape.index());

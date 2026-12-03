@@ -14,9 +14,10 @@ final class RulesParser {
     private static final String MAX_COPIES_PER_SKILL = "max_copies_per_skill";
     private static final String VARY_BY_SEED = "vary_by_seed";
     private static final String PORTALS = "portals";
+    private static final String WHEEL_SLICES = "wheel_slices";
     private static final String SCHEMA_VERSION = "schema_version";
     private static final Set<String> KNOWN = Set.of(NODES_PER_CLASS, MAX_CLASSES, MIN_THEMES_FOR_OWN_CLASS,
-            MAX_COPIES_PER_SKILL, VARY_BY_SEED, PORTALS);
+            MAX_COPIES_PER_SKILL, VARY_BY_SEED, PORTALS, WHEEL_SLICES);
 
     private RulesParser() {
     }
@@ -46,6 +47,7 @@ final class RulesParser {
                 rules.integerWithin(MIN_THEMES_FOR_OWN_CLASS, standard.minThemesForOwnClass(), 1, TreeRules.MAX_THEMES_FOR_OWN_CLASS),
                 rules.integerWithin(MAX_COPIES_PER_SKILL, standard.maxCopiesPerSkill(), 1, TreeRules.MAX_COPIES_PER_SKILL),
                 rules.flag(VARY_BY_SEED, standard.varyBySeed()),
-                rules.flag(PORTALS, standard.portals()));
+                rules.flag(PORTALS, standard.portals()),
+                rules.integerWithin(WHEEL_SLICES, standard.wheelSlices(), 0, TreeRules.MAX_CLASSES));
     }
 }

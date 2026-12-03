@@ -42,7 +42,8 @@ class BundledCatalogTest {
     private static final Set<String> OWN_ATTRIBUTES = Set.of("crit_chance", "crit_damage", "dodge_chance",
             "light_weapon_damage", "heavy_weapon_damage", "projectile_damage", "long_range_damage", "crossbow_damage",
             "charged_shot_damage", "mining_speed", "tool_preservation", "potion_duration", "magic_resistance",
-            "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus");
+            "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus",
+            "summon_cap", "extraction_chance", "extraction_attempts", "soul_recovery", "monarch_domain", "martyr", "soul_xp_gain");
     private static final KnownIds WITHOUT_MODS = new KnownIds() {
         @Override
         public boolean isAttribute(String id) {
@@ -101,12 +102,12 @@ class BundledCatalogTest {
     }
 
     @Test
-    void withoutOtherModsEveryWorldGetsTheSixClassesComplete() {
+    void withoutOtherModsEveryWorldGetsTheBaseClassesComplete() {
         Catalog catalog = catalog(WITHOUT_MODS, mod -> false);
         assertEquals(BASE_CLASSES.stream().map(id -> NS + ":" + id).toList(), List.copyOf(catalog.classes().keySet()));
         for (long seed = 0; seed < SEEDS; seed++) {
             SkillGraphSnapshot graph = tree(catalog, seed);
-            assertEquals(6, graph.roots().size());
+            assertEquals(BASE_CLASSES.size(), graph.roots().size());
             for (String classId : catalog.classes().keySet()) {
                 int notables = NOTABLES_WITHOUT_MODS.getOrDefault(classId, 14);
                 assertEquals(notables, count(graph, classId, NodeType.NOTABLE), classId);
@@ -122,7 +123,7 @@ class BundledCatalogTest {
         assertTrue(catalog.classes().containsKey(NS + ":mage"));
         for (long seed = 0; seed < SEEDS; seed++) {
             SkillGraphSnapshot graph = tree(catalog, seed);
-            assertEquals(7, graph.roots().size());
+            assertEquals(BASE_CLASSES.size() + 1, graph.roots().size());
             List<SkillNodeDefinition> hidden = graph.nodes().values().stream()
                     .filter(node -> node.traits().hiddenUntil().isPresent()).toList();
             double treeBottom = graph.nodes().values().stream().filter(node -> !hidden.contains(node))
@@ -130,7 +131,7 @@ class BundledCatalogTest {
             assertFalse(hidden.isEmpty());
             hidden.forEach(node -> assertTrue(node.position().y() >= treeBottom + HiddenSection.DISTANCE_BELOW_TREE, node.id()));
             assertTrue(graph.nodes().values().stream()
-                    .filter(node -> node.type() != NodeType.PORTAL && !hidden.contains(node)).count() <= 6 * (100 + PAIRED_KEYSTONES) + MAGE_NODES + PAIRED_KEYSTONES);
+                    .filter(node -> node.type() != NodeType.PORTAL && !hidden.contains(node)).count() <= BASE_CLASSES.size() * (100 + PAIRED_KEYSTONES) + MAGE_NODES + PAIRED_KEYSTONES);
             assertEquals(8, graph.nodes().values().stream().filter(node -> node.type() == NodeType.PORTAL).count());
         }
     }
