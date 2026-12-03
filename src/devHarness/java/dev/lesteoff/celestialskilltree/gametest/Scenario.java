@@ -40,10 +40,13 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.neoforged.bus.api.Event;
 import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
@@ -75,6 +78,7 @@ final class Scenario {
     private final GameTestHelper helper;
     private final List<ServerPlayer> players = new ArrayList<>();
     private final List<Entity> tracked = new ArrayList<>();
+    private final List<ChunkPos> forcedChunks = new ArrayList<>();
     private Optional<Map<String, Long>> communityBefore = Optional.empty();
     private boolean skyForced;
     private int pendingSteps;
@@ -124,6 +128,7 @@ final class Scenario {
         }
         communityBefore.ifPresent(progress -> CommunityTree.setProgress(server(), progress));
         tracked.forEach(Entity::discard);
+        forcedChunks.forEach(chunk -> level().setChunkForced(chunk.x, chunk.z, false));
         level().getEntitiesOfClass(ItemEntity.class, dropArea()).forEach(Entity::discard);
         players.forEach(server().getPlayerList()::remove);    }
 
@@ -219,6 +224,13 @@ final class Scenario {
         return track(helper.spawnWithNoFreeWill(type, CENTER));
     }
 
+    void keepLoaded(Vec3 position) {
+        ChunkPos chunk = new ChunkPos(BlockPos.containing(position));
+        if (!forcedChunks.contains(chunk) && level().setChunkForced(chunk.x, chunk.z, true)) {
+            forcedChunks.add(chunk);
+        }
+    }
+
     <E extends Entity> E track(E entity) {
         tracked.add(entity);
         return entity;
@@ -251,6 +263,15 @@ final class Scenario {
     static Map<String, Long> litCommunity(String... starIds) {
         return Arrays.stream(starIds).collect(Collectors.toMap(starId -> starId,
                 starId -> CommunityProgress.find(CommunityTree.stars(), starId).orElseThrow().xpRequired()));
+    }
+
+    static <E extends Event> void whileListening(Class<E> type, Consumer<E> listener, Runnable body) {
+        NeoForge.EVENT_BUS.addListener(type, listener);
+        try {
+            body.run();
+        } finally {
+            NeoForge.EVENT_BUS.unregister(listener);
+        }
     }
 
     void check(boolean condition, String message) {

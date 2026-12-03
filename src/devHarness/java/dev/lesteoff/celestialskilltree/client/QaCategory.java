@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 enum QaCategory {
-    TREE, ECONOMY, PROGRESSION, SIGN, ECLIPSE, COMMUNITY, TABS, SKY, SHOWCASE, ASTRAL;
+    TREE, ECONOMY, PROGRESSION, SIGN, ECLIPSE, COMMUNITY, TABS, SKY, SHOWCASE, ASTRAL, CLASSES, SUMMONER, SOULMOB, SOULFIGHT;
 
     private static final List<String> REQUESTED = Arrays.stream(System.getProperty("celestialskilltree.qa", "").split(","))
             .map(String::trim).filter(name -> !name.isEmpty()).map(name -> name.toUpperCase(Locale.ROOT)).toList();

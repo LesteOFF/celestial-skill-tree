@@ -4,6 +4,8 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
+import dev.lesteoff.celestialskilltree.effects.summon.Allies;
+import dev.lesteoff.celestialskilltree.effects.summon.Extraction;
 import dev.lesteoff.celestialskilltree.entity.FallingStar;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
@@ -20,7 +22,6 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
@@ -41,16 +42,37 @@ public final class ApiEventGameTests {
     }
 
     private static <E extends Event> void whileListening(Class<E> type, Consumer<E> listener, Runnable body) {
-        NeoForge.EVENT_BUS.addListener(type, listener);
-        try {
-            body.run();
-        } finally {
-            NeoForge.EVENT_BUS.unregister(listener);
-        }
+        Scenario.whileListening(type, listener, body);
     }
 
     private static <E extends Event & ICancellableEvent> void whileCancelling(Class<E> type, Runnable body) {
         whileListening(type, event -> event.setCanceled(true), body);
+    }
+
+    @GameTest(template = Scenario.EMPTY)
+    public static void cancellingAllySummoningSummonsNothing(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = SummonGameTests.summoner(scenario, 3, "minecraft:zombie");
+            whileCancelling(SkillEvents.AllySummoning.class,
+                    () -> scenario.check(Allies.summon(player).isEmpty(), "the summon is refused"));
+            scenario.same(0L, (long) Allies.of(player).size(), "allies");
+        });
+    }
+
+    @GameTest(template = Scenario.EMPTY)
+    public static void extractionEventsCanStopOrReportARaise(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = SummonGameTests.summoner(scenario, 3);
+            Zombie first = scenario.mob(EntityType.ZOMBIE);
+            Scenario.strike(first, player.damageSources().playerAttack(player), 10_000f);
+            whileCancelling(SkillEvents.SoulExtracting.class, () -> Extraction.raise(player));
+            scenario.check(ModAttachments.souls(player).souls().isEmpty(), "a cancelled extraction raises nothing");
+            List<String> extracted = new ArrayList<>();
+            whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(1),
+                    () -> whileListening(SkillEvents.SoulExtracted.class, event -> extracted.add(event.getSpecies()),
+                            () -> Extraction.raise(player)));
+            scenario.same(List.of("minecraft:zombie"), extracted, "reported extractions");
+        });
     }
 
     @GameTest(template = Scenario.EMPTY)

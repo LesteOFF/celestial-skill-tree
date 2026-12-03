@@ -2,8 +2,52 @@ package dev.lesteoff.celestialskilltree.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.lesteoff.celestialskilltree.classes.ClassIds;
+import dev.lesteoff.celestialskilltree.config.ServerConfig;
+import dev.lesteoff.celestialskilltree.classes.ClassRules;
+import dev.lesteoff.celestialskilltree.client.screen.AscensionScreen;
+import dev.lesteoff.celestialskilltree.client.screen.ClassScreen;
 import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
+import dev.lesteoff.celestialskilltree.effects.EffectEngine;
+import dev.lesteoff.celestialskilltree.network.ClassPayloads;
+import dev.lesteoff.celestialskilltree.progression.ClassProgress;
+import dev.lesteoff.celestialskilltree.server.ClassRequests;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
+import dev.lesteoff.celestialskilltree.client.screen.SoulScreen;
+import dev.lesteoff.celestialskilltree.client.summon.ClientSouls;
+import dev.lesteoff.celestialskilltree.client.summon.SoulWheel;
+import dev.lesteoff.celestialskilltree.effects.summon.Allies;
+import dev.lesteoff.celestialskilltree.effects.summon.AllyAbilities;
+import dev.lesteoff.celestialskilltree.effects.summon.AnimationAbilities;
+import dev.lesteoff.celestialskilltree.effects.summon.AllyOrders;
+import dev.lesteoff.celestialskilltree.effects.summon.SoulSyncs;
+import dev.lesteoff.celestialskilltree.entity.SoulSigil;
+import dev.lesteoff.celestialskilltree.network.SoulPayloads;
+import dev.lesteoff.celestialskilltree.progression.AllyMode;
+import dev.lesteoff.celestialskilltree.progression.SoulBook;
+import dev.lesteoff.celestialskilltree.registry.ModAttachments;
+import dev.lesteoff.celestialskilltree.registry.ModAttributes;
+import dev.lesteoff.celestialskilltree.api.SkillEvents;
+import dev.lesteoff.celestialskilltree.effects.summon.Extraction;
+import dev.lesteoff.celestialskilltree.effects.summon.SoulRequests;
+import dev.lesteoff.celestialskilltree.effects.summon.SoulSpecies;
+import net.minecraft.client.CameraType;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.client.event.InputEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.Skeleton;
+import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.item.Items;
+import java.util.stream.StreamSupport;
 import dev.lesteoff.celestialskilltree.client.screen.TreeRegion;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
@@ -21,6 +65,7 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.player.LocalPlayer;
@@ -29,7 +74,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.level.GameRules;
@@ -51,11 +98,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 final class InWorldQa {
@@ -104,6 +153,42 @@ final class InWorldQa {
             "celestialskilltree:forge 8000");
     private static final String CLOSED_RIVAL = "celestialskilltree:hunt";
     private static final float SKY_PITCH = -70f;
+    private static final String SKELETON = "minecraft:skeleton";
+    private static final String ZOMBIE = "minecraft:zombie";
+    private static final int SUMMON_CAP = 3;
+    private static final int CLASS_UNLOCK_ESSENCE = 10;
+    private static final int CLASS_QA_POINTS = 5;
+    private static final int RECOLOR = 0xC23A8A;
+    private static final double ALLY_SEARCH_RADIUS = 16;
+    private static final Vec3 STAGE = new Vec3(0.5, -60, 0.5);
+    private static final Vec3 SKELETON_SPOT = STAGE.add(-1.5, 0, 4);
+    private static final Vec3 ZOMBIE_SPOT = STAGE.add(1.5, 0, 4);
+    private static final int STAGE_PITCH = 12;
+    private static final float FACING_THE_CAMERA = 180f;
+    private static final int DEATH_FALL_TICKS = 8;
+    private static final int STAGE_SETTLE_TICKS = 3;
+    private static final int STREAM_SHOT_TICKS = 4;
+    private static final int FORM_SHOT_TICKS = 9;
+    private static final int POP_SHOT_TICKS = 7;
+    private static final String SOUL_MOB = System.getProperty("celestialskilltree.qa.mob", "cataclysm:ignis");
+    private static final int SOUL_MOB_CAP = 12;
+    private static final Vec3 SOUL_MOB_FAR = STAGE.add(0, 0, 8);
+    private static final Vec3 SOUL_MOB_NEAR = STAGE.add(0, 0, 5);
+    private static final int SOUL_MOB_PITCH = 0;
+    private static final int SOUL_MOB_FORM_TICKS = 40;
+    private static final String DUMMY = "dummmmmmy:target_dummy";
+    private static final String SHADOW_VS_BOSS = "shadow_vs_boss";
+    private static final Vec3 DUMMY_SPOT = STAGE.add(0, 0, 6);
+    private static final Vec3 ATTACKER_SPOT = STAGE.add(2.5, 0, 8);
+    private static final int FIGHT_TICKS = 200;
+    private static final int BOSS_FIGHT_TICKS = 300;
+    private static final int RETARGET_TICKS = 10;
+    private static final String SECOND_BOSS = "minecraft:warden";
+    private static final Vec3 SECOND_BOSS_SPOT = STAGE.add(-2.5, 0, 8);
+    private static final int ABILITY_CHARGE_TICKS = 15;
+    private static final int ABILITY_BLAST_TICKS = 19;
+    private static final int ABILITY_RECHARGE_TICKS = 50;
+    private final DamageLedger ledger = new DamageLedger();
 
     record Snapshot(int allocations, int available, int spent, int purchased, double maxHealth, long xp, long communityXp,
                             int graphRevision, boolean orbRequired) {
@@ -316,6 +401,10 @@ final class InWorldQa {
         QaCategory.TABS.include(this::addTabSteps);
         QaCategory.SKY.include(this::addSkySteps);
         QaCategory.SHOWCASE.include(this::addShowcaseSteps);
+        QaCategory.CLASSES.include(this::addClassSteps);
+        QaCategory.SUMMONER.include(this::addSummonerSteps);
+        QaCategory.SOULMOB.include(this::addSoulMobSteps);
+        QaCategory.SOULFIGHT.include(this::addSoulFightSteps);
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
     }
 
@@ -787,5 +876,519 @@ final class InWorldQa {
         script.step("look into the community basin", () -> command("tp @s 0.5 -58.2 -1 180 60"),
                 () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
         script.then("capture showcase_basin", () -> capture("showcase_basin"));
+    }
+
+    void addClassSteps() {
+        script.step("stand at the stage without any class", () -> {
+            prepareStage(STAGE_PITCH);
+            onServerPlayer(player -> {
+                player.setData(ModAttachments.CLASSES, new ClassProgress());
+                ModAttachments.souls(player).learn(SKELETON);
+                ModAttachments.souls(player).select(SKELETON);
+                SoulSyncs.send(player);
+                EffectEngine.refresh(player);
+                ClassRequests.sendSync(player);
+            });
+        }, () -> ClientClassState.progress().unlocked().isEmpty() && minecraft().levelRenderer.hasRenderedAllSections()
+                && script.ticks() >= SETTLE_TICKS, WORLD_LOAD_TICKS);
+        script.then("nothing of the summoner shows before the class", () ->
+                script.expect("the summoner HUD and keys stay hidden without the class", !ClientSetup.isSummoner(player())));
+        script.then("capture classes_hud_locked", () -> capture("classes_hud_locked"));
+        show("classes_ascension_locked", () -> minecraft().setScreen(new AscensionScreen(null)));
+        script.step("earn the essence of the first milestone", () -> onServerPlayer(player -> {
+            ModAttachments.classes(player).markMilestone(ServerConfig.milestones().getFirst().key());
+            ModAttachments.classes(player).addEssence(CLASS_UNLOCK_ESSENCE);
+            ClassRequests.sendSync(player);
+        }), () -> ClientClassState.progress().essence() >= CLASS_UNLOCK_ESSENCE, SERVER_ANSWER_TICKS);
+        show("classes_ascension_affordable", () -> minecraft().setScreen(new AscensionScreen(null)));
+        script.step("unlock the summoner from the ascension screen",
+                () -> PacketDistributor.sendToServer(new ClassPayloads.UnlockClass(ClassIds.SUMMONER)),
+                () -> ClientClassState.progress().isActive(ClassIds.SUMMONER) && ClientSetup.isSummoner(player()), SERVER_ANSWER_TICKS);
+        script.then("the summoner shows once the class is bought", () ->
+                script.expect("the summoner is active after the purchase", ClientSetup.isSummoner(player())));
+        show("classes_ascension_unlocked", () -> minecraft().setScreen(new AscensionScreen(null)));
+        show("classes_tree", () -> minecraft().setScreen(new ClassScreen(null)));
+        script.step("earn class points", () -> onServerPlayer(player -> {
+            ModAttachments.classes(player).addPoints(ClassIds.SUMMONER, CLASS_QA_POINTS);
+            ClassRequests.sendSync(player);
+        }), () -> ClientClassState.progress().points(ClassIds.SUMMONER) >= CLASS_QA_POINTS, SERVER_ANSWER_TICKS);
+        script.step("learn the first class skill next to the root", () -> ClientClassState.activeTree().ifPresent(tree ->
+                        tree.graph().nodes().keySet().stream().filter(id -> ClassRules.canBuy(ClientClassState.progress(), tree, id)).limit(1)
+                                .forEach(id -> PacketDistributor.sendToServer(new ClassPayloads.BuyClassNode(tree.id(), id)))),
+                () -> !ClientClassState.progress().nodes(ClassIds.SUMMONER).isEmpty(), SERVER_ANSWER_TICKS);
+        show("classes_tree_bought", () -> minecraft().setScreen(new ClassScreen(null)));
+        script.then("leave the class screen", () -> minecraft().setScreen(null));
+        stageShot("classes_hud_unlocked");
+    }
+
+    void addSummonerSteps() {
+        script.step("stand at the stage and learn the skeleton soul", () -> {
+            prepareStage(STAGE_PITCH);
+            onServerPlayer(player -> {
+                player.setData(ModAttachments.CLASSES, new ClassProgress(0, List.of(), List.of(ClassIds.SUMMONER),
+                        List.of(ClassIds.SUMMONER), Map.of(), Map.of(), Map.of()));
+                ClassRequests.sendSync(player);
+                player.getAttribute(ModAttributes.SUMMON_CAP).setBaseValue(SUMMON_CAP);
+                SoulBook book = ModAttachments.souls(player);
+                book.learn(SKELETON);
+                book.select(SKELETON);
+                SoulSyncs.send(player);
+            });
+        }, () -> selected(SKELETON) && minecraft().levelRenderer.hasRenderedAllSections() && script.ticks() >= SETTLE_TICKS, WORLD_LOAD_TICKS);
+        stageShot("summoner_empty");
+        script.step("summon the skeleton ally seen from behind", () -> {
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            onServerPlayer(Allies::summon);
+        }, () -> clientMob(Skeleton.class).isPresent(), SERVER_ANSWER_TICKS);
+        timedShot("summoner_reveal_stream", STREAM_SHOT_TICKS);
+        script.then("verify the summoning animation", () -> checkSoulAnimation("summon"));
+        timedShot("summoner_reveal_form", FORM_SHOT_TICKS);
+        timedShot("summoner_reveal_pop", POP_SHOT_TICKS);
+        script.step("return to first person", () -> minecraft().options.setCameraType(CameraType.FIRST_PERSON),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
+        script.then("check the skeleton ally", () -> {
+            Mob ally = clientMob(Skeleton.class).orElseThrow();
+            script.expect("the skeleton ally holds a bow", ally.getMainHandItem().is(Items.BOW));
+            script.expect("the client knows the skeleton's hologram tint", ClientSouls.allyColor(ally.getId()).isPresent());
+        });
+        stageShot("summoner_ally");
+        script.step("bring a zombie to the stage", () -> onServerPlayer(player -> {
+            Zombie zombie = EntityType.ZOMBIE.create(player.serverLevel());
+            zombie.setNoAi(true);
+            place(zombie, ZOMBIE_SPOT);
+            player.serverLevel().addFreshEntity(zombie);
+        }), () -> clientMob(Zombie.class).isPresent() && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        stageShot("summoner_target");
+        script.step("kill the zombie", () -> onServerPlayer(player -> player.serverLevel()
+                        .getEntitiesOfClass(Zombie.class, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS))
+                        .forEach(zombie -> zombie.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE))),
+                () -> ClientSouls.prompt().attemptsLeft() > 0 && script.ticks() >= DEATH_FALL_TICKS, SERVER_ANSWER_TICKS);
+        stageShot("summoner_raise_prompt");
+        script.step("raise the zombie soul seen from behind", () -> {
+            minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+            onServerPlayer(player -> {
+                Consumer<SkillEvents.SoulExtracting> certain = event -> event.setChance(1);
+                NeoForge.EVENT_BUS.addListener(certain);
+                try {
+                    Extraction.raise(player);
+                } finally {
+                    NeoForge.EVENT_BUS.unregister(certain);
+                }
+            });
+        }, () -> ClientSouls.book().flatMap(book -> book.soul(ZOMBIE)).isPresent(), SERVER_ANSWER_TICKS);
+        timedShot("summoner_convert_darken", STREAM_SHOT_TICKS);
+        script.then("verify the conversion animation", () -> checkSoulAnimation("raise"));
+        timedShot("summoner_convert_dissolve", FORM_SHOT_TICKS);
+        timedShot("summoner_convert_stream", POP_SHOT_TICKS);
+        script.step("return to first person after the conversion", () -> minecraft().options.setCameraType(CameraType.FIRST_PERSON),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
+        script.step("summon the raised zombie", () -> onServerPlayer(player -> {
+            SoulRequests.select(player, ZOMBIE);
+            Allies.summon(player).ifPresent(ally -> place(ally, ZOMBIE_SPOT));
+        }), () -> clientMob(Zombie.class).filter(zombie -> ClientSouls.allyColor(zombie.getId()).isPresent()).isPresent()
+                && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        stageShot("summoner_raised_ally");
+        show("summoner_menu", () -> minecraft().setScreen(new SoulScreen()));
+        script.step("recolor the selected soul", () -> PacketDistributor.sendToServer(new SoulPayloads.SetSoulColor(RECOLOR)),
+                () -> ClientSouls.book().filter(book -> book.color() == RECOLOR).isPresent(), SERVER_ANSWER_TICKS);
+        show("summoner_menu_recolored", () -> minecraft().setScreen(new SoulScreen()));
+        script.then("dismiss the allies", () -> {
+            minecraft().setScreen(null);
+            onServerPlayer(Allies::dismissAll);
+        });
+    }
+
+    void addSoulFightSteps() {
+        script.step("prepare the arena", () -> {
+            prepareStage(SOUL_MOB_PITCH);
+            command("gamemode creative");
+            ledger.listen();
+            onServerPlayer(player -> {
+                player.getAttribute(ModAttributes.SUMMON_CAP).setBaseValue(SOUL_MOB_CAP);
+                SoulBook book = ModAttachments.souls(player);
+                book.learn(ZOMBIE);
+                book.learn(SOUL_MOB);
+                book.learn(SECOND_BOSS);
+                book.mode(AllyMode.GUARD);
+                SoulSyncs.send(player);
+            });
+        }, () -> minecraft().levelRenderer.hasRenderedAllSections() && ClientSouls.book().flatMap(book -> book.soul(SOUL_MOB)).isPresent()
+                && script.ticks() >= SETTLE_TICKS, WORLD_LOAD_TICKS);
+        script.step("place the target dummy", () -> onServerPlayer(player -> spawn(player, DUMMY, DUMMY_SPOT)),
+                () -> clientEntity(DUMMY).isPresent(), SERVER_ANSWER_TICKS);
+        soulWheelSteps();
+        wildFight("wild_zombie", ZOMBIE, FIGHT_TICKS);
+        allyFight("ally_zombie", ZOMBIE, FIGHT_TICKS);
+        wildFight("wild_boss", SOUL_MOB, BOSS_FIGHT_TICKS);
+        allyFight("ally_boss", SOUL_MOB, BOSS_FIGHT_TICKS);
+        shadowAgainstBoss();
+        script.then("report the damage", () -> {
+            ledger.stop();
+            ledger.report().forEach(script::note);
+            String dummy = "wild " + DUMMY;
+            script.expect("the wild zombie damaged the dummy", ledger.total("wild_zombie", "wild " + ZOMBIE, dummy) > 0);
+            script.expect("the zombie shadow damaged the dummy", ledger.total("ally_zombie", "ally " + ZOMBIE, dummy) > 0);
+            script.expect("the wild boss damaged the dummy", ledger.total("wild_boss", "wild " + SOUL_MOB, dummy) > 0);
+            script.expect("the boss shadow damaged the dummy", ledger.total("ally_boss", "ally " + SOUL_MOB, dummy) > 0);
+            script.expect("the zombie shadow damaged the wild boss", ledger.total(SHADOW_VS_BOSS, "ally " + ZOMBIE, "wild " + SOUL_MOB) > 0);
+            script.expect("the wild boss damaged the zombie shadow", ledger.total(SHADOW_VS_BOSS, "wild " + SOUL_MOB, "ally " + ZOMBIE) > 0);
+            command("gamemode survival");
+        });
+    }
+
+    private void wildFight(String phase, String species, int ticks) {
+        script.step("start " + phase, () -> {
+            ledger.phase(phase);
+            onServerPlayer(player -> spawn(player, species, ATTACKER_SPOT).ifPresent(mob -> ledger.fact(phase + " attacker: " + stats(mob))));
+        }, () -> clientEntity(species).isPresent(), SERVER_ANSWER_TICKS);
+        fight(phase, ticks, () -> aim(species, entity -> SoulSpecies.key(entity.getType()).equals(DUMMY)));
+        script.then("clear " + phase, () -> onServerPlayer(player -> discardWild(player, species)));
+    }
+
+    private void allyFight(String phase, String species, int ticks) {
+        script.step("summon " + phase, () -> {
+            ledger.phase(phase);
+            onServerPlayer(player -> summonAt(player, species, ATTACKER_SPOT, phase));
+        }, () -> clientAlly(species).isPresent(), SERVER_ANSWER_TICKS);
+        script.pause("let " + phase + " finish forming", SOUL_MOB_FORM_TICKS);
+        restoreDummy();
+        script.then("order " + phase + " to attack the dummy", () -> onServerPlayer(player -> order(player, DUMMY, phase)));
+        fight(phase, ticks, () -> { });
+        if (species.equals(SOUL_MOB)) {
+            specialCommand(phase);
+            secondBoss(phase);
+        }
+        script.then("dismiss " + phase, () -> onServerPlayer(Allies::dismissAll));
+    }
+
+    private void secondBoss(String phase) {
+        script.step("summon a second boss ally beside " + phase, () -> onServerPlayer(player -> summonAt(player, SECOND_BOSS, SECOND_BOSS_SPOT, phase)),
+                () -> clientAlly(SECOND_BOSS).isPresent(), SERVER_ANSWER_TICKS);
+        script.pause("let the second boss finish forming", SOUL_MOB_FORM_TICKS);
+        script.then("capture soulfight_" + phase + "_two_abilities", () -> capture("soulfight_" + phase + "_two_abilities"));
+    }
+
+    private void soulWheelSteps() {
+        String[] before = new String[1];
+        script.step("hold the summon key", () -> {
+            before[0] = ClientSouls.book().flatMap(SoulBook::selected).orElse("");
+            KeyMapping.set(ClientSetup.SUMMON_KEY.getKey(), true);
+        }, () -> SoulWheel.held(), SERVER_ANSWER_TICKS);
+        script.then("capture soulwheel_held", () -> capture("soulwheel_held"));
+        script.step("scroll the wheel while holding", () -> SoulWheel.scroll(new InputEvent.MouseScrollingEvent(0, -1, false, false, false, 0, 0)),
+                () -> ClientSouls.book().flatMap(SoulBook::selected).filter(selected -> !selected.equals(before[0])).isPresent(), SERVER_ANSWER_TICKS);
+        script.then("capture soulwheel_scrolled", () -> capture("soulwheel_scrolled"));
+        script.step("release after scrolling", () -> KeyMapping.set(ClientSetup.SUMMON_KEY.getKey(), false),
+                () -> script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        script.then("check scrolling did not summon", () -> {
+            script.expect("the wheel changed the chosen soul", ClientSouls.book().flatMap(SoulBook::selected).filter(selected -> !selected.equals(before[0])).isPresent());
+            script.expect("releasing after scrolling summons nothing", ClientSouls.usedSlots() == 0);
+            KeyMapping.set(ClientSetup.SUMMON_KEY.getKey(), true);
+        });
+        script.then("let go of a quick tap", () -> KeyMapping.set(ClientSetup.SUMMON_KEY.getKey(), false));
+        script.step("wait for the tapped summon", () -> { }, () -> ClientSouls.usedSlots() > 0, SERVER_ANSWER_TICKS);
+        script.then("dismiss the tapped ally", () -> onServerPlayer(Allies::dismissAll));
+        script.pause("let the dismissal settle", SETTLE_TICKS);
+    }
+
+    private void restoreDummy() {
+        script.step("put the dummy back if a fight broke it", () -> onServerPlayer(player -> {
+            if (player.serverLevel().getEntities(player, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
+                    entity -> entity.isAlive() && SoulSpecies.key(entity.getType()).equals(DUMMY)).isEmpty()) {
+                spawn(player, DUMMY, DUMMY_SPOT);
+            }
+        }), () -> clientEntity(DUMMY).isPresent() && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+    }
+
+    private void specialCommand(String phase) {
+        restoreDummy();
+        script.then("press the special command at the dummy", () -> onServerPlayer(player -> {
+            lookAt(player, DUMMY);
+            AllyAbilities.command(player);
+            ledger.fact(phase + " special command: focus " + AllyOrders.focusOf(player).map(DamageLedger::describe).orElse("none")
+                    + ", eye " + player.getEyePosition() + ", look " + player.getViewVector(1) + ", block hit "
+                    + player.pick(16, 1, false).getLocation());
+        }));
+        timedShot("soulfight_" + phase + "_ability_charge", ABILITY_CHARGE_TICKS);
+        timedShot("soulfight_" + phase + "_ability_blast", ABILITY_BLAST_TICKS);
+        timedShot("soulfight_" + phase + "_ability_recharge", ABILITY_RECHARGE_TICKS);
+    }
+
+    private void shadowAgainstBoss() {
+        script.step("bring a wild boss against the zombie shadow", () -> {
+            ledger.phase(SHADOW_VS_BOSS);
+            onServerPlayer(player -> {
+                discardWild(player, DUMMY);
+                spawn(player, SOUL_MOB, DUMMY_SPOT).ifPresent(boss -> ledger.fact(SHADOW_VS_BOSS + " boss: " + stats(boss)));
+                summonAt(player, ZOMBIE, ATTACKER_SPOT, SHADOW_VS_BOSS);
+            });
+        }, () -> clientAlly(ZOMBIE).isPresent() && clientEntity(SOUL_MOB).isPresent(), SERVER_ANSWER_TICKS);
+        script.pause("let the zombie shadow finish forming", SOUL_MOB_FORM_TICKS);
+        script.then("order the zombie shadow to attack the boss", () -> onServerPlayer(player -> order(player, SOUL_MOB, SHADOW_VS_BOSS)));
+        fight(SHADOW_VS_BOSS, BOSS_FIGHT_TICKS, () -> aim(SOUL_MOB, Allies::isAlly));
+        script.then("clear the boss fight", () -> onServerPlayer(player -> {
+            Allies.dismissAll(player);
+            discardWild(player, SOUL_MOB);
+        }));
+    }
+
+    private void fight(String phase, int ticks, Runnable keepAiming) {
+        script.step("let " + phase + " fight", () -> { }, () -> keepFighting(keepAiming, ticks / 2), ticks + SETTLE_TICKS);
+        script.then("capture soulfight_" + phase, () -> capture("soulfight_" + phase));
+        script.step("let " + phase + " finish", () -> { }, () -> keepFighting(keepAiming, ticks / 2), ticks + SETTLE_TICKS);
+    }
+
+    private boolean keepFighting(Runnable keepAiming, int ticks) {
+        if (script.ticks() % RETARGET_TICKS == 0) {
+            keepAiming.run();
+        }
+        return script.ticks() >= ticks;
+    }
+
+    private void summonAt(ServerPlayer player, String species, Vec3 spot, String phase) {
+        SoulRequests.select(player, species);
+        Allies.summon(player).ifPresent(ally -> {
+            place(ally, spot);
+            ledger.fact(phase + " shadow: " + stats(ally));
+        });
+    }
+
+    private void order(ServerPlayer player, String targetSpecies, String phase) {
+        lookAt(player, targetSpecies);
+        AllyOrders.order(player);
+        ledger.fact(phase + " focus: " + AllyOrders.focusOf(player).map(DamageLedger::describe).orElse("none, the order changed the mode"));
+    }
+
+    private static void lookAt(ServerPlayer player, String targetSpecies) {
+        player.serverLevel().getEntities(player, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
+                        entity -> !Allies.isAlly(entity) && SoulSpecies.key(entity.getType()).equals(targetSpecies))
+                .stream().findFirst().ifPresent(target -> {
+                    Vec3 center = target.getBoundingBox().getCenter();
+                    double dx = center.x - player.getX();
+                    double dz = center.z - player.getZ();
+                    double dy = center.y - player.getEyeY();
+                    float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+                    float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
+                    player.setYRot(yaw);
+                    player.setXRot(pitch);
+                    player.connection.teleport(player.getX(), player.getY(), player.getZ(), yaw, pitch);
+                });
+    }
+
+    private static void aim(String attacker, Predicate<Entity> victim) {
+        onServerPlayer(player -> {
+            List<Entity> near = player.serverLevel().getEntities(player, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS));
+            near.stream().filter(entity -> entity instanceof LivingEntity living && living.isAlive() && victim.test(entity))
+                    .map(LivingEntity.class::cast).findFirst()
+                    .ifPresent(target -> near.stream().filter(entity -> entity instanceof Mob && !Allies.isAlly(entity)
+                                    && SoulSpecies.key(entity.getType()).equals(attacker))
+                            .map(Mob.class::cast).forEach(mob -> mob.setTarget(target)));
+        });
+    }
+
+    private static Optional<LivingEntity> spawn(ServerPlayer player, String species, Vec3 spot) {
+        return SoulSpecies.type(species).map(type -> type.create(player.serverLevel())).filter(LivingEntity.class::isInstance)
+                .map(LivingEntity.class::cast).map(entity -> {
+                    entity.moveTo(spot.x, spot.y, spot.z, FACING_THE_CAMERA, 0);
+                    player.serverLevel().addFreshEntity(entity);
+                    return entity;
+                });
+    }
+
+    private static void discardWild(ServerPlayer player, String species) {
+        player.serverLevel().getEntities(player, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
+                entity -> !Allies.isAlly(entity) && SoulSpecies.key(entity.getType()).equals(species)).forEach(Entity::discard);
+    }
+
+    private static String stats(LivingEntity entity) {
+        AttributeInstance attack = entity.getAttribute(Attributes.ATTACK_DAMAGE);
+        return String.format(Locale.ROOT, "%s health %.1f/%.1f attack %s", DamageLedger.describe(entity), entity.getHealth(),
+                entity.getMaxHealth(), attack == null ? "none" : String.format(Locale.ROOT, "%.2f", attack.getValue()));
+    }
+
+    private static Optional<Entity> clientEntity(String species) {
+        return StreamSupport.stream(minecraft().level.entitiesForRendering().spliterator(), false)
+                .filter(entity -> entity.isAlive() && SoulSpecies.key(entity.getType()).equals(species)).findFirst();
+    }
+
+    private static Optional<Entity> clientAlly(String species) {
+        return StreamSupport.stream(minecraft().level.entitiesForRendering().spliterator(), false)
+                .filter(entity -> entity.isAlive() && SoulSpecies.key(entity.getType()).equals(species)
+                        && ClientSouls.allyColor(entity.getId()).isPresent()).findFirst();
+    }
+
+    void addSoulMobSteps() {
+        script.step("stand at the stage for " + SOUL_MOB, () -> {
+            prepareStage(SOUL_MOB_PITCH);
+            onServerPlayer(player -> player.getAttribute(ModAttributes.SUMMON_CAP).setBaseValue(SOUL_MOB_CAP));
+        }, () -> minecraft().levelRenderer.hasRenderedAllSections() && script.ticks() >= SETTLE_TICKS, WORLD_LOAD_TICKS);
+        script.then("check " + SOUL_MOB + " exists", () -> script.expect(SOUL_MOB + " is a registered entity",
+                SoulSpecies.type(SOUL_MOB).isPresent()));
+        script.step("bring " + SOUL_MOB + " to the stage", () -> onServerPlayer(player -> SoulSpecies.type(SOUL_MOB)
+                .map(type -> type.create(player.serverLevel())).filter(Mob.class::isInstance).map(Mob.class::cast).ifPresent(mob -> {
+                    mob.setNoAi(true);
+                    place(mob, SOUL_MOB_FAR);
+                    player.serverLevel().addFreshEntity(mob);
+                })), () -> clientSoulMob().isPresent() && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        script.then("check " + SOUL_MOB + " counts as a boss", () -> script.expect(SOUL_MOB + " is a boss soul",
+                SoulSpecies.type(SOUL_MOB).filter(SoulSpecies::isBoss).isPresent()));
+        script.then("capture soulmob_target", () -> capture("soulmob_target"));
+        script.step("kill " + SOUL_MOB, () -> onServerPlayer(player -> player.serverLevel()
+                        .getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
+                                mob -> SoulSpecies.key(mob.getType()).equals(SOUL_MOB))
+                        .forEach(mob -> {
+                            mob.setHealth(1);
+                            mob.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+                            if (mob.isAlive()) {
+                                mob.setHealth(0);
+                                mob.die(player.damageSources().playerAttack(player));
+                            }
+                        })),
+                () -> ClientSouls.prompt().attemptsLeft() > 0 && script.ticks() >= DEATH_FALL_TICKS, SERVER_ANSWER_TICKS);
+        script.then("capture soulmob_raise_prompt", () -> capture("soulmob_raise_prompt"));
+        script.step("raise the " + SOUL_MOB + " soul", () -> onServerPlayer(player -> {
+            Consumer<SkillEvents.SoulExtracting> certain = event -> event.setChance(1);
+            NeoForge.EVENT_BUS.addListener(certain);
+            try {
+                Extraction.raise(player);
+            } finally {
+                NeoForge.EVENT_BUS.unregister(certain);
+            }
+        }), () -> ClientSouls.book().flatMap(book -> book.soul(SOUL_MOB)).isPresent(), SERVER_ANSWER_TICKS);
+        timedShot("soulmob_convert", FORM_SHOT_TICKS);
+        script.pause("let the conversion end", SOUL_MOB_FORM_TICKS);
+        script.step("summon the raised " + SOUL_MOB, () -> onServerPlayer(player -> {
+            SoulRequests.select(player, SOUL_MOB);
+            player.serverLevel().getEntitiesOfClass(ItemEntity.class, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS)).forEach(Entity::discard);
+            Allies.summon(player).ifPresent(ally -> {
+                place(ally, SOUL_MOB_FAR);
+                ally.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.IRON_SWORD));
+            });
+        }), () -> clientSoulMob().filter(mob -> ClientSouls.allyColor(mob.getId()).isPresent()).isPresent(), SERVER_ANSWER_TICKS);
+        timedShot("soulmob_reveal", FORM_SHOT_TICKS);
+        script.pause("let the ally finish forming", SOUL_MOB_FORM_TICKS);
+        soulMobShot("soulmob_ally", SOUL_MOB_FAR);
+        soulMobShot("soulmob_ally_close", SOUL_MOB_NEAR);
+        SoulPayloads.AbilityBar[] readyAbilities = new SoulPayloads.AbilityBar[1];
+        script.then("show the ability recharging", () -> {
+            readyAbilities[0] = new SoulPayloads.AbilityBar(ClientSouls.abilities());
+            ClientSouls.onAbilities(new SoulPayloads.AbilityBar(ClientSouls.abilities().stream().map(ability -> new SoulPayloads.AbilityState(
+                    ability.species(), ability.name(), ability.icon(), ClientSouls.gameTime() + ability.cooldownTicks() / 2,
+                    ability.cooldownTicks(), ability.held())).toList()));
+        });
+        script.then("capture soulmob_ability_cooldown", () -> capture("soulmob_ability_cooldown"));
+        script.then("restore the ability", () -> ClientSouls.onAbilities(readyAbilities[0]));
+        ServerBossEvent[] strayBar = new ServerBossEvent[1];
+        script.step("show a stray boss bar named like the ally", () -> onServerPlayer(player -> SoulSpecies.type(SOUL_MOB).ifPresent(type -> {
+            strayBar[0] = new ServerBossEvent(type.getDescription(), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+            strayBar[0].addPlayer(player);
+        })), () -> script.ticks() >= STAGE_SETTLE_TICKS, 2 * STAGE_SETTLE_TICKS);
+        script.then("capture soulmob_stray_bar", () -> capture("soulmob_stray_bar"));
+        script.then("remove the stray boss bar", () -> onServerPlayer(player -> strayBar[0].removeAllPlayers()));
+        script.step("show an unrelated boss bar", () -> onServerPlayer(player -> {
+            strayBar[0] = new ServerBossEvent(Component.literal("Unrelated boss"), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.PROGRESS);
+            strayBar[0].addPlayer(player);
+        }), () -> script.ticks() >= STAGE_SETTLE_TICKS, 2 * STAGE_SETTLE_TICKS);
+        script.then("capture soulmob_unrelated_bar", () -> capture("soulmob_unrelated_bar"));
+        script.then("remove the unrelated boss bar", () -> onServerPlayer(player -> strayBar[0].removeAllPlayers()));
+        show("soulmob_menu", () -> minecraft().setScreen(new SoulScreen()));
+        script.step("pick the second special attack", () -> SoulSpecies.type(SOUL_MOB).map(type -> type.create(minecraft().level))
+                        .map(model -> AnimationAbilities.attacks(model.getClass())).filter(attacks -> attacks.size() > 1)
+                        .ifPresent(attacks -> PacketDistributor.sendToServer(new SoulPayloads.ChooseAttack(SOUL_MOB, attacks.get(1)))),
+                () -> script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        show("soulmob_menu_attack", () -> minecraft().setScreen(new SoulScreen()));
+        script.then("dismiss the " + SOUL_MOB + " ally", () -> {
+            minecraft().setScreen(null);
+            onServerPlayer(Allies::dismissAll);
+        });
+    }
+
+    private void prepareStage(int pitch) {
+        minecraft().setScreen(null);
+        minecraft().options.hideGui = false;
+        command("difficulty easy");
+        command("time set noon");
+        command("weather clear");
+        command("gamerule doMobSpawning false");
+        command("gamerule sendCommandFeedback false");
+        command("gamerule announceAdvancements false");
+        command("tp @s " + STAGE.x + " " + STAGE.y + " " + STAGE.z + " 0 " + pitch);
+        onServerPlayer(player -> {
+            player.setData(ModAttachments.CLASSES, new ClassProgress(0, List.of(), List.of(ClassRequests.SUMMONER),
+                    List.of(ClassRequests.SUMMONER), Map.of(), Map.of(), Map.of()));
+            ClassRequests.sendSync(player);
+        });
+    }
+
+    private void soulMobShot(String name, Vec3 spot) {
+        script.step("hold the " + SOUL_MOB + " ally for " + name, () -> onServerPlayer(player -> {
+            minecraft().execute(() -> minecraft().gui.getChat().clearMessages(false));
+            player.connection.teleport(STAGE.x, STAGE.y, STAGE.z, 0, SOUL_MOB_PITCH);
+            holdAllies(player, spot);
+        }), () -> {
+            onServerPlayer(player -> holdAllies(player, spot));
+            return script.ticks() >= STAGE_SETTLE_TICKS;
+        }, 2 * STAGE_SETTLE_TICKS);
+        script.then("capture " + name, () -> capture(name));
+    }
+
+    private static void holdAllies(ServerPlayer player, Vec3 spot) {
+        Allies.of(player).forEach(ally -> {
+            place(ally, spot);
+            ally.setTarget(null);
+            ally.getNavigation().stop();
+        });
+    }
+
+    private static Optional<Mob> clientSoulMob() {
+        return StreamSupport.stream(minecraft().level.entitiesForRendering().spliterator(), false)
+                .filter(entity -> entity instanceof Mob && entity.isAlive() && SoulSpecies.key(entity.getType()).equals(SOUL_MOB))
+                .map(Mob.class::cast).findFirst();
+    }
+
+    private void checkSoulAnimation(String gesture) {
+        script.expect(gesture + " spawned a live soul sigil on the client",
+                StreamSupport.stream(minecraft().level.entitiesForRendering().spliterator(), false)
+                        .anyMatch(entity -> entity instanceof SoulSigil sigil && sigil.isAlive()
+                                && sigil.tickCount < SoulSigil.LIFETIME_TICKS));
+        if (ModList.get().isLoaded("playeranimator")) {
+            Object stack = Reflection.callStatic("dev.kosmx.playerAnim.minecraftApi.PlayerAnimationAccess",
+                    "getPlayerAnimLayer", player());
+            script.expect("playerAnimator is playing " + gesture,
+                    Boolean.TRUE.equals(Reflection.call(stack, "isActive")));
+        }
+    }
+
+    private void timedShot(String name, int afterTicks) {
+        script.pause("let " + name + " play", afterTicks);
+        script.then("capture " + name, () -> capture(name));
+    }
+
+    private void stageShot(String name) {
+        script.step("put the allies back on the stage for " + name, () -> onServerPlayer(player -> {
+            minecraft().execute(() -> minecraft().gui.getChat().clearMessages(false));
+            player.connection.teleport(STAGE.x, STAGE.y, STAGE.z, 0, STAGE_PITCH);
+            Allies.of(player).forEach(ally -> {
+                place(ally, ally instanceof Skeleton ? SKELETON_SPOT : ZOMBIE_SPOT);
+                ally.getNavigation().stop();
+            });
+        }), () -> script.ticks() >= STAGE_SETTLE_TICKS, 2 * STAGE_SETTLE_TICKS);
+        script.then("capture " + name, () -> capture(name));
+    }
+
+    private static boolean selected(String species) {
+        return ClientSouls.book().flatMap(SoulBook::selected).filter(species::equals).isPresent();
+    }
+
+    private static void place(Mob mob, Vec3 spot) {
+        mob.moveTo(spot.x, spot.y, spot.z, FACING_THE_CAMERA, 0);
+        mob.setYHeadRot(FACING_THE_CAMERA);
+        mob.setYBodyRot(FACING_THE_CAMERA);
+    }
+
+    private static <T extends Mob> Optional<T> clientMob(Class<T> type) {
+        return StreamSupport.stream(minecraft().level.entitiesForRendering().spliterator(), false)
+                .filter(type::isInstance).map(type::cast).filter(LivingEntity::isAlive)
+                .filter(mob -> mob.distanceTo(player()) < ALLY_SEARCH_RADIUS).findFirst();
     }
 }
