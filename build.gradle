@@ -58,6 +58,12 @@ neoForge {
             if (project.hasProperty('qa')) {
                 systemProperty 'celestialskilltree.qa', project.property('qa').toString()
             }
+            if (project.hasProperty('qamob')) {
+                systemProperty 'celestialskilltree.qa.mob', project.property('qamob').toString()
+            }
+            if (project.hasProperty('gamedir')) {
+                gameDirectory = file(project.property('gamedir'))
+            }
             if (project.hasProperty('gallery')) {
                 systemProperty 'celestialskilltree.gallery', 'true'
             }
@@ -147,6 +153,12 @@ repositories {
             includeGroup 'mezz.jei'
         }
     }
+    maven {
+        url = 'https://maven.kosmx.dev'
+        content {
+            includeGroup 'dev.kosmx.player-anim'
+        }
+    }
 }
 
 def packTestMods = [
@@ -182,6 +194,7 @@ tasks.matching { it.name == 'runPackGameTestServer' }.configureEach {
 
 dependencies {
     packTestRuntimeOnly packJars
+    devHarnessRuntimeOnly "dev.kosmx.player-anim:player-animation-lib-forge:${player_anim_version}"
     compileOnly("dev.latvian.mods:kubejs-neoforge:${kubejs_version}") {
         transitive = false
     }
