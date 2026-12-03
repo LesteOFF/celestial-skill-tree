@@ -1,0 +1,13 @@
+{
+  "entity": "minecraft:warden",
+  "keep_filled": {
+    "minecraft:dig_cooldown": 1200
+  },
+  "ability": {
+    "name": "ability.celestialskilltree.sonic_boom",
+    "icon": "minecraft:echo_shard",
+    "cooldown_memory": "minecraft:sonic_boom_cooldown",
+    "cooldown_seconds": 15,
+    "range": 15
+  }
+}

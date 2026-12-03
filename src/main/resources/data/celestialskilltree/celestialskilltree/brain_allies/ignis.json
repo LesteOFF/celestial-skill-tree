@@ -1,0 +1,16 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "cataclysm"
+    }
+  ],
+  "entity": "cataclysm:ignis",
+  "ability": {
+    "name": "ability.celestialskilltree.ignis_earth_shudders",
+    "icon": "minecraft:magma_block",
+    "animation": "EARTH_SHUDDERS_ATTACK",
+    "cooldown_seconds": 20,
+    "range": 10
+  }
+}
