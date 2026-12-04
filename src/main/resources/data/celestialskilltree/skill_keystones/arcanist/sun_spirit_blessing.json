@@ -5,7 +5,7 @@
   "toggleable": true,
   "name": "skill.celestialskilltree.arcanist.sun_spirit_blessing.name",
   "text": "skill.celestialskilltree.arcanist.sun_spirit_blessing.text",
-  "icon": "celestialskilltree:textures/skill_icons/halo.png",
+  "icon": "celestialskilltree:textures/skill_icons/sun_blessing.png",
   "effects": [
     {
       "type": "damage_modifier",
