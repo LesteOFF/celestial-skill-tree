@@ -1,7 +1,7 @@
 {
   "class": "celestialskilltree:summoner",
   "name": "theme.celestialskilltree.summoner.army",
-  "icon": "celestialskilltree:textures/skill_icons/ghost.png",
+  "icon": "celestialskilltree:textures/skill_icons/summoner_army.png",
   "minor": {
     "effects": [
       {

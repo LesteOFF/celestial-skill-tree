@@ -2,7 +2,7 @@
   "class": "celestialskilltree:summoner",
   "name": "skill.celestialskilltree.summoner.release_extraction.name",
   "text": "skill.celestialskilltree.summoner.release_extraction.text",
-  "icon": "celestialskilltree:textures/skill_icons/crystal.png",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_release_extraction.png",
   "effects": [
     {
       "type": "trigger",

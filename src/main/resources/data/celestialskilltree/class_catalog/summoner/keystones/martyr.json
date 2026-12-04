@@ -3,7 +3,7 @@
   "exclusive_with": "celestialskilltree:summoner/loyalty",
   "name": "skill.celestialskilltree.summoner.martyr.name",
   "text": "skill.celestialskilltree.summoner.martyr.text",
-  "icon": "celestialskilltree:textures/skill_icons/bomb.png",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_martyr.png",
   "effects": [
     {
       "type": "attribute",

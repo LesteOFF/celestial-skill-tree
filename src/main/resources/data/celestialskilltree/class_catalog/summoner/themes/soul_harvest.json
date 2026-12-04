@@ -1,7 +1,7 @@
 {
   "class": "celestialskilltree:summoner",
   "name": "theme.celestialskilltree.summoner.soul_harvest",
-  "icon": "celestialskilltree:textures/skill_icons/lifesteal.png",
+  "icon": "celestialskilltree:textures/skill_icons/summoner_soul_harvest.png",
   "minor": {
     "effects": [
       {

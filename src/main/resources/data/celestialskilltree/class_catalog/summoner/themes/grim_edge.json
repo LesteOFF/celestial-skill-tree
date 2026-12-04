@@ -1,7 +1,7 @@
 {
   "class": "celestialskilltree:summoner",
   "name": "theme.celestialskilltree.summoner.grim_edge",
-  "icon": "celestialskilltree:textures/skill_icons/damage.png",
+  "icon": "celestialskilltree:textures/skill_icons/summoner_grim_edge.png",
   "minor": {
     "effects": [
       {

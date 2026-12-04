@@ -1,7 +1,7 @@
 {
   "class": "celestialskilltree:summoner",
   "name": "theme.celestialskilltree.summoner.bone_bastion",
-  "icon": "celestialskilltree:textures/skill_icons/defense.png",
+  "icon": "celestialskilltree:textures/skill_icons/summoner_bone_bastion.png",
   "minor": {
     "effects": [
       {

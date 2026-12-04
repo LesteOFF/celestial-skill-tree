@@ -2,7 +2,7 @@
   "class": "celestialskilltree:summoner",
   "name": "skill.celestialskilltree.summoner.monarch_domain.name",
   "text": "skill.celestialskilltree.summoner.monarch_domain.text",
-  "icon": "celestialskilltree:textures/skill_icons/halo.png",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_monarch_domain.png",
   "effects": [
     {
       "type": "attribute",

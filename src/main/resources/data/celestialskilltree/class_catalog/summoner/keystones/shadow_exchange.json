@@ -2,7 +2,7 @@
   "class": "celestialskilltree:summoner",
   "name": "skill.celestialskilltree.summoner.shadow_exchange.name",
   "text": "skill.celestialskilltree.summoner.shadow_exchange.text",
-  "icon": "celestialskilltree:textures/skill_icons/keystone_wind_dancer.png",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_shadow_exchange.png",
   "effects": [
     {
       "type": "trigger",
