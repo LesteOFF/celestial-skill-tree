@@ -59,7 +59,7 @@ public final class SkillTreeScreen extends Screen {
     private static final double HIT_MARGIN_GUI_PX = 2.0;
     private static final long MESSAGE_MILLIS = 4000;
     private static final int MIN_SEARCH_LENGTH = 2;
-    private static final double OPENING_ZOOM = 0.6;
+    private static final double OPENING_ZOOM = 0.4;
     private static final double FIT_PADDING = 40;
     private static final double HIDDEN_TAB_PRESENCE = 0.5;
     private static final double MIN_FOCUS_DIRECTION_COSINE = 0.5;
@@ -314,6 +314,7 @@ public final class SkillTreeScreen extends Screen {
             home();
         } else {
             fit();
+            camera.zoom = Math.max(camera.zoomValue(), OPENING_ZOOM);
         }
     }
 
