@@ -86,6 +86,8 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - Sky and tree animations ease in and out instead of starting and stopping at full speed: the sky darkening during
   eclipses and star showers, the moon fading in, the corona opening, the sparks when a route is confirmed and the sky
   tabs opening.
+- The tree resets the GUI colour and blending before it draws its lines and icons. A mod that leaves the colour changed
+  can no longer tint the tree or hide it.
 
 ### Fixed
 
@@ -94,10 +96,17 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - `/kill` and the void now kill a player whose Shipbreaker Survivor is ready.
 - Milk and other drinks that don't feed no longer trigger skills that work when you eat, such as Stigma of Flesh.
 - When the server has no valid skill tree, the tree screen shows a message asking an operator to run
-  `/celestialskilltree validate`. It used to sit on "Loading the skill tree…" with no clue about the cause.
+  `/celestialskilltree validate`, and the message stays in place of "Loading the skill tree…". It used to flash for a
+  moment while the screen kept saying it was loading.
 - The tree screen asks the server again every 2 seconds while it loads, so a lost request can't leave it stuck.
 - Stigma of Inertia uses the Stone Cage effect from L2Complements, so it now joins the tree only when that mod is
   installed. Without it, a modpack could end up with no tree at all.
+- A mod update that renames or removes an attribute or effect no longer leaves the server without a tree. One unknown
+  id used to stop the whole tree from loading, which already happened on 1.20.1 with Malum, Forbidden Arcanus and Ice
+  and Fire. Now a skill that needs something the installed mod doesn't register is left out with a warning in the
+  log, and the rest of the tree loads.
+- Relic experience from Relics 0.12 shares XP with the player again. Relics moved its experience event, so the
+  integration switched itself off at startup. Older Relics versions still work.
 
 ### Development
 
