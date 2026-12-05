@@ -78,8 +78,18 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
   | `star <player>`, `constellate` | `world star <player>`, `world constellated` |
   | `community set\|add` | `world community set\|add` |
 
+- Falling stars cost less to draw and to send. Their trail follows the Particles setting (three sparks per tick on
+  All, one on Decreased, none on Minimal) and stops beyond 128 blocks, while the streak still shows on every setting.
+  The server sends a star's position once a second instead of every tick, and the client moves it in between. Landing
+  sparks only go to players within 128 blocks.
+- Sky and tree animations ease in and out instead of starting and stopping at full speed: the sky darkening during
+  eclipses and star showers, the moon fading in, the corona opening, the sparks when a route is confirmed and the sky
+  tabs opening.
+
 ### Fixed
 
+- The eclipse no longer shows two suns. The moon used to slide in from the side with its corona already lit, while the
+  sun was still visible next to it. Now the moon fades in over the sun, and the corona opens once the sun is covered.
 - `/kill` and the void now kill a player whose Shipbreaker Survivor is ready.
 - Milk and other drinks that don't feed no longer trigger skills that work when you eat, such as Stigma of Flesh.
 - When the server has no valid skill tree, the tree screen shows a message asking an operator to run
