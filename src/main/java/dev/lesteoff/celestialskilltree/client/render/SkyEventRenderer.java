@@ -43,7 +43,8 @@ public final class SkyEventRenderer {
     private static final int SPIN_PERIOD_TICKS = 4800;
     private static final float PULSE_SPEED = 0.06f;
     private static final float PULSE_DEPTH = 0.25f;
-    private static final float APPROACH_DEGREES = 25f;
+    private static final float MOON_FADE_END = 0.6f;
+    private static final float CORONA_START = 0.7f;
     private static final float FULL_TURN_DEGREES = 360f;
 
     private SkyEventRenderer() {
@@ -67,19 +68,21 @@ public final class SkyEventRenderer {
             return;
         }
         float partialTick = event.getPartialTick().getGameTimeDeltaPartialTick(false);
-        float strength = SkyTint.eclipseStrength(partialTick);
-        if (strength <= 0f) {
+        float progress = SkyTint.eclipseProgress(partialTick);
+        if (progress <= 0f) {
             return;
         }
-        Matrix4f overSun = overSun(event.getModelViewMatrix(), level.getTimeOfDay(partialTick) * FULL_TURN_DEGREES,
-                (1f - strength) * APPROACH_DEGREES);
+        Matrix4f atSun = overSun(event.getModelViewMatrix(), level.getTimeOfDay(partialTick) * FULL_TURN_DEGREES);
         float visibility = 1f - level.getRainLevel(partialTick);
         RenderSystem.depthMask(false);
         RenderSystem.enableBlend();
         RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        drawCorona(overSun, visibility * strength, animationTime(level, partialTick));
+        float coverage = (float) CubicBezier.PICO_SUAVE.ease(progress, CORONA_START, 1f);
+        if (coverage > 0f) {
+            drawCorona(atSun, visibility * coverage, animationTime(level, partialTick));
+        }
         RenderSystem.defaultBlendFunc();
-        drawQuad(overSun, MOON, ECLIPSE_SIZE, visibility);
+        drawQuad(atSun, MOON, ECLIPSE_SIZE, visibility * (float) CubicBezier.FREIO_LONGO.ease(progress, 0f, MOON_FADE_END));
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
         RenderSystem.disableBlend();
         RenderSystem.depthMask(true);
@@ -101,9 +104,8 @@ public final class SkyEventRenderer {
         return 1f - PULSE_DEPTH * (0.5f + 0.5f * Mth.sin(time * PULSE_SPEED));
     }
 
-    private static Matrix4f overSun(Matrix4f modelView, float sunDegrees, float approachDegrees) {
-        Matrix4f sun = CirrusSun.modelView().map(Matrix4f::new).orElseGet(() -> vanillaSun(modelView, sunDegrees));
-        return sun.rotateX(approachDegrees * Mth.DEG_TO_RAD);
+    private static Matrix4f overSun(Matrix4f modelView, float sunDegrees) {
+        return CirrusSun.modelView().map(Matrix4f::new).orElseGet(() -> vanillaSun(modelView, sunDegrees));
     }
 
     private static Matrix4f vanillaSun(Matrix4f modelView, float sunDegrees) {
