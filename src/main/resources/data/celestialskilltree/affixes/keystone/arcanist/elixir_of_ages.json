@@ -9,11 +9,7 @@
   "attribute": "celestialskilltree:borrowed_keystones",
   "operation": "ADDITION",
   "values": {
-    "mythic": {
-      "min": 1.0,
-      "steps": 0,
-      "step": 0
-    }
+    "mythic": 1.0
   },
   "types": [
     "helmet"
