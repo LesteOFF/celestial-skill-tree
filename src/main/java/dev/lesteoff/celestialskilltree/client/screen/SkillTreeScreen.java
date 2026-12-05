@@ -33,6 +33,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
@@ -948,6 +949,15 @@ public final class SkillTreeScreen extends Screen {
         return Double.isNaN(simulatedMouseX) ? mouseX : (int) simulatedMouseX;
     }
 
+    private void renderWaitingNotice(GuiGraphics graphics) {
+        Component notice = ClientSkillState.treeUnavailable() ? error(RejectReason.TREE_UNAVAILABLE) : text("loading");
+        List<FormattedCharSequence> lines = font.split(notice, width * 2 / 3);
+        int top = height / 2 - lines.size() * font.lineHeight / 2;
+        for (int line = 0; line < lines.size(); line++) {
+            graphics.drawCenteredString(font, lines.get(line), width / 2, top + line * font.lineHeight, Palette.TEXT);
+        }
+    }
+
     private int effectiveMouseY(int mouseY) {
         return Double.isNaN(simulatedMouseY) ? mouseY : (int) simulatedMouseY;
     }
@@ -967,7 +977,7 @@ public final class SkillTreeScreen extends Screen {
         refreshStatesIfDirty();
         placeCamera();
         if (ClientSkillState.graph().isEmpty() || ClientSkillState.state().isEmpty()) {
-            graphics.drawCenteredString(font, text("loading"), width / 2, height / 2, Palette.TEXT);
+            renderWaitingNotice(graphics);
             renderIslandsUnlessHidden(graphics);
             return;
         }
