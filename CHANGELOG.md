@@ -79,8 +79,18 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
   | `star <player>`, `constellate` | `world star <player>`, `world constellated` |
   | `community set\|add` | `world community set\|add` |
 
+- Falling stars cost less to draw and to send. Their trail follows the Particles setting (three sparks per tick on
+  All, one on Decreased, none on Minimal) and stops beyond 128 blocks, while the streak still shows on every setting.
+  The server sends a star's position once a second instead of every tick, and the client moves it in between. Landing
+  sparks only go to players within 128 blocks.
+- Sky and tree animations ease in and out instead of starting and stopping at full speed: the sky darkening during
+  eclipses and star showers, the moon fading in, the corona opening, the sparks when a route is confirmed and the sky
+  tabs opening.
+
 ### Fixed
 
+- The eclipse no longer shows two suns. The moon used to slide in from the side with its corona already lit, while the
+  sun was still visible next to it. Now the moon fades in over the sun, and the corona opens once the sun is covered.
 - `/kill` and the void now kill a player whose Shipbreaker Survivor is ready.
 - Milk and other drinks that don't feed no longer trigger skills that work when you eat, such as Stigma of Flesh.
 - When the server has no valid skill tree, the tree screen shows a message asking an operator to run
@@ -88,6 +98,15 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - The tree screen asks the server again every 2 seconds while it loads, so a lost request can't leave it stuck.
 - Stigma of Inertia uses the Stone Cage effect from L2Complements, so it now joins the tree only when that mod is
   installed. Without it, a modpack could end up with no tree at all.
+
+### Development
+
+- `./gradlew runClient -Pmedia` records the pictures and GIFs of the mod page: a star shower, an eclipse over a
+  village, a Constellated monster, the chart zooming out and a route being confirmed. `-Pshaders` adds Iris and
+  Complementary Reimagined to that run only.
+- The client run starts with 4 GB of memory and can use up to 10 GB.
+- Every `run*` task takes the shader mods out of `run/mods` unless `-Pshaders` is set, so the game test server no
+  longer crashes after a capture with shaders.
 
 ## [2.1.5]
 
