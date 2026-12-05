@@ -65,10 +65,24 @@ public final class PlayerSkillState {
     }
 
     private void repairLedger() {
-        availablePoints = Math.max(0, availablePoints);
-        netGrantedPoints = availablePoints + activeSpentPoints() - purchasedPoints;
+        balanceLedger();
         repairedOnLoad = true;
         log("ledger repaired on load");
+    }
+
+    public boolean repairBrokenLedger() {
+        if (ledgerHolds()) {
+            return false;
+        }
+        balanceLedger();
+        bumpRevision();
+        log("ledger repaired by command");
+        return true;
+    }
+
+    private void balanceLedger() {
+        availablePoints = Math.max(0, availablePoints);
+        netGrantedPoints = availablePoints + activeSpentPoints() - purchasedPoints;
     }
 
     public boolean repairedOnLoad() {

@@ -39,6 +39,7 @@ public final class SkillCommands {
     private static final int MAX_GRANT = 10_000;
     private static final int MAX_AVAILABLE = 100_000;
     private static final int MAX_AUDIT_LINES = 100;
+    private static final int MAX_RANDOM_UNLOCKS = 200;
     private static final SuggestionProvider<CommandSourceStack> NODES = (context, builder) -> SharedSuggestionProvider.suggest(
             SkillTreeManager.graph().map(graph -> graph.ids().stream().toList()).orElse(List.of()), builder);
     private static final SuggestionProvider<CommandSourceStack> DISCOVERY_KEYS = (context, builder) -> SharedSuggestionProvider.suggest(
@@ -55,47 +56,61 @@ public final class SkillCommands {
     public static void register(RegisterCommandsEvent event) {
         LiteralCommandNode<CommandSourceStack> root = event.getDispatcher().register(Commands.literal(CelestialSkillTree.MODID)
                 .then(Commands.literal("open").executes(SkillCommands::open))
-                .then(admin("inspect").then(player().executes(PlayerCommands::inspect)))
-                .then(admin("audit").then(player().executes(context -> PlayerCommands.audit(context, PlayerCommands.DEFAULT_AUDIT_LINES))
-                        .then(Commands.argument("lines", IntegerArgumentType.integer(1, MAX_AUDIT_LINES))
-                                .executes(context -> PlayerCommands.audit(context, IntegerArgumentType.getInteger(context, "lines"))))))
-                .then(owner("points")
-                        .then(Commands.literal("add").then(targets()
-                                .then(pointsArgument("amount", -MAX_GRANT, MAX_GRANT, true))))
-                        .then(Commands.literal("set").then(targets()
-                                .then(pointsArgument("available_amount", 0, MAX_AVAILABLE, false)))))
-                .then(owner("unlock").then(player().then(node()
-                        .executes(context -> PlayerCommands.unlock(context, false))
-                        .then(Commands.literal("grant_cost").executes(context -> PlayerCommands.unlock(context, true))))))
-                .then(owner("refund").then(player().then(node().executes(PlayerCommands::refund))))
-                .then(owner("toggle").then(player().then(node().executes(PlayerCommands::toggle))))
-                .then(owner("reset").then(targets().executes(PlayerCommands::reset)))
-                .then(owner("cooldowns").then(Commands.literal("clear").then(targets().executes(CharacterCommands::clearCooldowns))))
-                .then(owner("discoveries")
-                        .then(Commands.literal("reveal").then(targets().then(Commands.argument("key", ResourceLocationArgument.id())
-                                .suggests(DISCOVERY_KEYS).executes(CharacterCommands::reveal))))
-                        .then(Commands.literal("clear").then(targets().executes(CharacterCommands::forget))))
-                .then(owner("sign")
-                        .then(Commands.literal("set").then(targets().then(Commands.argument("sign", ResourceLocationArgument.id())
-                                .suggests(SIGNS).executes(CharacterCommands::setSign))))
-                        .then(Commands.literal("reroll").then(targets().executes(CharacterCommands::rerollSign))))
-                .then(owner("extrasign").then(targets()
-                        .then(Commands.argument("granted", BoolArgumentType.bool()).executes(CharacterCommands::extraSign))))
-                .then(admin("star").then(player().executes(WorldCommands::star)))
-                .then(admin("constellate").executes(WorldCommands::constellate))
-                .then(owner("community")
-                        .then(Commands.literal("set").then(communityStar().then(Commands.argument("xp", LongArgumentType.longArg(0))
-                                .executes(context -> WorldCommands.community(context, false)))))
-                        .then(Commands.literal("add").then(communityStar().then(Commands.argument("xp", LongArgumentType.longArg(0))
-                                .executes(context -> WorldCommands.community(context, true))))))
-                .then(admin("eclipse")
-                        .then(Commands.literal("start").executes(context -> WorldCommands.skyEvent(context, SkyEvent.ECLIPSE, true)))
-                        .then(Commands.literal("stop").executes(context -> WorldCommands.skyEvent(context, SkyEvent.ECLIPSE, false))))
-                .then(admin("shower")
-                        .then(Commands.literal("start").executes(context -> WorldCommands.skyEvent(context, SkyEvent.STAR_SHOWER, true)))
-                        .then(Commands.literal("stop").executes(context -> WorldCommands.skyEvent(context, SkyEvent.STAR_SHOWER, false))))
-                .then(admin("validate").executes(TreeCommands::validate))
-                .then(admin("integrations").executes(TreeCommands::integrations))
+                .then(admin("validate").executes(TreeCommands::validate)
+                        .then(owner("fix").executes(TreeCommands::fix)))
+                .then(admin("inspect")
+                        .then(Commands.literal("export").executes(PlayerCommands::export))
+                        .then(player().executes(context -> PlayerCommands.inspect(context, PlayerCommands.DEFAULT_AUDIT_LINES))
+                                .then(Commands.argument("lines", IntegerArgumentType.integer(1, MAX_AUDIT_LINES))
+                                        .executes(context -> PlayerCommands.inspect(context, IntegerArgumentType.getInteger(context, "lines"))))))
+                .then(owner("player").then(targets()
+                        .then(Commands.literal("points")
+                                .then(Commands.literal("add").then(pointsArgument("amount", -MAX_GRANT, MAX_GRANT, true)))
+                                .then(Commands.literal("set")
+                                        .then(Commands.literal("max").executes(PlayerCommands::pointsToLimit))
+                                        .then(pointsArgument("available_amount", 0, MAX_AVAILABLE, false))))
+                        .then(Commands.literal("node")
+                                .then(Commands.literal("unlock")
+                                        .then(Commands.literal("all")
+                                                .executes(context -> PlayerCommands.unlockAll(context, false))
+                                                .then(Commands.literal("grant_cost").executes(context -> PlayerCommands.unlockAll(context, true))))
+                                        .then(Commands.literal("random").then(Commands.argument("count", IntegerArgumentType.integer(1, MAX_RANDOM_UNLOCKS))
+                                                .executes(context -> PlayerCommands.unlockRandom(context, IntegerArgumentType.getInteger(context, "count"), false))
+                                                .then(Commands.literal("grant_cost").executes(context ->
+                                                        PlayerCommands.unlockRandom(context, IntegerArgumentType.getInteger(context, "count"), true)))))
+                                        .then(node()
+                                                .executes(context -> PlayerCommands.unlock(context, false))
+                                                .then(Commands.literal("grant_cost").executes(context -> PlayerCommands.unlock(context, true)))
+                                                .then(Commands.literal("path")
+                                                        .executes(context -> PlayerCommands.unlockPath(context, false))
+                                                        .then(Commands.literal("grant_cost").executes(context -> PlayerCommands.unlockPath(context, true))))))
+                                .then(Commands.literal("refund").then(node().executes(PlayerCommands::refund)))
+                                .then(Commands.literal("toggle").then(node().executes(PlayerCommands::toggle))))
+                        .then(Commands.literal("reset").executes(PlayerCommands::reset)
+                                .then(Commands.literal("cooldowns").executes(CharacterCommands::clearCooldowns))
+                                .then(Commands.literal("discoveries").executes(CharacterCommands::forget))
+                                .then(Commands.literal("all").executes(CharacterCommands::resetAll)))
+                        .then(Commands.literal("reveal")
+                                .then(Commands.literal("all").executes(CharacterCommands::revealAll))
+                                .then(Commands.argument("key", ResourceLocationArgument.id())
+                                        .suggests(DISCOVERY_KEYS).executes(CharacterCommands::reveal)))
+                        .then(Commands.literal("sign")
+                                .then(Commands.literal("set")
+                                        .then(Commands.literal("random").executes(CharacterCommands::randomSign))
+                                        .then(Commands.argument("sign", ResourceLocationArgument.id())
+                                                .suggests(SIGNS).executes(CharacterCommands::setSign)))
+                                .then(Commands.literal("reroll").executes(CharacterCommands::rerollSign))
+                                .then(Commands.literal("extra").then(Commands.argument("granted", BoolArgumentType.bool())
+                                        .executes(CharacterCommands::extraSign))))))
+                .then(admin("world")
+                        .then(Commands.literal("eclipse").executes(context -> WorldCommands.skyEvent(context, SkyEvent.ECLIPSE, true)))
+                        .then(Commands.literal("shower").executes(context -> WorldCommands.skyEvent(context, SkyEvent.STAR_SHOWER, true)))
+                        .then(Commands.literal("stop").executes(WorldCommands::stopSky))
+                        .then(Commands.literal("star").then(player().executes(WorldCommands::star)))
+                        .then(Commands.literal("constellated").executes(WorldCommands::constellate))
+                        .then(owner("community")
+                                .then(communityXp("set", false))
+                                .then(communityXp("add", true))))
                 .then(owner("regenerate").executes(TreeCommands::regenerateWarning)
                         .then(Commands.literal("confirm").executes(TreeCommands::regenerate))));
         event.getDispatcher().register(Commands.literal(SHORT_ALIAS).redirect(root));
@@ -121,8 +136,15 @@ public final class SkillCommands {
         return Commands.argument(NODE, ResourceLocationArgument.id()).suggests(NODES);
     }
 
-    private static RequiredArgumentBuilder<CommandSourceStack, ResourceLocation> communityStar() {
-        return Commands.argument("star", ResourceLocationArgument.id()).suggests(COMMUNITY_STARS);
+    private static LiteralArgumentBuilder<CommandSourceStack> communityXp(String name, boolean add) {
+        return Commands.literal(name)
+                .then(Commands.literal("all").then(xp().executes(context -> WorldCommands.communityAll(context, add))))
+                .then(Commands.argument("star", ResourceLocationArgument.id()).suggests(COMMUNITY_STARS)
+                        .then(xp().executes(context -> WorldCommands.community(context, add))));
+    }
+
+    private static RequiredArgumentBuilder<CommandSourceStack, Long> xp() {
+        return Commands.argument("xp", LongArgumentType.longArg(0));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Integer> pointsArgument(String name, int min, int max,
