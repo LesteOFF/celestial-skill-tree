@@ -15,6 +15,7 @@ import org.joml.Matrix4f;
 
 public final class LineBatch {
     private static final double MIN_LENGTH = 1e-4;
+    private static final int[] TRIANGLE_CORNERS = {0, 1, 2, 2, 3, 0};
 
     private final Matrix4f pose;
     private final FloatArrayList positions = new FloatArrayList();
@@ -57,21 +58,20 @@ public final class LineBatch {
             return;
         }
         BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        buffer.begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float[] xy = positions.elements();
         for (int quad = 0; quad < colors.size(); quad++) {
             int argb = colors.getInt(quad);
-            for (int corner = 0; corner < 4; corner++) {
+            for (int corner : TRIANGLE_CORNERS) {
                 int at = (quad * 4 + corner) * 2;
                 buffer.vertex(pose, xy[at], xy[at + 1], 0).color(argb).endVertex();
             }
         }
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GuiBlend.begin();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferUploader.drawWithShader(buffer.end());
         RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        GuiBlend.end();
     }
 }

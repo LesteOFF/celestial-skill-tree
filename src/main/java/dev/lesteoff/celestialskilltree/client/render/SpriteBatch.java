@@ -68,14 +68,13 @@ public final class SpriteBatch {
     public void draw(GuiGraphics graphics) {
         graphics.flush();
         Matrix4f pose = graphics.pose().last().pose();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        GuiBlend.begin();
+        RenderSystem.setShader(GameRenderer::getPositionColorTexShader);
         layers.forEach((layer, textures) -> {
             textures.forEach((texture, sprites) -> drawTexture(pose, texture, sprites, layer == Layer.SMOOTH_ICON));
             textures.values().forEach(FloatArrayList::clear);
         });
-        RenderSystem.disableBlend();
+        GuiBlend.end();
     }
 
     private static void drawTexture(Matrix4f pose, ResourceLocation texture, FloatArrayList sprites, boolean smooth) {
@@ -95,7 +94,7 @@ public final class SpriteBatch {
     private static void drawQuads(Matrix4f pose, ResourceLocation texture, FloatArrayList sprites) {
         RenderSystem.setShaderTexture(0, texture);
         BufferBuilder buffer = Tesselator.getInstance().getBuilder();
-        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        buffer.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR_TEX);
         float[] data = sprites.elements();
         for (int start = 0; start < sprites.size(); start += FLOATS_PER_SPRITE) {
             quad(buffer, pose, data, start);
@@ -125,6 +124,6 @@ public final class SpriteBatch {
 
     private static void corner(BufferBuilder buffer, Matrix4f pose, float x, float y, float u, float v,
                                float red, float green, float blue, float alpha) {
-        buffer.vertex(pose, x, y, 0).uv(u, v).color(red, green, blue, alpha).endVertex();
+        buffer.vertex(pose, x, y, 0).color(red, green, blue, alpha).uv(u, v).endVertex();
     }
 }
