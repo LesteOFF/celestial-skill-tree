@@ -65,12 +65,11 @@ public final class LineBatch {
                 buffer.addVertex(pose, xy[at], xy[at + 1], 0).setColor(argb);
             }
         }
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GuiBlend.begin();
         RenderSystem.disableCull();
         RenderSystem.setShader(GameRenderer::getPositionColorShader);
         BufferUploader.drawWithShader(buffer.buildOrThrow());
         RenderSystem.enableCull();
-        RenderSystem.disableBlend();
+        GuiBlend.end();
     }
 }

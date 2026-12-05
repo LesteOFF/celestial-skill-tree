@@ -68,14 +68,13 @@ public final class SpriteBatch {
     public void draw(GuiGraphics graphics) {
         graphics.flush();
         Matrix4f pose = graphics.pose().last().pose();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
+        GuiBlend.begin();
         RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
         layers.forEach((layer, textures) -> {
             textures.forEach((texture, sprites) -> drawTexture(pose, texture, sprites, layer == Layer.SMOOTH_ICON));
             textures.values().forEach(FloatArrayList::clear);
         });
-        RenderSystem.disableBlend();
+        GuiBlend.end();
     }
 
     private static void drawTexture(Matrix4f pose, ResourceLocation texture, FloatArrayList sprites, boolean smooth) {
