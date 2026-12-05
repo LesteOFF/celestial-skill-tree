@@ -109,9 +109,39 @@ public final class AllocationService {
 
     public static BatchResult confirm(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> request) {
         BatchResult result = validate(graph, state, request);
-        if (!result.ok()) {
-            return result;
+        if (result.ok()) {
+            apply(state, result);
         }
+        return result;
+    }
+
+    public static List<Accepted> everythingReachable(SkillGraphSnapshot graph, PlayerSkillState state) {
+        List<Accepted> plan = new ArrayList<>(expand(graph, state, graph.ids()).accepted());
+        Set<String> held = new TreeSet<>(state.allocations().keySet());
+        plan.forEach(accepted -> held.add(accepted.nodeId()));
+        for (String id : held) {
+            int cost = graph.node(id).map(SkillNodeDefinition::cost).orElse(0);
+            for (int rank = rankRoom(graph, state, id); rank > 0; rank--) {
+                plan.add(new Accepted(id, cost, false));
+            }
+        }
+        return plan;
+    }
+
+    public static BatchResult confirmPlan(PlayerSkillState state, List<Accepted> plan) {
+        int total = plan.stream().mapToInt(Accepted::cost).sum();
+        if (plan.isEmpty()) {
+            return BatchResult.reject(RejectReason.ALREADY_ALLOCATED, "", "");
+        }
+        if (total > state.availablePoints()) {
+            return BatchResult.reject(RejectReason.INSUFFICIENT_POINTS, "", total + "/" + state.availablePoints());
+        }
+        BatchResult result = new BatchResult(true, List.copyOf(plan), total, Optional.empty());
+        apply(state, result);
+        return result;
+    }
+
+    private static void apply(PlayerSkillState state, BatchResult result) {
         for (Accepted accepted : result.accepted()) {
             if (accepted.startingRoot()) {
                 state.setStartingRoot(accepted.nodeId());
@@ -124,7 +154,6 @@ public final class AllocationService {
         }
         state.bumpRevision();
         state.log("allocated " + result.accepted().size() + " node(s) for " + result.totalCost() + " point(s)");
-        return result;
     }
 
     public static Expansion expand(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> request) {

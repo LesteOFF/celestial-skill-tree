@@ -33,6 +33,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
@@ -58,6 +59,7 @@ public final class SkillTreeScreen extends Screen {
     private static final double DRAG_THRESHOLD_WINDOW_PX = 4.0;
     private static final double HIT_MARGIN_GUI_PX = 2.0;
     private static final long MESSAGE_MILLIS = 4000;
+    private static final int SYNC_RETRY_TICKS = 40;
     private static final int MIN_SEARCH_LENGTH = 2;
     private static final double OPENING_ZOOM = 0.4;
     private static final double FIT_PADDING = 40;
@@ -181,6 +183,7 @@ public final class SkillTreeScreen extends Screen {
     private List<Object> tooltipKey = List.of();
     private final Map<KeyMapping, Runnable> keyActions = new LinkedHashMap<>();
     private boolean syncRequested;
+    private int ticksWaitingForSync;
     private long lastFrameAt = Util.getMillis();
 
     private boolean pressed;
@@ -277,7 +280,20 @@ public final class SkillTreeScreen extends Screen {
     private void requestSyncOnce() {
         if (!syncRequested) {
             syncRequested = true;
-            ClientRequests.send(new Payloads.RequestSync(ClientSkillState.graph().map(SkillGraphSnapshot::fingerprint).orElse("")));
+            requestSync();
+        }
+    }
+
+    private void requestSync() {
+        ClientRequests.send(new Payloads.RequestSync(ClientSkillState.graph().map(SkillGraphSnapshot::fingerprint).orElse("")));
+    }
+
+    private void retrySyncWhileLoading() {
+        if (ClientSkillState.ready()) {
+            ticksWaitingForSync = 0;
+        } else if (++ticksWaitingForSync >= SYNC_RETRY_TICKS) {
+            ticksWaitingForSync = 0;
+            requestSync();
         }
     }
 
@@ -943,6 +959,15 @@ public final class SkillTreeScreen extends Screen {
         return Double.isNaN(simulatedMouseX) ? mouseX : (int) simulatedMouseX;
     }
 
+    private void renderWaitingNotice(GuiGraphics graphics) {
+        Component notice = ClientSkillState.treeUnavailable() ? error(RejectReason.TREE_UNAVAILABLE) : text("loading");
+        List<FormattedCharSequence> lines = font.split(notice, width * 2 / 3);
+        int top = height / 2 - lines.size() * font.lineHeight / 2;
+        for (int line = 0; line < lines.size(); line++) {
+            graphics.drawCenteredString(font, lines.get(line), width / 2, top + line * font.lineHeight, Palette.TEXT);
+        }
+    }
+
     private int effectiveMouseY(int mouseY) {
         return Double.isNaN(simulatedMouseY) ? mouseY : (int) simulatedMouseY;
     }
@@ -963,7 +988,7 @@ public final class SkillTreeScreen extends Screen {
         refreshStatesIfDirty();
         placeCamera();
         if (ClientSkillState.graph().isEmpty() || ClientSkillState.state().isEmpty()) {
-            graphics.drawCenteredString(font, text("loading"), width / 2, height / 2, Palette.TEXT);
+            renderWaitingNotice(graphics);
             renderIslandsUnlessHidden(graphics);
             return;
         }
@@ -1168,6 +1193,7 @@ public final class SkillTreeScreen extends Screen {
     @Override
     public void tick() {
         super.tick();
+        retrySyncWhileLoading();
         hud.updateIfChanged(pending, nodeStates);
         hud.selectTab(hiddenPresence() > HIDDEN_TAB_PRESENCE ? SkyTabs.Tab.HIDDEN : SkyTabs.Tab.CHART);
     }

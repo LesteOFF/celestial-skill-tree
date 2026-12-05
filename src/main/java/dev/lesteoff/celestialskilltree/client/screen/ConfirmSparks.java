@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import dev.lesteoff.celestialskilltree.client.render.CubicBezier;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.render.LineBatch;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
@@ -102,7 +103,7 @@ final class ConfirmSparks {
         double x = camera.toScreenX(target.position().x());
         double y = camera.toScreenY(target.position().y());
         double radius = GraphRenderer.screenRadius(target, camera);
-        double eased = 1 - Math.pow(1 - fraction, 3);
+        double eased = CubicBezier.FREIO_LONGO.ease(fraction);
         float fading = (float) (1 - fraction);
         tint(graphics, GOLD, fading);
         GraphRenderer.draw(graphics, GraphRenderer.frameTex("ring"), x, y, radius * (RING_START + RING_GROWTH * eased));

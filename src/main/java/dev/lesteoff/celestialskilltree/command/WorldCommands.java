@@ -25,6 +25,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Monster;
 
+import java.util.List;
 import java.util.Optional;
 
 final class WorldCommands {
@@ -64,18 +65,37 @@ final class WorldCommands {
         return 1;
     }
 
+    static int stopSky(CommandContext<CommandSourceStack> context) {
+        SkyEvent running = SkyEvents.current();
+        if (running == SkyEvent.NONE) {
+            context.getSource().sendFailure(Component.translatable("command.celestialskilltree.sky.none"));
+            return 0;
+        }
+        return skyEvent(context, running, false);
+    }
+
     static int community(CommandContext<CommandSourceStack> context, boolean add) {
-        MinecraftServer server = context.getSource().getServer();
         String starId = ResourceLocationArgument.getId(context, "star").toString();
         if (CommunityProgress.find(CommunityTree.stars(), starId).isEmpty()) {
             context.getSource().sendFailure(Component.translatable("command.celestialskilltree.community.unknown", starId));
             return 0;
         }
+        setStar(context, starId, add);
+        return 1;
+    }
+
+    static int communityAll(CommandContext<CommandSourceStack> context, boolean add) {
+        List<CommunityTier> stars = CommunityTree.stars();
+        stars.forEach(star -> setStar(context, star.id(), add));
+        return stars.size();
+    }
+
+    private static void setStar(CommandContext<CommandSourceStack> context, String starId, boolean add) {
+        MinecraftServer server = context.getSource().getServer();
         long xp = LongArgumentType.getLong(context, "xp");
         long total = add ? CommunityTree.progress(server).getOrDefault(starId, 0L) + xp : xp;
         CommunityTree.setStar(server, starId, total);
         context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.community",
                 Component.translatable(CommunityTier.nameKey(starId)), total), true);
-        return 1;
     }
 }

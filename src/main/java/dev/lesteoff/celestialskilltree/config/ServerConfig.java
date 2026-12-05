@@ -235,7 +235,7 @@ public final class ServerConfig {
                 .defineInRange("stellarAmmoShots", 24, 1, 1_000);
         STELLAR_AMMO_BONUS = builder.comment("Extra damage of a gunshot empowered by Stellar Ammo (0.5 = +50%)")
                 .defineInRange("stellarAmmoBonus", 0.5, 0.0, 10.0);
-        LAST_LIFE_OBJECTIVE = builder.comment("Lives mods (Third Life and the like): scoreboard objective holding each player's remaining lives; while a player's score equals lastLifeScore they carry a second birth sign, the one opposite their own. Empty disables; /celestialskilltree extrasign and the KubeJS binding grant the same sign by hand")
+        LAST_LIFE_OBJECTIVE = builder.comment("Lives mods (Third Life and the like): scoreboard objective holding each player's remaining lives; while a player's score equals lastLifeScore they carry a second birth sign, the one opposite their own. Empty disables; /celestialskilltree player <targets> sign extra and the KubeJS binding grant the same sign by hand")
                 .define("lastLifeObjective", "", ServerConfig::isObjectiveName);
         LAST_LIFE_SCORE = builder.comment("Score of lastLifeObjective that means the player is on their last life")
                 .defineInRange("lastLifeScore", 1, -1_000_000, 1_000_000);

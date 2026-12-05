@@ -54,7 +54,7 @@ public final class CommunityParser {
             report.error(source, "", "community tier file must be a JSON object");
             return Optional.empty();
         }
-        int errorsBefore = report.errors().size();
+        int problemsBefore = report.entryProblems();
         JsonFields tier = new JsonFields(element.getAsJsonObject(), source, "", report);
         tier.checkSchemaVersion();
         if (!Ids.isValid(id)) {
@@ -69,7 +69,7 @@ public final class CommunityParser {
         String icon = tier.optionalId("icon").orElse(CommunityTier.DEFAULT_ICON);
         Vec2 position = tier.object("position").map(CommunityParser::position).orElse(new Vec2(0, 0));
         List<SkillEffect> effects = effects(tier);
-        boolean valid = report.errors().size() == errorsBefore;
+        boolean valid = report.entryProblems() == problemsBefore;
         return valid ? Optional.of(new CommunityTier(id, xpRequired, parent, exclusive, icon, position, List.copyOf(effects)))
                 : Optional.empty();
     }

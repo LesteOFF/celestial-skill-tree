@@ -19,6 +19,7 @@ import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.Predicate;
 
 @EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class Discoveries {
@@ -52,16 +53,30 @@ public final class Discoveries {
         }
     }
 
+    public static int revealAll(ServerPlayer player) {
+        Set<String> revealed = discoverWhere(player, key -> true);
+        if (!revealed.isEmpty()) {
+            SkillService.sendState(player);
+        }
+        return revealed.size();
+    }
+
     static void syncFromAdvancements(ServerPlayer player) {
+        discoverWhere(player, key -> hasEarned(player, key));
+    }
+
+    private static Set<String> discoverWhere(ServerPlayer player, Predicate<String> earned) {
         Set<String> before = Set.copyOf(ModAttachments.state(player).discoveries());
         boolean discovered = SkillTreeManager.graph().filter(graph -> DiscoveryService.discoverAll(
-                ModAttachments.state(player), graph, key -> hasEarned(player, key))).isPresent();
-        if (discovered) {
-            Set<String> revealed = new HashSet<>(ModAttachments.state(player).discoveries());
-            revealed.removeAll(before);
-            SkillEvents.post(new SkillEvents.DiscoveriesRevealed(player, revealed));
-            announce(player);
+                ModAttachments.state(player), graph, earned)).isPresent();
+        if (!discovered) {
+            return Set.of();
         }
+        Set<String> revealed = new HashSet<>(ModAttachments.state(player).discoveries());
+        revealed.removeAll(before);
+        SkillEvents.post(new SkillEvents.DiscoveriesRevealed(player, revealed));
+        announce(player);
+        return revealed;
     }
 
     private static boolean hasEarned(ServerPlayer player, String advancementId) {

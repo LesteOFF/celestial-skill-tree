@@ -51,6 +51,7 @@ neoForge {
         client {
             sourceSet = sourceSets.devHarness
             client()
+            jvmArguments.addAll('-Xms4G', '-Xmx10G')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             if (project.hasProperty('visualqa')) {
                 systemProperty 'celestialskilltree.visualqa', 'true'
@@ -66,6 +67,9 @@ neoForge {
             }
             if (project.hasProperty('gallery')) {
                 systemProperty 'celestialskilltree.gallery', 'true'
+            }
+            if (project.hasProperty('media')) {
+                systemProperty 'celestialskilltree.media', 'true'
             }
             if (project.hasProperty('legendarytabs')) {
                 systemProperty 'celestialskilltree.legendarytabs', 'true'
@@ -178,6 +182,26 @@ def packModsProblem = !packModsDir
         : packTestMods.findAll { prefix -> !packJars.files.any { it.name.startsWith(prefix) } }
         .with { missing -> missing ? "Pack jars missing from ${packModsDir}: ${missing.collect { "${it}*.jar" }.join(', ')}" : null }
 
+configurations {
+    shaderMods {
+        transitive = false
+    }
+}
+
+def clearShaderMods = tasks.register('clearShaderMods', Delete) {
+    delete fileTree('run/mods') { include 'sodium-*.jar', 'iris-*.jar' }
+}
+
+def copyShaderMods = tasks.register('copyShaderMods', Copy) {
+    dependsOn clearShaderMods
+    from configurations.shaderMods
+    into 'run/mods'
+}
+
+tasks.matching { it.name.startsWith('run') && it.name != 'runPackGameTestServer' }.configureEach {
+    dependsOn copyShaderMods
+}
+
 def copyKubeJsProbe = tasks.register('copyKubeJsProbe', Copy) {
     from 'src/packTest/kubejs'
     into 'run-pack/kubejs'
@@ -212,6 +236,10 @@ dependencies {
     }
     devHarnessCompileOnly("mezz.jei:jei-1.21.1-common-api:${jei_version}") {
         transitive = false
+    }
+    if (project.hasProperty('shaders')) {
+        shaderMods "maven.modrinth:sodium:${sodium_version}"
+        shaderMods "maven.modrinth:iris:${iris_version}"
     }
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testImplementation 'com.google.code.gson:gson:2.11.0'

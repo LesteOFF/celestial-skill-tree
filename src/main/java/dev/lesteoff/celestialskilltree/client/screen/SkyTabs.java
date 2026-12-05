@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.client.ClientClassState;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
+import dev.lesteoff.celestialskilltree.client.render.CubicBezier;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import net.minecraft.Util;
@@ -165,7 +166,7 @@ final class SkyTabs {
 
         private void ease(float step) {
             openness = Mth.clamp(openness + (selected ? step : -step), 0f, 1f);
-            setWidth(TreeHud.TOOL + Math.round(openness * labelWidth));
+            setWidth(TreeHud.TOOL + (int) Math.round(CubicBezier.PICO_SUAVE.ease(openness) * labelWidth));
         }
 
         @Override

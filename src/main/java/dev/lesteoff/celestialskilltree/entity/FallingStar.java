@@ -35,14 +35,10 @@ public final class FallingStar extends Projectile {
     private static final int MAX_LIFETIME_TICKS = 600;
     private static final int SPAWN_ATTEMPTS = 8;
     private static final double CLOSEST_HEIGHT = 24.0;
-    private static final int TRAIL_PARTICLES = 3;
-    private static final double TRAIL_DRAG = 0.3;
-    private static final double TRAIL_JITTER = 0.05;
+    private static final double BURST_RANGE = 128.0;
     private static final float IMPACT_VOLUME = 4f;
     private static final int IMPACT_SPARKS = 60;
     private static final int IMPACT_GLINTS = 20;
-
-    private Vec3 trailedFrom = Vec3.ZERO;
 
     public FallingStar(EntityType<? extends FallingStar> type, Level level) {
         super(type, level);
@@ -100,7 +96,7 @@ public final class FallingStar extends Projectile {
     public void tick() {
         super.tick();
         if (level().isClientSide()) {
-            leaveTrail();
+            setPos(position().add(getDeltaMovement()));
             return;
         }
         move(MoverType.SELF, getDeltaMovement());
@@ -123,25 +119,10 @@ public final class FallingStar extends Projectile {
 
     private void burst(ServerLevel level, ParticleOptions particle, int count, double speed) {
         for (ServerPlayer viewer : level.players()) {
-            level.sendParticles(viewer, particle, true, getX(), getY() + 0.3, getZ(), count, 0.4, 0.4, 0.4, speed);
+            if (viewer.distanceToSqr(this) < BURST_RANGE * BURST_RANGE) {
+                level.sendParticles(viewer, particle, true, getX(), getY() + 0.3, getZ(), count, 0.4, 0.4, 0.4, speed);
+            }
         }
-    }
-
-    private void leaveTrail() {
-        boolean moved = !position().equals(trailedFrom);
-        trailedFrom = position();
-        if (!moved) {
-            return;
-        }
-        Vec3 motion = getDeltaMovement();
-        for (int i = 0; i < TRAIL_PARTICLES; i++) {
-            level().addAlwaysVisibleParticle(ParticleTypes.FIREWORK, true, getX(), getY(), getZ(),
-                    trailSpeed(motion.x), trailSpeed(motion.y), trailSpeed(motion.z));
-        }
-    }
-
-    private double trailSpeed(double motion) {
-        return -motion * TRAIL_DRAG + random.nextGaussian() * TRAIL_JITTER;
     }
 
     @Override

@@ -18,6 +18,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 
@@ -36,6 +37,12 @@ final class CharacterCommands {
         return players.size();
     }
 
+    static int resetAll(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        clearCooldowns(context);
+        forget(context);
+        return PlayerCommands.reset(context);
+    }
+
     static int reveal(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         String key = ResourceLocationArgument.getId(context, "key").toString();
         boolean known = SkillTreeManager.graph().filter(graph -> DiscoveryService.keys(graph).contains(key)).isPresent();
@@ -51,6 +58,16 @@ final class CharacterCommands {
         }
         int count = revealed;
         context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.discoveries.reveal", key, count), true);
+        return count;
+    }
+
+    static int revealAll(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        int revealed = 0;
+        for (ServerPlayer player : targets(context)) {
+            revealed += Discoveries.revealAll(player);
+        }
+        int count = revealed;
+        context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.discoveries.reveal_all", count), true);
         return count;
     }
 
@@ -75,6 +92,21 @@ final class CharacterCommands {
         }
         Collection<ServerPlayer> players = targets(context);
         for (ServerPlayer player : players) {
+            SignService.set(ModAttachments.state(player), signId);
+            announceSign(context, player, signId);
+        }
+        return players.size();
+    }
+
+    static int randomSign(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
+        List<String> signs = SkillTreeManager.sortedSignIds();
+        if (signs.isEmpty()) {
+            context.getSource().sendFailure(Component.translatable("command.celestialskilltree.sign.unknown", "random"));
+            return 0;
+        }
+        Collection<ServerPlayer> players = targets(context);
+        for (ServerPlayer player : players) {
+            String signId = signs.get(player.getRandom().nextInt(signs.size()));
             SignService.set(ModAttachments.state(player), signId);
             announceSign(context, player, signId);
         }

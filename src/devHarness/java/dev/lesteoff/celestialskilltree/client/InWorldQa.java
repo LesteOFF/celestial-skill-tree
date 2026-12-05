@@ -85,6 +85,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -249,7 +250,7 @@ final class InWorldQa {
         return Math.abs(maxHealth() - expected) < 1e-4;
     }
 
-    private static void command(String command) {
+    static void command(String command) {
         player().connection.sendCommand(command);
     }
 
@@ -261,7 +262,7 @@ final class InWorldQa {
         return minecraft().level != null && minecraft().level.dimension() == dimension;
     }
 
-    private static SkyEvent skyEvent() {
+    static SkyEvent skyEvent() {
         return ClientSkillState.worldRules().skyEvent();
     }
 
@@ -351,9 +352,13 @@ final class InWorldQa {
     }
 
     void enterWorld() {
+        enterWorld(WorldPresets.FLAT, WORLD_SEED);
+    }
+
+    void enterWorld(ResourceKey<WorldPreset> preset, long seed) {
         script.then("prepare the window", InWorldQa::prepareWindow);
         script.then("delete the previous QA world", InWorldQa::deleteWorld);
-        script.step("create a flat world", InWorldQa::createWorld, InWorldQa::joined, WORLD_LOAD_TICKS);
+        script.step("create the world", () -> createWorld(preset, seed), InWorldQa::joined, WORLD_LOAD_TICKS);
         script.then("check the fresh player", () -> {
             healthAtJoin = maxHealth();
             script.note("joined: " + graph().nodes().size() + " skills in the tree, max health " + healthAtJoin);
@@ -383,12 +388,12 @@ final class InWorldQa {
         }
     }
 
-    private static void createWorld() {
+    private static void createWorld(ResourceKey<WorldPreset> preset, long seed) {
         ClientSkillState.reset();
         LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(),
                 WorldDataConfiguration.DEFAULT);
-        minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(WORLD_SEED, false, false),
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+        minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, preset != WorldPresets.FLAT, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value()
                         .createWorldDimensions(), new TitleScreen());
     }
 
@@ -450,7 +455,7 @@ final class InWorldQa {
         script.step("receive the points the route still needs", () -> {
             route = routeTo(GATEKEEPER);
             expectedCost = costOf(route);
-            command("celestialskilltree points add @s " + Math.max(0, expectedCost - state().availablePoints()));
+            command("celestialskilltree player @s points add " + Math.max(0, expectedCost - state().availablePoints()));
         }, () -> state().availablePoints() >= expectedCost, COMMAND_TICKS);
         script.step("select the route without confirming", () -> {
             remember();
@@ -606,7 +611,7 @@ final class InWorldQa {
     private void addRefundSteps() {
         script.step("receive points from an operator", () -> {
             remember();
-            command("celestialskilltree points add @s " + GRANTED_POINTS);
+            command("celestialskilltree player @s points add " + GRANTED_POINTS);
         }, () -> state().availablePoints() == before.available() + GRANTED_POINTS, COMMAND_TICKS);
         script.step("learn the cheapest guardian notable", () -> {
             remember();
@@ -705,7 +710,7 @@ final class InWorldQa {
     private void addEclipseSteps() {
         script.step("start an eclipse", () -> {
             remember();
-            command("celestialskilltree eclipse start");
+            command("celestialskilltree world eclipse");
         }, () -> skyEvent() == SkyEvent.ECLIPSE, COMMAND_TICKS);
         show("eclipse_reset", () -> {
             script.expect("no orb is asked for during an eclipse", !ClientSkillState.economy().orbRequired());
@@ -713,7 +718,7 @@ final class InWorldQa {
         });
         script.step("stop the eclipse", () -> {
             TreeScreenQa.setup(screen(), List.of(), false, false);
-            command("celestialskilltree eclipse stop");
+            command("celestialskilltree world stop");
         }, () -> skyEvent() == SkyEvent.NONE, COMMAND_TICKS);
         script.then("check the orb rule", () -> script.expect("the orb rule returns after the eclipse", before.orbRequired(),
                 ClientSkillState.economy().orbRequired()));
@@ -735,9 +740,10 @@ final class InWorldQa {
         });
         script.pause("let the community panel draw", SETTLE_TICKS);
         script.then("capture community", () -> capture("community"));
-        script.step("light the trunk and the forge", () -> LIT_COMMUNITY.forEach(star -> command("celestialskilltree community set " + star)),
+        script.step("light the trunk and the forge", () -> LIT_COMMUNITY.forEach(star -> command("celestialskilltree world community set " + star)),
                 () -> ClientSkillState.worldRules().community().status(CLOSED_RIVAL) == CommunityProgress.StarStatus.EXCLUDED, COMMAND_TICKS);
-        script.pause("let the lit tiers draw", SETTLE_TICKS);
+        script.step("let the lit tiers draw without toasts", () -> minecraft().getToasts().clear(),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
         script.then("capture community_lit", () -> capture("community_lit"));
         script.step("fold the community panels", TreeScreenQa::toggleCommunityPanels, TreeScreenQa::communityPanelsClosed, SETTLE_TICKS);
         script.pause("let the folded panels draw", SETTLE_TICKS);
@@ -801,21 +807,21 @@ final class InWorldQa {
             player().setXRot(SKY_PITCH);
             command("time set noon");
             command("weather clear");
-            command("celestialskilltree eclipse start");
+            command("celestialskilltree world eclipse");
         }, () -> skyEvent() == SkyEvent.ECLIPSE && script.ticks() >= SKY_FADE_TICKS, 2 * SKY_FADE_TICKS);
         script.then("capture eclipse_sky", () -> capture("eclipse_sky"));
         script.step("star shower at midnight", () -> {
-            command("celestialskilltree eclipse stop");
+            command("celestialskilltree world stop");
             command("time set midnight");
-            command("celestialskilltree shower start");
+            command("celestialskilltree world shower");
         }, () -> skyEvent() == SkyEvent.STAR_SHOWER && script.ticks() >= SKY_FADE_TICKS, 2 * SKY_FADE_TICKS);
         script.step("call falling stars", () -> {
             for (int star = 0; star < FALLING_STARS; star++) {
-                command("celestialskilltree star @s");
+                command("celestialskilltree world star @s");
             }
         }, () -> script.ticks() >= STAR_FLIGHT_TICKS, 2 * STAR_FLIGHT_TICKS);
         script.then("capture falling_stars", () -> capture("falling_stars"));
-        script.step("stop the star shower", () -> command("celestialskilltree shower stop"), () -> skyEvent() == SkyEvent.NONE, COMMAND_TICKS);
+        script.step("stop the star shower", () -> command("celestialskilltree world stop"), () -> skyEvent() == SkyEvent.NONE, COMMAND_TICKS);
     }
 
     void addAstralSteps() {
@@ -845,13 +851,13 @@ final class InWorldQa {
         }, () -> skyEvent() == SkyEvent.STAR_SHOWER && script.ticks() >= SKY_FADE_TICKS, 2 * SKY_FADE_TICKS);
         script.step("call falling stars", () -> {
             for (int star = 0; star < FALLING_STARS; star++) {
-                command("celestialskilltree star @s");
+                command("celestialskilltree world star @s");
             }
         }, () -> script.ticks() >= STAR_FLIGHT_TICKS, 2 * STAR_FLIGHT_TICKS);
         script.then("capture astral_lunar_shower", () -> capture("astral_lunar_shower"));
     }
 
-    private static void onServerPlayer(Consumer<ServerPlayer> action) {
+    static void onServerPlayer(Consumer<ServerPlayer> action) {
         MinecraftServer server = minecraft().getSingleplayerServer();
         UUID id = player().getUUID();
         server.execute(() -> action.accept(server.getPlayerList().getPlayer(id)));

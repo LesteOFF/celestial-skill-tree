@@ -16,3 +16,5 @@ audio-source/
 run-pack/
 art-reference/
 .migration/*
+extras/*
+logs/*

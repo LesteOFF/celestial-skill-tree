@@ -27,6 +27,7 @@ public final class EffectParser {
     private static final double MAX_SUNSTRIKE_RANGE = 64;
     private static final double MAX_LAUNCH_SPEED = 3;
     private static final int MAX_AMPLIFIER = 4;
+    private static final Set<String> AUTHORED_NAMESPACES = Set.of("minecraft", "neoforge", "celestialskilltree");
 
     private final KnownIds known;
 
@@ -71,8 +72,8 @@ public final class EffectParser {
         String attribute = effect.id("attribute");
         String operation = effect.text("operation");
         double amount = effect.number("amount");
-        if (attribute != null && !known.isAttribute(attribute)) {
-            effect.error("attribute", "unknown attribute '" + attribute + "'");
+        if (attribute != null) {
+            requireRegistered(effect, "attribute", "attribute", attribute, known.isAttribute(attribute));
         }
         if (operation != null && !SkillEffect.OPERATIONS.contains(operation)) {
             effect.error("operation", "unsupported operation '" + operation + "' (use one of "
@@ -148,8 +149,8 @@ public final class EffectParser {
 
     private SkillEffect.Action mobEffectAction(JsonFields action, String type) {
         String mobEffect = action.id("effect");
-        if (mobEffect != null && !known.isMobEffect(mobEffect)) {
-            action.error("effect", "unknown mob effect '" + mobEffect + "'");
+        if (mobEffect != null) {
+            requireRegistered(action, "effect", "mob effect", mobEffect, known.isMobEffect(mobEffect));
         }
         int amplifier = action.integerWithin("amplifier", 0, 0, MAX_AMPLIFIER);
         return new SkillEffect.Action(type, 0, mobEffect, duration(action), amplifier);
@@ -217,7 +218,9 @@ public final class EffectParser {
                 }
             }
             case "attribute_at_least" -> {
-                if (!(parameters.get("attribute") instanceof String attribute) || !known.isAttribute(attribute)) {
+                if (parameters.get("attribute") instanceof String attribute && Ids.isValid(attribute)) {
+                    requireRegistered(condition, "attribute", "attribute", attribute, known.isAttribute(attribute));
+                } else {
                     condition.error("attribute", "unknown attribute '" + parameters.get("attribute") + "'");
                 }
                 requireNumber(condition, parameters, "value", -1_000_000, 1_000_000);
@@ -227,6 +230,18 @@ public final class EffectParser {
             case "shot_distance_over", "shot_distance_under" -> requireNumber(condition, parameters, "blocks", 0, 512);
             default -> {
             }
+        }
+    }
+
+    private static void requireRegistered(JsonFields fields, String key, String kind, String id, boolean registered) {
+        if (registered) {
+            return;
+        }
+        if (AUTHORED_NAMESPACES.contains(Ids.namespace(id))) {
+            fields.error(key, "unknown " + kind + " '" + id + "'");
+        } else {
+            fields.missing(key, "the installed " + Ids.namespace(id) + " does not register the " + kind + " '" + id
+                    + "', so this entry is left out");
         }
     }
 

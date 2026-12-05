@@ -40,7 +40,7 @@ public final class SignParser {
             report.error(source, "", "sign file must be a JSON object");
             return Optional.empty();
         }
-        int errorsBefore = report.errors().size();
+        int problemsBefore = report.entryProblems();
         JsonFields sign = new JsonFields(element.getAsJsonObject(), source, "", report);
         sign.checkSchemaVersion();
         if (!Ids.isValid(id)) {
@@ -51,7 +51,7 @@ public final class SignParser {
         List<SkillEffect> effects = effectParser.parseAll(active);
         List<SkillSign.Bonus> bonuses = loadedEntries(sign, BONUS_EFFECTS).stream()
                 .map(bonus -> new SkillSign.Bonus(bonus.text("description"), effectParser.parseAll(bonus))).toList();
-        return report.errors().size() > errorsBefore ? Optional.empty() : Optional.of(new SkillSign(id, effects, descriptionKey, bonuses));
+        return report.entryProblems() > problemsBefore ? Optional.empty() : Optional.of(new SkillSign(id, effects, descriptionKey, bonuses));
     }
 
     private List<JsonFields> loadedEntries(JsonFields sign, String field) {
