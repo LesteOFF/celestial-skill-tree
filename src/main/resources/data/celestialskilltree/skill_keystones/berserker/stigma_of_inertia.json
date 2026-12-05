@@ -2,7 +2,8 @@
   "class": "celestialskilltree:berserker",
   "requires_mod": [
     "curseofpandora",
-    "curios"
+    "curios",
+    "l2complements"
   ],
   "hidden_until": "celestialskilltree:worn/curseofpandora/curse_of_inertia",
   "toggleable": true,

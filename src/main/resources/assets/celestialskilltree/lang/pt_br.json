@@ -102,7 +102,7 @@
   "error.celestialskilltree.rate_limited": "Calma — pedidos demais.",
   "error.celestialskilltree.invalid_amount": "Quantidade inválida.",
   "error.celestialskilltree.over_limit_needs_override": "Isso excede o limite configurado; adicione 'true' para forçar explicitamente.",
-  "error.celestialskilltree.tree_unavailable": "Nenhuma árvore válida está carregada.",
+  "error.celestialskilltree.tree_unavailable": "Nenhuma árvore válida está carregada. Um operador pode usar /celestialskilltree validate para ver o motivo.",
   "message.celestialskilltree.point_bought": "Ponto comprado por %s XP (XP restante: %s).",
   "message.celestialskilltree.allocated": "Aprendeu %s habilidade(s) por %s ponto(s).",
   "message.celestialskilltree.reset_done": "Constelação resetada: %s ponto(s) reembolsado(s), %s habilidade(s) removida(s).",

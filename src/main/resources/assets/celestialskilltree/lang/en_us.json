@@ -102,7 +102,7 @@
   "error.celestialskilltree.rate_limited": "Slow down — too many requests.",
   "error.celestialskilltree.invalid_amount": "Invalid amount.",
   "error.celestialskilltree.over_limit_needs_override": "That exceeds the configured point limit; add 'true' to override explicitly.",
-  "error.celestialskilltree.tree_unavailable": "No valid skill tree is loaded.",
+  "error.celestialskilltree.tree_unavailable": "No valid skill tree is loaded. An operator can run /celestialskilltree validate to see why.",
   "message.celestialskilltree.point_bought": "Bought a skill point for %s XP (XP left: %s).",
   "message.celestialskilltree.allocated": "Learned %s skill(s) for %s point(s).",
   "message.celestialskilltree.reset_done": "Constellation reset: %s point(s) refunded, %s skill(s) removed.",
