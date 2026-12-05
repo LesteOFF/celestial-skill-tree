@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 @Mixin(Entity.class)
 public abstract class EntityMixin {
-    @ModifyVariable(method = "setSecondsOnFire", at = @At(value = "LOAD", ordinal = 1), index = 2)
+    @ModifyVariable(method = "setSecondsOnFire", at = @At(value = "LOAD", ordinal = 1), index = 2, require = 0)
     private int celestialskilltree$burningTime(int fireTicks) {
         if ((Object) this instanceof LivingEntity living) {
             return Mth.floor(fireTicks * BackportedAttributes.value(living, ModAttributes.BURNING_TIME));

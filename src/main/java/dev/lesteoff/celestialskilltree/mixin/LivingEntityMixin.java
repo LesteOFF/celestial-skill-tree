@@ -20,12 +20,12 @@ public abstract class LivingEntityMixin {
         return (LivingEntity) (Object) this;
     }
 
-    @ModifyConstant(method = "getJumpPower", constant = @Constant(floatValue = 0.42F))
+    @ModifyConstant(method = "getJumpPower", constant = @Constant(floatValue = 0.42F), require = 0)
     private float celestialskilltree$jumpStrength(float vanilla) {
         return (float) BackportedAttributes.value(celestialskilltree$self(), ModAttributes.JUMP_STRENGTH);
     }
 
-    @ModifyVariable(method = "travel", at = @At(value = "LOAD", ordinal = 0), index = 11)
+    @ModifyVariable(method = "travel", at = @At(value = "LOAD", ordinal = 0), index = 11, require = 0)
     private float celestialskilltree$waterMovementEfficiency(float depthStrider) {
         return BackportedAttributes.depthStriderWithWaterEfficiency(celestialskilltree$self(), depthStrider);
     }

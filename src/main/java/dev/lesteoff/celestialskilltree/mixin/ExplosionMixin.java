@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.ModifyArg;
 
 @Mixin(Explosion.class)
 public abstract class ExplosionMixin {
-    @ModifyArg(method = "explode", index = 1, at = @At(value = "INVOKE",
+    @ModifyArg(method = "explode", index = 1, require = 0, at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/item/enchantment/ProtectionEnchantment;getExplosionKnockbackAfterDampener(Lnet/minecraft/world/entity/LivingEntity;D)D"))
     private double celestialskilltree$explosionKnockbackResistance(LivingEntity entity, double knockback) {
         return knockback * (1.0 - BackportedAttributes.value(entity, ModAttributes.EXPLOSION_KNOCKBACK_RESISTANCE));

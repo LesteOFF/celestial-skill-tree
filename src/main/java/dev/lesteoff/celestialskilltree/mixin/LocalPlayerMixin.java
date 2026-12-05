@@ -9,7 +9,7 @@ import org.spongepowered.asm.mixin.injection.ModifyConstant;
 
 @Mixin(LocalPlayer.class)
 public abstract class LocalPlayerMixin {
-    @ModifyConstant(method = "aiStep", constant = @Constant(floatValue = 0.3F))
+    @ModifyConstant(method = "aiStep", constant = @Constant(floatValue = 0.3F), require = 0)
     private float celestialskilltree$sneakingSpeed(float vanilla) {
         return (float) BackportedAttributes.value((LocalPlayer) (Object) this, ModAttributes.SNEAKING_SPEED);
     }
