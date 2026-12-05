@@ -33,6 +33,10 @@ public final class JsonFields {
         report.error(source, prefix + key, message);
     }
 
+    public void missing(String key, String message) {
+        report.missing(source, prefix + key, message);
+    }
+
     public JsonFields child(JsonObject child, String childPrefix) {
         return new JsonFields(child, source, prefix + childPrefix, report);
     }
