@@ -27,7 +27,7 @@ optional and used only when its mod is installed.
 
 ## License
 
-All Rights Reserved (see [LICENSE](LICENSE)). All art, data, sounds and code were created for this
-project; every sound in `assets/celestialskilltree/sounds/` is synthesized. The eclipse, falling star and star shower
-events and their sounds are inspired by Nyx by Ellpeck (MIT) and its port Hyxcate; no code or sound is copied from
-them. The skill tree itself is inspired by Passive Skill Tree by Daripher.
+All Rights Reserved (see [LICENSE](LICENSE)). The data, sounds and code were created for this project; every sound
+in `assets/celestialskilltree/sounds/` is synthesized. Most skill icons are redrawn from
+[game-icons.net](https://game-icons.net) icons (CC BY 3.0); the authors are listed in [CREDITS.md](CREDITS.md), along
+with the mods that inspired this one.
