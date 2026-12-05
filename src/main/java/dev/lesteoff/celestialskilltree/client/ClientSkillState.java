@@ -6,6 +6,7 @@ import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
 import dev.lesteoff.celestialskilltree.progression.XpMath;
 import net.minecraft.ChatFormatting;
@@ -34,6 +35,7 @@ public final class ClientSkillState {
     private static String lastAnswer = "";
     private static Consumer<Payloads.TransactionResult> resultListener = r -> { };
     private static Runnable changeListener = () -> { };
+    private static boolean treeUnavailable;
     private static boolean fixture;
     private static int fixtureLevel;
     private static float fixtureProgress;
@@ -43,6 +45,10 @@ public final class ClientSkillState {
 
     public static Optional<SkillGraphSnapshot> graph() {
         return Optional.ofNullable(graph);
+    }
+
+    public static boolean treeUnavailable() {
+        return treeUnavailable && graph == null;
     }
 
     public static int graphRevision() {
@@ -135,6 +141,7 @@ public final class ClientSkillState {
         curve = XpCurve.DEFAULT;
         worldRules = Payloads.WorldRules.NONE;
         inFlight = null;
+        treeUnavailable = false;
         SkyTint.clear();
     }
 
@@ -174,6 +181,9 @@ public final class ClientSkillState {
     public static void onResult(Payloads.TransactionResult result) {
         if (result.requestId().equals(inFlight)) {
             inFlight = null;
+        }
+        if (result.messageKey().equals(RejectReason.TREE_UNAVAILABLE.translationKey())) {
+            treeUnavailable = true;
         }
         lastAnswer = result.messageKey() + " " + String.join("/", result.arguments());
         resultListener.accept(result);
