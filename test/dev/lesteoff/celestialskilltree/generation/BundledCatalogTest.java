@@ -6,6 +6,7 @@ import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
 import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.ModRequirement;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -15,11 +16,13 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -250,6 +253,40 @@ class BundledCatalogTest {
         ribs.put(tipRib.get(), new TreeDraw.RibDraw(tip.opening(), tip.middle(), opened.opening(), tip.minors()));
         ribs.put(openedRib.get(), new TreeDraw.RibDraw(tip.notable(), opened.middle(), opened.notable(), opened.minors()));
         return new TreeDraw.ClassDraw(drawn.classId(), drawn.trunk(), ribs, drawn.keystones());
+    }
+
+    @Test
+    void everyIdFromAnotherModWaitsForThatMod() {
+        Set<String> uncovered = new TreeSet<>();
+        for (String directory : List.of("skill_classes", "skill_themes", "skill_keystones")) {
+            files(directory).forEach((id, file) -> collectUncovered(directory + "/" + id, file, Set.of(), uncovered));
+        }
+        assertTrue(uncovered.isEmpty(), () -> "ids whose mod is not in requires_mod: " + uncovered);
+    }
+
+    private static void collectUncovered(String source, JsonElement element, Set<String> required, Set<String> uncovered) {
+        if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(child -> collectUncovered(source, child, required, uncovered));
+        }
+        if (!element.isJsonObject()) {
+            return;
+        }
+        JsonObject object = element.getAsJsonObject();
+        Set<String> inScope = new HashSet<>(required);
+        if (object.has(ModRequirement.FIELD)) {
+            JsonElement mods = object.get(ModRequirement.FIELD);
+            (mods.isJsonArray() ? mods.getAsJsonArray().asList() : List.of(mods)).forEach(mod -> inScope.add(mod.getAsString()));
+        }
+        for (String key : List.of("attribute", "effect", "entity")) {
+            JsonElement value = object.get(key);
+            if (value != null && value.isJsonPrimitive() && Ids.isValid(value.getAsString())) {
+                String namespace = Ids.namespace(value.getAsString());
+                if (!Set.of("minecraft", "forge", NS).contains(namespace) && !inScope.contains(namespace)) {
+                    uncovered.add(source + " -> " + value.getAsString());
+                }
+            }
+        }
+        object.entrySet().forEach(entry -> collectUncovered(source, entry.getValue(), inScope, uncovered));
     }
 
     @Test
