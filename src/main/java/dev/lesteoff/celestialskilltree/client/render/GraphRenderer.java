@@ -12,6 +12,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 
@@ -21,12 +22,14 @@ import java.util.Set;
 
 public final class GraphRenderer {
     private static final String FRAMES = "textures/gui/skill_tree/frames/";
-    private static final int TEXTURE_SIZE = 32;
-    private static final int ROUTE_PREVIEW_COLOR = 0x99F3D15C;
+    private static final int TEXTURE_SIZE = 32;    private static final int ROUTE_PREVIEW_COLOR = 0x99F3D15C;
     private static final double CULLING_REACH = 1.6;
     private static final double MIN_LOCK_MARK_RADIUS = 5;
     private static final double MIN_DETAIL_RADIUS = 5;
     private static final double MIN_ICON_RADIUS = 3;
+    private static final int ICON_PIXELS = 32;
+    private static final int ICON_SNAP_STEP = ICON_PIXELS / 2;
+    private static final double ICON_SNAP_TOLERANCE = 1.15;
     private static final double SMALL_NODE_RADIUS = 8;
     private static final double SMALL_NODE_ICON_SCALE = 0.8;
     private static final int PORTAL_LINK_TILE_WIDTH = 16;
@@ -88,6 +91,24 @@ public final class GraphRenderer {
 
     public static ResourceLocation iconTex(String id) {
         return ICON_CACHE.computeIfAbsent(id, ResourceLocation::parse);
+    }
+
+    private static double crispIconRadius(double radius, double guiScale) {
+        double crisp = Math.floor(2 * radius * guiScale * ICON_SNAP_TOLERANCE / ICON_SNAP_STEP) * ICON_SNAP_STEP;
+        return crisp < ICON_PIXELS ? radius : crisp / (2 * guiScale);
+    }
+
+    private static double onPixelGrid(double center, double radius, double guiScale) {
+        return Math.round((center - radius) * guiScale) / guiScale + radius;
+    }
+
+    private static void icon(SpriteBatch batch, String id, double x, double y, double radius, float red, float green, float blue) {
+        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        radius = crispIconRadius(radius, guiScale);
+        x = onPixelGrid(x, radius, guiScale);
+        y = onPixelGrid(y, radius, guiScale);
+        SpriteBatch.Layer layer = 2 * radius * guiScale < ICON_PIXELS ? SpriteBatch.Layer.SMOOTH_ICON : SpriteBatch.Layer.ICON;
+        batch.add(layer, iconTex(id), x, y, radius, 0, red, green, blue, 1f);
     }
 
     public static double diameter(NodeType nodeType) {
@@ -258,8 +279,8 @@ public final class GraphRenderer {
         float iconShade = disabled ? DISABLED_SHADE : shade(state, affordable);
         drawFrame(batch, node, state, x, y, radius, tint, frameShade);
         if (radius >= MIN_ICON_RADIUS) {
-            batch.add(SpriteBatch.Layer.ICON, iconTex(node.icon()), x, y, radius * iconScale(node, radius), 0,
-                    iconShade * tint[0], iconShade * tint[1], iconShade * tint[2], 1f);
+            icon(batch, node.icon(), x, y, radius * iconScale(node, radius), iconShade * tint[0], iconShade * tint[1],
+                    iconShade * tint[2]);
         }
         drawStateMark(batch, state, x, y, radius, time);
         if (detailed && ranks.shown()) {
@@ -277,6 +298,10 @@ public final class GraphRenderer {
                                   float[] tint, float shade) {
         ResourceLocation strip = frameTex(node.frame());
         int frame = state == NodeState.ALLOCATED ? LIT_FRAME : DIM_FRAME;
+        double guiScale = Minecraft.getInstance().getWindow().getGuiScale();
+        radius = Math.max(1, Math.round(2 * radius * guiScale)) / (2 * guiScale);
+        x = onPixelGrid(x, radius, guiScale);
+        y = onPixelGrid(y, radius, guiScale);
         batch.add(SpriteBatch.Layer.FRAME, strip, DISC_FRAME, STRIP_FRAMES, x, y, radius, 0, shade * tint[0], shade * tint[1],
                 shade * tint[2], 1f);
         batch.add(SpriteBatch.Layer.FRAME, strip, frame, STRIP_FRAMES, x, y, radius, 0, shade * tint[0], shade * tint[1],
@@ -354,7 +379,7 @@ public final class GraphRenderer {
     private static float shade(NodeState state, boolean affordable) {
         boolean highContrast = ClientConfig.HIGH_CONTRAST.get();
         return switch (state) {
-            case LOCKED -> highContrast ? 0.66f : 0.42f;
+            case LOCKED -> highContrast ? 0.78f : 0.62f;
             case CONFLICTING, SEALED -> highContrast ? 0.72f : 0.5f;
             case AVAILABLE -> affordable ? 1f : 0.7f;
             default -> 1f;

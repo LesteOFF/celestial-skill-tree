@@ -85,7 +85,7 @@ public final class StatsPanel {
             entry("lodestone:magic_proficiency", "magic"),
             entry("lodestone:magic_resistance", "ward_circle"),
             entry("forbidden_arcanus:generic.magic_protection", "ward_circle"),
-            entry("forbidden_arcanus:generic.aureal_regeneration", "halo"),
+            entry("forbidden_arcanus:generic.aureal_regeneration", "aureal"),
             entry("curseofpandora:spell_tolerance", "ward_circle"),
             entry("attributeslib:fire_damage", "fire"),
             entry("attributeslib:cold_damage", "school_ice"),
@@ -118,8 +118,8 @@ public final class StatsPanel {
             entry("l2damagetracker:regen", "healing"),
             entry("l2damagetracker:bow_strength", "bow"),
             entry("ftbultimine:max_blocks_modifier", "mining"),
-            entry("curios:ring", "halo"),
-            entry("curios:charm", "halo"));
+            entry("curios:ring", "ring"),
+            entry("curios:charm", "charm"));
 
     private enum Group {
         DEFENSE, OFFENSE, UTILITY

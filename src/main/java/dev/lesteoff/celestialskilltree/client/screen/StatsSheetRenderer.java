@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.IntUnaryOperator;
+import java.util.function.ObjIntConsumer;
 
 final class StatsSheetRenderer {
     private static final int WIDTH = 200;
@@ -59,6 +60,9 @@ final class StatsSheetRenderer {
         int height();
 
         void draw(GuiGraphics graphics, Font font, int left, int top);
+
+        default void drawBackground(GuiGraphics graphics, int left, int top) {
+        }
     }
 
     private record Header(Component player, Optional<StatsSheet.Sign> sign, Component badge) implements Line {
@@ -154,10 +158,13 @@ final class StatsSheetRenderer {
             return LINE_HEIGHT;
         }
 
-        public void draw(GuiGraphics graphics, Font font, int left, int top) {
+        public void drawBackground(GuiGraphics graphics, int left, int top) {
             if (stripe) {
                 graphics.fill(left - 2, top - 1, left + INNER_WIDTH + 2, top + LINE_HEIGHT - 1, STRIPE);
             }
+        }
+
+        public void draw(GuiGraphics graphics, Font font, int left, int top) {
             GraphRenderer.draw(graphics, stat.icon(), left + ICON_SIZE / 2.0, top + TEXT_HEIGHT / 2.0 - 0.5, ICON_SIZE / 2.0);
             drawValue(graphics, font, left + INNER_WIDTH - TREE_COLUMN, top);
             String label = fitted(font, stat.label().getString(), labelSpace(font));
@@ -337,18 +344,23 @@ final class StatsSheetRenderer {
         GuiSprites.blit(graphics, TooltipPanel.BACKGROUND, 0, 0, WIDTH, sheetHeight);
         int inset = Math.round(PADDING * scale);
         graphics.enableScissor(left, top + inset, left + width, top + height - inset);
-        int y = PADDING - scrollOffset;
-        for (Line line : laidOut) {
-            if (y + line.height() > 0 && y < sheetHeight) {
-                line.draw(graphics, font, PADDING, y);
-            }
-            y += line.height();
-        }
+        graphics.drawManaged(() -> forVisible(laidOut, sheetHeight, (line, y) -> line.drawBackground(graphics, PADDING, y)));
+        graphics.drawManaged(() -> forVisible(laidOut, sheetHeight, (line, y) -> line.draw(graphics, font, PADDING, y)));
         graphics.disableScissor();
         drawScrollbar(graphics);
         RenderSystem.disableBlend();
         graphics.pose().popPose();
         cutLabelUnder(font, laidOut, mouseX, mouseY, innerHeight).ifPresent(label -> drawAboveSheet(graphics, font, label, mouseX, mouseY));
+    }
+
+    private void forVisible(List<Line> laidOut, int sheetHeight, ObjIntConsumer<Line> action) {
+        int y = PADDING - scrollOffset;
+        for (Line line : laidOut) {
+            if (y + line.height() > 0 && y < sheetHeight) {
+                action.accept(line, y);
+            }
+            y += line.height();
+        }
     }
 
     private static void drawAboveSheet(GuiGraphics graphics, Font font, Component label, int mouseX, int mouseY) {
