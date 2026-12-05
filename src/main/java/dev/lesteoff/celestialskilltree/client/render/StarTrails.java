@@ -44,7 +44,7 @@ public final class StarTrails {
 
     private static void leaveTrail(Entity star, int particles) {
         Vec3 motion = star.getDeltaMovement();
-        RandomSource random = star.getRandom();
+        RandomSource random = star.level().getRandom();
         for (int i = 0; i < particles; i++) {
             star.level().addAlwaysVisibleParticle(ParticleTypes.FIREWORK, true, star.getX(), star.getY(), star.getZ(),
                     trailSpeed(motion.x, random), trailSpeed(motion.y, random), trailSpeed(motion.z, random));
