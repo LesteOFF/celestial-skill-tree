@@ -10,7 +10,7 @@
   "activation_item": {
     "item": "celestialskilltree:star_fragment"
   },
-  "pentacle_id": "occultism:contact_wild_spirit",
+  "pentacle_id": "occultism:summon_wild_greater_spirit",
   "duration": 60,
   "entity_to_sacrifice": {
     "tag": "occultism:humans",
@@ -43,7 +43,7 @@
     }
   ],
   "ritual_dummy": {
-    "item": "occultism:ritual_dummy/custom_ritual_summon",
+    "item": "occultism:ritual_dummy/custom_ritual",
     "count": 1,
     "nbt": "{display:{Name:'{\"translate\":\"ritual.celestialskilltree.summon_constellated\"}',Lore:['{\"translate\":\"ritual.celestialskilltree.summon_constellated.tooltip\"}']}}"
   },
