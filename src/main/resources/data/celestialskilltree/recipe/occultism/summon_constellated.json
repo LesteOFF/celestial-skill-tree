@@ -56,5 +56,5 @@
     "id": "occultism:jei_dummy/none",
     "count": 1
   },
-  "command": "celestialskilltree constellate"
+  "command": "celestialskilltree world constellated"
 }
