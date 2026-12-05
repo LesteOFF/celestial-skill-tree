@@ -37,6 +37,10 @@ public final class SkyTint {
         return strength > 0f || previousStrength > 0f;
     }
 
+    public static float eclipseProgress(float partialTick) {
+        return shown == SkyEvent.ECLIPSE ? progress(partialTick) : 0f;
+    }
+
     public static float eclipseStrength(float partialTick) {
         return shown == SkyEvent.ECLIPSE ? strength(partialTick) : 0f;
     }
@@ -62,7 +66,7 @@ public final class SkyTint {
     }
 
     public static float sunlight(float vanilla) {
-        return shown == SkyEvent.ECLIPSE ? vanilla * (1f - strength) : vanilla;
+        return shown == SkyEvent.ECLIPSE ? vanilla * (1f - eased(strength)) : vanilla;
     }
 
     public static float starBrightness(float vanilla, float partialTick) {
@@ -79,8 +83,16 @@ public final class SkyTint {
         previousStrength = 0f;
     }
 
-    private static float strength(float partialTick) {
+    private static float progress(float partialTick) {
         return Mth.lerp(partialTick, previousStrength, strength);
+    }
+
+    private static float strength(float partialTick) {
+        return eased(progress(partialTick));
+    }
+
+    private static float eased(float progress) {
+        return (float) CubicBezier.PICO_SUAVE.ease(progress);
     }
 
     private static Vec3 rgb(int color) {
