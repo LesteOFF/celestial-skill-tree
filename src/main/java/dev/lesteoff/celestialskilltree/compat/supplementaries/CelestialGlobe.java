@@ -31,7 +31,7 @@ public final class CelestialGlobe {
     }
 
     public static void keepRegistered() {
-        if (ModList.get().isLoaded(MOD_ID)) {
+        if (ModList.get().isLoaded(MOD_ID) && Reflection.exists(RENDER_DATA)) {
             OptionalEvents.guard(MOD_ID, CelestialGlobe::registerIfForgotten);
         }
     }
