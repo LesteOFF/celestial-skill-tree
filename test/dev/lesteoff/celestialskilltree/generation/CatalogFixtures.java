@@ -95,7 +95,11 @@ final class CatalogFixtures {
     }
 
     CatalogParser.Outcome parse() {
-        return new CatalogParser(KnownIds.PERMISSIVE).parse(sources());
+        return parse(KnownIds.PERMISSIVE);
+    }
+
+    CatalogParser.Outcome parse(KnownIds known) {
+        return new CatalogParser(known).parse(sources());
     }
 
     CatalogParser.Outcome parseWithMods(String... loadedMods) {

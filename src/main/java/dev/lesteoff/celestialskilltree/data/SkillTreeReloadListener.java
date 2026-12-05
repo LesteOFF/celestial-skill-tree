@@ -130,6 +130,7 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         ValidationReport report = new ValidationReport();
         List<CommunityTier> tiers = new CommunityParser(McKnownIds.INSTANCE).parse(communityFiles, report);
         report.errors().forEach(issue -> CelestialSkillTree.LOGGER.error("[skill community] {}", issue));
+        report.warnings().forEach(issue -> CelestialSkillTree.LOGGER.warn("[skill community] {}", issue));
         SkillTreeManager.installCommunityTiers(tiers);
         CelestialSkillTree.LOGGER.info("Community tiers loaded: {}", tiers.size());
     }
@@ -138,6 +139,7 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         ValidationReport report = new ValidationReport();
         List<SkillSign> signs = new SignParser(McKnownIds.INSTANCE, ModList.get()::isLoaded).parse(signFiles, report);
         report.errors().forEach(issue -> CelestialSkillTree.LOGGER.error("[skill signs] {}", issue));
+        report.warnings().forEach(issue -> CelestialSkillTree.LOGGER.warn("[skill signs] {}", issue));
         SkillTreeManager.installSigns(signs);
         CelestialSkillTree.LOGGER.info("Skill signs loaded: {}", signs.size());
     }
