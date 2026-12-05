@@ -8,27 +8,28 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 import java.util.List;
 
 public final class ForbiddenArcanusCompat {
     public static final String MOD_ID = "forbidden_arcanus";
     private static final ResourceLocation XPETRIFIED_ORB = new ResourceLocation(MOD_ID, "xpetrified_orb");
-    private static final String ESSENCE_HELPER = "com.stal111.forbidden_arcanus.common.essence.EssenceHelper";
-    private static final String ESSENCE_TYPE = "com.stal111.forbidden_arcanus.common.block.entity.forge.essence.EssenceType";
+    private static final String ITEM_CONFIG = "com.stal111.forbidden_arcanus.core.config.ItemConfig";
+    private static final String ORB_EXPERIENCE = "XPETRIFIED_ORB_EXPERIENCE_POINTS";
 
     private ForbiddenArcanusCompat() {
     }
 
     public static void register() {
-        Reflection.requireTypes(ESSENCE_HELPER, ESSENCE_TYPE);
+        Reflection.requireTypes(ITEM_CONFIG);
         XpWallets.register(new OrbWallet());
     }
 
     private static final class OrbWallet implements XpWallets.Wallet {
         @Override
         public long stored(ServerPlayer player) {
-            return OptionalEvents.guarded(MOD_ID, 0L, () -> orbs(player).stream().mapToLong(orb -> xpIn(orb) * orb.getCount()).sum());
+            return OptionalEvents.guarded(MOD_ID, 0L, () -> orbs(player).stream().mapToLong(orb -> orbXp() * orb.getCount()).sum());
         }
 
         @Override
@@ -39,8 +40,8 @@ public final class ForbiddenArcanusCompat {
         private long breakOrbs(ServerPlayer player, long amount) {
             long released = 0;
             for (ItemStack orb : orbs(player)) {
-                while (released < amount && !orb.isEmpty() && xpIn(orb) > 0) {
-                    released += xpIn(orb);
+                while (released < amount && !orb.isEmpty() && orbXp() > 0) {
+                    released += orbXp();
                     orb.shrink(1);
                 }
             }
@@ -52,8 +53,8 @@ public final class ForbiddenArcanusCompat {
                     .filter(stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).equals(XPETRIFIED_ORB)).toList();
         }
 
-        private long xpIn(ItemStack orb) {
-            return (int) Reflection.callStatic(ESSENCE_HELPER, "getEssenceAmount", orb, Reflection.staticField(ESSENCE_TYPE, "EXPERIENCE"));
+        private long orbXp() {
+            return ((ForgeConfigSpec.IntValue) Reflection.staticField(ITEM_CONFIG, ORB_EXPERIENCE)).get();
         }
     }
 }
