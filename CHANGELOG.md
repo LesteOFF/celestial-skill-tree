@@ -85,6 +85,8 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - Sky and tree animations ease in and out instead of starting and stopping at full speed: the sky darkening during
   eclipses and star showers, the moon fading in, the corona opening, the sparks when a route is confirmed and the sky
   tabs opening.
+- The tree resets the GUI colour and blending before it draws its lines and icons, and uses the same vertex format as
+  Minecraft's own icons. A mod that leaves the colour changed can no longer tint the tree or hide it.
 
 ### Fixed
 
@@ -93,10 +95,28 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - `/kill` and the void now kill a player whose Shipbreaker Survivor is ready.
 - Milk and other drinks that don't feed no longer trigger skills that work when you eat, such as Stigma of Flesh.
 - When the server has no valid skill tree, the tree screen shows a message asking an operator to run
-  `/celestialskilltree validate`. It used to sit on "Loading the skill tree…" with no clue about the cause.
+  `/celestialskilltree validate`, and the message stays in place of "Loading the skill tree…". It used to flash for a
+  moment while the screen kept saying it was loading.
 - The tree screen asks the server again every 2 seconds while it loads, so a lost request can't leave it stuck.
 - Stigma of Inertia uses the Stone Cage effect from L2Complements, so it now joins the tree only when that mod is
   installed. Without it, a modpack could end up with no tree at all.
+- The tree loads in modpacks with Malum 1.6.7, Forbidden Arcanus 2.2.6 or the current Ice and Fire. A few skills used
+  attributes and effects that only exist in the 1.21 versions of those mods, and one unknown id was enough to stop the
+  whole tree from loading, so the screen stayed on "Loading the skill tree…". Now a skill that needs something the
+  installed mod doesn't register is left out with a warning in the log, and the rest of the tree loads. With those
+  versions, Aureal Flow, Staff Charging and Dragonbane are left out.
+- The 22 keystone affixes for Apotheosis load again. Current Placebo versions rejected their values, so they never
+  rolled on gear.
+- The Occultism ritual that summons a Constellated monster works on 1.20.1. It asked for an item and a pentacle from
+  the 1.21 version of Occultism, so the recipe failed to load. It now uses the `summon_wild_greater_spirit` pentacle.
+- Xpetrified Orbs from Forbidden Arcanus count as XP for buying points again. The integration looked for a class that
+  only exists in the 1.21 version and switched itself off at startup.
+- With Player Animator installed, skill gestures play again. The integration called a method Player Animator doesn't
+  have and switched itself off at the first gesture.
+- A mod that changes jump power, sneaking speed, swimming, burning time or explosion knockback in the same spot as the
+  tree no longer crashes the game at startup. The matching tree bonus stops working instead.
+- With Supplementaries, the log no longer says the integration was switched off. The named celestial globe needs a
+  newer Supplementaries than the 1.20.1 one, so the tree doesn't try it.
 
 ## [2.1.5]
 
