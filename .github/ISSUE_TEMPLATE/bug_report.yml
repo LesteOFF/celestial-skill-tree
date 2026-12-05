@@ -5,31 +5,43 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting this. Only the first box is required, so skip anything you don't know.
-        The more you fill in, the faster I can find the problem.
+        Thanks for reporting this! This form walks you through what I need, one step at a time.
+
+        Only step 1 is required. If you don't know how to answer a step, leave it empty and send the report anyway.
+
+        **Where is my game folder?** Most steps below ask for a file from it.
+        - CurseForge app: right-click the modpack or profile, then **Open Folder**.
+        - Modrinth app: open the instance and use **Open folder**.
+        - Prism Launcher: select the instance, then **Folder**.
+        - Vanilla launcher: **Installations**, hover the installation, then the folder icon. By default it's `.minecraft`.
+        - Server: the folder where the server jar is.
 
   - type: textarea
     id: what-happened
     attributes:
-      label: What happened?
-      description: What you saw and what you expected instead. You can drag screenshots or videos here.
+      label: 1. What happened?
+      description: |
+        Tell me what you saw and what you expected to see instead.
+        If you have a screenshot or a video, drag it into this box.
+      placeholder: When I press O, the tree opens but stays on "Loading the skill tree…" forever.
     validations:
       required: true
 
   - type: textarea
     id: steps
     attributes:
-      label: How can I make it happen?
-      description: The steps that lead to the problem, if you know them.
+      label: 2. How can I make it happen too?
+      description: Write the steps you took right before the problem, as if you were telling a friend how to see it.
       placeholder: |
-        1. Open a new world
+        1. Create a new world
         2. Press O to open the tree
-        3. ...
+        3. Click a skill
 
   - type: dropdown
     id: minecraft
     attributes:
-      label: Minecraft version and loader
+      label: 3. Which Minecraft version and loader?
+      description: Your launcher shows this next to the modpack or profile name.
       options:
         - 1.21.1 NeoForge
         - 1.20.1 Forge
@@ -37,20 +49,26 @@ body:
   - type: input
     id: mod-version
     attributes:
-      label: Celestial Skill Tree version
-      description: The jar's file name works too.
-      placeholder: 2.1.6
+      label: 4. Which version of Celestial Skill Tree?
+      description: |
+        Open the `mods` folder inside your game folder and find the file that starts with `celestialskilltree`.
+        Copy its name here, for example `celestialskilltree-2.1.6.jar`.
+      placeholder: celestialskilltree-2.1.6.jar
 
   - type: input
     id: loader-version
     attributes:
-      label: NeoForge or Forge version
-      placeholder: 21.1.172 or 47.4.0
+      label: 5. Which NeoForge or Forge version?
+      description: |
+        On the title screen, the bottom-left corner shows it, for example "Forge 47.4.0" or "NeoForge 21.1.172".
+        Your launcher also shows it in the profile settings.
+      placeholder: Forge 47.4.0
 
   - type: dropdown
     id: where
     attributes:
-      label: Where does it happen?
+      label: 6. Where were you playing?
+      description: If you don't know what a hybrid server is, you are probably not on one.
       options:
         - Singleplayer
         - Multiplayer, on a NeoForge or Forge server
@@ -60,32 +78,45 @@ body:
   - type: input
     id: modpack
     attributes:
-      label: Modpack
-      description: Name and version, if you play one.
+      label: 7. Are you playing a modpack?
+      description: Write its name and version. If you added the mods yourself, leave this empty.
+      placeholder: All the Mods 9, version 0.3.2
 
   - type: textarea
     id: latest-log
     attributes:
-      label: latest.log
+      label: 8. Your latest.log
       description: |
-        The `logs/latest.log` file from the session where it happened. If you play on a server, the server's log helps too.
-        Drag the file here, paste its text, or paste a link from a site such as https://mclo.gs.
+        This file is the most useful thing you can send me.
+        1. Start the game and make the problem happen.
+        2. Close the game.
+        3. Open the `logs` folder inside your game folder and find `latest.log`.
+        4. Drag the file into this box. You can also paste its text, or upload it to a site like https://mclo.gs and paste the link.
+
+        On a server, the server has its own `logs/latest.log`. Send that one too if you can.
 
   - type: textarea
     id: crash-report
     attributes:
-      label: Crash report
-      description: Only if the game crashed. It's in the `crash-reports` folder. Drag the file here, paste its text, or paste a link.
+      label: 9. Crash report
+      description: |
+        Only if the game crashed. Open the `crash-reports` folder inside your game folder and take the newest file.
+        Drag it into this box, paste its text, or paste a link.
 
   - type: textarea
     id: validate
     attributes:
-      label: Output of /celestialskilltree validate
-      description: If the tree doesn't load or looks wrong, run this command as an operator (or with cheats on) and paste what it prints.
-      render: text
+      label: 10. What does /celestialskilltree validate say?
+      description: |
+        Only if the tree doesn't load or looks wrong.
+        1. In singleplayer, open the world to LAN with cheats on. On a server, ask an operator to run it.
+        2. Type `/celestialskilltree validate` in the chat.
+        3. Copy the lines it prints here, or take a screenshot and drag it into this box.
 
   - type: textarea
     id: mods
     attributes:
-      label: Mod list
-      description: The installed mods and their versions. A screenshot of the mods folder works too.
+      label: 11. Which other mods are installed?
+      description: |
+        Open the `mods` folder and take a screenshot of it, then drag the screenshot here.
+        You can also copy the file names and paste them.
