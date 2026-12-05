@@ -1,0 +1,91 @@
+name: Bug report
+description: Something in Celestial Skill Tree doesn't work, crashes or looks wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting this. Only the first box is required, so skip anything you don't know.
+        The more you fill in, the faster I can find the problem.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw and what you expected instead. You can drag screenshots or videos here.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can I make it happen?
+      description: The steps that lead to the problem, if you know them.
+      placeholder: |
+        1. Open a new world
+        2. Press O to open the tree
+        3. ...
+
+  - type: dropdown
+    id: minecraft
+    attributes:
+      label: Minecraft version and loader
+      options:
+        - 1.21.1 NeoForge
+        - 1.20.1 Forge
+
+  - type: input
+    id: mod-version
+    attributes:
+      label: Celestial Skill Tree version
+      description: The jar's file name works too.
+      placeholder: 2.1.6
+
+  - type: input
+    id: loader-version
+    attributes:
+      label: NeoForge or Forge version
+      placeholder: 21.1.172 or 47.4.0
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Singleplayer
+        - Multiplayer, on a NeoForge or Forge server
+        - Multiplayer, on a hybrid server (Mohist, Arclight, Magma...)
+        - Multiplayer, on a LAN world
+
+  - type: input
+    id: modpack
+    attributes:
+      label: Modpack
+      description: Name and version, if you play one.
+
+  - type: textarea
+    id: latest-log
+    attributes:
+      label: latest.log
+      description: |
+        The `logs/latest.log` file from the session where it happened. If you play on a server, the server's log helps too.
+        Drag the file here, paste its text, or paste a link from a site such as https://mclo.gs.
+
+  - type: textarea
+    id: crash-report
+    attributes:
+      label: Crash report
+      description: Only if the game crashed. It's in the `crash-reports` folder. Drag the file here, paste its text, or paste a link.
+
+  - type: textarea
+    id: validate
+    attributes:
+      label: Output of /celestialskilltree validate
+      description: If the tree doesn't load or looks wrong, run this command as an operator (or with cheats on) and paste what it prints.
+      render: text
+
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mod list
+      description: The installed mods and their versions. A screenshot of the mods folder works too.
