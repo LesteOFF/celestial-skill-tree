@@ -29,6 +29,7 @@ import java.util.function.Consumer;
 public final class VisualQa {
     private static final boolean ENABLED = Boolean.getBoolean("celestialskilltree.visualqa");
     private static final boolean GALLERY = Boolean.getBoolean("celestialskilltree.gallery");
+    private static final boolean MEDIA = Boolean.getBoolean("celestialskilltree.media");
     private static final String REPORT_FILE = "celestialskilltree_qa_ingame.txt";
     private static final String GALLERY_REPORT_FILE = "celestialskilltree_gallery.txt";
     private static final String SHOT_PREFIX = "celestialskilltree_qa_";
@@ -125,7 +126,7 @@ public final class VisualQa {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED && !GALLERY) {
+        if (!ENABLED && !GALLERY && !MEDIA) {
             return;
         }
         if (script == null) {
@@ -133,7 +134,7 @@ public final class VisualQa {
             if (minecraft.getOverlay() != null || minecraft.screen == null) {
                 return;
             }
-            script = GALLERY ? galleryPlan() : plan();
+            script = MEDIA ? MediaQa.plan() : GALLERY ? galleryPlan() : plan();
         }
         script.tick();
     }

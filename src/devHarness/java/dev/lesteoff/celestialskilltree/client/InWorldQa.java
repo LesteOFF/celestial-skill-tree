@@ -38,6 +38,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -164,7 +165,7 @@ final class InWorldQa {
         return Math.abs(maxHealth() - expected) < 1e-4;
     }
 
-    private static void command(String command) {
+    static void command(String command) {
         player().connection.sendCommand(command);
     }
 
@@ -176,7 +177,7 @@ final class InWorldQa {
         return minecraft().level != null && minecraft().level.dimension() == dimension;
     }
 
-    private static SkyEvent skyEvent() {
+    static SkyEvent skyEvent() {
         return ClientSkillState.worldRules().skyEvent();
     }
 
@@ -266,9 +267,13 @@ final class InWorldQa {
     }
 
     void enterWorld() {
+        enterWorld(WorldPresets.FLAT, WORLD_SEED);
+    }
+
+    void enterWorld(ResourceKey<WorldPreset> preset, long seed) {
         script.then("prepare the window", InWorldQa::prepareWindow);
         script.then("delete the previous QA world", InWorldQa::deleteWorld);
-        script.step("create a flat world", InWorldQa::createWorld, InWorldQa::joined, WORLD_LOAD_TICKS);
+        script.step("create the world", () -> createWorld(preset, seed), InWorldQa::joined, WORLD_LOAD_TICKS);
         script.then("check the fresh player", () -> {
             healthAtJoin = maxHealth();
             script.note("joined: " + graph().nodes().size() + " skills in the tree, max health " + healthAtJoin);
@@ -298,12 +303,12 @@ final class InWorldQa {
         }
     }
 
-    private static void createWorld() {
+    private static void createWorld(ResourceKey<WorldPreset> preset, long seed) {
         ClientSkillState.reset();
         LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(),
                 WorldDataConfiguration.DEFAULT);
-        minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(WORLD_SEED, false, false),
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+        minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, preset != WorldPresets.FLAT, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value()
                         .createWorldDimensions(), new TitleScreen());
     }
 
@@ -648,7 +653,8 @@ final class InWorldQa {
         script.then("capture community", () -> capture("community"));
         script.step("light the trunk and the forge", () -> LIT_COMMUNITY.forEach(star -> command("celestialskilltree world community set " + star)),
                 () -> ClientSkillState.worldRules().community().status(CLOSED_RIVAL) == CommunityProgress.StarStatus.EXCLUDED, COMMAND_TICKS);
-        script.pause("let the lit tiers draw", SETTLE_TICKS);
+        script.step("let the lit tiers draw without toasts", () -> minecraft().getToasts().clear(),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
         script.then("capture community_lit", () -> capture("community_lit"));
         script.step("fold the community panels", TreeScreenQa::toggleCommunityPanels, TreeScreenQa::communityPanelsClosed, SETTLE_TICKS);
         script.pause("let the folded panels draw", SETTLE_TICKS);
@@ -762,7 +768,7 @@ final class InWorldQa {
         script.then("capture astral_lunar_shower", () -> capture("astral_lunar_shower"));
     }
 
-    private static void onServerPlayer(Consumer<ServerPlayer> action) {
+    static void onServerPlayer(Consumer<ServerPlayer> action) {
         MinecraftServer server = minecraft().getSingleplayerServer();
         UUID id = player().getUUID();
         server.execute(() -> action.accept(server.getPlayerList().getPlayer(id)));
