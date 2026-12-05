@@ -49,6 +49,11 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 
 - `/kill` and the void now kill a player whose Shipbreaker Survivor is ready.
 - Milk and other drinks that don't feed no longer trigger skills that work when you eat, such as Stigma of Flesh.
+- When the server has no valid skill tree, the tree screen shows a message asking an operator to run
+  `/celestialskilltree validate`. It used to sit on "Loading the skill tree…" with no clue about the cause.
+- The tree screen asks the server again every 2 seconds while it loads, so a lost request can't leave it stuck.
+- Stigma of Inertia uses the Stone Cage effect from L2Complements, so it now joins the tree only when that mod is
+  installed. Without it, a modpack could end up with no tree at all.
 
 ## [2.1.5]
 
