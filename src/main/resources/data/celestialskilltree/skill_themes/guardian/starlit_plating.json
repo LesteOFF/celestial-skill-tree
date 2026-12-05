@@ -2,7 +2,7 @@
   "class": "celestialskilltree:guardian",
   "requires_mod": "astralsorcery",
   "name": "theme.celestialskilltree.guardian.starlit_plating",
-  "icon": "celestialskilltree:textures/skill_icons/crystal.png",
+  "icon": "celestialskilltree:textures/skill_icons/starlit_plating.png",
   "minor": {
     "effects": [
       {

@@ -2,7 +2,7 @@
   "class": "celestialskilltree:mage",
   "requires_mod": "forbidden_arcanus",
   "name": "theme.celestialskilltree.mage.aureal_flow",
-  "icon": "celestialskilltree:textures/skill_icons/halo.png",
+  "icon": "celestialskilltree:textures/skill_icons/aureal.png",
   "minor": {
     "effects": [
       {
