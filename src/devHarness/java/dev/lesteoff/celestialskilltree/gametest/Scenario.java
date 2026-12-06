@@ -94,8 +94,12 @@ final class Scenario {
     }
 
     void afterSpawnProtection(Runnable next) {
+        after(SPAWN_PROTECTION_TICKS, next);
+    }
+
+    void after(int ticks, Runnable next) {
         pendingSteps++;
-        helper.runAfterDelay(SPAWN_PROTECTION_TICKS, () -> {
+        helper.runAfterDelay(ticks, () -> {
             pendingSteps--;
             step(next);
         });

@@ -49,13 +49,18 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.schedule.Activity;
+import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.targeting.TargetingConditions;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.scores.PlayerTeam;
@@ -63,7 +68,6 @@ import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.lang.reflect.Field;
@@ -71,7 +75,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class SummonGameTests {
     private static final String ZOMBIE = "minecraft:zombie";
@@ -84,6 +87,7 @@ public final class SummonGameTests {
     private static final double FAR_AWAY = 65;
     private static final double LOOT_RADIUS = 2;
     private static final double OPEN_AIR = 6;
+    private static final int SNIFF_CHECK_TICKS = 60;
     private static final double SKY = 150;
     private static final double SIGIL_SEARCH = 4;
 
@@ -125,7 +129,7 @@ public final class SummonGameTests {
         return player.serverLevel().getGameTime();
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void onlyGoalDrivenMobsAreEligible(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             List.of(EntityType.ZOMBIE, EntityType.SKELETON, EntityType.SPIDER, EntityType.CREEPER, EntityType.WITHER,
@@ -141,7 +145,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void soulBookSurvivesCodecRoundTrip(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             SoulBook book = new SoulBook();
@@ -163,7 +167,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void summonSpawnsAnOwnedAlly(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -178,7 +182,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
     public static void summonLightsASigilAndWaitsForTheReveal(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -193,7 +197,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void successfulRaiseLightsASigilWhereTheMobDied(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -209,7 +213,7 @@ public final class SummonGameTests {
         return scenario.level().getEntitiesOfClass(SoulSigil.class, new AABB(position, position).inflate(SIGIL_SEARCH));
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void summonIsRefusedWithoutCapOrSoul(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             scenario.check(Allies.summon(summoner(scenario, 0, ZOMBIE)).isEmpty(), "no summon_cap");
@@ -219,7 +223,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void fullCapDismissesTheOldest(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 2, ZOMBIE);
@@ -232,7 +236,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void bossNeedsThreeSlots(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 2, WITHER);
@@ -241,7 +245,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void deathStartsCooldownAndDropsNothing(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -260,7 +264,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void soulRecoveryShortensCooldown(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -273,7 +277,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void summonOnCooldownIsRefused(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -284,7 +288,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void ownerDeathDismissesWithoutCooldown(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -295,7 +299,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void logoutDismisses(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -305,7 +309,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void farOwnerDismisses(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -319,7 +323,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void taggedOrphanIsRejectedOnJoin(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             Zombie orphan = EntityType.ZOMBIE.create(scenario.level());
@@ -331,7 +335,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void levelBonusApplies(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -345,7 +349,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
     public static void allyAttacksWhatHurtTheOwner(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, SKELETON);
@@ -358,7 +362,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
     public static void passiveAllyDoesNotAttack(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, SKELETON);
@@ -372,7 +376,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyNeverTargetsFriends(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -385,7 +389,27 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void witherAllyHeadsNeverPickTheOwner(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = summoner(scenario, 3, WITHER);
+            Mob wither = summon(scenario, player);
+            Cow stranger = scenario.track(EntityType.COW.create(scenario.level()));
+            stranger.moveTo(player.getX() + 1, player.getY(), player.getZ());
+            scenario.level().addFreshEntity(stranger);
+            Wolf wolf = scenario.track(EntityType.WOLF.create(scenario.level()));
+            wolf.moveTo(player.getX() - 1, player.getY(), player.getZ());
+            wolf.tame(player);
+            scenario.level().addFreshEntity(wolf);
+            player.setGameMode(GameType.SURVIVAL);
+            TargetingConditions headScan = TargetingConditions.forCombat().ignoreLineOfSight();
+            scenario.check(!headScan.test(wither, player), "the wither heads skip the owner");
+            scenario.check(!headScan.test(wither, wolf), "the wither heads skip the owner's wolf");
+            scenario.check(headScan.test(wither, stranger), "the wither heads still see a stranger");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void ownerCannotHurtOwnAlly(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -396,7 +420,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyCreeperSparesTheOwner(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, "minecraft:creeper");
@@ -415,7 +439,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void noPvpMeansNoAllyPvp(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -436,7 +460,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void summonedAllyIsSilent(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -444,7 +468,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void summonedBossHasNoBossBar(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, WITHER);
@@ -464,7 +488,7 @@ public final class SummonGameTests {
         }
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void orderOnNothingKeepsMode(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -476,7 +500,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void sneakingOrderCyclesMode(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -490,7 +514,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void brainAllyAttacksItsTargetAndForgetsItsOwner(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, HOGLIN);
@@ -506,7 +530,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void wardenAllyStaysUpAndCalm(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, WARDEN);
@@ -518,7 +542,21 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
+    public static void wardenAllyFightsWithoutGettingStuckSniffing(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = summoner(scenario, 3, WARDEN);
+            Warden ally = (Warden) summon(scenario, player);
+            ally.setTarget(besides(scenario, player, 5));
+            scenario.after(SNIFF_CHECK_TICKS, () -> {
+                scenario.check(ally.getBrain().isActive(Activity.FIGHT), "the warden fights its target");
+                scenario.check(!ally.hasPose(Pose.SNIFFING), "the warden is not stuck in the sniffing pose");
+                scenario.check(!ally.getBrain().hasMemoryValue(MemoryModuleType.IS_SNIFFING), "the warden is not sniffing");
+            });
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void wardenSonicBoomIsFreeAndCanBeForced(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, WARDEN);
@@ -548,7 +586,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void shadowFuryEmpowersGoalAllies(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -567,7 +605,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void orderOnBlockSendsAlliesThere(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -581,7 +619,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void orderOnOwnAllySendsOnlyThatAlly(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -606,7 +644,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void orderOnMobSetsFocus(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -623,7 +661,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void killOpensWindowAndRaiseLearns(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -635,7 +673,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void withoutTheSummonerClassNothingOpens(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -646,7 +684,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void noCapNoWindow(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 0);
@@ -655,7 +693,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyDeathOpensNoWindow(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = summoner(scenario, 3, ZOMBIE);
@@ -668,7 +706,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyKillOpensWindowForOwner(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = summoner(scenario, 3, SKELETON);
@@ -679,7 +717,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
     public static void windowExpiresAfterFiveSeconds(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -692,7 +730,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void threeMissesCloseTheWindow(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -709,7 +747,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void raiseWithoutWindowIsNoOp(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -718,7 +756,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void onlyThreeDeathsRemembered(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3);
@@ -729,7 +767,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyKillGivesSoulXp(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = summoner(scenario, 3, ZOMBIE);
@@ -741,7 +779,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void raisingAKnownSoulGivesXp(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -751,7 +789,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void enteringEliteDrawsOneAttributeNode(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -767,7 +805,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void consumeAlliesScalesAmplifier(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -784,7 +822,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void shadowExchangeSwapsWithFarthest(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -802,7 +840,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void sacrificeAllySavesOwner(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -815,7 +853,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void sacrificeWithoutAllyDoesNothing(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -825,7 +863,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void monarchDomainOnlyNearby(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -848,7 +886,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void martyrExplodesAndDoublesCooldown(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -863,7 +901,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void selectUnknownSoulIsIgnored(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE, "minecraft:villager");
@@ -874,7 +912,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void colorChangeIsKept(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -884,7 +922,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void nameNeedsKnightAndIsSanitized(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -901,7 +939,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void approveConsumesOneFragment(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, WITHER);
@@ -914,7 +952,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void approveWithoutFragmentChangesNothing(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, WITHER);
@@ -925,7 +963,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyKillFiresTrigger(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = summoner(scenario, 3, ZOMBIE);
@@ -942,7 +980,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void summonedSkeletonHoldsABowAndIsAnAdult(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, SKELETON, ZOMBIE);
@@ -957,7 +995,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyFireResistanceIsShortAndRefreshed(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
@@ -970,7 +1008,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
     public static void anExplodingCreeperAllyRegenerates(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, "minecraft:creeper");
@@ -983,7 +1021,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void killingAnotherAllyGivesNoSoulXp(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = summoner(scenario, 3, ZOMBIE);
@@ -996,7 +1034,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theSyncCarriesACopyOfTheBook(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = summoner(scenario, 3, ZOMBIE);
