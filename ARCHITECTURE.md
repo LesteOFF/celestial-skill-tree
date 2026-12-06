@@ -34,7 +34,10 @@ client/       ClientSkillState, ClientSetup (key mapping), screen/, render/
 ```
 
 `src/devHarness` (not in the release jar) holds `gametest/` and the client QA harness (`VisualQa`, `InWorldQa`,
-`MultiplayerQa`, `QaScript`) in the same packages; every dev run uses that source set.
+`MultiplayerQa`, `QaScript`) in the same packages; every dev run uses that source set. `gametest/GameTestSuites`
+registers every GameTest suite through `RegisterGameTestsEvent` and honors `-Pgametest=<suite|Class|Class.method,...>`
+(suites: `api`, `attributes`, `attunement`, `skills`, `world`, `summon`, `arise`, `integration`, `sky`, `bench`) so
+new features can be added as their own class + `Suite` entry and run in isolation without executing the whole suite.
 
 `graph` and `progression` contain no Minecraft classes; they are unit-tested directly (`./gradlew test`, 49 tests in `test/`,
 including trees generated from the shipped catalog for many seeds). The same classes run on the server (authoritative) and
@@ -281,6 +284,47 @@ Dist.CLIENT)` classes, which is why the dedicated server starts without loading 
   `shadow_exchange`, `sacrifice_ally`) follow the usual `Triggers` path. On the client, `client/summon/HologramRenderer`
   redraws allies through a wrapped `MultiBufferSource` that swaps entity render types for translucent ones and tints
   them; `client/screen/SummonHud` and `SoulScreen` read `ClientSouls`.
+  The first raise of a species in `#celestialskilltree:arise_cinematic` (the Wither and the Warden) whose soul the player
+  lacks is staged by `AriseCinematics`: the death is grounded and announced as a `BossCorpse` (drawn slumped by
+  `client/summon/BossCorpses` as a translucent, bluish soul), the roll happens on the key press, the player is locked and
+  spared damage, and `Extraction.resolve` runs at tick 116 (plus `walkDelay` and, on bosses with `resists: true` like the
+  Warden on success, `RESIST_TICKS = 36`); at exit (`RETURN_TICK = 140` on failure, `SUCCESS_EXIT_TICK = 196` on success,
+  plus any `walkDelay` and `resist` ticks) the player is teleported to `end` on success or to `AriseCinematics.pushbackSpot`
+  (half a pace back toward `ready`) on failure, facing the corpse. Everything boss-specific lives in the
+  `celestialskilltree:arise_staging` entity data map (`AriseStaging`): touch point, stop distances, slump pose, soul tint,
+  the QA camera, optional `kneel` and `resists` flags, and an optional validated `touch_sound` (defaulting to
+  `celestialskilltree:arise.touch`, with `arise.touch.warden` and `resists: true` for the Warden); a tagged boss without a
+  data map entry gets `touch_height`, chest surface, margins, and automatic kneeling (`height <= 1.35`) or raised-arm height
+  (`chestY` up to `1.78`) calculated from its entity dimensions (`AriseStaging.automatic`), so a new boss or mini-boss needs
+  only a tag entry and optional data map tuning.
+  On the client `AriseScene` drives a `RemotePlayer` actor with the player's skin for onlookers (the real player is hidden),
+  emitting a faint continuous `SoulStreams.wisp` beam from the hand to the boss's chest only for outside observers:
+  `arise_touch` (or `arise_kneel` when `staging.kneel()` is true) animates torso and legs, `AriseActorOffsetMixin` applies
+  foot planting plus `AriseHand.kneelDrop` via render offset without losing the ground shadow, and `AriseActorPose` (through
+  `mixin/AriseActorArmsMixin` on `HumanoidModel.setupAnim`) poses the arms (and kneeling legs during `arise_press`/`arise_recoil`)
+  from the same curves as the first person. `AriseHand` owns the arm motion for both views: it draws the player's own model
+  arms in first person, rigid and at true size, leans the body forward when the hand needs more reach, steps back with
+  `FREIO_LONGO` on failure rejection (`REJECT_AT`) alongside a soul burst, lowers the shoulder/camera origin smoothly when
+  kneeling, and on success wraps the absorbing arm and sleeve in the same `ShadowTextures`/`ShadowArmor` corruption cells
+  (`CorruptionLayer.Front.limb`) used on shadow allies, then startles and shakes the arm three times (flinging shadow flecks
+  while keeping the gaze steady) to shed the corruption before lowering the hand (extended to tick 210 in `AriseCinematics`
+  and `arise_press.json`, while failures keep tick 156); the arm rises to chest height, is inspected, hesitates and reaches
+  the touch. Before contact `AriseSoundMixin` (on `SoundEngine.getVolume`) ducks `AMBIENT` and `MUSIC` volumes and restores
+  them on the touch pulse or on any cancellation/logout; at contact the boss plays its configured touch sound and jolts its
+  head with `PASSA_E_VOLTA` (including all three Wither heads in `BossCorpses.bowHeads`). When `staging.resists()` is set on
+  success, the boss holds partial corruption at the chest, plays `celestialskilltree:arise.resist`, stands upright (`slump -> 0`)
+  and stares straight into the player's eyes before yielding and letting corruption overtake the crown. `CorruptionLayer`
+  splits each face of the corpse into cells and spreads the shadow mask outward from `contact(side)` (dissolving the same way
+  on success) through `HologramRenderer` with a masked `ShadowBuffers`; once the front passes the crown, `BossCorpses` adds an
+  emissive `RenderType.eyes` pass (`wither_eyes.png` for the Wither's three heads, head-clipped emissive or feature masks for
+  other bosses), and during absorption `SoulStreams.vortex` spirals into the hand while staying clear of the camera.
+  `AriseCamera` (through `mixin/AriseCameraMixin` on `Camera.setup`) walks the owner's first-person view to the corpse, looks
+  down at the hand while it is inspected and turns to the boss as it reaches (clamping pitch around raised hands for tall
+  bosses via `framePitch` so the arm never leaves the letterbox frame), and `AriseHud` draws the bars while hiding every other
+  layer. On the first summon of any boss soul (`Soul.summoned` persisted in `SoulBook`, signaled via `SoulPayloads.AllyLook.debut`),
+  `SummonReveal` reuses `AriseCamera`, `AriseHud`, and `AriseScene`'s input/hand locks for a short first-person intro tracking
+  the shadow rising from base to crown, cancelling cleanly on damage, death, logout, dimension change, or ally removal. Death,
+  logout or a dimension change cancels Arise without spending an attempt.
 
 ## Hooks other integrations plug into
 
