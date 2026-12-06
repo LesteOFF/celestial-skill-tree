@@ -14,8 +14,15 @@ import dev.lesteoff.celestialskilltree.progression.ClassProgress;
 import dev.lesteoff.celestialskilltree.server.ClassRequests;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SoulScreen;
+import dev.lesteoff.celestialskilltree.client.summon.AriseQaChecks;
+import dev.lesteoff.celestialskilltree.client.summon.AriseScene;
+import dev.lesteoff.celestialskilltree.client.summon.BossCorpses;
 import dev.lesteoff.celestialskilltree.client.summon.ClientSouls;
 import dev.lesteoff.celestialskilltree.client.summon.SoulWheel;
+import dev.lesteoff.celestialskilltree.client.summon.SummonReveal;
+import dev.lesteoff.celestialskilltree.effects.summon.AriseCinematics;
+import dev.lesteoff.celestialskilltree.effects.summon.AriseStaging;
+import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.effects.summon.Allies;
 import dev.lesteoff.celestialskilltree.effects.summon.AllyAbilities;
 import dev.lesteoff.celestialskilltree.effects.summon.AnimationAbilities;
@@ -35,6 +42,8 @@ import net.minecraft.client.CameraType;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Marker;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -64,18 +73,27 @@ import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
+import dev.lesteoff.celestialskilltree.registry.ModSounds;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.screens.GenericMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.client.tutorial.TutorialSteps;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -84,12 +102,14 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.WorldOptions;
 import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.fml.util.ObfuscationReflectionHelper;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -177,6 +197,22 @@ final class InWorldQa {
     private static final Vec3 SOUL_MOB_NEAR = STAGE.add(0, 0, 5);
     private static final int SOUL_MOB_PITCH = 0;
     private static final int SOUL_MOB_FORM_TICKS = 40;
+    private static final String WITHER = "minecraft:wither";
+    private static final Vec3 WITHER_SPOT = STAGE.add(0, 0, 9);
+    private static final String WARDEN = "minecraft:warden";
+    private static final String LOW_BOSS = "minecraft:spider";
+    private static final String HIGH_BOSS = "minecraft:ghast";
+    private static final Vec3 ARISE_NEAR_START = WITHER_SPOT.add(0, 0, -1.6);
+    private static final BlockPos ARISE_BANK = BlockPos.containing(WITHER_SPOT.add(1, 0, -1));
+    private static final int ARISE_BANK_PREVIEW_TICKS = 44;
+    private static final int ARISE_RETRY_PREVIEW_TICKS = 14;
+    private static final int CORPSE_SHOW_TICKS = 60;
+    private static final int ARISE_START_TICKS = 40;
+    private static final int ARISE_HOLD_TICKS = 30;
+    private static final int ARISE_TICKS = AriseCinematics.SUCCESS_END_TICK + AriseCinematics.RESIST_TICKS
+            + AriseCinematics.MAX_WALK_DELAY + 2 * ARISE_HOLD_TICKS;
+    private static final int ALLY_INTRO_TICKS = 120;
+    private static final int SPENT_RAISES = 16;
     private static final String DUMMY = "dummmmmmy:target_dummy";
     private static final String SHADOW_VS_BOSS = "shadow_vs_boss";
     private static final Vec3 DUMMY_SPOT = STAGE.add(0, 0, 6);
@@ -190,6 +226,7 @@ final class InWorldQa {
     private static final int ABILITY_BLAST_TICKS = 19;
     private static final int ABILITY_RECHARGE_TICKS = 50;
     private final DamageLedger ledger = new DamageLedger();
+    private Supplier<PlayerSkin> originalAriseSkin;
 
     record Snapshot(int allocations, int available, int spent, int purchased, double maxHealth, long xp, long communityXp,
                             int graphRevision, boolean orbRequired) {
@@ -410,6 +447,8 @@ final class InWorldQa {
         QaCategory.SUMMONER.include(this::addSummonerSteps);
         QaCategory.SOULMOB.include(this::addSoulMobSteps);
         QaCategory.SOULFIGHT.include(this::addSoulFightSteps);
+        QaCategory.ARISE.include(this::addAriseSteps);
+        QaCategory.ARISE_FEATURES.includeWhenRequested(this::addAriseFeatureSteps);
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
     }
 
@@ -972,15 +1011,7 @@ final class InWorldQa {
         stageShot("summoner_raise_prompt");
         script.step("raise the zombie soul seen from behind", () -> {
             minecraft().options.setCameraType(CameraType.THIRD_PERSON_BACK);
-            onServerPlayer(player -> {
-                Consumer<SkillEvents.SoulExtracting> certain = event -> event.setChance(1);
-                NeoForge.EVENT_BUS.addListener(certain);
-                try {
-                    Extraction.raise(player);
-                } finally {
-                    NeoForge.EVENT_BUS.unregister(certain);
-                }
-            });
+            onServerPlayer(player -> raiseWithChance(player, 1));
         }, () -> ClientSouls.book().flatMap(book -> book.soul(ZOMBIE)).isPresent(), SERVER_ANSWER_TICKS);
         timedShot("summoner_convert_darken", STREAM_SHOT_TICKS);
         script.then("verify the conversion animation", () -> checkSoulAnimation("raise"));
@@ -1201,6 +1232,28 @@ final class InWorldQa {
                 });
     }
 
+    private static void killNear(ServerPlayer player, String species) {
+        player.serverLevel().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
+                mob -> SoulSpecies.key(mob.getType()).equals(species)).forEach(mob -> {
+                    mob.setHealth(1);
+                    mob.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
+                    if (mob.isAlive()) {
+                        mob.setHealth(0);
+                        mob.die(player.damageSources().playerAttack(player));
+                    }
+                });
+    }
+
+    private static void raiseWithChance(ServerPlayer player, double chance) {
+        Consumer<SkillEvents.SoulExtracting> fixed = event -> event.setChance(chance);
+        NeoForge.EVENT_BUS.addListener(fixed);
+        try {
+            Extraction.raise(player);
+        } finally {
+            NeoForge.EVENT_BUS.unregister(fixed);
+        }
+    }
+
     private static void discardWild(ServerPlayer player, String species) {
         player.serverLevel().getEntities(player, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
                 entity -> !Allies.isAlly(entity) && SoulSpecies.key(entity.getType()).equals(species)).forEach(Entity::discard);
@@ -1239,28 +1292,11 @@ final class InWorldQa {
         script.then("check " + SOUL_MOB + " counts as a boss", () -> script.expect(SOUL_MOB + " is a boss soul",
                 SoulSpecies.type(SOUL_MOB).filter(SoulSpecies::isBoss).isPresent()));
         script.then("capture soulmob_target", () -> capture("soulmob_target"));
-        script.step("kill " + SOUL_MOB, () -> onServerPlayer(player -> player.serverLevel()
-                        .getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(ALLY_SEARCH_RADIUS),
-                                mob -> SoulSpecies.key(mob.getType()).equals(SOUL_MOB))
-                        .forEach(mob -> {
-                            mob.setHealth(1);
-                            mob.hurt(player.damageSources().playerAttack(player), Float.MAX_VALUE);
-                            if (mob.isAlive()) {
-                                mob.setHealth(0);
-                                mob.die(player.damageSources().playerAttack(player));
-                            }
-                        })),
+        script.step("kill " + SOUL_MOB, () -> onServerPlayer(player -> killNear(player, SOUL_MOB)),
                 () -> ClientSouls.prompt().attemptsLeft() > 0 && script.ticks() >= DEATH_FALL_TICKS, SERVER_ANSWER_TICKS);
         script.then("capture soulmob_raise_prompt", () -> capture("soulmob_raise_prompt"));
-        script.step("raise the " + SOUL_MOB + " soul", () -> onServerPlayer(player -> {
-            Consumer<SkillEvents.SoulExtracting> certain = event -> event.setChance(1);
-            NeoForge.EVENT_BUS.addListener(certain);
-            try {
-                Extraction.raise(player);
-            } finally {
-                NeoForge.EVENT_BUS.unregister(certain);
-            }
-        }), () -> ClientSouls.book().flatMap(book -> book.soul(SOUL_MOB)).isPresent(), SERVER_ANSWER_TICKS);
+        script.step("raise the " + SOUL_MOB + " soul", () -> onServerPlayer(player -> raiseWithChance(player, 1)),
+                () -> ClientSouls.book().flatMap(book -> book.soul(SOUL_MOB)).isPresent(), SERVER_ANSWER_TICKS);
         timedShot("soulmob_convert", FORM_SHOT_TICKS);
         script.pause("let the conversion end", SOUL_MOB_FORM_TICKS);
         script.step("summon the raised " + SOUL_MOB, () -> onServerPlayer(player -> {
@@ -1307,6 +1343,463 @@ final class InWorldQa {
             minecraft().setScreen(null);
             onServerPlayer(Allies::dismissAll);
         });
+    }
+
+    void addAriseSteps() {
+        script.step("stand at the stage as a summoner without the wither soul", () -> {
+            prepareStage(SOUL_MOB_PITCH);
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            minecraft().getTutorial().setStep(TutorialSteps.NONE);
+            onServerPlayer(player -> player.getAttribute(ModAttributes.SUMMON_CAP).setBaseValue(SUMMON_CAP));
+        }, () -> ClientSetup.isSummoner(player()) && minecraft().levelRenderer.hasRenderedAllSections() && script.ticks() >= SETTLE_TICKS,
+                WORLD_LOAD_TICKS);
+        script.then("check the wither gets the cinematic", () -> script.expect("the wither is in #celestialskilltree:arise_cinematic",
+                EntityType.WITHER.is(ModTags.ARISE_CINEMATIC)));
+        script.then("check touch sound validation and automatic staging for bosses without data map entries",
+                () -> AriseQaChecks.verifyAll(script::expect));
+        double[] failDistance = {0};
+        ariseTake("arise_falha", 0);
+        script.then("record failure pushback distance",
+                () -> failDistance[0] = player().position().subtract(WITHER_SPOT).horizontalDistance());
+        script.step("spend the attempts left on the failed wither", () -> onServerPlayer(player -> {
+            for (int raise = 0; raise < SPENT_RAISES && Extraction.openWindows(player) > 0; raise++) {
+                raiseWithChance(player, 0);
+            }
+        }), () -> ClientSouls.prompt().attemptsLeft() == 0 && script.ticks() >= CORPSE_SHOW_TICKS, SERVER_ANSWER_TICKS);
+        script.then("the failure keeps the wither soul unknown", () -> script.expect("no wither soul after the failure",
+                ClientSouls.book().flatMap(book -> book.soul(WITHER)).isEmpty()));
+        ariseBossTakeWithAudio("arise_sucesso", WITHER, 1, STAGE, SOUL_MOB_PITCH, ModSounds.ARISE_TOUCH.getId(), null);
+        script.then("the success extracts the wither soul", () -> {
+            double successDistance = player().position().subtract(WITHER_SPOT).horizontalDistance();
+            script.expect("the wither soul is known after the success",
+                    ClientSouls.book().flatMap(book -> book.soul(WITHER)).isPresent());
+            script.expect("failure pushback ends further from the wither than success (" + failDistance[0] + " vs " + successDistance + ")",
+                    failDistance[0] > successDistance + 0.35);
+        });
+        script.then("check the warden gets the cinematic", () -> script.expect("the warden is in #celestialskilltree:arise_cinematic",
+                EntityType.WARDEN.is(ModTags.ARISE_CINEMATIC)));
+        ariseBossTakeWithAudio("arise_warden", WARDEN, 1, STAGE, SOUL_MOB_PITCH, ModSounds.ARISE_TOUCH_WARDEN.getId(),
+                ModSounds.ARISE_RESIST.getId());
+        script.then("the success extracts the warden soul", () -> script.expect("the warden soul is known after the success",
+                ClientSouls.book().flatMap(book -> book.soul(WARDEN)).isPresent()));
+        resetWitherSoul();
+        script.then("place the fixed observer beside the ritual", InWorldQa::ariseObserver);
+        ariseTake("arise_terceira_pessoa", 1);
+        script.then("restore the player's camera", () -> {
+            double distance = player().position().subtract(WITHER_SPOT).horizontalDistance();
+            script.expect("the final step reaches the wither in the observer take (distance " + distance + ")",
+                    distance > EntityType.WITHER.getWidth() / 2 && distance < 1.0);
+            script.expect("the observer camera is still fixed beside the ritual", minecraft().getCameraEntity() instanceof Marker);
+            restoreAriseCamera();
+        });
+        resetWitherSoul();
+        script.step("switch the QA player to the left arm", () -> onServerPlayer(player -> player.setMainArm(HumanoidArm.LEFT)),
+                () -> player().getMainArm() == HumanoidArm.LEFT, SERVER_ANSWER_TICKS);
+        ariseTake("arise_canhoto", 1);
+        ariseVariantTakes();
+        script.then("restore the configured main arm", () -> {
+            HumanoidArm configured = minecraft().options.mainHand().get();
+            onServerPlayer(player -> player.setMainArm(configured));
+        });
+        ariseAllyIntroTake();
+        ariseStagingPreviewTake("arise_joelho", LOW_BOSS, true);
+        ariseStagingPreviewTake("arise_alto", HIGH_BOSS, false);
+        resetWitherSoul();
+        beginAriseForCancellation("dimension change");
+        script.step("change dimension during Arise", () -> command("execute in minecraft:the_nether run tp @s 0 90 0"),
+                () -> inDimension(Level.NETHER) && !AriseScene.active() && ClientSouls.prompt().attemptsLeft() == 0, WORLD_LOAD_TICKS);
+        script.step("return to the Arise stage", () -> command("execute in minecraft:overworld run tp @s "
+                        + STAGE.x + " " + STAGE.y + " " + STAGE.z),
+                () -> inDimension(Level.OVERWORLD) && script.ticks() >= SETTLE_TICKS, WORLD_LOAD_TICKS);
+        script.then("check the canceled dimension change did not extract the wither",
+                () -> script.expect("no wither soul and sound restored after changing dimension during Arise",
+                        !AriseScene.active() && ClientSouls.book().flatMap(book -> book.soul(WITHER)).isEmpty()
+                                && AriseScene.soundScale(SoundSource.AMBIENT) == 1f
+                                && AriseScene.soundScale(SoundSource.MUSIC) == 1f));
+        beginAriseForCancellation("death");
+        script.step("kill the summoner during Arise", () -> onServerPlayer(ServerPlayer::kill),
+                () -> !AriseScene.active() && player().isDeadOrDying(), ARISE_START_TICKS);
+        script.then("check the canceled death did not extract the wither",
+                () -> script.expect("no wither soul and sound restored after dying during Arise",
+                        ClientSouls.book().flatMap(book -> book.soul(WITHER)).isEmpty()
+                                && AriseScene.soundScale(SoundSource.AMBIENT) == 1f
+                                && AriseScene.soundScale(SoundSource.MUSIC) == 1f));
+    }
+
+    private void ariseVariantTakes() {
+        resetWitherSoul();
+        script.then("use the slim vanilla skin", () -> useAriseSkin(PlayerSkin.Model.SLIM));
+        ariseTake("arise_fino_perto", 1, ARISE_NEAR_START, -30);
+        resetWitherSoul();
+        script.then("observe the left-handed slim actor", () -> ariseObserver(4.2, -2.6));
+        ariseTake("arise_fino_lateral", 1, WITHER_SPOT.add(0, 0, -2.16), -30);
+        script.then("restore first person", InWorldQa::restoreAriseCamera);
+
+        resetWitherSoul();
+        script.then("use the classic vanilla skin", () -> useAriseSkin(PlayerSkin.Model.WIDE));
+        script.step("switch to the right arm for the classic skin", () -> onServerPlayer(player -> player.setMainArm(HumanoidArm.RIGHT)),
+                () -> player().getMainArm() == HumanoidArm.RIGHT, SERVER_ANSWER_TICKS);
+        ariseTake("arise_classico", 1, STAGE, 27);
+        resetWitherSoul();
+        ariseWindowTake();
+        script.then("restore the original skin", () -> setAriseSkin(originalAriseSkin));
+    }
+
+    private void ariseWindowTake() {
+        String name = "arise_janela";
+        int[] attempts = {0};
+        int[] rememberedDeaths = {0};
+        script.step("raise the ground beside one extraction flame", () -> onServerPlayer(player -> {
+            rememberedDeaths[0] = ServerConfig.REMEMBERED_DEATHS.get();
+            ServerConfig.REMEMBERED_DEATHS.set(1);
+            player.serverLevel().setBlockAndUpdate(ARISE_BANK, Blocks.SMOOTH_STONE.defaultBlockState());
+            player.serverLevel().setBlockAndUpdate(ARISE_BANK.south(), Blocks.SMOOTH_STONE.defaultBlockState());
+        }), () -> minecraft().level.getBlockState(ARISE_BANK).is(Blocks.SMOOTH_STONE), SERVER_ANSWER_TICKS);
+        script.then("observe the extraction window on uneven ground", () -> ariseObserver(-3.7, -3.9));
+        bringAriseWither(name);
+        startAriseRecording(name);
+        openAriseWindow(name, ARISE_BANK_PREVIEW_TICKS);
+        script.then("remember the initial extraction attempts", () -> attempts[0] = ClientSouls.prompt().attemptsLeft());
+        startArise(name, 0);
+        script.then("fill the extraction queue while the wither window is paused", () -> onServerPlayer(player -> {
+            spawn(player, ZOMBIE, STAGE.add(0, 0, -5)).ifPresent(zombie -> killNear(player, ZOMBIE));
+        }));
+        finishArise(name);
+        script.then("check that the first failure reopens the window", () -> {
+            var window = ClientSouls.prompt();
+            script.expect("the first failure preserves its remaining attempts", attempts[0] - 1, window.attemptsLeft());
+            script.expect("the reopened window still has time", window.expiresAt() > ClientSouls.gameTime());
+        });
+        script.pause("show the flames reopening after the first failure", ARISE_RETRY_PREVIEW_TICKS);
+        script.then("use the quick retry in the same window", () -> onServerPlayer(player -> raiseWithChance(player, 0)));
+        script.pause("show the short retry", ARISE_RETRY_PREVIEW_TICKS);
+        script.then("check that the retry consumed one attempt without starting another scene", () -> {
+            var window = ClientSouls.prompt();
+            script.expect("the short retry uses one attempt", attempts[0] - 2, window.attemptsLeft());
+            script.expect("the short retry does not replay Arise", !AriseScene.active());
+            script.expect("the flames have time to reopen after the short retry",
+                    window.expiresAt() - ClientSouls.gameTime() >= ARISE_RETRY_PREVIEW_TICKS);
+        });
+        script.pause("hold the reopened window after the short retry", ARISE_HOLD_TICKS);
+        stopAriseRecording(name);
+        script.then("clear the uneven stage and restore the camera", () -> {
+            restoreAriseCamera();
+            onServerPlayer(player -> {
+                ServerConfig.REMEMBERED_DEATHS.set(rememberedDeaths[0]);
+                player.serverLevel().removeBlock(ARISE_BANK, false);
+                player.serverLevel().removeBlock(ARISE_BANK.south(), false);
+            });
+        });
+    }
+
+    private void useAriseSkin(PlayerSkin.Model model) {
+        PlayerInfo info = minecraft().getConnection().getPlayerInfo(player().getUUID());
+        if (originalAriseSkin == null) {
+            originalAriseSkin = ObfuscationReflectionHelper.getPrivateValue(PlayerInfo.class, info, "skinLookup");
+        }
+        PlayerSkin skin = DefaultPlayerSkin.get(new UUID(0, model == PlayerSkin.Model.SLIM ? 0 : 9));
+        setAriseSkin(() -> skin);
+        script.expect("the take uses the " + model + " vanilla renderer", model, player().getSkin().model());
+    }
+
+    private static void setAriseSkin(Supplier<PlayerSkin> skin) {
+        PlayerInfo info = minecraft().getConnection().getPlayerInfo(player().getUUID());
+        ObfuscationReflectionHelper.setPrivateValue(PlayerInfo.class, info, skin, "skinLookup");
+    }
+
+    private void beginAriseForCancellation(String reason) {
+        bringAriseWither(reason);
+        openAriseWindow(reason);
+        startArise(reason, 1);
+    }
+
+    private void resetWitherSoul() {
+        script.step("reset the wither soul for the next take", () -> onServerPlayer(player -> {
+            player.setData(ModAttachments.SOULS, new SoulBook());
+            SoulSyncs.send(player);
+        }), () -> ClientSouls.book().flatMap(book -> book.soul(WITHER)).isEmpty(), SERVER_ANSWER_TICKS);
+    }
+
+    private static void ariseObserver() {
+        Vec3 observer = AriseStaging.of(WITHER).qaObserver();
+        ariseObserver(observer.x, observer.z);
+    }
+
+    private static void ariseObserver(double side, double back) {
+        ariseObserver(side, back, AriseStaging.of(WITHER).qaObserver().y, 1.35, -2.1);
+    }
+
+    private static void ariseObserver(double side, double back, double eyeY, double targetY, double targetZ) {
+        Vec3 eye = WITHER_SPOT.add(side, eyeY, back);
+        Vec3 target = WITHER_SPOT.add(0, targetY, targetZ);
+        Marker camera = new Marker(EntityType.MARKER, minecraft().level);
+        camera.moveTo(eye.x, eye.y - camera.getEyeHeight(), eye.z,
+                AriseCinematics.yawToward(eye, target), AriseCinematics.pitchToward(eye, target));
+        camera.setOldPosAndRot();
+        minecraft().options.hideGui = true;
+        minecraft().setCameraEntity(camera);
+    }
+
+    private static void restoreAriseCamera() {
+        minecraft().setCameraEntity(player());
+        minecraft().options.hideGui = false;
+    }
+
+    private void ariseTake(String name, double chance) {
+        ariseTake(name, chance, STAGE, SOUL_MOB_PITCH);
+    }
+
+    private void ariseTake(String name, double chance, Vec3 start, float yaw) {
+        ariseBossTake(name, WITHER, chance, start, yaw);
+    }
+
+    private void ariseBossTake(String name, String boss, double chance, Vec3 start, float yaw) {
+        bringAriseBoss(name, boss, start, yaw);
+        startAriseRecording(name);
+        openAriseWindow(name, boss, CORPSE_SHOW_TICKS);
+        startArise(name, chance);
+        finishArise(name);
+        script.pause("hold the last frame of " + name, ARISE_HOLD_TICKS);
+        stopAriseRecording(name);
+    }
+
+    void addAriseFeatureSteps() {
+        script.step("prepare stage for Arise new feature videos", () -> {
+            prepareStage(SOUL_MOB_PITCH);
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            minecraft().getTutorial().setStep(TutorialSteps.NONE);
+            onServerPlayer(player -> player.getAttribute(ModAttributes.SUMMON_CAP).setBaseValue(SUMMON_CAP));
+        }, () -> ClientSetup.isSummoner(player()) && minecraft().levelRenderer.hasRenderedAllSections() && script.ticks() >= SETTLE_TICKS,
+                WORLD_LOAD_TICKS);
+
+        resetWitherSoul();
+        ariseTake("feature_28_empurrao_1p", 0);
+        clearWitherWindow();
+        resetWitherSoul();
+        script.then("place observer for feature_28_empurrao_3p", InWorldQa::ariseObserver);
+        ariseTake("feature_28_empurrao_3p", 0);
+        script.then("restore camera after feature_28_empurrao_3p", InWorldQa::restoreAriseCamera);
+        clearWitherWindow();
+
+        ariseAllyIntroTake("feature_32_entrada_aliado");
+
+        ariseStagingPreviewTake("feature_33_joelho_1p", LOW_BOSS, false);
+        ariseStagingPreviewTake("feature_33_joelho_3p", LOW_BOSS, true);
+        ariseStagingPreviewTake("feature_34_braco_alto_1p", HIGH_BOSS, false);
+        ariseStagingPreviewTake("feature_34_braco_alto_3p", HIGH_BOSS, true);
+
+        resetWitherSoul();
+        script.then("place close observer for feature_36_feixe_observador", () -> ariseObserver(3.9, -2.1));
+        ariseTake("feature_36_feixe_observador", 1);
+        script.then("restore camera after feature_36_feixe_observador", InWorldQa::restoreAriseCamera);
+
+        resetWitherSoul();
+        ariseBossTakeWithAudio("feature_42_warden_resiste_1p", WARDEN, 1, STAGE, SOUL_MOB_PITCH,
+                ModSounds.ARISE_TOUCH_WARDEN.getId(), ModSounds.ARISE_RESIST.getId());
+        resetWitherSoul();
+        script.then("place observer for feature_42_warden_resiste_3p", () -> {
+            Vec3 obs = AriseStaging.of(WARDEN).qaObserver();
+            ariseObserver(obs.x, obs.z, obs.y, 1.55, -1.6);
+        });
+        ariseBossTake("feature_42_warden_resiste_3p", WARDEN, 1, STAGE, SOUL_MOB_PITCH);
+        script.then("restore camera after feature_42_warden_resiste_3p", InWorldQa::restoreAriseCamera);
+    }
+
+    private void clearWitherWindow() {
+        script.step("clear remaining attempts on the failed wither", () -> onServerPlayer(player -> {
+            for (int raise = 0; raise < SPENT_RAISES && Extraction.openWindows(player) > 0; raise++) {
+                raiseWithChance(player, 0);
+            }
+        }), () -> ClientSouls.prompt().attemptsLeft() == 0 && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+    }
+
+    private void ariseAllyIntroTake() {
+        ariseAllyIntroTake("arise_entrada_aliado");
+    }
+
+    private void ariseAllyIntroTake(String name) {
+        boolean[] introSeen = {false};
+        boolean[] secondIntro = {false};
+        script.step("prepare fresh wither soul for first-summon intro " + name, () -> {
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            onServerPlayer(player -> {
+                player.serverLevel().getGameRules().getRule(GameRules.RULE_MOBGRIEFING).set(false, player.getServer());
+                player.connection.teleport(STAGE.x, STAGE.y, STAGE.z, 0, SOUL_MOB_PITCH);
+                SoulBook book = new SoulBook();
+                book.learn(WITHER);
+                book.select(WITHER);
+                player.setData(ModAttachments.SOULS, book);
+                SoulSyncs.send(player);
+            });
+        }, () -> selected(WITHER) && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        startAriseRecording(name);
+        script.pause("frame stage before first summon", SETTLE_TICKS);
+        script.then("summon the wither for the first time", () -> onServerPlayer(Allies::summon));
+        script.waitFor("the first-summon ally intro runs and finishes", () -> {
+            if (SummonReveal.introActive()) {
+                introSeen[0] = true;
+            }
+            return introSeen[0] && !SummonReveal.introActive() && script.ticks() >= SETTLE_TICKS;
+        }, ALLY_INTRO_TICKS);
+        script.pause("hold the summoned wither after the intro", SETTLE_TICKS);
+        stopAriseRecording(name);
+        script.then("verify the first summon played the intro", () -> script.expect("first boss summon plays the first-person intro", introSeen[0]));
+        script.step("dismiss the wither and summon it a second time", () -> onServerPlayer(player -> {
+            Allies.dismissAll(player);
+            Allies.summon(player);
+        }), () -> {
+            if (SummonReveal.introActive()) {
+                secondIntro[0] = true;
+            }
+            return script.ticks() >= SETTLE_TICKS * 2;
+        }, ALLY_INTRO_TICKS);
+        script.then("verify the second summon does not replay the intro and clean up", () -> {
+            script.expect("second boss summon does not replay the first-person intro", !secondIntro[0] && !SummonReveal.introActive());
+            onServerPlayer(Allies::dismissAll);
+        });
+    }
+
+    private void ariseStagingPreviewTake(String name, String species, boolean observer) {
+        AriseStaging staging = AriseStaging.of(species);
+        double width = SoulSpecies.type(species).map(type -> (double) type.getWidth()).orElse(1.0);
+        float height = SoulSpecies.type(species).map(EntityType::getHeight).orElse(2.0f);
+        Vec3 start = WITHER_SPOT.add(0, 0, -(width / 2 + staging.readyMargin() + 1.5));
+        Vec3 ready = WITHER_SPOT.add(0, 0, -(width / 2 + staging.readyMargin()));
+        Vec3 end = WITHER_SPOT.add(0, 0, -(width / 2 + staging.contactMargin()));
+        int delay = AriseCinematics.walkDelay(start.subtract(staging.kneel() ? end : ready).horizontalDistance());
+        boolean[] arrived = {false};
+        script.step("position player for " + name, () -> {
+            minecraft().options.setCameraType(CameraType.FIRST_PERSON);
+            onServerPlayer(player -> player.connection.teleport(start.x, start.y, start.z, 0, SOUL_MOB_PITCH));
+        }, () -> player().position().subtract(start).horizontalDistance() < 0.2 && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+        if (observer) {
+            script.then("place observer for " + name, () -> {
+                if (staging.kneel()) {
+                    ariseObserver(3.1, -1.5, 1.15, 0.80, -1.1);
+                } else {
+                    ariseObserver(6.2, -2.8, Math.max(1.9, height * 0.52), Math.max(1.5, height * 0.45), -2.4);
+                }
+            });
+        }
+        startAriseRecording(name);
+        script.then("start staged preview for " + name, () -> {
+            long now = ClientSouls.gameTime();
+            var window = new SoulPayloads.ExtractionPrompt(now + 400, 3, 3);
+            BossCorpses.accept(new SoulPayloads.BossCorpse(species, WITHER_SPOT, 180f, window, now, 400));
+            AriseScene.start(new SoulPayloads.AriseCinematic(player().getId(), species, WITHER_SPOT, ready, end,
+                    SoulBook.DEFAULT_COLOR, true, delay));
+        });
+        script.waitFor("the cinematic of " + name + " ends", () -> {
+            if (!arrived[0] && script.ticks() >= AriseCinematics.SUCCESS_EXIT_TICK + delay) {
+                arrived[0] = true;
+                onServerPlayer(player -> player.connection.teleport(end.x, end.y, end.z,
+                        AriseCinematics.yawToward(end, WITHER_SPOT), 0));
+            }
+            return !AriseScene.active() && script.ticks() >= ARISE_HOLD_TICKS;
+        }, ARISE_TICKS);
+        script.pause("hold last frame of " + name, ARISE_HOLD_TICKS);
+        stopAriseRecording(name);
+        script.then("clean up staged preview for " + name, () -> {
+            BossCorpses.accept(SoulPayloads.BossCorpse.gone(WITHER_SPOT));
+            if (observer) {
+                restoreAriseCamera();
+            }
+        });
+    }
+
+    private void ariseBossTakeWithAudio(String name, String boss, double chance, Vec3 start, float yaw, ResourceLocation expectedSound,
+                                        ResourceLocation expectedResistSound) {
+        long[] startedAt = {-1};
+        long[] touchTick = {-1};
+        long[] resistTick = {-1};
+        float[] minAmbient = {1};
+        float[] minMusic = {1};
+        float[] minPlayers = {1};
+        SoundEventListener listener = (sound, events, range) -> {
+            if (startedAt[0] < 0) {
+                return;
+            }
+            if (expectedSound.equals(sound.getLocation()) && touchTick[0] < 0) {
+                touchTick[0] = ClientSouls.gameTime() - startedAt[0];
+            }
+            if (expectedResistSound != null && expectedResistSound.equals(sound.getLocation()) && resistTick[0] < 0) {
+                resistTick[0] = ClientSouls.gameTime() - startedAt[0];
+            }
+        };
+        bringAriseBoss(name, boss, start, yaw);
+        startAriseRecording(name);
+        openAriseWindow(name, boss, CORPSE_SHOW_TICKS);
+        script.then("listen for touch sound of " + name, () -> minecraft().getSoundManager().addListener(listener));
+        startArise(name, chance);
+        script.then("record start tick of " + name, () -> startedAt[0] = ClientSouls.gameTime());
+        script.waitFor("the cinematic of " + name + " ends", () -> {
+            minAmbient[0] = Math.min(minAmbient[0], AriseScene.soundScale(SoundSource.AMBIENT));
+            minMusic[0] = Math.min(minMusic[0], AriseScene.soundScale(SoundSource.MUSIC));
+            minPlayers[0] = Math.min(minPlayers[0], AriseScene.soundScale(SoundSource.PLAYERS));
+            return !AriseScene.active() && script.ticks() >= ARISE_HOLD_TICKS;
+        }, ARISE_TICKS);
+        script.then("verify touch sound and pre-contact hush for " + name, () -> {
+            minecraft().getSoundManager().removeListener(listener);
+            script.expect("touch sound " + expectedSound + " played near contact in " + name + " (tick " + touchTick[0] + ")",
+                    touchTick[0] >= 85 && touchTick[0] <= 190);
+            if (expectedResistSound != null) {
+                script.expect("resist sound " + expectedResistSound + " played after contact in " + name + " (tick " + resistTick[0] + ")",
+                        resistTick[0] > touchTick[0] && resistTick[0] <= touchTick[0] + 45);
+            }
+            script.expect("ambient and music hushed before contact in " + name + " (ambient=" + minAmbient[0] + ", music=" + minMusic[0] + ")",
+                    minAmbient[0] < 0.35f && minMusic[0] < 0.35f && minPlayers[0] == 1f);
+            script.expect("ambient and music volume restored after " + name,
+                    AriseScene.soundScale(SoundSource.AMBIENT) == 1f && AriseScene.soundScale(SoundSource.MUSIC) == 1f);
+        });
+        script.pause("hold the last frame of " + name, ARISE_HOLD_TICKS);
+        stopAriseRecording(name);
+    }
+
+    private void startAriseRecording(String name) {
+        script.then("start recording " + name, () -> QaVideo.start(name));
+    }
+
+    private void stopAriseRecording(String name) {
+        script.then("stop recording " + name, () -> script.expect("the video " + name + " was written", QaVideo.stop()));
+    }
+
+    private void finishArise(String name) {
+        script.waitFor("the cinematic of " + name + " ends", () -> !AriseScene.active() && script.ticks() >= ARISE_HOLD_TICKS, ARISE_TICKS);
+    }
+
+    private void bringAriseWither(String name) {
+        bringAriseWither(name, STAGE, SOUL_MOB_PITCH);
+    }
+
+    private void bringAriseWither(String name, Vec3 start, float yaw) {
+        bringAriseBoss(name, WITHER, start, yaw);
+    }
+
+    private void bringAriseBoss(String name, String boss, Vec3 start, float yaw) {
+        script.step("bring " + boss + " to the stage for " + name, () -> onServerPlayer(player -> {
+                    player.connection.teleport(start.x, start.y, start.z, yaw, SOUL_MOB_PITCH);
+                    spawn(player, boss, WITHER_SPOT).filter(Mob.class::isInstance).map(Mob.class::cast)
+                            .ifPresent(mob -> mob.setNoAi(true));
+                }),
+                () -> clientEntity(boss).isPresent() && script.ticks() >= SETTLE_TICKS, SERVER_ANSWER_TICKS);
+    }
+
+    private void openAriseWindow(String name) {
+        openAriseWindow(name, CORPSE_SHOW_TICKS);
+    }
+
+    private void openAriseWindow(String name, int previewTicks) {
+        openAriseWindow(name, WITHER, previewTicks);
+    }
+
+    private void openAriseWindow(String name, String boss, int previewTicks) {
+        script.step("kill " + boss + " for " + name, () -> onServerPlayer(player -> killNear(player, boss)),
+                () -> ClientSouls.prompt().attemptsLeft() > 0 && script.ticks() >= previewTicks, SERVER_ANSWER_TICKS);
+    }
+
+    private void startArise(String name, double chance) {
+        script.step("raise the wither for " + name, () -> onServerPlayer(player -> raiseWithChance(player, chance)),
+                AriseScene::active, ARISE_START_TICKS);
     }
 
     private void prepareStage(int pitch) {
