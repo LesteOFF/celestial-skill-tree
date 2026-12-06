@@ -6,6 +6,7 @@ public final class CubicBezier {
     public static final CubicBezier ARRANQUE_TARDIO = new CubicBezier(1, 0, 0.75, 1);
     public static final CubicBezier FREIO_LONGO = new CubicBezier(0.35, 0, 0, 1);
     public static final CubicBezier GEO_ALL_DAY = new CubicBezier(0.37, 0, 0.33, 0.98);
+    public static final CubicBezier PASSA_E_VOLTA = new CubicBezier(0.34, 1.56, 0.64, 1);
 
     private static final int NEWTON_STEPS = 8;
     private static final int BISECTION_STEPS = 30;

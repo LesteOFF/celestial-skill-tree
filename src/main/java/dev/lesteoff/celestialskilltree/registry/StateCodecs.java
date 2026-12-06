@@ -67,7 +67,8 @@ public final class StateCodecs {
             Codec.STRING.listOf().optionalFieldOf("nodes", List.of()).forGetter(Soul::nodes),
             Codec.STRING.optionalFieldOf("name").forGetter(Soul::name),
             Codec.LONG.optionalFieldOf("cooldown_until", 0L).forGetter(Soul::cooldownUntil),
-            Codec.BOOL.optionalFieldOf("awaiting_approval", false).forGetter(Soul::awaitingApproval)
+            Codec.BOOL.optionalFieldOf("awaiting_approval", false).forGetter(Soul::awaitingApproval),
+            Codec.BOOL.optionalFieldOf("summoned", false).forGetter(Soul::summoned)
     ).apply(i, Soul::new));
 
     private static final Codec<AllyMode> ALLY_MODE = Codec.STRING.xmap(

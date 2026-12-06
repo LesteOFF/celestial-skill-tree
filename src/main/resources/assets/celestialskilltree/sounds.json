@@ -1,4 +1,4 @@
-{
+  {
   "entity.falling_star.falling": {
     "subtitle": "subtitles.celestialskilltree.falling_star.falling",
     "sounds": [
@@ -67,6 +67,24 @@
     "subtitle": "subtitles.celestialskilltree.soul.convert_fail",
     "sounds": [
       {"name": "celestialskilltree:summon/convert_fail", "volume": 0.35}
+    ]
+  },
+  "arise.touch": {
+    "subtitle": "subtitles.celestialskilltree.arise.touch",
+    "sounds": [
+      {"name": "minecraft:particle.soul_escape", "type": "event"}
+    ]
+  },
+  "arise.touch.warden": {
+    "subtitle": "subtitles.celestialskilltree.arise.touch.warden",
+    "sounds": [
+      {"name": "minecraft:block.sculk_catalyst.bloom", "type": "event"}
+    ]
+  },
+  "arise.resist": {
+    "subtitle": "subtitles.celestialskilltree.arise.resist",
+    "sounds": [
+      {"name": "minecraft:entity.warden.roar", "type": "event"}
     ]
   }
 }

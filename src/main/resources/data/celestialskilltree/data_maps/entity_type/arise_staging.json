@@ -1,0 +1,32 @@
+{
+  "values": {
+    "minecraft:wither": {
+      "touch_height": 0.52,
+      "chest_depth": 0.38,
+      "chest_surface": 0.31,
+      "touch_aside": 0.19,
+      "ready_margin": 1.45,
+      "contact_margin": 0.38,
+      "head_drop": 50,
+      "body_tilt": 25,
+      "hover": 0.3,
+      "soul_tint": "#8FC8FF",
+      "qa_observer": [-5.1, 1.82, -2.8]
+    },
+    "minecraft:warden": {
+      "touch_height": 0.52,
+      "chest_depth": 0.0,
+      "chest_surface": 0.36,
+      "touch_aside": 0.12,
+      "ready_margin": 1.3,
+      "contact_margin": 0.32,
+      "head_drop": 35,
+      "body_tilt": 18,
+      "hover": 0.0,
+      "soul_tint": "#7FE0FF",
+      "qa_observer": [-4.6, 1.7, -2.4],
+      "touch_sound": "celestialskilltree:arise.touch.warden",
+      "resists": true
+    }
+  }
+}

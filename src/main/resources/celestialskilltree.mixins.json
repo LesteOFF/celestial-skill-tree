@@ -15,7 +15,13 @@
     "BufferSourceMixin",
     "BossHealthOverlayMixin",
     "FogRendererMixin",
-    "CirrusCloudRendererMixin"
+    "CirrusCloudRendererMixin",
+    "AriseCameraMixin",
+    "AriseActorOffsetMixin",
+    "AriseActorArmsMixin",
+    "AriseSoundMixin",
+    "WalkAnimationStateAccessor",
+    "WitherBossAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

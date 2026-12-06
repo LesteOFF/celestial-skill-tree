@@ -27,3 +27,5 @@ No code, art or sound is copied from these projects.
 - The skill tree is inspired by [Passive Skill Tree](https://www.curseforge.com/minecraft/mc-mods/passive-skill-tree) by Daripher.
 - The eclipse, falling star and star shower events and their sounds are inspired by
   [Nyx](https://www.curseforge.com/minecraft/mc-mods/nyx) by Ellpeck (MIT License) and its port Hyxcate.
+- The way the Arise actor's arms are posed in code, inside `HumanoidModel.setupAnim`, is inspired by
+  [Cinematic Interactions](https://github.com/neoldev/CinematicInteractions) by dyslexic (MIT License).

@@ -102,6 +102,15 @@ public final class SoulBook {
         return soul != null && gameTime >= soul.cooldownUntil();
     }
 
+    public boolean markSummoned(String species) {
+        Soul soul = souls.get(species);
+        if (soul == null || soul.summoned()) {
+            return false;
+        }
+        souls.put(species, soul.withSummoned());
+        return true;
+    }
+
     public void rename(String species, String name) {
         souls.computeIfPresent(species, (key, soul) -> soul.withName(Optional.of(name).filter(text -> !text.isEmpty())));
     }

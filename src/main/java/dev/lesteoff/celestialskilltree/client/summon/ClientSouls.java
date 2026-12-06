@@ -67,6 +67,7 @@ public final class ClientSouls {
 
     public static void onAllyLook(SoulPayloads.AllyLook look) {
         ALLY_LOOKS.put(look.entityId(), look);
+        SummonReveal.onAllyLook(look);
     }
 
     public static void forgetAlly(int entityId) {
@@ -129,10 +130,11 @@ public final class ClientSouls {
         abilities = SoulPayloads.AbilityBar.NONE;
         ALLY_LOOKS.clear();
         COOLDOWNS.clear();
+        SummonReveal.reset();
     }
 
     public static void preview(int entityId, int color, Runnable draw) {
-        ALLY_LOOKS.put(entityId, new SoulPayloads.AllyLook(entityId, color, REVEALED_LONG_AGO, NO_OWNER));
+        ALLY_LOOKS.put(entityId, new SoulPayloads.AllyLook(entityId, color, REVEALED_LONG_AGO, NO_OWNER, false));
         try {
             draw.run();
         } finally {

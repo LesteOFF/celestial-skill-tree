@@ -30,6 +30,7 @@ public final class ModTags {
     public static final TagKey<EntityType<?>> RITUAL_CONSTELLATED = entityType("ritual_constellated");
     public static final TagKey<EntityType<?>> INHERITS_TREE = entityType("inherits_tree");
     public static final TagKey<EntityType<?>> CANNOT_BE_SUMMONED = entityType("cannot_be_summoned");
+    public static final TagKey<EntityType<?>> ARISE_CINEMATIC = entityType("arise_cinematic");
     public static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", "bosses"));
 
     private ModTags() {

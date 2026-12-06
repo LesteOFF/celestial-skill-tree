@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "name": "arise_recoil",
+  "author": "Celestial Skill Tree",
+  "description": "The summoner withdraws and guards their arm when the first ritual fails.",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 20,
+    "isLoop": false,
+    "degrees": true,
+    "easeBeforeKeyframe": true,
+    "moves": [
+      {"tick": 0, "easing": "EASEINOUTCUBIC", "comment": "release", "body": {"pitch": 6, "yaw": -7, "roll": 3}},
+      {"tick": 4, "comment": "retreat", "easing": "EASEOUTCUBIC", "body": {"pitch": -9, "yaw": 9, "roll": -6}},
+      {"tick": 8, "comment": "guard", "easing": "EASEINOUTCUBIC", "body": {"pitch": 3, "yaw": -3, "roll": 2}},
+      {"tick": 20, "easing": "EASEOUTCUBIC", "body": {"pitch": 0, "yaw": 0, "roll": 0}}
+    ]
+  }
+}

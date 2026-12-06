@@ -14,6 +14,7 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.particles.ParticleTypes;
 import dev.lesteoff.celestialskilltree.server.ClassRequests;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -30,6 +31,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -42,17 +44,22 @@ public final class Extraction {
     private Extraction() {
     }
 
-    private static final class Death {
-        private final String species;
-        private final Vec3 position;
-        private final float yaw;
+    static final class Death {
+        final String species;
+        final Vec3 position;
+        final float yaw;
         private final long time;
         private final boolean boss;
         private final double maxHealth;
         private final int attemptsMax;
+        private final boolean corpse;
+        private final int windowTicks;
         private int attemptsLeft;
+        private long pausedAt = -1;
+        private long pausedTicks;
+        boolean staged;
 
-        private Death(String species, Vec3 position, float yaw, long time, boolean boss, double maxHealth, int attempts) {
+        private Death(String species, Vec3 position, float yaw, long time, boolean boss, double maxHealth, int attempts, boolean corpse) {
             this.species = species;
             this.position = position;
             this.yaw = yaw;
@@ -61,10 +68,29 @@ public final class Extraction {
             this.maxHealth = maxHealth;
             this.attemptsMax = attempts;
             this.attemptsLeft = attempts;
+            this.corpse = corpse;
+            this.windowTicks = ServerConfig.EXTRACTION_WINDOW_SECONDS.get() * SharedConstants.TICKS_PER_SECOND;
         }
 
         private long expiresAt() {
-            return time + (long) ServerConfig.EXTRACTION_WINDOW_SECONDS.get() * SharedConstants.TICKS_PER_SECOND;
+            return time + windowTicks + pausedTicks;
+        }
+
+        void pause(long now) {
+            pausedAt = now;
+        }
+
+        private void resume(long now) {
+            pausedTicks += now - pausedAt;
+            pausedAt = -1;
+        }
+
+        private boolean paused() {
+            return pausedAt >= 0;
+        }
+
+        private SoulPayloads.ExtractionPrompt window() {
+            return new SoulPayloads.ExtractionPrompt(expiresAt(), attemptsLeft, attemptsMax);
         }
     }
 
@@ -73,22 +99,50 @@ public final class Extraction {
     }
 
     public static void raise(ServerPlayer player) {
-        Deque<Death> deaths = live(player);
-        Death latest = deaths.peekLast();
+        if (AriseCinematics.playing(player)) {
+            return;
+        }
+        Death latest = live(player).peekLast();
         if (latest == null) {
             return;
         }
         SkillEvents.SoulExtracting extracting = SkillEvents.post(new SkillEvents.SoulExtracting(player, latest.species, chance(player, latest)));
         boolean success = !extracting.isCanceled() && player.getRandom().nextDouble() < extracting.getChance();
+        if (latest.corpse && !latest.staged && AriseCinematics.stages(player, latest.species)) {
+            AriseCinematics.start(player, latest, success);
+            return;
+        }
         SoulRituals.attempted(player);
-        SoulRituals.converted(player, latest.species, latest.position, latest.yaw, success);
+        resolve(player, latest, success);
+    }
+
+    static void resolve(ServerPlayer player, Death death, boolean success) {
+        var result = new SoulPayloads.SoulConversion.Result(success, death.paused());
+        SoulRituals.converted(player, death.species, death.position, death.yaw, result);
         if (success) {
-            deaths.remove(latest);
-            extract(player, latest);
-        } else if (--latest.attemptsLeft <= 0) {
-            deaths.remove(latest);
+            forget(player, death);
+            extract(player, death);
+        } else if (--death.attemptsLeft <= 0) {
+            forget(player, death);
+        } else if (!death.paused()) {
+            showBossWindow(player, death);
         }
         prompt(player);
+    }
+
+    static void resume(ServerPlayer player, Death death) {
+        Deque<Death> deaths = live(player);
+        if (death.paused() && deaths.remove(death)) {
+            death.resume(player.serverLevel().getGameTime());
+            deaths.addLast(death);
+            showBossWindow(player, death);
+            prompt(player);
+        }
+    }
+
+    private static void forget(ServerPlayer player, Death death) {
+        live(player).remove(death);
+        hideBossCorpse(player.serverLevel(), death);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
@@ -117,17 +171,38 @@ public final class Extraction {
             }
             int before = OPEN.getOrDefault(owner, new ArrayDeque<>()).size();
             Deque<Death> deaths = live(player);
-            deaths.forEach(death -> player.serverLevel().sendParticles(ParticleTypes.SOUL, death.position.x, death.position.y + 0.5,
-                    death.position.z, 3, 0.3, 0.4, 0.3, 0.02));
+            deaths.stream().filter(death -> !death.corpse).forEach(death -> showWindow(player.serverLevel(), death));
             if (deaths.size() != before) {
                 prompt(player);
             }
         }
     }
 
+    private static void showWindow(ServerLevel level, Death death) {
+        Vec3 at = death.position;
+        level.sendParticles(ParticleTypes.SOUL, at.x, at.y + 0.5, at.z, 3, 0.3, 0.4, 0.3, 0.02);
+    }
+
+    @SubscribeEvent
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            discardWindows(player.getUUID(), player.getServer().getLevel(event.getFrom()));
+            prompt(player);
+        }
+    }
+
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        OPEN.remove(event.getEntity().getUUID());
+        if (event.getEntity() instanceof ServerPlayer player) {
+            discardWindows(player.getUUID(), player.serverLevel());
+        }
+    }
+
+    private static void discardWindows(UUID owner, ServerLevel level) {
+        Deque<Death> deaths = OPEN.remove(owner);
+        if (deaths != null && level != null) {
+            deaths.forEach(death -> hideBossCorpse(level, death));
+        }
     }
 
     private static Optional<ServerPlayer> extractor(Entity killer) {
@@ -140,18 +215,51 @@ public final class Extraction {
     private static void remember(ServerPlayer player, LivingEntity victim) {
         Deque<Death> deaths = OPEN.computeIfAbsent(player.getUUID(), uuid -> new ArrayDeque<>());
         int attempts = ServerConfig.BASE_ATTEMPTS.get() + (int) player.getAttributeValue(ModAttributes.EXTRACTION_ATTEMPTS);
-        deaths.addLast(new Death(SoulSpecies.key(victim.getType()), victim.position(), victim.yBodyRot, player.serverLevel().getGameTime(),
-                SoulSpecies.isBoss(victim.getType()), victim.getMaxHealth(), attempts));
-        while (deaths.size() > ServerConfig.REMEMBERED_DEATHS.get()) {
-            deaths.removeFirst();
+        String species = SoulSpecies.key(victim.getType());
+        boolean corpse = AriseCinematics.stages(player, species);
+        Vec3 position = corpse ? AriseCinematics.grounded(victim) : victim.position();
+        float yaw = corpse ? AriseCinematics.yawToward(position, player.position()) : victim.yBodyRot;
+        Death death = new Death(species, position, yaw, player.serverLevel().getGameTime(),
+                SoulSpecies.isBoss(victim.getType()), victim.getMaxHealth(), attempts, corpse);
+        deaths.addLast(death);
+        trimWindows(player.serverLevel(), deaths, death);
+        if (deaths.peekLast() == death) {
+            showBossWindow(player, death);
         }
         prompt(player);
+    }
+
+    private static void trimWindows(ServerLevel level, Deque<Death> deaths, Death newest) {
+        Iterator<Death> oldest = deaths.iterator();
+        int limit = ServerConfig.REMEMBERED_DEATHS.get();
+        while (deaths.size() > limit && oldest.hasNext()) {
+            Death death = oldest.next();
+            if (!death.paused()) {
+                oldest.remove();
+                if (death != newest) {
+                    hideBossCorpse(level, death);
+                }
+            }
+        }
+    }
+
+    private static void hideBossCorpse(ServerLevel level, Death death) {
+        if (death.corpse) {
+            AriseCinematics.showCorpse(level, SoulPayloads.BossCorpse.gone(death.position));
+        }
+    }
+
+    private static void showBossWindow(ServerPlayer player, Death death) {
+        if (death.corpse) {
+            AriseCinematics.showCorpse(player.serverLevel(), new SoulPayloads.BossCorpse(death.species, death.position, death.yaw,
+                    death.window(), death.time, death.windowTicks));
+        }
     }
 
     private static Deque<Death> live(ServerPlayer player) {
         Deque<Death> deaths = OPEN.getOrDefault(player.getUUID(), new ArrayDeque<>());
         long now = player.serverLevel().getGameTime();
-        deaths.removeIf(death -> now >= death.expiresAt());
+        deaths.removeIf(death -> !death.paused() && now >= death.expiresAt());
         if (deaths.isEmpty()) {
             OPEN.remove(player.getUUID());
         }
@@ -162,7 +270,7 @@ public final class Extraction {
         ExtractionOdds odds = ServerConfig.extractionOdds();
         double ordinary = player.getData(ModAttachments.DIFFICULTY).health().ordinary();
         double strength = ExtractionOdds.strength(death.maxHealth, ordinary, AttunementEvents.healthDoublings(player));
-        double seconds = (player.serverLevel().getGameTime() - death.time) / (double) SharedConstants.TICKS_PER_SECOND;
+        double seconds = (player.serverLevel().getGameTime() - death.time - death.pausedTicks) / (double) SharedConstants.TICKS_PER_SECOND;
         return odds.chance(strength, seconds, player.getAttributeValue(ModAttributes.EXTRACTION_CHANCE), death.boss);
     }
 
@@ -180,7 +288,7 @@ public final class Extraction {
     private static void prompt(ServerPlayer player) {
         Death latest = OPEN.getOrDefault(player.getUUID(), new ArrayDeque<>()).peekLast();
         SoulPayloads.ExtractionPrompt prompt = latest == null ? SoulPayloads.ExtractionPrompt.NONE
-                : new SoulPayloads.ExtractionPrompt(latest.expiresAt(), latest.attemptsLeft, latest.attemptsMax);
+                : latest.window();
         if (player.connection != null && player.connection.hasChannel(prompt)) {
             PacketDistributor.sendToPlayer(player, prompt);
         }

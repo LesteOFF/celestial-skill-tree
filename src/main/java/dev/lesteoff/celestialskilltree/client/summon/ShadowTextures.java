@@ -23,6 +23,7 @@ final class ShadowTextures {
     private static final int OPAQUE_BLACK = 0xFF000000;
     private static final Map<ResourceLocation, Optional<ResourceLocation>> SKINS = new HashMap<>();
     private static final Map<ResourceLocation, Optional<ResourceLocation>> EYES = new HashMap<>();
+    private static final Map<ResourceLocation, Optional<ResourceLocation>> FEATURES = new HashMap<>();
 
     private ShadowTextures() {
     }
@@ -33,6 +34,10 @@ final class ShadowTextures {
 
     static Optional<ResourceLocation> eyes(ResourceLocation texture) {
         return EYES.computeIfAbsent(texture, key -> register("eyes", key, ShadowTextures::lit));
+    }
+
+    static Optional<ResourceLocation> features(ResourceLocation texture) {
+        return FEATURES.computeIfAbsent(texture, key -> register("features", key, ShadowTextures::featureGlow));
     }
 
     private static Optional<ResourceLocation> register(String kind, ResourceLocation source, UnaryOperator<NativeImage> derive) {
@@ -101,6 +106,25 @@ final class ShadowTextures {
                 int abgr = source.getPixelRGBA(x, y);
                 int light = ShadowSkin.luma(abgr) * (abgr >>> 24) / 255;
                 glow.setPixelRGBA(x, y, OPAQUE_BLACK | light << 16 | light << 8 | light);
+            }
+        }
+        return glow;
+    }
+
+    private static NativeImage featureGlow(NativeImage source) {
+        int width = source.getWidth();
+        int height = source.getHeight();
+        int[] pixels = new int[width * height];
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                pixels[y * width + x] = source.getPixelRGBA(x, y);
+            }
+        }
+        int[] mask = ShadowSkin.eyeMask(pixels, width, height);
+        NativeImage glow = new NativeImage(width, height, false);
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                glow.setPixelRGBA(x, y, mask[y * width + x]);
             }
         }
         return glow;

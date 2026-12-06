@@ -15,6 +15,8 @@ import java.util.List;
 
 public final class SoulPayloads {
     private static final StreamCodec<ByteBuf, String> SPECIES = ByteBufCodecs.stringUtf8(256);
+    private static final StreamCodec<ByteBuf, Vec3> POSITION = StreamCodec.composite(ByteBufCodecs.DOUBLE, Vec3::x,
+            ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
 
     private SoulPayloads() {
     }
@@ -106,28 +108,88 @@ public final class SoulPayloads {
         }
     }
 
-    public record AllyLook(int entityId, int color, long summonedAt, int ownerId) implements CustomPacketPayload {
+    public record AllyLook(int entityId, int color, long summonedAt, int ownerId, boolean debut) implements CustomPacketPayload {
         public static final Type<AllyLook> TYPE = typeOf("ally_look");
         public static final StreamCodec<ByteBuf, AllyLook> CODEC = StreamCodec.composite(
                 ByteBufCodecs.VAR_INT, AllyLook::entityId, ByteBufCodecs.INT, AllyLook::color, ByteBufCodecs.VAR_LONG, AllyLook::summonedAt,
-                ByteBufCodecs.VAR_INT, AllyLook::ownerId, AllyLook::new);
+                ByteBufCodecs.VAR_INT, AllyLook::ownerId, ByteBufCodecs.BOOL, AllyLook::debut, AllyLook::new);
 
         public Type<AllyLook> type() {
             return TYPE;
         }
     }
 
-    public record SoulConversion(String species, Vec3 position, float yaw, int color, boolean success, int playerId)
+    public record SoulConversion(String species, Vec3 position, float yaw, int color, Result result, int playerId)
             implements CustomPacketPayload {
+        public record Result(boolean success, boolean cinematic) {
+            private static final StreamCodec<ByteBuf, Result> CODEC = StreamCodec.composite(
+                    ByteBufCodecs.BOOL, Result::success, ByteBufCodecs.BOOL, Result::cinematic, Result::new);
+        }
+
         public static final Type<SoulConversion> TYPE = typeOf("soul_conversion");
-        private static final StreamCodec<ByteBuf, Vec3> POSITION = StreamCodec.composite(ByteBufCodecs.DOUBLE, Vec3::x,
-                ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
         public static final StreamCodec<ByteBuf, SoulConversion> CODEC = StreamCodec.composite(
                 SPECIES, SoulConversion::species, POSITION, SoulConversion::position, ByteBufCodecs.FLOAT, SoulConversion::yaw,
-                ByteBufCodecs.INT, SoulConversion::color, ByteBufCodecs.BOOL, SoulConversion::success,
+                ByteBufCodecs.INT, SoulConversion::color, Result.CODEC, SoulConversion::result,
                 ByteBufCodecs.VAR_INT, SoulConversion::playerId, SoulConversion::new);
 
         public Type<SoulConversion> type() {
+            return TYPE;
+        }
+    }
+
+    public record BossCorpse(String species, Vec3 position, float yaw, ExtractionPrompt window, long openedAt, int windowTicks)
+            implements CustomPacketPayload {
+        public static final Type<BossCorpse> TYPE = typeOf("boss_corpse");
+        public static final StreamCodec<ByteBuf, BossCorpse> CODEC = StreamCodec.composite(
+                SPECIES, BossCorpse::species, POSITION, BossCorpse::position, ByteBufCodecs.FLOAT, BossCorpse::yaw,
+                ExtractionPrompt.CODEC, BossCorpse::window, ByteBufCodecs.VAR_LONG, BossCorpse::openedAt,
+                ByteBufCodecs.VAR_INT, BossCorpse::windowTicks, BossCorpse::new);
+
+        public static BossCorpse gone(Vec3 position) {
+            return new BossCorpse("", position, 0, ExtractionPrompt.NONE, 0, 0);
+        }
+
+        public boolean removed() {
+            return windowTicks == 0;
+        }
+
+        public Type<BossCorpse> type() {
+            return TYPE;
+        }
+    }
+
+    public record AriseCinematic(int playerId, String species, Vec3 corpse, Vec3 ready, Vec3 end, int color, boolean success, int walkDelay)
+            implements CustomPacketPayload {
+        public static final Type<AriseCinematic> TYPE = typeOf("arise_cinematic");
+        public static final StreamCodec<ByteBuf, AriseCinematic> CODEC = StreamCodec.of(AriseCinematic::write, AriseCinematic::read);
+
+        private static void write(ByteBuf buffer, AriseCinematic cinematic) {
+            ByteBufCodecs.VAR_INT.encode(buffer, cinematic.playerId);
+            SPECIES.encode(buffer, cinematic.species);
+            POSITION.encode(buffer, cinematic.corpse);
+            POSITION.encode(buffer, cinematic.ready);
+            POSITION.encode(buffer, cinematic.end);
+            ByteBufCodecs.INT.encode(buffer, cinematic.color);
+            ByteBufCodecs.BOOL.encode(buffer, cinematic.success);
+            ByteBufCodecs.VAR_INT.encode(buffer, cinematic.walkDelay);
+        }
+
+        private static AriseCinematic read(ByteBuf buffer) {
+            return new AriseCinematic(ByteBufCodecs.VAR_INT.decode(buffer), SPECIES.decode(buffer), POSITION.decode(buffer),
+                    POSITION.decode(buffer), POSITION.decode(buffer), ByteBufCodecs.INT.decode(buffer), ByteBufCodecs.BOOL.decode(buffer),
+                    ByteBufCodecs.VAR_INT.decode(buffer));
+        }
+
+        public Type<AriseCinematic> type() {
+            return TYPE;
+        }
+    }
+
+    public record AriseEnd(int playerId) implements CustomPacketPayload {
+        public static final Type<AriseEnd> TYPE = typeOf("arise_end");
+        public static final StreamCodec<ByteBuf, AriseEnd> CODEC = ByteBufCodecs.VAR_INT.map(AriseEnd::new, AriseEnd::playerId);
+
+        public Type<AriseEnd> type() {
             return TYPE;
         }
     }

@@ -11,6 +11,8 @@ public final class ClientConfig {
     public static final ModConfigSpec.DoubleValue PAN_SPEED;
     public static final ModConfigSpec.DoubleValue GLOW_INTENSITY;
     public static final ModConfigSpec.DoubleValue UI_SOUND_VOLUME;
+    public static final ModConfigSpec.DoubleValue CAMERA_SWAY;
+    public static final ModConfigSpec.BooleanValue CINEMATIC_FOV;
     public static final ModConfigSpec.BooleanValue BACKGROUND_DECORATIONS;
     public static final ModConfigSpec.BooleanValue REDUCED_MOTION;
     public static final ModConfigSpec.BooleanValue DETAILED_TOOLTIPS;
@@ -40,13 +42,19 @@ public final class ClientConfig {
                 .defineInRange("glowIntensity", 1.0, 0.0, 2.0);
         BACKGROUND_DECORATIONS = builder.comment("Draw the Astral Observatory scenery (off = plain dark backdrop)")
                 .define("backgroundDecorations", true);
-        REDUCED_MOTION = builder.comment("Disable parallax, drifting motes and pulsing highlights").define("reducedMotion", false);
+        REDUCED_MOTION = builder.comment("Disable parallax, drifting motes and pulsing highlights, and calm the Arise cinematic camera")
+                .define("reducedMotion", false);
         HIGH_CONTRAST = builder.comment("Brighter locked nodes, inactive connections and secondary text").define("highContrast", false);
         COMMUNITY_PANEL_SIDE = builder.comment("Side of the community screen's panels").defineEnum("communityPanelSide", PanelSide.LEFT);
         builder.pop();
         builder.push("feedback");
         UI_SOUND_VOLUME = builder.comment("Volume of the skill tree interface sounds; 0 mutes them")
                 .defineInRange("uiSoundVolume", 0.5, 0.0, 1.0);
+        builder.pop();
+        builder.push("cinematic");
+        CAMERA_SWAY = builder.comment("Strength of the walking sway, step bob and breathing of the Arise camera; 0 keeps it steady")
+                .defineInRange("cameraSway", 1.0, 0.0, 1.5);
+        CINEMATIC_FOV = builder.comment("Widen the field of view while the hand reaches the boss").define("cinematicFov", true);
         builder.pop();
         SPEC = builder.build();
     }

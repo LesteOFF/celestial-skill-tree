@@ -19,6 +19,7 @@ import dev.lesteoff.celestialskilltree.progression.SoulBook;
 import dev.lesteoff.celestialskilltree.progression.SoulRules;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
+import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -37,6 +38,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.event.EventHooks;
+import net.neoforged.neoforge.network.PacketDistributor;
 import net.minecraft.world.entity.player.Player;
 
 import java.util.ArrayList;
@@ -91,6 +93,10 @@ public final class Allies {
         }
         PetInheritance.inherit(ally, player);
         ally.setNoAi(true);
+        boolean debut = (boss || type.get().is(ModTags.ARISE_CINEMATIC)) && book.markSummoned(species.get());
+        if (debut) {
+            PacketDistributor.sendToPlayer(player, look(ally, player, true));
+        }
         SoulRituals.summoned(player, ally);
         Triggers.fire(player, Triggers.ON_SUMMON, ally);
         SoulSyncs.send(player);
@@ -98,7 +104,11 @@ public final class Allies {
     }
 
     public static SoulPayloads.AllyLook look(Mob ally, ServerPlayer owner) {
-        return new SoulPayloads.AllyLook(ally.getId(), ModAttachments.souls(owner).color(), markOf(ally).summonedAt(), owner.getId());
+        return look(ally, owner, false);
+    }
+
+    public static SoulPayloads.AllyLook look(Mob ally, ServerPlayer owner, boolean debut) {
+        return new SoulPayloads.AllyLook(ally.getId(), ModAttachments.souls(owner).color(), markOf(ally).summonedAt(), owner.getId(), debut);
     }
 
     public static boolean revealing(Mob ally) {

@@ -47,8 +47,10 @@ public final class CorpseEcho {
 
     public static void start(SoulPayloads.SoulConversion conversion) {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null) {
-            ECHOES.add(new Echo(conversion, body(level, conversion), ClientSouls.gameTime()));
+        if (level != null && (!conversion.result().cinematic() || !AriseScene.stages(conversion.position()))) {
+            BossCorpses.retractFlames(conversion.position());
+            Optional<LivingEntity> body = BossCorpses.covers(conversion.position()) ? Optional.empty() : body(level, conversion);
+            ECHOES.add(new Echo(conversion, body, ClientSouls.gameTime()));
         }
     }
 
@@ -81,9 +83,9 @@ public final class CorpseEcho {
         SoulPayloads.SoulConversion conversion = echo.conversion();
         float progress = echo.progress(0);
         if (progress > DISSOLVE_START) {
-            SoulStreams.rise(level, conversion.position(), RISE_SPREAD, RISING_PARTICLES, !conversion.success());
+            SoulStreams.rise(level, conversion.position(), RISE_SPREAD, RISING_PARTICLES, !conversion.result().success());
         }
-        if (conversion.success() && progress > STREAM_START && level.getEntity(conversion.playerId()) instanceof Player player) {
+        if (conversion.result().success() && progress > STREAM_START && level.getEntity(conversion.playerId()) instanceof Player player) {
             double head = (progress - STREAM_START) / (1 - STREAM_START);
             SoulStreams.stream(level, conversion.position().add(0, 0.5, 0), SoulStreams.chest(player), head, conversion.color());
         }

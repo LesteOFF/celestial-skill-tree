@@ -5,6 +5,8 @@ import dev.lesteoff.celestialskilltree.client.ClientScreens;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.ClientViewers;
 import dev.lesteoff.celestialskilltree.client.PlayerGestures;
+import dev.lesteoff.celestialskilltree.client.summon.AriseScene;
+import dev.lesteoff.celestialskilltree.client.summon.BossCorpses;
 import dev.lesteoff.celestialskilltree.client.summon.ClientSouls;
 import dev.lesteoff.celestialskilltree.client.summon.CorpseEcho;
 
@@ -74,5 +76,17 @@ final class ClientHandlers {
 
     static void soulConversion(SoulPayloads.SoulConversion conversion) {
         CorpseEcho.start(conversion);
+    }
+
+    static void bossCorpse(SoulPayloads.BossCorpse corpse) {
+        BossCorpses.accept(corpse);
+    }
+
+    static void ariseCinematic(SoulPayloads.AriseCinematic cinematic) {
+        AriseScene.start(cinematic);
+    }
+
+    static void ariseEnd(SoulPayloads.AriseEnd end) {
+        AriseScene.stop(end.playerId());
     }
 }

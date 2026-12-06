@@ -23,6 +23,9 @@ public final class ModSounds {
     public static final DeferredHolder<SoundEvent, SoundEvent> SUMMON = sound("entity.ally.summon");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONVERT = sound("entity.soul.convert");
     public static final DeferredHolder<SoundEvent, SoundEvent> CONVERT_FAIL = sound("entity.soul.convert_fail");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARISE_TOUCH = sound("arise.touch");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARISE_TOUCH_WARDEN = sound("arise.touch.warden");
+    public static final DeferredHolder<SoundEvent, SoundEvent> ARISE_RESIST = sound("arise.resist");
 
     private ModSounds() {
     }

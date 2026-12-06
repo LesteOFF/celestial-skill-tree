@@ -47,6 +47,16 @@ final class ShadowSkin {
         return skin;
     }
 
+    static int[] eyeMask(int[] source, int width, int height) {
+        int[] luma = IntStream.of(source).map(abgr -> (abgr >>> 24) == 0 ? -1 : luma(abgr)).toArray();
+        boolean[] features = features(luma, width, height);
+        int[] mask = new int[width * height];
+        for (int pixel = 0; pixel < mask.length; pixel++) {
+            mask[pixel] = features[pixel] ? 0xFFFFFFFF : 0xFF000000;
+        }
+        return mask;
+    }
+
     static int luma(int abgr) {
         return ((abgr & 0xFF) * 77 + ((abgr >> 8) & 0xFF) * 150 + ((abgr >> 16) & 0xFF) * 29) >> 8;
     }

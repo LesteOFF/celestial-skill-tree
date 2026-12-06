@@ -127,4 +127,19 @@ class SoulBookTest {
         assertEquals(AllyMode.PASSIVE, AllyMode.GUARD.next());
         assertEquals(AllyMode.FOLLOW, AllyMode.PASSIVE.next());
     }
+
+    @Test
+    void markSummonedTriggersOnlyOnce() {
+        SoulBook book = bookWith(WITHER);
+        assertFalse(book.soul(WITHER).orElseThrow().summoned());
+        assertTrue(book.markSummoned(WITHER));
+        assertTrue(book.soul(WITHER).orElseThrow().summoned());
+        assertFalse(book.markSummoned(WITHER));
+        assertFalse(book.markSummoned(SKELETON));
+        book.rename(WITHER, "Ash");
+        book.addNode(WITHER, "a");
+        book.startCooldown(WITHER, 50);
+        book.addXp(WITHER, 10, true, RULES);
+        assertTrue(book.soul(WITHER).orElseThrow().summoned());
+    }
 }

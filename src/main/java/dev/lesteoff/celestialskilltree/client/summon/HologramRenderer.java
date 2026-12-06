@@ -9,6 +9,7 @@ import com.mojang.blaze3d.vertex.VertexSorting;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.network.SoulPayloads;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderStateShard;
 import net.minecraft.client.renderer.RenderType;
@@ -36,6 +37,7 @@ public final class HologramRenderer {
     private static final float LIGHTEN = 0.2f;
     private static final float PIXEL = 1 / 16f;
     private static final float LIFT_PIXELS = 1f;
+    private static final float EYE_LIFT_BOOST = 1.2f;
     private static final Map<RenderType, Optional<ResourceLocation>> TEXTURE_OF = new HashMap<>();
     private static final TextureReader TEXTURES = TextureReader.create();
     private static Shadowed drawing;
@@ -61,16 +63,21 @@ public final class HologramRenderer {
     public record Shade(int argb, float width, float height, boolean plainOverlay, boolean armored) {
     }
 
-    @SuppressWarnings("unchecked")
     public static void draw(Entity entity, EntityRenderer<?> renderer, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
                             Shade shade) {
+        draw(entity, renderer, partialTick, pose, buffers, light, shade, new ShadowBuffers());
+    }
+
+    @SuppressWarnings("unchecked")
+    static void draw(Entity entity, EntityRenderer<?> renderer, float partialTick, PoseStack pose, MultiBufferSource buffers, int light,
+                     Shade shade, ShadowBuffers target) {
         pose.pushPose();
         try {
             pose.scale(shade.width(), shade.height(), shade.width());
             float yaw = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
             float pixel = pose.last().pose().getScale(new Vector3f()).y() * PIXEL;
             Shadowed outer = drawing;
-            ShadowBuffers own = outer == null ? new ShadowBuffers() : outer.inner();
+            ShadowBuffers own = outer == null ? target : outer.inner();
             drawing = new Shadowed(outer == null ? buffers : outer.main(), own, shade, armorLook(shade, pixel));
             try {
                 ((EntityRenderer<Entity>) renderer).render(entity, yaw, partialTick, pose, drawing, light);
@@ -78,6 +85,36 @@ public final class HologramRenderer {
                 drawing = outer;
                 if (outer == null) {
                     own.draw();
+                }
+            }
+        } finally {
+            pose.popPose();
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    static void drawEyes(Entity entity, EntityRenderer<?> renderer, float partialTick, PoseStack pose, MultiBufferSource buffers,
+                         int glowArgb, ResourceLocation overrideTexture, double minHeadY) {
+        pose.pushPose();
+        try {
+            float yaw = Mth.rotLerp(partialTick, entity.yRotO, entity.getYRot());
+            float pixel = pose.last().pose().getScale(new Vector3f()).y() * PIXEL;
+            ShadowArmor.Look look = new ShadowArmor.Look(glowArgb, glowArgb, LIFT_PIXELS * pixel * EYE_LIFT_BOOST,
+                    RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z);
+            ShadowBuffers emissive = new ShadowBuffers();
+            ShadowBuffers fallback = new ShadowBuffers();
+            EyePass pass = new EyePass(emissive, fallback, look, overrideTexture, minHeadY);
+            Shadowed outer = drawing;
+            drawing = null;
+            try {
+                ((EntityRenderer<Entity>) renderer).render(entity, yaw, partialTick, pose, pass, LightTexture.FULL_BRIGHT);
+            } finally {
+                drawing = outer;
+                if (!emissive.isEmpty()) {
+                    emissive.draw();
+                    fallback.discard();
+                } else {
+                    fallback.draw();
                 }
             }
         } finally {
@@ -106,7 +143,11 @@ public final class HologramRenderer {
     }
 
     private static ShadowArmor.Look armorLook(Shade shade, float pixel) {
-        return new ShadowArmor.Look(shade.argb() | 0xFFFFFF, shade.argb(), LIFT_PIXELS * pixel,
+        return armorLook(shade.argb(), pixel);
+    }
+
+    static ShadowArmor.Look armorLook(int argb, float pixel) {
+        return new ShadowArmor.Look(argb | 0xFFFFFF, argb, LIFT_PIXELS * pixel,
                 RenderSystem.getVertexSorting() == VertexSorting.ORTHOGRAPHIC_Z);
     }
 
@@ -158,6 +199,107 @@ public final class HologramRenderer {
         private VertexConsumer tinted(RenderType type) {
             VertexConsumer buffer = inner.getBuffer(type);
             return type.format().contains(VertexFormatElement.COLOR) ? new TintedVertices(buffer, shade.argb(), shade.plainOverlay()) : buffer;
+        }
+    }
+
+    private record EyePass(ShadowBuffers emissive, ShadowBuffers fallback, ShadowArmor.Look look,
+                           ResourceLocation overrideTexture, double minHeadY) implements MultiBufferSource {
+        @Override
+        public VertexConsumer getBuffer(RenderType type) {
+            if (type.mode() != VertexFormat.Mode.QUADS) {
+                return Discard.INSTANCE;
+            }
+            Optional<ResourceLocation> texture = textureOf(type);
+            if (texture.isEmpty()) {
+                return Discard.INSTANCE;
+            }
+            if (overrideTexture != null) {
+                return eyesLayer(type) ? Discard.INSTANCE
+                        : ShadowArmor.eyes(emissive.getBuffer(RenderType.eyes(overrideTexture)), look);
+            }
+            if (eyesLayer(type)) {
+                return ShadowTextures.eyes(texture.get())
+                        .<VertexConsumer>map(eyes -> new HeadClip(ShadowArmor.eyes(emissive.getBuffer(RenderType.eyes(eyes)), look), minHeadY))
+                        .orElse(Discard.INSTANCE);
+            }
+            return ShadowTextures.features(texture.get())
+                    .<VertexConsumer>map(eyes -> new HeadClip(ShadowArmor.eyes(fallback.getBuffer(RenderType.eyes(eyes)), look), minHeadY))
+                    .orElse(Discard.INSTANCE);
+        }
+    }
+
+    private static final class HeadClip implements VertexConsumer {
+        private final VertexConsumer inner;
+        private final double minY;
+        private final float[][] corners = new float[4][3];
+        private final int[] colors = new int[4];
+        private final float[] u = new float[4];
+        private final float[] v = new float[4];
+        private final int[] overlay = new int[4];
+        private final int[] light = new int[4];
+        private final float[][] normals = new float[4][3];
+        private int filled;
+
+        private HeadClip(VertexConsumer inner, double minY) {
+            this.inner = inner;
+            this.minY = minY;
+        }
+
+        @Override
+        public VertexConsumer addVertex(float x, float y, float z) {
+            corners[filled][0] = x;
+            corners[filled][1] = y;
+            corners[filled][2] = z;
+            colors[filled] = -1;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
+            colors[filled] = alpha << 24 | red << 16 | green << 8 | blue;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv(float u, float v) {
+            this.u[filled] = u;
+            this.v[filled] = v;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv1(int u, int v) {
+            overlay[filled] = u | v << 16;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setUv2(int u, int v) {
+            light[filled] = u | v << 16;
+            return this;
+        }
+
+        @Override
+        public VertexConsumer setNormal(float x, float y, float z) {
+            normals[filled][0] = x;
+            normals[filled][1] = y;
+            normals[filled][2] = z;
+            if (++filled == 4) {
+                filled = 0;
+                double centerY = (corners[0][1] + corners[1][1] + corners[2][1] + corners[3][1]) * 0.25;
+                if (centerY >= minY) {
+                    for (int corner = 0; corner < 4; corner++) {
+                        int c = colors[corner];
+                        inner.addVertex(corners[corner][0], corners[corner][1], corners[corner][2])
+                                .setColor(c >> 16 & 0xFF, c >> 8 & 0xFF, c & 0xFF, c >>> 24)
+                                .setUv(u[corner], v[corner])
+                                .setUv1(overlay[corner] & 0xFFFF, overlay[corner] >>> 16)
+                                .setUv2(light[corner] & 0xFFFF, light[corner] >>> 16)
+                                .setNormal(normals[corner][0], normals[corner][1], normals[corner][2]);
+                    }
+                }
+            }
+            return this;
         }
     }
 

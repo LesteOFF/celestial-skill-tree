@@ -9,8 +9,11 @@ import dev.lesteoff.celestialskilltree.client.render.SoulSigilRenderer;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SummonHud;
 import net.minecraft.resources.ResourceLocation;
+import dev.lesteoff.celestialskilltree.client.summon.AriseHud;
+import dev.lesteoff.celestialskilltree.client.summon.AriseScene;
 import dev.lesteoff.celestialskilltree.client.summon.ClientSouls;
 import dev.lesteoff.celestialskilltree.client.summon.SoulWheel;
+import dev.lesteoff.celestialskilltree.client.summon.SummonReveal;
 import dev.lesteoff.celestialskilltree.compat.supplementaries.CelestialGlobe;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.network.SoulPayloads;
@@ -81,6 +84,7 @@ public final class ClientSetup {
         public static void hud(RegisterGuiLayersEvent e) {
             e.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "summoner_hud"),
                     SummonHud::render);
+            e.registerAboveAll(AriseHud.LAYER, AriseHud::render);
         }
 
         @SubscribeEvent
@@ -167,6 +171,8 @@ public final class ClientSetup {
             ClientViewers.clear();
             ClientSkillState.reset();
             ClientSouls.reset();
+            SummonReveal.reset();
+            AriseScene.reset();
             ClientClassState.reset();
         }
     }

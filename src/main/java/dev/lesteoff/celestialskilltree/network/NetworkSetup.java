@@ -8,7 +8,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "13";
+    public static final String VERSION = "15";
 
     private NetworkSetup() {
     }
@@ -57,5 +57,9 @@ public final class NetworkSetup {
         payloadRegistrar.playToClient(SoulPayloads.AllyFocus.TYPE, SoulPayloads.AllyFocus.CODEC, (msg, ctx) -> ClientHandlers.allyFocus(msg));
         payloadRegistrar.playToClient(SoulPayloads.SoulConversion.TYPE, SoulPayloads.SoulConversion.CODEC,
                 (msg, ctx) -> ClientHandlers.soulConversion(msg));
+        payloadRegistrar.playToClient(SoulPayloads.BossCorpse.TYPE, SoulPayloads.BossCorpse.CODEC, (msg, ctx) -> ClientHandlers.bossCorpse(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AriseCinematic.TYPE, SoulPayloads.AriseCinematic.CODEC,
+                (msg, ctx) -> ClientHandlers.ariseCinematic(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AriseEnd.TYPE, SoulPayloads.AriseEnd.CODEC, (msg, ctx) -> ClientHandlers.ariseEnd(msg));
     }
 }

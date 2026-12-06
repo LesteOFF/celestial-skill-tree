@@ -85,6 +85,13 @@ class ShadowSkinTest {
         assertTrue(holes < SIZE * SIZE / 5, "holes: " + holes);
     }
 
+    @Test
+    void eyeMaskHighlightsDarkFeaturesOverOpaqueBlack() {
+        int[] mask = ShadowSkin.eyeMask(faceTexture(), SIZE, SIZE);
+        assertEquals(0xFFFFFFFF, mask[EYE]);
+        assertEquals(0xFF000000, mask[0]);
+    }
+
     private static boolean[] holes(int[] skin) {
         boolean[] holes = new boolean[SIZE * SIZE];
         for (int pixel = 0; pixel < holes.length; pixel++) {
