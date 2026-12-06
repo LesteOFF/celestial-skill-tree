@@ -17,12 +17,10 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.Zombie;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class AttunementGameTests {
     private static final String RECKLESS_FURY = "berserker/reckless_fury";
@@ -59,7 +57,7 @@ public final class AttunementGameTests {
                 .filter(modifier -> modifier.dealt() == dealt).mapToDouble(modifier -> modifier.amount()).sum();
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void killingStrongMonstersRaisesTheTreeButNotItsDrawbacks(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -79,7 +77,7 @@ public final class AttunementGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void hitsTakenFromMonstersAreMeasured(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -94,7 +92,7 @@ public final class AttunementGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theHistorySurvivesSavingAndDeath(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();

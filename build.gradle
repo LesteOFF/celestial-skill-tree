@@ -80,12 +80,18 @@ neoForge {
             if (project.hasProperty('renderbench')) {
                 systemProperty 'celestialskilltree.renderbench', 'true'
             }
+            if (project.hasProperty('gametest')) {
+                systemProperty 'celestialskilltree.gametest', project.property('gametest').toString()
+            }
         }
         server {
             sourceSet = sourceSets.devHarness
             server()
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            if (project.hasProperty('gametest')) {
+                systemProperty 'celestialskilltree.gametest', project.property('gametest').toString()
+            }
         }
         mpqaServer {
             sourceSet = sourceSets.devHarness
@@ -116,12 +122,18 @@ neoForge {
             if (project.hasProperty('bench')) {
                 systemProperty 'celestialskilltree.bench', 'true'
             }
+            if (project.hasProperty('gametest')) {
+                systemProperty 'celestialskilltree.gametest', project.property('gametest').toString()
+            }
         }
         packGameTestServer {
             type = "gameTestServer"
             sourceSet = sourceSets.packTest
             gameDirectory = file('run-pack')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            if (project.hasProperty('gametest')) {
+                systemProperty 'celestialskilltree.gametest', project.property('gametest').toString()
+            }
         }
         configureEach {
             systemProperty 'forge.logging.markers', 'REGISTRIES'

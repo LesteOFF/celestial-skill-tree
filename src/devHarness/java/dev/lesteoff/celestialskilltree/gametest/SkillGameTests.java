@@ -30,7 +30,6 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashMap;
@@ -39,7 +38,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class SkillGameTests {
     private static final String GUARDIAN_HUB = "guardian/hub";
@@ -93,7 +91,7 @@ public final class SkillGameTests {
         return EffectEngine.build(player).attributeSums().values().stream().mapToDouble(Math::abs).sum();
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void playersHaveIndependentBalancesAndBuilds(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer buyer = scenario.blankPlayer();
@@ -109,7 +107,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void buyingAPointDebitsLevelBarAndTotalTogether(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -126,7 +124,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void everyClassRouteAppliesItsAttribute(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             for (ClassRoute route : CLASS_ROUTES) {
@@ -139,7 +137,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aSecondRankOfARankedNotableAppliesItsEffectAgain(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -155,7 +153,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void learningOneKeystoneOfAnExclusivePairShutsOutTheOther(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -168,7 +166,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aBlackHoleMakesTheNeighboursItsOwnerHasCountHalfAgain(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             SkillGraphSnapshot graph = scenario.graph();
@@ -194,7 +192,7 @@ public final class SkillGameTests {
                         Double::sum));
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void regeneratingTheTreeKeepsItValidAndKeepsLearnedSkillsThatStayInIt(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -212,7 +210,7 @@ public final class SkillGameTests {
                 .getOrDefault(CompiledBuild.sumKey("minecraft:generic.armor", "add_value"), 0.0);
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void loginAssignsABirthSignThatNeverChanges(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
@@ -227,7 +225,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theExtraSignAddsTheOppositeSignWhileGranted(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
@@ -240,7 +238,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void refreshingAgainChangesNothing(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -255,7 +253,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aFullResetRefundsEverythingAndKeepsTheBirthSign(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
@@ -280,7 +278,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void refundingTheNewestSkillRemovesOnlyThatSkill(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -301,7 +299,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void refundingNextToTheHubTakesTheWholeBranch(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -326,7 +324,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aStolenSkillGoesSilentButStaysLearned(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -343,7 +341,7 @@ public final class SkillGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theBuildSurvivesBeingSaved(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();

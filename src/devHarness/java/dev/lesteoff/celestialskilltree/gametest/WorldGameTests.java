@@ -52,13 +52,11 @@ import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.fluids.capability.IFluidHandler;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Map;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class WorldGameTests {
     private static final String GUARDIAN_HUB = "guardian/hub";
@@ -94,7 +92,7 @@ public final class WorldGameTests {
         return scenario.collect(Items.WHEAT);
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void bothExperienceBasinsShowTheirTankToPipesAndSensors(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             for (Block basin : List.of(ModBlocks.STELLAR_CONDENSER.get(), ModBlocks.COMMUNITY_BASIN.get())) {
@@ -106,7 +104,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aStarFragmentGrantsOnePointUpToTheLimit(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
@@ -124,7 +122,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aFallingStarLandsAsAFragment(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             FallingStar star = scenario.track(FallingStar.launch(scenario.level(), scenario.center().add(0, STAR_HEIGHT, 0), STAR_TRAJECTORY));
@@ -135,7 +133,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aConstellatedMonsterIsStrongerAndMarked(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             Zombie zombie = scenario.mob(EntityType.ZOMBIE);
@@ -151,7 +149,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aConstellatedMonsterOutsideTheRadarTeamDespawnsSafely(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             Zombie zombie = scenario.mob(EntityType.ZOMBIE);
@@ -168,7 +166,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aPetInheritsItsOwnersTreeOnceAndFollowsItsChanges(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = scenario.blankPlayer();
@@ -189,7 +187,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void learningASkillEarnsTheFirstSkillAdvancement(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -203,7 +201,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void slayingAConstellatedMonsterEarnsStarslayer(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer killer = scenario.blankPlayer();
@@ -216,7 +214,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void onlyAConstellatedMonsterDropsAFragment(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer killer = scenario.blankPlayer();
@@ -230,7 +228,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aBossPaysFragmentsOnlyOnTheFirstKill(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer killer = scenario.player();
@@ -243,7 +241,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aBossPaysEveryPlayerWhoFoughtIt(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer fighter = scenario.blankPlayer();
@@ -259,7 +257,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void anEclipseDarkensNoonAndWaivesTheOrb(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             PlayerSkillState state = ModAttachments.state(scenario.player());
@@ -278,7 +276,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aFallenStarReturnsTheSkillToItsOwner(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = scenario.blankPlayer();
@@ -295,7 +293,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aFallenStarPaysItsPointsToAThief(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = scenario.blankPlayer();
@@ -312,7 +310,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aDonationUnlocksATierForEveryone(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer donor = scenario.blankPlayer();
@@ -334,7 +332,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theBasinFillsOnlyTheMainPath(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer donor = scenario.blankPlayer();
@@ -351,7 +349,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void lightingAStarClosesItsRival(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer donor = scenario.blankPlayer();
@@ -362,7 +360,7 @@ public final class WorldGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theHarvestBonusAddsOneCropToARipeHarvest(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer farmer = scenario.blankPlayer();

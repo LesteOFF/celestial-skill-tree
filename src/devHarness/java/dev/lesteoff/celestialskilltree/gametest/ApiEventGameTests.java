@@ -25,14 +25,12 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.ICancellableEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class ApiEventGameTests {
     private static final String GUARDIAN_HUB = "guardian/hub";
@@ -52,7 +50,7 @@ public final class ApiEventGameTests {
         whileListening(type, event -> event.setCanceled(true), body);
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void cancellingAllySummoningSummonsNothing(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = SummonGameTests.summoner(scenario, 3, "minecraft:zombie");
@@ -62,7 +60,7 @@ public final class ApiEventGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void extractionEventsCanStopOrReportARaise(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = SummonGameTests.summoner(scenario, 3);
@@ -78,7 +76,7 @@ public final class ApiEventGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void cancellingEliteSpawningKeepsTheMonsterOrdinary(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             Zombie zombie = scenario.mob(EntityType.ZOMBIE);
@@ -88,13 +86,13 @@ public final class ApiEventGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void cancellingStarFallingSpawnsNoStar(GameTestHelper helper) {
         Scenario.run(helper, scenario -> whileCancelling(SkillEvents.StarFalling.class,
                 () -> scenario.check(FallingStar.spawnNear(scenario.player()).isEmpty(), "no star falls")));
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aFallenStarCanBeKeptAndOtherwiseReportsTheLostSkill(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = scenario.blankPlayer();
@@ -111,7 +109,7 @@ public final class ApiEventGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void redeemingAFragmentReportsTheGrantedPoint(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
@@ -129,7 +127,7 @@ public final class ApiEventGameTests {
         player.server.getCommands().performPrefixedCommand(source, command);
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void adminCommandsSetSignsForgetDiscoveriesAndGrantPoints(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -150,7 +148,7 @@ public final class ApiEventGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void adminModifiersFillPointsPickSignsAndWalkPaths(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -172,7 +170,7 @@ public final class ApiEventGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void unlockAllLearnsEveryReachableSkillAndKeepsTheLedger(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();

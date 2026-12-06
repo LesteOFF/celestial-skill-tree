@@ -25,9 +25,6 @@ import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
-import net.neoforged.bus.api.SubscribeEvent;
-import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
@@ -48,10 +45,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.function.Supplier;
 
-@EventBusSubscriber(modid = CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class ServerBenchGameTests {
-    private static final boolean ENABLED = Boolean.getBoolean("celestialskilltree.bench");
     private static final String REPORT_FILE = "celestialskilltree_bench_server.txt";
     private static final int ROUNDS = 7;
     private static volatile Object sink;
@@ -61,13 +56,6 @@ public final class ServerBenchGameTests {
     private static final int BRAIN_ALLIES = 20;
 
     private ServerBenchGameTests() {
-    }
-
-    @SubscribeEvent
-    public static void register(RegisterGameTestsEvent event) {
-        if (ENABLED) {
-            event.register(ServerBenchGameTests.class);
-        }
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 400)

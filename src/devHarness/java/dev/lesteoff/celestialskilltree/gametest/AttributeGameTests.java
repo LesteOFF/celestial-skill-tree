@@ -22,12 +22,10 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class AttributeGameTests {
     private static final float HIT = 4f;
@@ -69,7 +67,7 @@ public final class AttributeGameTests {
         player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item));
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void recklessFuryChangesDealtAndTakenDamage(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer berserker = scenario.blankPlayer();
@@ -94,7 +92,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void damageReductionCutsEveryHit(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer tank = scenario.blankPlayer();
@@ -105,7 +103,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void magicResistanceOnlyCutsMagic(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer mage = scenario.blankPlayer();
@@ -117,7 +115,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aCertainDodgeAvoidsAMonsterAttack(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer defender = scenario.blankPlayer();
@@ -131,7 +129,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void lifestealHealsAShareOfMeleeDamage(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer vampire = scenario.blankPlayer();
@@ -142,7 +140,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void aTreeCriticalMultipliesMeleeDamage(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer duelist = scenario.blankPlayer();
@@ -154,7 +152,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void weaponBonusesFollowTheHeldWeaponClass(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer fighter = scenario.blankPlayer();
@@ -169,7 +167,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void lowHealthDamageNeedsAWoundedAttacker(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer berserker = scenario.blankPlayer();
@@ -181,7 +179,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void healingReceivedScalesEveryHeal(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer patient = scenario.blankPlayer();
@@ -192,7 +190,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void longRangeDamageNeedsADistantShot(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer archer = scenario.blankPlayer();
@@ -205,7 +203,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void milkIsNotAMeal(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             scenario.check(!ConsumptionEvents.feeds(new ItemStack(Items.MILK_BUCKET)), "milk does not feed");
@@ -214,7 +212,7 @@ public final class AttributeGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void miningSpeedOnlyHelpsTheRightTool(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer miner = scenario.blankPlayer();
