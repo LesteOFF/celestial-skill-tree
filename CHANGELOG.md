@@ -118,6 +118,12 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - With Supplementaries, the log no longer says the integration was switched off. The named celestial globe needs a
   newer Supplementaries than the 1.20.1 one, so the tree doesn't try it.
 
+---
+
+**Spoiler: version 3.0**
+
+![Spoiler of version 3.0, first person](https://raw.githubusercontent.com/LesteOFF/mod-descriptions/main/celestial-skill-tree/images/changelog/spoiler-3.0-1p.gif) ![Spoiler of version 3.0, third person](https://raw.githubusercontent.com/LesteOFF/mod-descriptions/main/celestial-skill-tree/images/changelog/spoiler-3.0-3p.gif)
+
 ## [2.1.5]
 
 Celestial Skill Tree is on 1.20.1! This is my first port to Forge 1.20.1, and it's the same mod you play on 1.21.1,
