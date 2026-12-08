@@ -117,6 +117,12 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - Every `run*` task takes the shader mods out of `run/mods` unless `-Pshaders` is set, so the game test server no
   longer crashes after a capture with shaders.
 
+---
+
+**Spoiler: version 3.0**
+
+![Spoiler of version 3.0, first person](https://raw.githubusercontent.com/LesteOFF/mod-descriptions/main/celestial-skill-tree/images/changelog/spoiler-3.0-1p.gif) ![Spoiler of version 3.0, third person](https://raw.githubusercontent.com/LesteOFF/mod-descriptions/main/celestial-skill-tree/images/changelog/spoiler-3.0-3p.gif)
+
 ## [2.1.5]
 
 You can now pan and zoom the community screen like the skill tree. Two more changes come from player comments: a crash with
