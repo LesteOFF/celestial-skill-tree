@@ -53,9 +53,12 @@ public final class SkillRequests {
         if (!(context.player() instanceof ServerPlayer player) || !withinRateLimit(player)) {
             return;
         }
-        boolean graphOutdated = SkillTreeManager.graph()
-                .filter(graph -> !graph.fingerprint().equals(requestSync.knownFingerprint())).isPresent();
-        if (graphOutdated) {
+        Optional<SkillGraphSnapshot> graph = SkillTreeManager.graph();
+        if (graph.isEmpty()) {
+            new Request(player, UUID.randomUUID()).reject(RejectReason.TREE_UNAVAILABLE);
+            return;
+        }
+        if (!graph.get().fingerprint().equals(requestSync.knownFingerprint())) {
             SkillService.sendGraph(player);
         }
         SkillService.sendState(player);

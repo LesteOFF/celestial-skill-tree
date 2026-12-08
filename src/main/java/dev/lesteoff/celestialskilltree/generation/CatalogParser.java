@@ -57,9 +57,9 @@ public final class CatalogParser {
         Map<String, T> entries = new TreeMap<>();
         for (Map.Entry<String, JsonElement> file : new TreeMap<>(files).entrySet()) {
             String source = directory + file.getKey();
-            int errorsBefore = report.errors().size();
+            int problemsBefore = report.entryProblems();
             read(file.getKey(), file.getValue(), source, report, reader)
-                    .filter(entry -> report.errors().size() == errorsBefore)
+                    .filter(entry -> report.entryProblems() == problemsBefore)
                     .ifPresent(entry -> entries.put(file.getKey(), entry));
         }
         return Collections.unmodifiableMap(entries);

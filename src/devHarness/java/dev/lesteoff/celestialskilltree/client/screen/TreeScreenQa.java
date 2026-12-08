@@ -178,6 +178,22 @@ public final class TreeScreenQa {
         screen.fit();
     }
 
+    public record View(double zoom, double x, double y) {
+        public View towards(View target, double progress) {
+            return new View(zoom * Math.pow(target.zoom / zoom, progress), x + (target.x - x) * progress, y + (target.y - y) * progress);
+        }
+    }
+
+    public static View view(SkillTreeScreen screen) {
+        return new View(screen.camera.zoom, screen.camera.centerX(), screen.camera.centerY());
+    }
+
+    public static void show(SkillTreeScreen screen, View view) {
+        screen.cameraPlaced = true;
+        screen.camera.zoom = view.zoom();
+        screen.camera.centerOn(view.x(), view.y());
+    }
+
     public static void scaleZoom(SkillTreeScreen screen, double factor) {
         screen.camera.zoom *= factor;
     }

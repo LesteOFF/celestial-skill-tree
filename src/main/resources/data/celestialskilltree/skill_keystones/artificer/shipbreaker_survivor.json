@@ -12,7 +12,18 @@
       "cooldown_ticks": 6000,
       "action": {
         "type": "cheat_death",
-        "amount": 2
+        "amount": 6
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_fatal_blow",
+      "cooldown_ticks": 6000,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:resistance",
+        "duration_ticks": 60,
+        "amplifier": 0
       }
     }
   ]

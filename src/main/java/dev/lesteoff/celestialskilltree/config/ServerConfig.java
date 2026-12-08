@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.config;
 
+import dev.lesteoff.celestialskilltree.effects.Attunement;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
@@ -29,6 +30,11 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue ORB_REQUIRED_FOR_NODE_REFUND;
     public static final ModConfigSpec.DoubleValue ATTRIBUTE_MULTIPLIER;
     public static final ModConfigSpec.DoubleValue CAP_MULTIPLIER;
+    public static final ModConfigSpec.BooleanValue ATTUNEMENT_ENABLED;
+    public static final ModConfigSpec.DoubleValue ATTUNEMENT_PERCENT_GROWTH;
+    public static final ModConfigSpec.DoubleValue ATTUNEMENT_FLAT_EXPONENT;
+    public static final ModConfigSpec.DoubleValue ATTUNEMENT_MAX_PERCENT_FACTOR;
+    public static final ModConfigSpec.DoubleValue ATTUNEMENT_MAX_FLAT_FACTOR;
     public static final ModConfigSpec.DoubleValue CAP_CRIT_CHANCE;
     public static final ModConfigSpec.DoubleValue CAP_DODGE_CHANCE;
     public static final ModConfigSpec.DoubleValue CAP_LIFESTEAL;
@@ -117,6 +123,17 @@ public final class ServerConfig {
         CAP_MULTIPLIER = builder.comment("Multiplies every cap below (1.0 = as configured)")
                 .defineInRange("capMultiplier", 1.0, 0.0, 10.0);
         builder.pop();
+        builder.comment("The tree grows with the modpack: the stronger the monsters a player kills and is hit by, the more that player's",
+                "damage and survival skills give. Drawbacks and utility skills never grow").push("attunement");
+        ATTUNEMENT_ENABLED = builder.define("enabled", true);
+        ATTUNEMENT_PERCENT_GROWTH = builder.comment("Percentage bonuses are multiplied by 1 + this for every doubling of monster strength over vanilla;",
+                        "with the default, a 0.5% bonus is worth about 4% against monsters with 500,000 health")
+                .defineInRange("percentGrowth", 0.48, 0.0, 10.0);
+        ATTUNEMENT_FLAT_EXPONENT = builder.comment("Flat bonuses are multiplied by how many times stronger than vanilla the monsters are, raised to this power")
+                .defineInRange("flatExponent", 0.6, 0.0, 1.0);
+        ATTUNEMENT_MAX_PERCENT_FACTOR = builder.defineInRange("maxPercentFactor", 10.0, 1.0, 1_000.0);
+        ATTUNEMENT_MAX_FLAT_FACTOR = builder.defineInRange("maxFlatFactor", 1_000.0, 1.0, 1_000_000.0);
+        builder.pop();
         builder.comment("Caps on what the tree itself grants; equipment and other mods are never clamped").push("caps");
         CAP_CRIT_CHANCE = builder.defineInRange("critChance", 0.5, 0.0, 1.0);
         CAP_DODGE_CHANCE = builder.defineInRange("dodgeChance", 0.3, 0.0, 0.9);
@@ -182,7 +199,7 @@ public final class ServerConfig {
                 .defineInRange("stellarAmmoShots", 24, 1, 1_000);
         STELLAR_AMMO_BONUS = builder.comment("Extra damage of a gunshot empowered by Stellar Ammo (0.5 = +50%)")
                 .defineInRange("stellarAmmoBonus", 0.5, 0.0, 10.0);
-        LAST_LIFE_OBJECTIVE = builder.comment("Lives mods (Third Life and the like): scoreboard objective holding each player's remaining lives; while a player's score equals lastLifeScore they carry a second birth sign, the one opposite their own. Empty disables; /celestialskilltree extrasign and the KubeJS binding grant the same sign by hand")
+        LAST_LIFE_OBJECTIVE = builder.comment("Lives mods (Third Life and the like): scoreboard objective holding each player's remaining lives; while a player's score equals lastLifeScore they carry a second birth sign, the one opposite their own. Empty disables; /celestialskilltree player <targets> sign extra and the KubeJS binding grant the same sign by hand")
                 .define("lastLifeObjective", "", ServerConfig::isObjectiveName);
         LAST_LIFE_SCORE = builder.comment("Score of lastLifeObjective that means the player is on their last life")
                 .defineInRange("lastLifeScore", 1, -1_000_000, 1_000_000);
@@ -236,6 +253,11 @@ public final class ServerConfig {
     public static ProgressionService.Settings progression() {
         return new ProgressionService.Settings(XP_PURCHASE_ENABLED.get(), POINT_LIMIT.get(),
                 new XpCurve(CURVE_BASE.get(), CURVE_LINEAR.get(), CURVE_QUADRATIC.get(), CURVE_DISCOUNT.get()));
+    }
+
+    public static Attunement.Settings attunement() {
+        return new Attunement.Settings(ATTUNEMENT_PERCENT_GROWTH.get(), ATTUNEMENT_FLAT_EXPONENT.get(),
+                ATTUNEMENT_MAX_PERCENT_FACTOR.get(), ATTUNEMENT_MAX_FLAT_FACTOR.get());
     }
 
     private static boolean isResourceId(Object value) {

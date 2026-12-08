@@ -5,6 +5,9 @@ import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
 import dev.lesteoff.celestialskilltree.entity.FallingStar;
+import dev.lesteoff.celestialskilltree.config.ServerConfig;
+import dev.lesteoff.celestialskilltree.progression.DiscoveryService;
+import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
@@ -111,17 +114,59 @@ public final class ApiEventGameTests {
             PlayerSkillState state = ModAttachments.state(player);
             String target = "@s";
             List<String> signs = SkillTreeManager.sortedSignIds();
-            command(player, "celestialskilltree sign set " + target + " " + signs.get(0));
+            command(player, "celestialskilltree player " + target + " sign set " + signs.get(0));
             scenario.same(signs.get(0), state.sign().orElse(""), "sign after sign set");
-            command(player, "celestialskilltree sign reroll " + target);
+            command(player, "celestialskilltree player " + target + " sign reroll");
             scenario.check(state.sign().filter(signs.get(0)::equals).isEmpty(), "sign reroll picks another sign");
             List<SkillEvents.PointsGranted> grants = new ArrayList<>();
             whileListening(SkillEvents.PointsGranted.class, grants::add,
-                    () -> command(player, "celestialskilltree points add " + target + " 3"));
+                    () -> command(player, "celestialskilltree player " + target + " points add 3"));
             scenario.same(3, state.availablePoints(), "points after points add");
             scenario.check(grants.size() == 1 && grants.get(0).getSource() == SkillEvents.GrantSource.COMMAND, "the grant is reported");
-            command(player, "celestialskilltree discoveries clear " + target);
+            command(player, "celestialskilltree player " + target + " reset discoveries");
             scenario.check(state.discoveries().isEmpty(), "discoveries after discoveries clear");
+        });
+    }
+
+    @GameTest(template = Scenario.EMPTY)
+    public static void adminModifiersFillPointsPickSignsAndWalkPaths(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = scenario.blankPlayer();
+            PlayerSkillState state = ModAttachments.state(player);
+            command(player, "celestialskilltree player @s points set max");
+            scenario.same(ServerConfig.POINT_LIMIT.get().intValue(), state.totalPoints(), "points set max fills up to the limit");
+            command(player, "celestialskilltree player @s sign set random");
+            scenario.check(state.sign().filter(SkillTreeManager.sortedSignIds()::contains).isPresent(), "sign set random picks a sign");
+            command(player, "celestialskilltree player @s node unlock random 3 grant_cost");
+            scenario.check(state.allocations().size() >= 3, "unlock random learns at least the asked number of skills");
+            String far = scenario.graph().ids().stream().sorted()
+                    .filter(id -> PathFinder.route(scenario.graph(), state, List.of(), id)
+                            .filter(route -> route.valid() && route.newNodes().size() > 1).isPresent())
+                    .findFirst().orElseThrow();
+            command(player, "celestialskilltree player @s node unlock " + far + " path grant_cost");
+            scenario.check(state.isAllocated(far), "unlock path reaches a skill several steps away");
+            command(player, "celestialskilltree validate fix");
+            scenario.check(state.ledgerHolds(), "the ledger holds after the modifiers");
+        });
+    }
+
+    @GameTest(template = Scenario.EMPTY)
+    public static void unlockAllLearnsEveryReachableSkillAndKeepsTheLedger(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = scenario.blankPlayer();
+            PlayerSkillState state = ModAttachments.state(player);
+            command(player, "celestialskilltree player @s node unlock all");
+            scenario.check(state.allocations().isEmpty(), "unlock all without points or grant_cost changes nothing");
+            command(player, "celestialskilltree player @s reveal all");
+            scenario.same(DiscoveryService.keys(scenario.graph()).size(), state.discoveries().size(),
+                    "reveal all reveals every hidden constellation");
+            command(player, "celestialskilltree player @s node unlock all grant_cost");
+            int learned = state.allocations().size();
+            scenario.check(learned > 1, "unlock all grant_cost learns the tree");
+            scenario.check(state.ledgerHolds(), "the ledger holds after unlock all");
+            scenario.same(0, state.availablePoints(), "unlock all grants exactly what it spends");
+            command(player, "celestialskilltree player @s node unlock all grant_cost");
+            scenario.same(learned, state.allocations().size(), "a second unlock all finds nothing left");
         });
     }
 }

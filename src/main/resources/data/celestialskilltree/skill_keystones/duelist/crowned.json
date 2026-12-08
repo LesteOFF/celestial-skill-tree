@@ -4,7 +4,7 @@
   "hidden_until": "celestialskilltree:worn/vp/crown",
   "name": "skill.celestialskilltree.duelist.crowned.name",
   "text": "skill.celestialskilltree.duelist.crowned.text",
-  "icon": "celestialskilltree:textures/skill_icons/halo.png",
+  "icon": "celestialskilltree:textures/skill_icons/crowned.png",
   "effects": [
     {
       "type": "attribute",

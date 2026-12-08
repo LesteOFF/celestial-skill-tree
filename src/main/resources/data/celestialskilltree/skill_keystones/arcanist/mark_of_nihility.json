@@ -10,7 +10,7 @@
       "type": "attribute",
       "attribute": "celestialskilltree:magic_resistance",
       "operation": "add_value",
-      "amount": 0.2
+      "amount": 0.3
     }
   ]
 }

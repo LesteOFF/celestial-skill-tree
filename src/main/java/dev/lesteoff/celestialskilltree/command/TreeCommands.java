@@ -5,7 +5,9 @@ import dev.lesteoff.celestialskilltree.compat.Integrations;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.server.SkillService;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
@@ -34,14 +36,25 @@ final class TreeCommands {
         return SkillTreeManager.graph().isPresent() ? 1 : 0;
     }
 
-    static int integrations(CommandContext<CommandSourceStack> context) {
+    private static void integrations(CommandSourceStack source) {
         Map<String, Boolean> installed = Integrations.installed();
-        CommandSourceStack source = context.getSource();
         source.sendSuccess(() -> Component.translatable("command.celestialskilltree.integrations", installed.size()), false);
         installed.forEach((mod, active) -> source.sendSuccess(() -> Component.translatable(
                 "command.celestialskilltree.integrations." + (active ? "active" : "disabled"), mod)
                 .withStyle(active ? ChatFormatting.GREEN : ChatFormatting.RED), false));
-        return installed.size();
+    }
+
+    static int fix(CommandContext<CommandSourceStack> context) {
+        int repaired = 0;
+        for (ServerPlayer player : context.getSource().getServer().getPlayerList().getPlayers()) {
+            if (ModAttachments.state(player).repairBrokenLedger()) {
+                PlayerCommands.changed(player);
+                repaired++;
+            }
+        }
+        int count = repaired;
+        context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.validate.fixed", count), true);
+        return count;
     }
 
     static int validate(CommandContext<CommandSourceStack> context) {
@@ -56,6 +69,7 @@ final class TreeCommands {
                 .forEach(issue -> source.sendFailure(Component.literal(issue.toString())));
         report.warnings().stream().limit(MAX_LISTED_WARNINGS)
                 .forEach(issue -> source.sendSuccess(() -> Component.literal(issue.toString()), false));
+        integrations(source);
         return report.hasErrors() ? 0 : 1;
     }
 }

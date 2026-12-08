@@ -10,7 +10,13 @@
       "type": "attribute",
       "attribute": "minecraft:generic.luck",
       "operation": "add_value",
-      "amount": 2
+      "amount": 3
+    },
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:tool_preservation",
+      "operation": "add_value",
+      "amount": 0.1
     }
   ]
 }
