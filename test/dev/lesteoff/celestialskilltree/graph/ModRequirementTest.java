@@ -18,6 +18,19 @@ class ModRequirementTest {
         assertFalse(isMet("{\"requires_mod\":\"curios\",\"requires_any_mod\":[\"malum\"]}"));
     }
 
+    @Test
+    void unlessModHidesTheEntryWhenAnyListedModIsLoaded() {
+        assertFalse(isMet("{\"unless_mod\":\"curios\"}"));
+        assertFalse(isMet("{\"unless_mod\":[\"malum\",\"irons_spellbooks\"]}"));
+        assertTrue(isMet("{\"unless_mod\":[\"malum\",\"starcatcher\"]}"));
+    }
+
+    @Test
+    void unlessModCombinesWithRequiresMod() {
+        assertFalse(isMet("{\"requires_mod\":\"curios\",\"unless_mod\":\"irons_spellbooks\"}"));
+        assertTrue(isMet("{\"requires_mod\":\"curios\",\"unless_mod\":\"malum\"}"));
+    }
+
     private static boolean isMet(String json) {
         return ModRequirement.isMet(JsonParser.parseString(json), LOADED::contains);
     }

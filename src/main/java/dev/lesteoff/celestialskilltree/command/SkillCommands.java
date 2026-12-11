@@ -11,6 +11,9 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.generation.TreeLimits;
+import dev.lesteoff.celestialskilltree.generation.TreeRules;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.DiscoveryService;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
@@ -111,6 +114,15 @@ public final class SkillCommands {
                         .then(owner("community")
                                 .then(communityXp("set", false))
                                 .then(communityXp("add", true))))
+                .then(owner("tree")
+                        .then(Commands.literal("size").executes(TreeCommands::showLimits)
+                                .then(Commands.literal("reset").executes(context -> TreeCommands.setSize(context, WorldSkillData.NO_LIMIT)))
+                                .then(Commands.argument("skills", IntegerArgumentType.integer(TreeRules.MIN_NODES_PER_CLASS, TreeRules.MAX_NODES_PER_CLASS))
+                                        .executes(context -> TreeCommands.setSize(context, IntegerArgumentType.getInteger(context, "skills")))))
+                        .then(Commands.literal("rings").executes(TreeCommands::showLimits)
+                                .then(Commands.literal("reset").executes(context -> TreeCommands.setRings(context, WorldSkillData.NO_LIMIT)))
+                                .then(Commands.argument("orbits", IntegerArgumentType.integer(TreeLimits.MIN_RINGS, TreeLimits.MAX_RINGS))
+                                        .executes(context -> TreeCommands.setRings(context, IntegerArgumentType.getInteger(context, "orbits"))))))
                 .then(owner("regenerate").executes(TreeCommands::regenerateWarning)
                         .then(Commands.literal("confirm").executes(TreeCommands::regenerate))));
         event.getDispatcher().register(Commands.literal(SHORT_ALIAS).redirect(root));

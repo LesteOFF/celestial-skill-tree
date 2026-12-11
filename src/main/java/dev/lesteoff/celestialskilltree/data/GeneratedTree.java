@@ -1,10 +1,15 @@
 package dev.lesteoff.celestialskilltree.data;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.generation.Catalog;
 import dev.lesteoff.celestialskilltree.generation.CatalogParser;
+import dev.lesteoff.celestialskilltree.generation.DrawJson;
+import dev.lesteoff.celestialskilltree.generation.LayoutApplier;
+import dev.lesteoff.celestialskilltree.generation.LayoutOverrides;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
+import dev.lesteoff.celestialskilltree.generation.TreeLimits;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
@@ -13,9 +18,11 @@ import net.minecraft.server.MinecraftServer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 public final class GeneratedTree {
-    private record Pending(CatalogParser.Outcome catalog, List<String> readErrors, Map<String, String> migrations) {
+    private record Pending(CatalogParser.Outcome catalog, LayoutOverrides layout, ValidationReport layoutReport, List<String> readErrors,
+                           Map<String, String> migrations) {
     }
 
     private static volatile Pending pending;
@@ -23,8 +30,9 @@ public final class GeneratedTree {
     private GeneratedTree() {
     }
 
-    static void accept(CatalogParser.Outcome catalog, List<String> readErrors, Map<String, String> migrations) {
-        pending = new Pending(catalog, List.copyOf(readErrors), Map.copyOf(migrations));
+    static void accept(CatalogParser.Outcome catalog, LayoutOverrides layout, ValidationReport layoutReport, List<String> readErrors,
+                       Map<String, String> migrations) {
+        pending = new Pending(catalog, layout, layoutReport, List.copyOf(readErrors), Map.copyOf(migrations));
     }
 
     public static void generateFor(MinecraftServer server) {
@@ -32,7 +40,8 @@ public final class GeneratedTree {
         if (current == null || server.overworld() == null) {
             return;
         }
-        GraphParser.Outcome outcome = current.catalog().catalog().map(catalog -> generate(catalog, current.catalog().report(), server))
+        GraphParser.Outcome outcome = current.catalog().catalog()
+                .map(catalog -> generate(server, catalog, current.catalog().report(), current.layout(), current.layoutReport(), true))
                 .orElseGet(() -> new GraphParser.Outcome(Optional.empty(), current.catalog().report()));
         SkillTreeManager.LoadResult result = SkillTreeManager.install(outcome, current.readErrors(), current.migrations());
         outcome.report().errors().forEach(issue -> CelestialSkillTree.LOGGER.error("[skill tree] {}", issue));
@@ -40,22 +49,44 @@ public final class GeneratedTree {
         SkillTreeReloadListener.logResult(result);
     }
 
+    public static GraphParser.Outcome trial(MinecraftServer server, Catalog catalog, ValidationReport catalogReport, LayoutOverrides layout,
+                                            ValidationReport layoutReport) {
+        return generate(server, catalog, catalogReport, layout, layoutReport, false);
+    }
+
     public static void regenerateFor(MinecraftServer server) {
         WorldSkillData.of(server).setTreeDraw(TreeDraw.EMPTY);
         generateFor(server);
     }
 
-    private static GraphParser.Outcome generate(Catalog catalog, ValidationReport catalogReport, MinecraftServer server) {
+    public static TreeLimits limits(MinecraftServer server) {
+        WorldSkillData data = WorldSkillData.of(server);
+        return new TreeLimits(chosen(data.treeSize(), ServerConfig.TREE_SIZE.get()), chosen(data.treeRings(), ServerConfig.TREE_RINGS.get()));
+    }
+
+    private static OptionalInt chosen(int world, int config) {
+        int value = world != WorldSkillData.NO_LIMIT ? world : config;
+        return value == WorldSkillData.NO_LIMIT ? OptionalInt.empty() : OptionalInt.of(value);
+    }
+
+    private static GraphParser.Outcome generate(MinecraftServer server, Catalog catalog, ValidationReport catalogReport, LayoutOverrides layout,
+                                                ValidationReport layoutReport, boolean keepDraw) {
         WorldSkillData data = WorldSkillData.of(server);
         long seed = server.getWorldData().worldGenOptions().seed();
-        TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, data.treeDraw());
+        DrawJson.Read saved = data.treeDraw();
+        if (saved.discarded() && keepDraw) {
+            CelestialSkillTree.LOGGER.info("[skill tree] saved tree draw is from an older layout, drawing again");
+        }
+        TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, saved.draw(), limits(server));
         ValidationReport report = new ValidationReport();
         report.addAll(catalogReport);
+        report.addAll(layoutReport);
         report.addAll(result.report());
-        if (result.graph().isPresent()) {
+        if (keepDraw && result.graph().isPresent()) {
             data.setTreeDraw(result.draw());
         }
         Optional<SkillGraphSnapshot> priced = result.graph()
+                .map(graph -> LayoutApplier.apply(graph, layout, report))
                 .map(graph -> SkillTreeManager.withCostOverrides(graph, SkillTreeReloadListener.costOverrides()));
         return new GraphParser.Outcome(priced, report);
     }

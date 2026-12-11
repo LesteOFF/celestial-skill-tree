@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 public final class ModRequirement {
     public static final String FIELD = "requires_mod";
     public static final String ANY_FIELD = "requires_any_mod";
+    public static final String UNLESS_FIELD = "unless_mod";
 
     private ModRequirement() {
     }
@@ -18,7 +19,9 @@ public final class ModRequirement {
         }
         List<String> all = mods(file, FIELD);
         List<String> any = mods(file, ANY_FIELD);
-        return all.stream().allMatch(isModLoaded) && (any.isEmpty() || any.stream().anyMatch(isModLoaded));
+        List<String> none = mods(file, UNLESS_FIELD);
+        return all.stream().allMatch(isModLoaded) && (any.isEmpty() || any.stream().anyMatch(isModLoaded))
+                && none.stream().noneMatch(isModLoaded);
     }
 
     private static List<String> mods(JsonElement file, String field) {

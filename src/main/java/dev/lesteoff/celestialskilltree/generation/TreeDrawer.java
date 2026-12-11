@@ -1,145 +1,312 @@
 package dev.lesteoff.celestialskilltree.generation;
 
 import dev.lesteoff.celestialskilltree.generation.TreeDraw.ClassDraw;
-import dev.lesteoff.celestialskilltree.generation.TreeDraw.NotableChoice;
-import dev.lesteoff.celestialskilltree.generation.TreeDraw.RibDraw;
+import dev.lesteoff.celestialskilltree.generation.TreeDraw.Placement;
+import dev.lesteoff.celestialskilltree.generation.TreeDraw.Role;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
-import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
-import java.util.stream.Stream;
 
 final class TreeDrawer {
     private static final long SEED_SPREAD = 31;
-    private static final int MIN_SLOTS_TO_OPEN = 3;
-    private static final int MIN_SLOTS_FOR_A_MIDDLE = 7;
+    private static final int MOON_MINORS = TreeShapeGenerator.MOON_LENGTH - 1;
+    static final int MINORS_BETWEEN_NOTABLES = 2;
 
-    private record Candidate(NotableChoice choice, int weight, boolean blackHole) {
+    record Candidate(ThemeDefinition theme, NotableDefinition notable, int level) {
+        Placement placement() {
+            return Placement.notable(theme.id(), notable.id());
+        }
+
+        String key() {
+            return theme.id() + "|" + notable.id();
+        }
     }
 
-    private TreeDrawer() {
+    private final ClassPool pool;
+    private final ClassShape shape;
+    private final Random random;
+    private final Map<String, Slot> slotsByKey = new LinkedHashMap<>();
+    private final Map<String, List<Slot>> arcOfSlot = new HashMap<>();
+    private final Set<String> besideAGate = new HashSet<>();
+    private final Map<String, Placement> placed = new LinkedHashMap<>();
+    private final Set<String> usedNotables = new HashSet<>();
+    private final MinorDeck deck;
+
+    private TreeDrawer(ClassPool pool, ClassShape shape, int maxCopies, long seed) {
+        this.pool = pool;
+        this.shape = shape;
+        this.random = new Random(seed * SEED_SPREAD + pool.definition().id().hashCode());
+        shape.slots().forEach(slot -> slotsByKey.put(slot.key(), slot));
+        shape.arcs().forEach(arc -> arc.forEach(slot -> arcOfSlot.put(slot.key(), arc)));
+        for (int level = 0; level < shape.gates().size(); level++) {
+            shape.gateNeighbours(level).forEach(slot -> besideAGate.add(slot.key()));
+        }
+        this.deck = new MinorDeck(pool, maxCopies, random);
     }
 
-    static String ribKey(Rib rib) {
-        return rib.ring() + rib.side().label();
+    static int minorSlots(ClassShape shape) {
+        return shape.skillCount() - 1 - shape.keystones().size() - shape.gates().size() - shape.moons().size();
     }
 
-    static int minorSlots(ClassPool pool, ClassShape shape) {
-        int ribSlots = shape.ribs().stream().mapToInt(rib -> rib.slots().size()).sum();
-        return shape.trunk().size() + ribSlots - Math.min(notableCapacity(shape), pairs(pool).size());
+    static List<String> leftOutNotables(ClassPool pool, ClassDraw draw) {
+        Set<String> placed = new HashSet<>();
+        draw.placements().values().forEach(placement -> placement.notable()
+                .ifPresent(notable -> placed.add(placement.theme().orElse("") + "/" + notable)));
+        return pool.themes().stream().flatMap(theme -> theme.notables().stream().map(notable -> theme.id() + "/" + notable.id()))
+                .filter(key -> !placed.contains(key)).sorted().toList();
     }
 
-    static int notableCapacity(ClassShape shape) {
-        return shape.ribs().size() + ribsWithRoom(shape, MIN_SLOTS_TO_OPEN).size() + ribsWithRoom(shape, MIN_SLOTS_FOR_A_MIDDLE).size();
+    static int arcNotables(ClassPool pool) {
+        int notables = (int) pool.themes().stream().flatMap(theme -> theme.notables().stream())
+                .filter(notable -> !notable.traits().amplifiesNeighbours()).count();
+        return notables - Arrays.stream(moonsByTier(pool)).sum();
     }
 
-    static int notableCount(ClassPool pool) {
-        return pairs(pool).size();
+    static int[] moonsByTier(ClassPool pool) {
+        int[] byTier = new int[NotableDefinition.MAX_TIER];
+        pool.themes().forEach(theme -> theme.notables().stream().filter(notable -> isPlainNotable(notable)).findFirst()
+                .ifPresent(notable -> byTier[notable.tier() - 1]++));
+        return byTier;
     }
 
-    private static List<Rib> ribsWithRoom(ClassShape shape, int minSlots) {
-        List<Rib> roomy = new ArrayList<>(shape.ribs().stream().filter(rib -> rib.slots().size() >= minSlots).toList());
-        Collections.reverse(roomy);
-        return roomy;
-    }
-
-    static ClassDraw draw(ClassPool pool, ClassShape shape, int maxCopies, long seed, Optional<ClassDraw> previous, Set<String> leaves) {
-        Random random = new Random(seed * SEED_SPREAD + pool.definition().id().hashCode());
-        Map<String, RibDraw> ribsBefore = previous.map(ClassDraw::ribs).orElse(Map.of());
-        List<Candidate> unused = pairs(pool);
-        Map<String, NotableChoice> notables = drawNotables(unused, shape.ribs(), random, ribsBefore, RibDraw::notable, rib -> leaves.contains(rib.tip().key()));
-        Map<String, NotableChoice> openings = drawNotables(unused, ribsWithRoom(shape, MIN_SLOTS_TO_OPEN), random, ribsBefore,
-                RibDraw::opening, rib -> false);
-        Map<String, NotableChoice> middles = drawNotables(unused, ribsWithRoom(shape, MIN_SLOTS_FOR_A_MIDDLE), random, ribsBefore,
-                RibDraw::middle, rib -> false);
-        List<String> keystones = drawKeystones(pool, shape.keystones().size(), random,
+    static ClassDraw draw(ClassPool pool, ClassShape shape, int maxCopies, long seed, Optional<ClassDraw> previous) {
+        TreeDrawer drawer = new TreeDrawer(pool, shape, maxCopies, seed);
+        previous.ifPresent(drawer::keep);
+        drawer.placeGates();
+        drawer.placeGateNeighbours();
+        drawer.placeMoons();
+        drawer.placeLeftoverNotables();
+        drawer.placeMajors();
+        drawer.fillMinors();
+        List<String> keystones = drawKeystones(pool, shape.keystones().size(), drawer.random,
                 previous.map(ClassDraw::keystones).orElse(List.of()));
-        MinorDeck deck = new MinorDeck(pool, maxCopies, random);
-        notables.values().forEach(choice -> deck.reserve(choice.theme()));
-        openings.values().forEach(choice -> deck.reserve(choice.theme()));
-        middles.values().forEach(choice -> deck.reserve(choice.theme()));
-        List<String> trunk = deck.varied(shape.trunk().size(), Map.of(0, TreeDraw.TRUNK_SKILL), List.of(),
-                previous.map(ClassDraw::trunk).orElse(List.of()));
-        Map<String, RibDraw> ribs = new LinkedHashMap<>();
-        for (Rib rib : shape.ribs()) {
-            Optional<NotableChoice> notable = Optional.ofNullable(notables.get(ribKey(rib)));
-            Optional<NotableChoice> opening = Optional.ofNullable(openings.get(ribKey(rib)));
-            Optional<NotableChoice> middle = Optional.ofNullable(middles.get(ribKey(rib)));
-            RibDraw placed = new RibDraw(opening, middle, notable, List.of());
-            int minors = rib.slots().size() - placed.notableCount();
-            List<String> before = Optional.ofNullable(ribsBefore.get(ribKey(rib))).map(RibDraw::minors).orElse(List.of());
-            List<String> drawn = deck.varied(minors, skillsBesideNotables(rib, placed, minors), themesOf(placed), before);
-            ribs.put(ribKey(rib), new RibDraw(opening, middle, notable, drawn));
+        return new ClassDraw(pool.definition().id(), Map.copyOf(drawer.placed), keystones);
+    }
+
+    private static boolean isPlainNotable(NotableDefinition notable) {
+        return notable.kind() == NodeType.NOTABLE && !notable.traits().amplifiesNeighbours();
+    }
+
+    private List<Candidate> candidates() {
+        List<Candidate> all = new ArrayList<>();
+        int[] tierTwoOrder = {0};
+        pool.themes().stream().sorted(Comparator.comparing(ThemeDefinition::id)).forEach(theme -> theme.notables().forEach(notable -> {
+            int order = notable.tier() == NotableDefinition.DEFAULT_TIER ? tierTwoOrder[0]++ : 0;
+            all.add(new Candidate(theme, notable, ClassShape.levelOfTier(notable.tier(), shape.levels(), order)));
+        }));
+        return all.stream().filter(candidate -> !usedNotables.contains(candidate.key())).toList();
+    }
+
+    private Optional<Candidate> candidate(Placement placement) {
+        return placement.theme().flatMap(pool::theme).flatMap(theme -> placement.notable()
+                .flatMap(id -> theme.notables().stream().filter(notable -> notable.id().equals(id)).findFirst())
+                .map(notable -> new Candidate(theme, notable, 0)));
+    }
+
+    private void keep(ClassDraw previous) {
+        previous.placements().forEach((key, placement) -> {
+            Slot slot = slotsByKey.get(key);
+            if (slot != null && fitsSlot(slot, placement)) {
+                put(slot, placement);
+            }
+        });
+    }
+
+    private boolean fitsSlot(Slot slot, Placement placement) {
+        boolean gateSlot = slot.kind() == SlotKind.GATE;
+        return switch (placement.role()) {
+            case GATE -> gateSlot && (placement.isGenerated() || candidate(placement).filter(found -> found.notable().traits().amplifiesNeighbours())
+                    .filter(found -> !usedNotables.contains(found.key())).isPresent());
+            case NOTABLE -> !gateSlot && roomForNotable(slot) && candidate(placement).filter(found -> !found.notable().traits().amplifiesNeighbours())
+                    .filter(found -> !usedNotables.contains(found.key()))
+                    .filter(found -> slot.kind() != SlotKind.MOON_TIP || isPlainNotable(found.notable()) || found.notable().kind() == NodeType.MAJOR).isPresent();
+            case MINOR -> !gateSlot && !besideAGate.contains(slot.key()) && placement.theme()
+                    .filter(skill -> skill.equals(TreeDraw.TRUNK_SKILL) || pool.theme(skill).isPresent()).isPresent();
+        };
+    }
+
+    private void put(Slot slot, Placement placement) {
+        placed.put(slot.key(), placement);
+        candidate(placement).ifPresent(found -> usedNotables.add(found.key()));
+        if (placement.role() == Role.MINOR) {
+            placement.theme().ifPresent(deck::reserve);
         }
-        return new ClassDraw(pool.definition().id(), trunk, ribs, keystones);
     }
 
-    private static List<String> themesOf(RibDraw placed) {
-        return Stream.of(placed.opening(), placed.middle(), placed.notable()).flatMap(Optional::stream).map(NotableChoice::theme).toList();
+    private boolean free(Slot slot) {
+        return !placed.containsKey(slot.key());
     }
 
-    private static Map<Integer, String> skillsBesideNotables(Rib rib, RibDraw placed, int minors) {
-        Map<Integer, String> wanted = new HashMap<>();
-        int openingSlots = placed.opening().isPresent() ? 1 : 0;
-        placed.opening().ifPresent(choice -> wanted.put(0, choice.theme()));
-        placed.middle().ifPresent(choice -> wanted.put(rib.middleIndex() - 1 - openingSlots, choice.theme()));
-        placed.notable().ifPresent(choice -> wanted.put(minors - 1, choice.theme()));
-        wanted.keySet().removeIf(position -> position < 0 || position >= minors);
-        return wanted;
-    }
-
-    private static Map<String, NotableChoice> drawNotables(List<Candidate> unused, List<Rib> ribs, Random random,
-                                                          Map<String, RibDraw> previous,
-                                                          Function<RibDraw, Optional<NotableChoice>> placeInRib, Predicate<Rib> blackHoleFits) {
-        Map<String, NotableChoice> chosen = new HashMap<>();
-        for (Rib rib : ribs) {
-            Optional<NotableChoice> before = Optional.ofNullable(previous.get(ribKey(rib))).flatMap(placeInRib);
-            boolean blackHoleFitsHere = blackHoleFits.test(rib);
-            if (before.isPresent() && unused.removeIf(candidate -> candidate.choice().equals(before.get())
-                    && (blackHoleFitsHere || !candidate.blackHole()))) {
-                chosen.put(ribKey(rib), before.get());
+    private void placeGates() {
+        List<Candidate> blackHoles = candidates().stream().filter(candidate -> candidate.notable().traits().amplifiesNeighbours())
+                .sorted(Comparator.comparing(candidate -> CatalogEntryParser.notableNodeId(candidate.theme().id(), candidate.notable().id())))
+                .toList();
+        int next = 0;
+        for (Slot gate : shape.gates()) {
+            if (free(gate)) {
+                put(gate, next < blackHoles.size() ? Placement.gate(blackHoles.get(next).theme().id(), blackHoles.get(next).notable().id())
+                        : Placement.generatedGate());
+                next++;
             }
         }
-        for (Rib rib : ribs) {
-            if (!chosen.containsKey(ribKey(rib)) && !keptEmpty(previous, rib, placeInRib)) {
-                takeFor(unused, random, blackHoleFits.test(rib)).ifPresent(candidate -> chosen.put(ribKey(rib), candidate.choice()));
+    }
+
+    private void placeGateNeighbours() {
+        for (int level = 0; level < shape.gates().size(); level++) {
+            int gateLevel = level;
+            for (Slot slot : shape.gateNeighbours(level)) {
+                if (free(slot) && roomForNotable(slot)) {
+                    pickNotable(gateLevel, candidate -> isPlainNotable(candidate.notable()))
+                            .or(() -> pickNotable(gateLevel, candidate -> candidate.notable().kind() == NodeType.MAJOR))
+                            .or(this::takeBackAKeptArcNotable)
+                            .ifPresent(found -> put(slot, found.placement()));
+                }
             }
         }
-        return chosen;
     }
 
-    private static Optional<Candidate> takeFor(List<Candidate> unused, Random random, boolean blackHoleFits) {
-        boolean blackHoleWaiting = blackHoleFits && unused.stream().anyMatch(Candidate::blackHole);
-        List<Candidate> eligible = new ArrayList<>(unused.stream()
-                .filter(candidate -> blackHoleWaiting ? candidate.blackHole() : !candidate.blackHole()).toList());
-        if (eligible.isEmpty()) {
-            return Optional.empty();
+    private Optional<Candidate> takeBackAKeptArcNotable() {
+        Optional<String> kept = placed.entrySet().stream()
+                .filter(entry -> arcOfSlot.containsKey(entry.getKey()) && !besideAGate.contains(entry.getKey()))
+                .filter(entry -> candidate(entry.getValue()).filter(found -> !found.notable().traits().amplifiesNeighbours()).isPresent())
+                .map(Map.Entry::getKey).sorted().findFirst();
+        return kept.flatMap(key -> {
+            Placement placement = placed.remove(key);
+            return candidate(placement).map(found -> {
+                usedNotables.remove(found.key());
+                return found;
+            });
+        });
+    }
+
+    private Optional<Candidate> pickNotable(int level, Predicate<Candidate> accepted) {
+        List<Candidate> eligible = candidates().stream().filter(accepted).toList();
+        List<Candidate> onLevel = eligible.stream().filter(candidate -> candidate.level() == level).toList();
+        List<Candidate> choices = onLevel.isEmpty() ? nearestLevel(eligible, level) : onLevel;
+        return choices.isEmpty() ? Optional.empty() : Optional.of(take(new ArrayList<>(choices), random, candidate -> candidate.theme().weight()));
+    }
+
+    private static List<Candidate> nearestLevel(List<Candidate> eligible, int level) {
+        int closest = eligible.stream().mapToInt(candidate -> Math.abs(candidate.level() - level)).min().orElse(0);
+        return eligible.stream().filter(candidate -> Math.abs(candidate.level() - level) == closest).toList();
+    }
+
+    private void placeMoons() {
+        Set<String> themesWithMoon = new HashSet<>();
+        shape.moons().stream().filter(moon -> !free(moon.tip())).forEach(moon ->
+                placed.get(moon.tip().key()).theme().ifPresent(themesWithMoon::add));
+        for (ClassShape.Moon moon : shape.moons()) {
+            if (free(moon.tip())) {
+                pickNotable(moon.level(), candidate -> isPlainNotable(candidate.notable()) && !themesWithMoon.contains(candidate.theme().id()))
+                        .or(() -> pickNotable(moon.level(), candidate -> candidate.notable().kind() == NodeType.MAJOR))
+                        .ifPresent(found -> {
+                            themesWithMoon.add(found.theme().id());
+                            put(moon.tip(), found.placement());
+                        });
+            }
+            Optional<String> theme = Optional.ofNullable(placed.get(moon.tip().key())).flatMap(Placement::theme);
+            theme.ifPresent(id -> moon.branch().subList(0, MOON_MINORS).stream().filter(this::free)
+                    .forEach(slot -> put(slot, Placement.minor(id))));
         }
-        Candidate taken = take(eligible, random, Candidate::weight);
-        unused.remove(taken);
-        return Optional.of(taken);
     }
 
-    private static boolean keptEmpty(Map<String, RibDraw> previous, Rib rib, Function<RibDraw, Optional<NotableChoice>> placeInRib) {
-        return Optional.ofNullable(previous.get(ribKey(rib))).filter(before -> placeInRib.apply(before).isEmpty()).isPresent();
+    private void placeLeftoverNotables() {
+        for (Candidate candidate : candidates().stream().filter(found -> isPlainNotable(found.notable())).toList()) {
+            freeArcSlot(candidate.level()).ifPresent(slot -> put(slot, candidate.placement()));
+        }
     }
 
-    private static List<Candidate> pairs(ClassPool pool) {
-        List<Candidate> pairs = new ArrayList<>();
-        pool.themes().stream().sorted(Comparator.comparing(ThemeDefinition::id)).forEach(theme -> theme.notables()
-                .forEach(notable -> pairs.add(new Candidate(new NotableChoice(theme.id(), notable.id()), theme.weight(),
-                        notable.traits().amplifiesNeighbours()))));
-        return pairs;
+    private void placeMajors() {
+        for (Candidate candidate : candidates().stream().filter(found -> found.notable().kind() == NodeType.MAJOR).toList()) {
+            freeArcSlot(candidate.level()).ifPresent(slot -> put(slot, candidate.placement()));
+        }
+    }
+
+    private Optional<Slot> freeArcSlot(int wantedLevel) {
+        List<Integer> levels = new ArrayList<>();
+        for (int level = 0; level < shape.levels(); level++) {
+            levels.add(level);
+        }
+        levels.sort(Comparator.comparingInt(level -> Math.abs(level - wantedLevel)));
+        for (int level : levels) {
+            List<Slot> open = shape.arcs().get(level).stream()
+                    .filter(slot -> free(slot) && roomForNotable(slot) && !shape.arrivals().contains(slot)).toList();
+            if (!open.isEmpty()) {
+                return Optional.of(open.get(random.nextInt(open.size())));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private boolean roomForNotable(Slot slot) {
+        List<Slot> arc = arcOfSlot.get(slot.key());
+        if (arc == null) {
+            return true;
+        }
+        int position = arc.indexOf(slot);
+        if (position == 0 || position == arc.size() - 1) {
+            return false;
+        }
+        for (int near = position - MINORS_BETWEEN_NOTABLES; near <= position + MINORS_BETWEEN_NOTABLES; near++) {
+            if (near != position && near >= 0 && near < arc.size() && takenByANotable(arc.get(near), slot)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean takenByANotable(Slot near, Slot wanted) {
+        boolean reservedForAGate = besideAGate.contains(near.key()) && !besideAGate.contains(wanted.key());
+        return reservedForAGate || Optional.ofNullable(placed.get(near.key())).filter(there -> there.role() == Role.NOTABLE).isPresent();
+    }
+
+    private void fillMinors() {
+        List<List<Slot>> runs = new ArrayList<>();
+        runs.add(shape.inner());
+        shape.arcs().forEach(runs::add);
+        runs.add(shape.stairs());
+        shape.moons().forEach(moon -> runs.add(moon.branch()));
+        boolean trunkGiven = !placed.containsKey(shape.stairs().get(0).key());
+        for (List<Slot> run : runs) {
+            List<Slot> open = run.stream().filter(this::free).toList();
+            Map<Integer, String> wanted = new HashMap<>();
+            if (run == shape.stairs() && trunkGiven) {
+                wanted.put(0, TreeDraw.TRUNK_SKILL);
+            }
+            for (int position = 0; position < open.size(); position++) {
+                int at = position;
+                neighbourTheme(run, open.get(position)).ifPresent(theme -> wanted.putIfAbsent(at, theme));
+            }
+            List<String> skills = deck.varied(open.size(), wanted, List.of(), List.of());
+            for (int position = 0; position < open.size(); position++) {
+                placed.put(open.get(position).key(), Placement.minor(skills.get(position)));
+            }
+        }
+    }
+
+    private Optional<String> neighbourTheme(List<Slot> run, Slot slot) {
+        int at = run.indexOf(slot);
+        for (int neighbour : List.of(at - 1, at + 1)) {
+            if (neighbour >= 0 && neighbour < run.size()) {
+                Optional<Placement> there = Optional.ofNullable(placed.get(run.get(neighbour).key()));
+                if (there.filter(placement -> placement.role() == Role.NOTABLE).isPresent()) {
+                    return there.flatMap(Placement::theme);
+                }
+            }
+        }
+        return Optional.empty();
     }
 
     private static List<String> drawKeystones(ClassPool pool, int count, Random random, List<String> previous) {

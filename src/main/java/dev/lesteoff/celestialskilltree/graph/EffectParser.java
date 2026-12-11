@@ -15,18 +15,27 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 public final class EffectParser {
-    private static final double MIN_DAMAGE_MODIFIER = -0.95;
-    private static final double MAX_DAMAGE_MODIFIER = 10;
-    private static final int MAX_COOLDOWN_TICKS = 72_000;
-    private static final int MIN_RISKY_COOLDOWN_TICKS = 20;
-    private static final Set<String> RISKY_ACTIONS = Set.of("cheat_death", "burst", "smite_target", "chaos_target", "raise_ally");
-    private static final double MAX_HEAL = 100;
-    private static final double MAX_MANA_RESTORE = 10_000;
-    private static final int MAX_DURATION_TICKS = 12_000;
-    private static final double MAX_GUST_RADIUS = 16;
-    private static final double MAX_SUNSTRIKE_RANGE = 64;
-    private static final double MAX_LAUNCH_SPEED = 3;
-    private static final int MAX_AMPLIFIER = 4;
+    public static final List<String> EFFECT_TYPES = List.of("attribute", "conditional_attribute", "damage_modifier", "trigger", "seasoning");
+    public static final double MIN_DAMAGE_MODIFIER = -0.95;
+    public static final double MAX_DAMAGE_MODIFIER = 10;
+    public static final int MAX_COOLDOWN_TICKS = 72_000;
+    public static final int MIN_RISKY_COOLDOWN_TICKS = 20;
+    public static final Set<String> RISKY_ACTIONS = Set.of("cheat_death", "burst", "smite_target", "chaos_target", "raise_ally");
+    public static final double MAX_HEAL = 100;
+    public static final double MAX_MANA_RESTORE = 10_000;
+    public static final int MAX_DURATION_TICKS = 12_000;
+    public static final double MAX_GUST_RADIUS = 16;
+    public static final double MAX_SUNSTRIKE_RANGE = 64;
+    public static final double MAX_LAUNCH_SPEED = 3;
+    public static final int MAX_AMPLIFIER = 4;
+    public static final double MAX_GROW_RADIUS = 8;
+    public static final double MAX_GRANTED_EXPERIENCE = 50;
+    public static final double MAX_FOOD_LEVEL = 20;
+    public static final double MAX_ATTRIBUTE_THRESHOLD = 1_000_000;
+    public static final double MAX_Y = 2048;
+    public static final double MIN_HEALTH_FRACTION = 0.01;
+    public static final double MAX_SHOT_DISTANCE = 512;
+    public static final String SEASONING_ID = "[a-z_]+";
     private static final Set<String> AUTHORED_NAMESPACES = Set.of("minecraft", "neoforge", "celestialskilltree");
 
     private final KnownIds known;
@@ -61,6 +70,7 @@ public final class EffectParser {
             case "conditional_attribute" -> attribute(effect, true);
             case "damage_modifier" -> Optional.of(damageModifier(effect));
             case "trigger" -> trigger(effect);
+            case "seasoning" -> Optional.of(seasoning(effect));
             default -> {
                 effect.error("type", "unknown effect type '" + type + "'");
                 yield Optional.empty();
@@ -118,6 +128,16 @@ public final class EffectParser {
         return action.map(parsed -> new SkillEffect.Trigger(trigger, parsed, cooldown, condition));
     }
 
+    private SkillEffect seasoning(JsonFields effect) {
+        String id = effect.text("id");
+        if (id != null && !id.matches(SEASONING_ID)) {
+            effect.error("id", "seasoning id must match " + SEASONING_ID);
+        }
+        SkillEffect.Action applied = mobEffectAction(effect, "seasoning");
+        Optional<String> itemTag = effect.optionalId("item_tag");
+        return new SkillEffect.Seasoning(id, applied.effect(), applied.durationTicks(), applied.amplifier(), itemTag);
+    }
+
     private Optional<SkillEffect.Action> action(JsonFields action) {
         String type = action.text("type");
         if (type == null || !SkillEffect.Action.TYPES.contains(type)) {
@@ -133,6 +153,8 @@ public final class EffectParser {
             case "blink_behind_target", "web_target" -> new SkillEffect.Action(type, 0, "", 0, 0);
             case "area_effect" -> areaEffectAction(action, type);
             case "sunstrike" -> amountAction(action, type, MAX_SUNSTRIKE_RANGE);
+            case "grow_area" -> amountAction(action, type, MAX_GROW_RADIUS);
+            case "grant_experience" -> amountAction(action, type, MAX_GRANTED_EXPERIENCE);
             case "ignite_target" -> new SkillEffect.Action(type, 0, "", duration(action), 0);
             case "raise_ally" -> new SkillEffect.Action(type, 0, action.id("entity"), duration(action), 0);
             default -> mobEffectAction(action, type);
@@ -223,11 +245,12 @@ public final class EffectParser {
                 } else {
                     condition.error("attribute", "unknown attribute '" + parameters.get("attribute") + "'");
                 }
-                requireNumber(condition, parameters, "value", -1_000_000, 1_000_000);
+                requireNumber(condition, parameters, "value", -MAX_ATTRIBUTE_THRESHOLD, MAX_ATTRIBUTE_THRESHOLD);
             }
-            case "below_y" -> requireNumber(condition, parameters, "y", -2048, 2048);
-            case "health_below", "target_health_above" -> requireNumber(condition, parameters, "fraction", 0.01, 1.0);
-            case "shot_distance_over", "shot_distance_under" -> requireNumber(condition, parameters, "blocks", 0, 512);
+            case "below_y" -> requireNumber(condition, parameters, "y", -MAX_Y, MAX_Y);
+            case "food_level_at_least" -> requireNumber(condition, parameters, "amount", 0, MAX_FOOD_LEVEL);
+            case "health_below", "target_health_above" -> requireNumber(condition, parameters, "fraction", MIN_HEALTH_FRACTION, 1.0);
+            case "shot_distance_over", "shot_distance_under" -> requireNumber(condition, parameters, "blocks", 0, MAX_SHOT_DISTANCE);
             default -> {
             }
         }

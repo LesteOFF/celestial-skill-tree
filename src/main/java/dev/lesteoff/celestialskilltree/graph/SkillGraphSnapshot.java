@@ -22,6 +22,7 @@ public final class SkillGraphSnapshot {
     private final List<SkillConnection> connections;
     private final Map<String, List<String>> accessFrom;
     private final Map<String, List<String>> neighbours;
+    private final Map<String, List<String>> ringNeighbours;
     private final List<Sector> sectors;
     private final List<String> roots;
     private final Map<String, ExclusiveGroup> groups;
@@ -43,6 +44,7 @@ public final class SkillGraphSnapshot {
         this.connections = List.copyOf(connections);
         this.accessFrom = adjacency(connections, false);
         this.neighbours = adjacency(connections, true);
+        this.ringNeighbours = adjacency(connections.stream().filter(SkillConnection::isRing).toList(), true);
         this.sectors = List.copyOf(sectors);
         this.roots = nodes.values().stream().filter(SkillNodeDefinition::isRoot).map(SkillNodeDefinition::id).toList();
         Map<String, ExclusiveGroup> groupsById = new LinkedHashMap<>();
@@ -130,6 +132,16 @@ public final class SkillGraphSnapshot {
 
     public List<String> neighbours(String id) {
         return neighbours.getOrDefault(id, List.of());
+    }
+
+    public List<String> amplifiedNeighbours(String blackHoleId) {
+        List<String> ring = ringNeighbours.getOrDefault(blackHoleId, List.of());
+        return ring.isEmpty() ? neighbours(blackHoleId) : ring;
+    }
+
+    public boolean amplifies(String blackHoleId, String nodeId) {
+        return node(blackHoleId).filter(node -> node.traits().amplifiesNeighbours()).isPresent()
+                && amplifiedNeighbours(blackHoleId).contains(nodeId);
     }
 
     public List<Sector> sectors() {

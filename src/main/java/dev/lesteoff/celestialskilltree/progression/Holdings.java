@@ -59,7 +59,7 @@ public final class Holdings {
             return Optional.empty();
         }
         return graph.neighbours(nodeId).stream().filter(this::contains)
-                .filter(neighbour -> graph.node(neighbour).filter(node -> node.traits().amplifiesNeighbours()).isPresent())
+                .filter(neighbour -> graph.amplifies(neighbour, nodeId))
                 .findFirst();
     }
 }

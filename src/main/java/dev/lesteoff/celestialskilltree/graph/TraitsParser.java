@@ -3,7 +3,7 @@ package dev.lesteoff.celestialskilltree.graph;
 import java.util.Optional;
 
 public final class TraitsParser {
-    private static final double MAX_NEIGHBOUR_MULTIPLIER = 4.0;
+    public static final double MAX_NEIGHBOUR_MULTIPLIER = 4.0;
 
     private TraitsParser() {
     }

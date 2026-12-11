@@ -30,23 +30,27 @@ public final class TreePreviewCli {
     private static final Color LABEL = new Color(0xe8ecff);
     private static final Map<SlotKind, Color> FILL = Map.of(
             SlotKind.HUB, new Color(0xf2f2f2),
-            SlotKind.TRUNK, new Color(0x8f9bc4),
-            SlotKind.RIB, new Color(0xc98a4b),
-            SlotKind.RIB_END, new Color(0xb074e8),
+            SlotKind.ARC, new Color(0x8f9bc4),
+            SlotKind.STAIR, new Color(0x6f7aa0),
+            SlotKind.GATE, new Color(0xd84ae0),
+            SlotKind.MOON, new Color(0xc98a4b),
+            SlotKind.MOON_TIP, new Color(0xb074e8),
             SlotKind.KEYSTONE, new Color(0xf5c542),
             SlotKind.PORTAL, new Color(0x56c8d8));
     private static final Map<SlotKind, Double> IN_GAME_RADIUS = Map.of(
-            SlotKind.HUB, 30.0, SlotKind.TRUNK, 16.0, SlotKind.RIB, 16.0, SlotKind.RIB_END, 17.0,
-            SlotKind.KEYSTONE, 24.0, SlotKind.PORTAL, 45.0);
+            SlotKind.HUB, 30.0, SlotKind.ARC, 16.0, SlotKind.STAIR, 16.0, SlotKind.GATE, 24.0, SlotKind.MOON, 16.0,
+            SlotKind.MOON_TIP, 17.0, SlotKind.KEYSTONE, 24.0, SlotKind.PORTAL, 45.0);
     private static final Map<SlotKind, String> LEGEND = new LinkedHashMap<>();
     private static final double MIN_RADIUS_PIXELS = 4;
     private static final int LEGEND_ROW_HEIGHT = 44;
 
     static {
         LEGEND.put(SlotKind.HUB, "class hub");
-        LEGEND.put(SlotKind.TRUNK, "trunk: the class's own stat");
-        LEGEND.put(SlotKind.RIB, "branch: minor skills of one theme");
-        LEGEND.put(SlotKind.RIB_END, "notable that ends a branch");
+        LEGEND.put(SlotKind.ARC, "arc");
+        LEGEND.put(SlotKind.STAIR, "stair up to the next arc");
+        LEGEND.put(SlotKind.GATE, "gate: black hole between two arcs");
+        LEGEND.put(SlotKind.MOON, "moon: a short branch off an arc");
+        LEGEND.put(SlotKind.MOON_TIP, "notable at the tip of a moon");
         LEGEND.put(SlotKind.KEYSTONE, "keystone");
         LEGEND.put(SlotKind.PORTAL, "portal to the opposite class");
     }
@@ -58,8 +62,7 @@ public final class TreePreviewCli {
         int classCount = Integer.parseInt(args[0]);
         int skillsPerClass = Integer.parseInt(args[1]);
         Path output = Path.of(args[2]);
-        TreeShape shape = TreeShapeGenerator.generate(
-                ShapeRequest.uniform(classCount, skillsPerClass, 3, true));
+        TreeShape shape = ShapeGraphs.uniform(classCount, skillsPerClass, 3, true);
         Files.createDirectories(output.toAbsolutePath().getParent());
         ImageIO.write(render(shape, classCount + " classes, up to " + skillsPerClass + " skills each"), "png", output.toFile());
         System.out.println("wrote " + output.toAbsolutePath() + " (" + shape.slots().size() + " slots)");

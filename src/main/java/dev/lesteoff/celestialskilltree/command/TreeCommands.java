@@ -4,6 +4,10 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.lesteoff.celestialskilltree.compat.Integrations;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
+import dev.lesteoff.celestialskilltree.generation.TreeLimits;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.server.SkillService;
@@ -14,6 +18,7 @@ import net.minecraft.network.chat.Component;
 
 import java.util.List;
 import java.util.Map;
+import java.util.OptionalInt;
 
 final class TreeCommands {
     static final int MAX_LISTED_ERRORS = 10;
@@ -34,6 +39,56 @@ final class TreeCommands {
         int nodes = SkillTreeManager.graph().map(graph -> graph.nodes().size()).orElse(0);
         source.sendSuccess(() -> Component.translatable("command.celestialskilltree.regenerated", nodes), true);
         return SkillTreeManager.graph().isPresent() ? 1 : 0;
+    }
+
+    static int showLimits(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        WorldSkillData data = WorldSkillData.of(source.getServer());
+        TreeLimits limits = GeneratedTree.limits(source.getServer());
+        Component size = limit(limits.skillsPerSector(), data.treeSize(), "size");
+        Component rings = limit(limits.rings(), data.treeRings(), "rings");
+        source.sendSuccess(() -> Component.translatable("command.celestialskilltree.tree_limits", size, rings, largestSector()), false);
+        sizeWarnings(source);
+        return 1;
+    }
+
+    private static Component limit(OptionalInt value, int world, String kind) {
+        if (value.isEmpty()) {
+            return Component.translatable("command.celestialskilltree.tree_limits.none");
+        }
+        String origin = world == WorldSkillData.NO_LIMIT ? "config" : "world";
+        return Component.translatable("command.celestialskilltree.tree_limits." + kind + "." + origin, value.getAsInt());
+    }
+
+    static int setSize(CommandContext<CommandSourceStack> context, int size) {
+        WorldSkillData.of(context.getSource().getServer()).setTreeSize(size);
+        return redraw(context.getSource());
+    }
+
+    static int setRings(CommandContext<CommandSourceStack> context, int rings) {
+        WorldSkillData.of(context.getSource().getServer()).setTreeRings(rings);
+        return redraw(context.getSource());
+    }
+
+    private static int redraw(CommandSourceStack source) {
+        GeneratedTree.generateFor(source.getServer());
+        source.getServer().getPlayerList().getPlayers().forEach(SkillService::resync);
+        source.sendSuccess(() -> Component.translatable("command.celestialskilltree.tree_limits.changed", largestSector()), true);
+        sizeWarnings(source);
+        return SkillTreeManager.graph().isPresent() ? 1 : 0;
+    }
+
+    private static long largestSector() {
+        return SkillTreeManager.graph().map(graph -> graph.sectors().stream()
+                .filter(sector -> sector.root() != null && graph.contains(sector.root()))
+                .mapToLong(sector -> graph.nodes().values().stream()
+                        .filter(node -> node.sector().equals(sector.id()) && node.type() != NodeType.PORTAL).count())
+                .max().orElse(0)).orElse(0L);
+    }
+
+    private static void sizeWarnings(CommandSourceStack source) {
+        SkillTreeManager.lastReport().warnings().stream().filter(issue -> issue.source().equals(TreeGenerator.SIZE_SOURCE))
+                .forEach(issue -> source.sendSuccess(() -> Component.literal(issue.message()).withStyle(ChatFormatting.YELLOW), false));
     }
 
     private static void integrations(CommandSourceStack source) {

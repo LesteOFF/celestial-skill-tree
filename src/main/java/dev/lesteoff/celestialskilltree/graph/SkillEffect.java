@@ -58,9 +58,29 @@ public sealed interface SkillEffect {
         }
     }
 
+    record Seasoning(String id, String effect, int durationTicks, int amplifier, Optional<String> itemTag) implements SkillEffect {
+        private static final Set<String> WITHOUT_LEVELS = Set.of("minecraft:fire_resistance", "minecraft:water_breathing",
+                "minecraft:night_vision", "minecraft:slow_falling", "minecraft:invisibility", "farmersdelight:nourishment",
+                "farmersdelight:comfort");
+        private static final int STRONGER_DURATION_SHARE = 3;
+
+        public String type() {
+            return "seasoning";
+        }
+
+        public Seasoning atRank(int rank) {
+            if (rank < 2) {
+                return this;
+            }
+            return WITHOUT_LEVELS.contains(effect) ? new Seasoning(id, effect, durationTicks * 2, amplifier, itemTag)
+                    : new Seasoning(id, effect, durationTicks * 2 / STRONGER_DURATION_SHARE, amplifier + 1, itemTag);
+        }
+    }
+
     record Action(String type, double amount, String effect, int durationTicks, int amplifier) {
         public static final Set<String> TYPES = Set.of("heal", "restore_mana", "blood_for_mana", "self_effect", "target_effect",
                 "ignite_target", "gust", "pull", "raise_ally", "cheat_death", "sunstrike",
-                "stacking_self_effect", "blink_behind_target", "burst", "area_effect", "web_target", "launch_target", "smite_target", "lunge", "chaos_target");
+                "stacking_self_effect", "blink_behind_target", "burst", "area_effect", "web_target", "launch_target", "smite_target", "lunge", "chaos_target",
+                "grow_area", "grant_experience");
     }
 }

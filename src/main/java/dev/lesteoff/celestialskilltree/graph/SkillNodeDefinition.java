@@ -37,4 +37,9 @@ public record SkillNodeDefinition(
         return new SkillNodeDefinition(id, tree, sector, type, position, nameKey, descriptionKey, icon, frame, newCost, maxRank,
                 requirements, effects, tags, cluster, exclusiveGroup, traits);
     }
+
+    public SkillNodeDefinition withPosition(Vec2 newPosition) {
+        return new SkillNodeDefinition(id, tree, sector, type, newPosition, nameKey, descriptionKey, icon, frame, cost, maxRank,
+                requirements, effects, tags, cluster, exclusiveGroup, traits);
+    }
 }
