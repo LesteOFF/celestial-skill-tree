@@ -96,7 +96,9 @@ final class MinorDeck {
                 skills(skill -> isNewIn(skill, sequence) && !keptForLater.contains(skill)),
                 skills(skill -> hasCopies(skill) && !skill.equals(last) && !keptForLater.contains(skill)),
                 skills(skill -> hasCopies(skill) && !skill.equals(last)),
-                skills(this::hasCopies));
+                skills(this::hasCopies),
+                skills(skill -> !skill.equals(last)),
+                List.copyOf(copiesLeft.keySet()));
         int fewestUses = allowed.stream().mapToInt(this::timesUsed).min()
                 .orElseThrow(() -> new IllegalStateException("the class has more minor skills than its themes allow"));
         List<String> candidates = allowed.stream().filter(skill -> timesUsed(skill) == fewestUses).toList();

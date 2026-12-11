@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.BiPredicate;
 
 public final class GraphValidator {
     private static final double OVERLAP_MARGIN = 2;
@@ -16,6 +17,7 @@ public final class GraphValidator {
     public static double radius(NodeType nodeType) {
         return switch (nodeType) {
             case MINOR -> 6.5;
+            case MAJOR -> 7.5;
             case NOTABLE -> 8.5;
             case KEYSTONE -> 12.0;
             case ROOT -> 15.0;
@@ -195,7 +197,7 @@ public final class GraphValidator {
             return;
         }
         for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, blackHoles);
+            Set<String> seen = reach(graph, root, (from, next) -> !graph.amplifies(from, next));
             for (String id : graph.ids()) {
                 if (!blackHoles.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
                     report.error("skill_nodes/" + id, "", "only reachable through a black hole, which would seal it (from '" + root + "')");
@@ -235,6 +237,10 @@ public final class GraphValidator {
     }
 
     static Set<String> reach(SkillGraphSnapshot graph, String start, Set<String> blocked) {
+        return reach(graph, start, (from, next) -> !blocked.contains(from) || from.equals(start));
+    }
+
+    private static Set<String> reach(SkillGraphSnapshot graph, String start, BiPredicate<String, String> canStep) {
         Map<String, List<String>> forward = new HashMap<>();
         for (SkillConnection connection : graph.connections()) {
             forward.computeIfAbsent(connection.a(), from -> new ArrayList<>()).add(connection.b());
@@ -248,11 +254,8 @@ public final class GraphValidator {
         frontier.add(start);
         while (!frontier.isEmpty()) {
             String current = frontier.poll();
-            if (blocked.contains(current) && !current.equals(start)) {
-                continue;
-            }
             for (String next : forward.getOrDefault(current, List.of())) {
-                if (seen.add(next)) {
+                if (canStep.test(current, next) && seen.add(next)) {
                     frontier.add(next);
                 }
             }

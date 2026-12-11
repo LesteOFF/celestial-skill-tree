@@ -137,11 +137,18 @@ public final class SkillService {
                     CelestialSkillTree.LOGGER.info("Reconciled {}: migrated {}, removed {}, refunded {} point(s)",
                             player.getScoreboardName(), report.migrated().size(), report.removed().size(), report.refunded());
                 }
+                treeChangedMessage(report).ifPresent(player::sendSystemMessage);
             }
         });
         assignSign(player);
         Discoveries.syncFromAdvancements(player);
         EffectEngine.refresh(player);
+    }
+
+    public static Optional<Component> treeChangedMessage(Reconciler.Report report) {
+        return report.refunded() > 0
+                ? Optional.of(Component.translatable("message.celestialskilltree.tree_changed", report.refunded(), report.removed().size()))
+                : Optional.empty();
     }
 
     private static void assignSign(ServerPlayer player) {

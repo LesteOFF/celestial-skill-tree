@@ -76,7 +76,7 @@ public final class PathFinder {
                 break;
             }
             for (String next : reachableFrom(graph, current.nodeId())) {
-                if (blocked.contains(next)) {
+                if (blocked.contains(next) || crossesAGate(graph, previous.get(current.nodeId()), current.nodeId(), next)) {
                     continue;
                 }
                 boolean free = held.contains(next) || graph.portalDestination(current.nodeId()).filter(next::equals).isPresent();
@@ -89,6 +89,10 @@ public final class PathFinder {
             }
         }
         return previous;
+    }
+
+    private static boolean crossesAGate(SkillGraphSnapshot graph, String cameFrom, String gate, String next) {
+        return cameFrom != null && graph.amplifies(gate, cameFrom) && graph.amplifies(gate, next);
     }
 
     private static Set<String> blockedByExclusiveChoices(SkillGraphSnapshot graph, Set<String> held) {

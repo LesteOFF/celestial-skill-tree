@@ -11,7 +11,7 @@ class TreeShapeGeneratorTest {
     private static final int[] SKILL_BUDGETS = {12, 20, 40, 60, 80, 100};
 
     private static TreeShape uniform(int classCount, int skills, boolean portals) {
-        return TreeShapeGenerator.generate(ShapeRequest.uniform(classCount, skills, USUAL_KEYSTONES, portals));
+        return ShapeGraphs.uniform(classCount, skills, USUAL_KEYSTONES, portals);
     }
 
     @Test

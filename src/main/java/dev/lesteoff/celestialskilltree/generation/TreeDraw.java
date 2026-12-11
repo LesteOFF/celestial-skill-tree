@@ -8,17 +8,64 @@ public record TreeDraw(List<ClassDraw> classes) {
     public static final TreeDraw EMPTY = new TreeDraw(List.of());
     public static final String TRUNK_SKILL = "trunk";
 
-    public record NotableChoice(String theme, String notable) {
-    }
+    public enum Role {
+        NOTABLE("notable"),
+        GATE("gate"),
+        MINOR("minor");
 
-    public record RibDraw(Optional<NotableChoice> opening, Optional<NotableChoice> middle, Optional<NotableChoice> notable,
-                          List<String> minors) {
-        public int notableCount() {
-            return (opening.isPresent() ? 1 : 0) + (middle.isPresent() ? 1 : 0) + (notable.isPresent() ? 1 : 0);
+        private final String prefix;
+
+        Role(String prefix) {
+            this.prefix = prefix;
         }
     }
 
-    public record ClassDraw(String classId, List<String> trunk, Map<String, RibDraw> ribs, List<String> keystones) {
+    public record Placement(Role role, Optional<String> theme, Optional<String> notable) {
+        private static final String ROLE_END = ":";
+        private static final String NOTABLE_START = "|";
+
+        public static Placement notable(String theme, String notable) {
+            return new Placement(Role.NOTABLE, Optional.of(theme), Optional.of(notable));
+        }
+
+        public static Placement gate(String theme, String notable) {
+            return new Placement(Role.GATE, Optional.of(theme), Optional.of(notable));
+        }
+
+        public static Placement generatedGate() {
+            return new Placement(Role.GATE, Optional.empty(), Optional.empty());
+        }
+
+        public static Placement minor(String skill) {
+            return new Placement(Role.MINOR, Optional.of(skill), Optional.empty());
+        }
+
+        public boolean isGenerated() {
+            return role == Role.GATE && theme.isEmpty();
+        }
+
+        public String write() {
+            String body = theme.map(id -> ROLE_END + id + notable.map(name -> NOTABLE_START + name).orElse("")).orElse("");
+            return role.prefix + body;
+        }
+
+        public static Optional<Placement> read(String text) {
+            for (Role role : Role.values()) {
+                if (text.equals(role.prefix) && role == Role.GATE) {
+                    return Optional.of(generatedGate());
+                }
+                if (text.startsWith(role.prefix + ROLE_END)) {
+                    String body = text.substring(role.prefix.length() + ROLE_END.length());
+                    int split = body.indexOf(NOTABLE_START);
+                    return Optional.of(split < 0 ? new Placement(role, Optional.of(body), Optional.empty())
+                            : new Placement(role, Optional.of(body.substring(0, split)), Optional.of(body.substring(split + 1))));
+                }
+            }
+            return Optional.empty();
+        }
+    }
+
+    public record ClassDraw(String classId, Map<String, Placement> placements, List<String> keystones) {
     }
 
     public Optional<ClassDraw> of(String classId) {

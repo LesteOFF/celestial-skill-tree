@@ -158,7 +158,11 @@ public final class StatsPanel {
             new Row(Group.UTILITY, ModAttributes.MINING_SPEED, "mining", Format.PERCENT, true),
             new Row(Group.UTILITY, ModAttributes.TOOL_PRESERVATION, "tools", Format.PERCENT, true),
             new Row(Group.UTILITY, ModAttributes.POTION_DURATION, "potion", Format.PERCENT, false),
-            new Row(Group.UTILITY, ModAttributes.HARVEST_BONUS, "leaf", Format.PERCENT, false));
+            new Row(Group.UTILITY, ModAttributes.HARVEST_BONUS, "leaf", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.COOKING_QUALITY, "leaf", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.OFFSPRING_BONUS, "leaf", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.SEASONING_SLOTS, "leaf", Format.NUMBER, false),
+            new Row(Group.UTILITY, ModAttributes.SEASONING_DURATION, "potion", Format.PERCENT, false));
 
     private StatsPanel() {
     }

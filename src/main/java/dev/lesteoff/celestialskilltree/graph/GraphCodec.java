@@ -21,7 +21,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 public final class GraphCodec {
-    public static final int FORMAT = 3;
+    public static final int FORMAT = 4;
     public static final int MAX_BYTES = 900 * 1024;
     private static final int MAX_INFLATED = 16 * 1024 * 1024;
     private static final int MAX_SECTORS = 64;
@@ -242,6 +242,13 @@ public final class GraphCodec {
                     writeCondition(out, trigger.condition().get());
                 }
             }
+            case SkillEffect.Seasoning seasoning -> {
+                out.writeUTF(seasoning.id());
+                out.writeUTF(seasoning.effect());
+                out.writeInt(seasoning.durationTicks());
+                out.writeInt(seasoning.amplifier());
+                out.writeUTF(seasoning.itemTag().orElse(""));
+            }
         }
     }
 
@@ -253,6 +260,7 @@ public final class GraphCodec {
                     in.readDouble(), readCondition(in));
             case "damage_modifier" -> readDamageModifier(in);
             case "trigger" -> readTrigger(in);
+            case "seasoning" -> new SkillEffect.Seasoning(in.readUTF(), in.readUTF(), in.readInt(), in.readInt(), optional(in.readUTF()));
             default -> throw new IOException("unknown effect type " + type);
         };
     }

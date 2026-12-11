@@ -32,7 +32,7 @@ public final class ClientConfig {
                 .defineInRange("zoomStep", 1.15, 1.02, 1.6);
         PAN_SPEED = builder.comment("Screen pixels per second the tree scrolls while a pan key (WASD) is held")
                 .defineInRange("panSpeed", 320.0, 40.0, 2000.0);
-        DETAILED_TOOLTIPS = builder.comment("Always list every effect in node tooltips; when off, hold Shift to see them")
+        DETAILED_TOOLTIPS = builder.comment("Always show full node and cooked food tooltips; when off, hold Shift to see them")
                 .define("detailedTooltips", false);
         builder.pop();
         builder.push("look");

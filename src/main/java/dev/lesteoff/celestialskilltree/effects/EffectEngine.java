@@ -259,6 +259,7 @@ public final class EffectEngine {
             case "sneaking" -> player.isShiftKeyDown();
             case "blocking" -> player.isBlocking();
             case "below_y" -> player.getY() < condition.number("y");
+            case "food_level_at_least" -> player.getFoodData().getFoodLevel() >= condition.number("amount");
             case "health_below" -> player.getHealth() < player.getMaxHealth() * condition.number("fraction");
             case "target_health_above" -> context != null && context.target() != null
                     && context.target().getHealth() > context.target().getMaxHealth() * condition.number("fraction");

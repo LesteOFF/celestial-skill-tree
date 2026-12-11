@@ -1,0 +1,46 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.herd_keeper",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_herd_keeper.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:offspring_bonus",
+        "operation": "add_value",
+        "amount": 0.02
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "twin_births",
+      "name": "skill.celestialskilltree.colonist.twin_births.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_twin_births.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:offspring_bonus",
+          "operation": "add_value",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "smoked",
+      "name": "skill.celestialskilltree.colonist.smoked.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_smoked.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "smoked",
+          "effect": "minecraft:resistance",
+          "duration_ticks": 400,
+          "amplifier": 0,
+          "item_tag": "c:foods/cooked_meat"
+        }
+      ]
+    }
+  ]
+}

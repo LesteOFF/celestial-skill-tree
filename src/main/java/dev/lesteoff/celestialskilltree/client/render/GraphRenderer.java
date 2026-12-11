@@ -134,6 +134,7 @@ public final class GraphRenderer {
     public static double diameter(NodeType nodeType) {
         return switch (nodeType) {
             case MINOR -> 32;
+            case MAJOR -> 33;
             case NOTABLE -> 34;
             case KEYSTONE -> 48;
             case ROOT -> 60;
@@ -214,14 +215,13 @@ public final class GraphRenderer {
                 && Math.max(y0, y1) >= camera.top() && Math.min(y0, y1) <= camera.bottom();
     }
 
-    public static void portalLinks(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, StateLookup states,
-                                   String selectedId, Fade fade, double time) {
+    public static void portalLinks(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, String selectedId, Fade fade,
+                                   double time) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         for (SkillConnection connection : graph.connections()) {
             boolean selected = connection.a().equals(selectedId) || connection.b().equals(selectedId);
-            if (connection.isPortal() && selected && held(states.state(connection.a())) && held(states.state(connection.b()))
-                    && lit(graph, connection, camera, fade)) {
+            if (connection.isPortal() && selected && lit(graph, connection, camera, fade)) {
                 portalLink(graphics, graph, connection, camera, time);
             }
         }
@@ -253,6 +253,7 @@ public final class GraphRenderer {
         double scaled = diameter(node.type()) * camera.zoomValue() * ClientConfig.UI_SCALE.get() / 2;
         double minimum = switch (node.type()) {
             case MINOR -> 3.2;
+            case MAJOR -> 3.3;
             case NOTABLE -> 3.4;
             case KEYSTONE -> 4.4;
             case ROOT -> 5.2;
@@ -389,6 +390,7 @@ public final class GraphRenderer {
         }
         return switch (node.type()) {
             case MINOR -> 0.56;
+            case MAJOR -> 0.55;
             case NOTABLE -> 0.53;
             case KEYSTONE -> 0.41;
             case ROOT -> 0.47;

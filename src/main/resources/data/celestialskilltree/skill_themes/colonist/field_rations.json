@@ -1,0 +1,35 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.field_rations",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_field_rations.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.max_health",
+        "operation": "add_value",
+        "amount": 0.5
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "trail_snack",
+      "name": "skill.celestialskilltree.colonist.trail_snack.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_trail_snack.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_eat",
+          "cooldown_ticks": 600,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:speed",
+            "duration_ticks": 300,
+            "amplifier": 0
+          }
+        }
+      ]
+    }
+  ]
+}

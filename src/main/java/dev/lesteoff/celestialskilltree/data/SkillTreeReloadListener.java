@@ -9,6 +9,8 @@ import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.generation.CatalogEditor;
 import dev.lesteoff.celestialskilltree.generation.CatalogParser;
 import dev.lesteoff.celestialskilltree.generation.CatalogSources;
+import dev.lesteoff.celestialskilltree.generation.LayoutOverrides;
+import dev.lesteoff.celestialskilltree.generation.LayoutParser;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.CommunityTier;
 import dev.lesteoff.celestialskilltree.graph.Ids;
@@ -38,11 +40,12 @@ import java.util.function.Predicate;
 
 public final class SkillTreeReloadListener extends SimplePreparableReloadListener<SkillTreeReloadListener.Prepared> {
     private static final String JSON_SUFFIX = ".json";
-    private static final String RULES_ID = "celestialskilltree:main";
+    private static final String MAIN_FILE_ID = "celestialskilltree:main";
+    private static final String LAYOUT_DIRECTORY = "skill_layout";
 
     public record Prepared(Map<String, String> migrations, List<String> errors,
                            Map<String, JsonElement> signFiles, Map<String, JsonElement> communityFiles,
-                           CatalogSources catalog) {
+                           CatalogSources catalog, Optional<JsonElement> layout) {
     }
 
     @Override
@@ -56,7 +59,22 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         Map<String, JsonElement> communityFiles = read(resourceManager, "skill_community", signReadErrors);
         signReadErrors.forEach(error -> CelestialSkillTree.LOGGER.error("[skill signs] {}", error));
         return new Prepared(migrations, errors, signFiles, communityFiles,
-                readCatalog(resourceManager, errors));
+                readCatalog(resourceManager, errors), readLayout(resourceManager, errors));
+    }
+
+    public static Optional<JsonElement> readLayout(ResourceManager resourceManager, List<String> errors) {
+        return Optional.ofNullable(read(resourceManager, LAYOUT_DIRECTORY, errors, mod -> true).get(MAIN_FILE_ID));
+    }
+
+    public static LayoutOverrides layout(Optional<JsonElement> file, String treeId, ValidationReport report) {
+        if (file.isEmpty() || CatalogParser.isDisabled(file.get())) {
+            return LayoutOverrides.EMPTY;
+        }
+        if (!file.get().isJsonObject()) {
+            report.error(LayoutParser.SOURCE, "", "file must be a JSON object");
+            return LayoutOverrides.EMPTY;
+        }
+        return LayoutParser.parse(file.get().getAsJsonObject(), McKnownIds.INSTANCE, treeId, report);
     }
 
     private static void readMigrations(String source, JsonElement file, Map<String, String> migrations, List<String> errors) {
@@ -76,9 +94,9 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         }
     }
 
-    private static CatalogSources readCatalog(ResourceManager resourceManager, List<String> errors) {
+    public static CatalogSources readCatalog(ResourceManager resourceManager, List<String> errors) {
         Predicate<String> anyMod = mod -> true;
-        Optional<JsonElement> rules = Optional.ofNullable(read(resourceManager, "skill_rules", errors, anyMod).get(RULES_ID));
+        Optional<JsonElement> rules = Optional.ofNullable(read(resourceManager, "skill_rules", errors, anyMod).get(MAIN_FILE_ID));
         return new CatalogSources(read(resourceManager, "skill_classes", errors, anyMod),
                 read(resourceManager, "skill_themes", errors, anyMod), read(resourceManager, "skill_keystones", errors, anyMod), rules);
     }
@@ -114,11 +132,17 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         installCommunityTiers(prepared.communityFiles());
     }
 
-    private static void applyCatalog(Prepared prepared) {
+    public static CatalogParser.Outcome parseCatalog(CatalogSources sources) {
         Predicate<String> isModLoaded = ModList.get()::isLoaded;
-        CatalogEditor editor = new CatalogEditor(prepared.catalog().availableWith(isModLoaded), isModLoaded);
+        CatalogEditor editor = new CatalogEditor(sources.availableWith(isModLoaded), isModLoaded);
         SkillEvents.post(new SkillEvents.CatalogLoading(editor));
-        GeneratedTree.accept(new CatalogParser(McKnownIds.INSTANCE).parse(editor.sources()), prepared.errors(), prepared.migrations());
+        return new CatalogParser(McKnownIds.INSTANCE).parse(editor.sources());
+    }
+
+    private static void applyCatalog(Prepared prepared) {
+        ValidationReport layoutReport = new ValidationReport();
+        LayoutOverrides layout = layout(prepared.layout(), SkillTreeManager.TREE_ID, layoutReport);
+        GeneratedTree.accept(parseCatalog(prepared.catalog()), layout, layoutReport, prepared.errors(), prepared.migrations());
         prepared.errors().forEach(error -> CelestialSkillTree.LOGGER.error("[skill tree] {}", error));
         MinecraftServer server = ServerLifecycleHooks.getCurrentServer();
         if (server != null) {
@@ -154,11 +178,12 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         }
     }
 
-    static Map<NodeType, Integer> costOverrides() {
+    public static Map<NodeType, Integer> costOverrides() {
         Map<NodeType, Integer> overrides = new EnumMap<>(NodeType.class);
         if (ServerConfig.SPEC.isLoaded()) {
             overrides.put(NodeType.MINOR, ServerConfig.COST_MINOR.get());
             overrides.put(NodeType.NOTABLE, ServerConfig.COST_NOTABLE.get());
+            overrides.put(NodeType.MAJOR, ServerConfig.COST_NOTABLE.get());
             overrides.put(NodeType.KEYSTONE, ServerConfig.COST_KEYSTONE.get());
             overrides.put(NodeType.ROOT, ServerConfig.COST_ROOT.get());
         }

@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.effects;
 
+import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import org.junit.jupiter.api.Test;
 
@@ -141,5 +142,14 @@ class AttunementTest {
     @Test
     void smallChangesShareAStep() {
         assertEquals(Attunement.of(3.26, 0, DEFAULTS), Attunement.of(3.49, 0, DEFAULTS));
+    }
+
+    @Test
+    void seasoningsLastLongerAndStrengthGainsLevelsLikeHiddenPowers() {
+        CookedFood.Seasoning spicy = new CookedFood.Seasoning("spicy", "minecraft:strength", 600, 0);
+        assertEquals(spicy, VANILLA.season(spicy));
+        assertEquals(new CookedFood.Seasoning("spicy", "minecraft:strength", 900, 5), OFFENSE.season(spicy));
+        CookedFood.Seasoning comforting = new CookedFood.Seasoning("comforting", "minecraft:regeneration", 200, 0);
+        assertEquals(new CookedFood.Seasoning("comforting", "minecraft:regeneration", 300, 0), SURVIVAL.season(comforting));
     }
 }

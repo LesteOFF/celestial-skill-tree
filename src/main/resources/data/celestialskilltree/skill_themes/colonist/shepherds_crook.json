@@ -1,0 +1,35 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.shepherds_crook",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_shepherds_crook.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.movement_speed",
+        "operation": "add_multiplied_base",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "calm_herd",
+      "name": "skill.celestialskilltree.colonist.calm_herd.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_calm_herd.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_breed",
+          "cooldown_ticks": 300,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:regeneration",
+            "duration_ticks": 100,
+            "amplifier": 0
+          }
+        }
+      ]
+    }
+  ]
+}

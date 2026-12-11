@@ -16,6 +16,7 @@ import net.neoforged.neoforge.common.PercentageAttribute;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class SkillTexts {
     public record EffectLine(EffectPhrases.Tone tone, MutableComponent text) {
@@ -66,8 +67,16 @@ public final class SkillTexts {
     }
 
     public static List<EffectLine> effectLines(SkillNodeDefinition node) {
-        return node.effects().stream().map(effect -> new EffectLine(EffectPhrases.tone(effect),
+        List<EffectLine> lines = node.effects().stream().map(effect -> new EffectLine(EffectPhrases.tone(effect),
                 Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))))).toList();
+        if (!node.ranked()) {
+            return lines;
+        }
+        List<EffectLine> topRank = node.effects().stream().filter(SkillEffect.Seasoning.class::isInstance)
+                .map(effect -> ((SkillEffect.Seasoning) effect).atRank(node.maxRank()))
+                .map(seasoning -> new EffectLine(EffectPhrases.tone(seasoning), GuiText.of("at_rank", node.maxRank(),
+                        RENDERER.line(EffectPhrases.describe(seasoning, SkillTexts::isFraction))))).toList();
+        return Stream.concat(lines.stream(), topRank.stream()).toList();
     }
 
     private static MutableComponent exactEffects(SkillNodeDefinition node) {

@@ -19,6 +19,7 @@ public final class CatalogParser {
     private static final String CLASSES = "skill_classes/";
     private static final String THEMES = "skill_themes/";
     private static final String KEYSTONES = "skill_keystones/";
+    public static final String DISABLED = "disabled";
 
     public record Outcome(Optional<Catalog> catalog, ValidationReport report) {
     }
@@ -56,6 +57,9 @@ public final class CatalogParser {
                                               EntryReader<T> reader) {
         Map<String, T> entries = new TreeMap<>();
         for (Map.Entry<String, JsonElement> file : new TreeMap<>(files).entrySet()) {
+            if (isDisabled(file.getValue())) {
+                continue;
+            }
             String source = directory + file.getKey();
             int problemsBefore = report.entryProblems();
             read(file.getKey(), file.getValue(), source, report, reader)
@@ -63,6 +67,11 @@ public final class CatalogParser {
                     .ifPresent(entry -> entries.put(file.getKey(), entry));
         }
         return Collections.unmodifiableMap(entries);
+    }
+
+    public static boolean isDisabled(JsonElement file) {
+        return file.isJsonObject() && file.getAsJsonObject().has(DISABLED) && file.getAsJsonObject().get(DISABLED).isJsonPrimitive()
+                && file.getAsJsonObject().get(DISABLED).getAsBoolean();
     }
 
     private static <T> Optional<T> read(String id, JsonElement file, String source, ValidationReport report, EntryReader<T> reader) {
@@ -129,7 +138,7 @@ public final class CatalogParser {
             fallback.filter(target -> !classes.containsKey(target))
                     .ifPresent(target -> report.error(CLASSES + id, "fallback_class", "unknown class '" + target + "'"));
             resolved.put(id, new ClassDefinition(id, definition.priority(), fallback, definition.skills(), definition.hub(),
-                    definition.trunk()));
+                    definition.trunk(), definition.gate()));
         });
         resolved.keySet().stream().filter(id -> fallsBackToItself(id, resolved))
                 .forEach(id -> report.error(CLASSES + id, "fallback_class", "the chain of fallback classes loops back to this class"));

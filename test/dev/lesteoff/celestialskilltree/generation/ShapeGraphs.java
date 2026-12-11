@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,8 +19,15 @@ import java.util.Set;
 final class ShapeGraphs {
     private static final String NAMESPACE = "test:";
     private static final String TREE = "test:main";
+    private static final int[] MOONS_BY_TIER = {1, 2, 1};
+    private static final long SEED = 0;
 
     private ShapeGraphs() {
+    }
+
+    static TreeShape uniform(int classCount, int skills, int keystones, boolean portals) {
+        ShapeRequest.ClassBudget budget = new ShapeRequest.ClassBudget(skills, keystones, MOONS_BY_TIER, 0, 0);
+        return TreeShapeGenerator.generate(new ShapeRequest(Collections.nCopies(classCount, budget), portals), SEED);
     }
 
     static SkillGraphSnapshot placeholder(TreeShape shape) {

@@ -6,6 +6,11 @@ import java.util.Optional;
 public record SkillConnection(String id, String a, String b, boolean directed, String style, List<Vec2> points,
                               boolean bridge, Optional<String> corridor) {
     public static final String PORTAL_STYLE = "portal";
+    public static final String RING_STYLE = "ring";
+
+    public boolean isRing() {
+        return RING_STYLE.equals(style);
+    }
 
     public boolean isPortal() {
         return PORTAL_STYLE.equals(style);

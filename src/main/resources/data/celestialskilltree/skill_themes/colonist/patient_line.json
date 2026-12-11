@@ -1,0 +1,82 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.patient_line",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_patient_line.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.luck",
+        "operation": "add_value",
+        "amount": 0.1
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "patient_wait",
+      "name": "skill.celestialskilltree.colonist.patient_wait.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_patient_wait.png",
+      "unless_mod": [
+        "starcatcher",
+        "stardew_fishing"
+      ],
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_fish",
+          "cooldown_ticks": 60,
+          "action": {
+            "type": "grant_experience",
+            "amount": 2
+          }
+        }
+      ]
+    },
+    {
+      "id": "steady_line",
+      "name": "skill.celestialskilltree.colonist.steady_line.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_steady_line.png",
+      "requires_mod": "starcatcher",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "starcatcher:penalty_multiplier",
+          "operation": "add_value",
+          "amount": -0.1
+        }
+      ]
+    },
+    {
+      "id": "patient_angler",
+      "name": "skill.celestialskilltree.colonist.patient_angler.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_patient_angler.png",
+      "requires_mod": "starcatcher",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "starcatcher:base_decay_multiplier",
+          "operation": "add_value",
+          "amount": -0.1
+        }
+      ]
+    },
+    {
+      "id": "minigame_master",
+      "name": "skill.celestialskilltree.colonist.minigame_master.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_minigame_master.png",
+      "requires_mod": "stardew_fishing",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_fish",
+          "cooldown_ticks": 60,
+          "action": {
+            "type": "grant_experience",
+            "amount": 4
+          }
+        }
+      ]
+    }
+  ]
+}

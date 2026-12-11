@@ -58,12 +58,13 @@ public final class SkillTooltips {
             return AllocationService.priceWithFreeStart(graph, state, pending, node);
         }
 
-        List<SkillNodeDefinition> neighbours() {
-            return graph.neighbours(node.id()).stream().flatMap(id -> graph.node(id).stream()).toList();
+        List<SkillNodeDefinition> amplifiedNeighbours() {
+            return graph.amplifiedNeighbours(node.id()).stream().flatMap(id -> graph.node(id).stream()).toList();
         }
 
         Optional<SkillNodeDefinition> blackHoleNextTo() {
-            return neighbours().stream().filter(neighbour -> neighbour.traits().amplifiesNeighbours() && holds(neighbour.id())).findFirst();
+            return graph.neighbours(node.id()).stream().filter(neighbour -> graph.amplifies(neighbour, node.id()) && holds(neighbour))
+                    .flatMap(id -> graph.node(id).stream()).findFirst();
         }
     }
 
@@ -85,6 +86,7 @@ public final class SkillTooltips {
             case NOTABLE -> node.traits().amplifiesNeighbours() ? ChatFormatting.DARK_PURPLE : ChatFormatting.LIGHT_PURPLE;
             case ROOT -> ChatFormatting.AQUA;
             case MINOR -> ChatFormatting.WHITE;
+            case MAJOR -> ChatFormatting.YELLOW;
             case PORTAL -> ChatFormatting.DARK_AQUA;
         };
     }
@@ -161,8 +163,8 @@ public final class SkillTooltips {
         if (!subject.holds(subject.node().id())) {
             return;
         }
-        List<SkillNodeDefinition> boosted = subject.neighbours().stream().filter(neighbour -> subject.holds(neighbour.id())).toList();
-        List<SkillNodeDefinition> sealed = subject.neighbours().stream().filter(neighbour -> !subject.holds(neighbour.id())).toList();
+        List<SkillNodeDefinition> boosted = subject.amplifiedNeighbours().stream().filter(neighbour -> subject.holds(neighbour.id())).toList();
+        List<SkillNodeDefinition> sealed = subject.amplifiedNeighbours().stream().filter(neighbour -> !subject.holds(neighbour.id())).toList();
         if (!boosted.isEmpty()) {
             rows.add(Row.of(Marker.GAIN, GuiText.of("black_hole.boosts", names(boosted)).withStyle(ChatFormatting.LIGHT_PURPLE)));
         }
