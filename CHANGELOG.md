@@ -1,5 +1,123 @@
 # Changelog
 
+## [2.1.7]
+
+The tree has a seventh sector, the Colonist, for players who farm, breed animals, fish and cook. Food a Colonist cooks
+can come out with stars of quality and seasonings that give an effect when someone eats it.
+
+### Highlights
+
+- The Colonist sector: 17 themes, 30 notables and 6 keystones, with 62 new icons.
+- Cooked food with 1 to 3 stars and up to 3 seasonings, shown in a new food tooltip.
+- 11 seasonings, each with a stronger second rank, and two skills that make seasonings last longer.
+- A new shape for the tree: each sector climbs through 3 to 5 arcs, and a black hole is the gate to the next arc.
+
+### New
+
+- Make the tree smaller in a world: `/celestialskilltree tree rings <4-6>` sets how many orbits each sector has (the
+  inner ring counts), and `/celestialskilltree tree size <skills>` sets the most skills per sector. The server config
+  has a default for both (`tree.rings` and `tree.sizePerSector`, 0 means no limit). A size keeps the orbits the
+  tree would have and makes them shorter, with the skills spaced out so every orbit still closes all the way around;
+  a sector drops an orbit only when even the shortest orbits do not fit. When skills must leave, it leaves out strong
+  minors first, those that repeat a stat before the others, then notables of themes that still have another one.
+  Black holes, keystones and the last notable of each theme stay when they fit, and the command lists in chat what
+  left. `reset` goes back to the config, and players get their points back for skills that left.
+- The Colonist sector. Its themes cover the fields (Bountiful Fields, Quickening Hands, Sun and Soil, Orchard Keeper),
+  the herd (Herd Keeper, Animal Bond, Stable Hand, Shepherd's Crook), fishing (Patient Line, Deep Waters, Sea Bounty,
+  Rod and Reel) and the kitchen (Home Cook, Spice Rack, Well Fed, Baker's Oven, Field Rations). Its skills make crops
+  drop more, make crops around you grow when you harvest, give experience for harvesting, breeding, fishing and
+  cooking, and give twins when you breed animals. A harvest also counts when a mod such as Harvest with Ease,
+  RightClickHarvest or Quark picks a ripe crop with a right click and replants it, or when the crop picks itself, like
+  Farmer's Delight tomatoes and Farm & Charm strawberries. A slice of cake or pie eaten straight from the block counts
+  as a meal.
+- Colonist keystones:
+  - Grand Chef: food you cook gets stars much more often and takes one more seasoning, but you deal 10% less damage.
+  - Everbloom: every harvest grows the crops within 5 blocks, but you attack 10% slower.
+  - Herd Lord: animals you breed have a 25% chance of twins, but you move 5% slower.
+  - Land Bound and Sea Bound, which exclude each other: one favours harvests, the other fishing, and each makes the
+    other activity worse.
+  - Fertile Core is the sector's black hole.
+- Food quality. When a Colonist takes food out of a crafting table, furnace, smoker or a cooking station from another mod, it can come out Homemade (1 star), Well-made (2) or Masterwork (3). The Culinary Quality stat sets the
+  chance of the first star, and each further star is rolled with half the previous chance. Eating it restores 1, 2 or 4
+  extra health and 0, 1 or 2 extra hunger. A Masterwork dish shows "Masterwork" in its name. The stars stay on the item,
+  so anyone can eat it, and the food you buy from villagers comes out plain.
+- Seasonings. Each seasoning skill adds its effect to the food you cook, up to 2 per dish (3 with Grand Chef). Stars
+  make seasonings last longer: 1.5 times at 2 stars, twice at 3.
+
+  | Seasoning | Effect | Food |
+  | --- | --- | --- |
+  | Spicy | Strength I, 30s | any |
+  | Comforting | Regeneration I, 10s | any |
+  | Hearty | Absorption I, 30s | any |
+  | Warming | Fire Resistance, 30s | any |
+  | Nourishing | Nourishment, 60s (Farmer's Delight) | any |
+  | Refreshing | Water Breathing, 30s | cooked fish |
+  | Light | Speed I, 45s | fruit, vegetables and berries |
+  | Sweet | Haste I, 30s | cookies, pies, candy and honey |
+  | Bright | Night Vision, 60s | carrots and golden food |
+  | Smoked | Resistance I, 20s | cooked meat |
+  | Feathered | Slow Falling, 15s | chicken, eggs and pumpkin pie |
+
+- Every seasoning skill has a second rank. At rank 2, an effect with levels goes up one level and lasts two thirds as
+  long, so Spicy goes from Strength I for 30s to Strength II for 20s. Effects without levels last twice as long
+  instead. The skill's tooltip shows both ranks.
+- Seasoning Duration, a new stat, makes the seasonings in the food you cook last longer. Slow Simmer gives 15% per rank
+  (3 ranks) and Preserves gives 25%, so with both Strength II from Spicy lasts 34s.
+- Food follows the modpack like the rest of the tree. The extra health from stars grows with the eater's survival
+  attunement, and seasonings grow like hidden skill powers: they last up to 1.5 times as long, Strength gains levels
+  with the eater's damage and Absorption with their survival, up to level 10. The food tooltip keeps showing the base
+  numbers.
+- The food tooltip shows the stars and a small icon for each seasoning. Hold Shift to see the extra health and hunger
+  and each seasoning's effect and time. `detailedTooltips` in the client config shows them always.
+- New stats in the stats panel: Culinary Quality, Twins, Seasoning Slots and Seasoning Duration.
+- Skills that change with installed mods:
+  - Starcatcher replaces Patient Wait with Steady Line and Patient Angler.
+  - Stardew Fishing replaces Patient Wait with Reel Master, which gives more experience per catch to make up for
+    the minigame.
+  - Aquaculture replaces Tide Reader with Aquaculturist, which gives luck while holding a fishing rod.
+  - Mystical Agriculture adds Essence Harvest.
+  - Farmer's Delight replaces Steady Hand with Pot Master and adds the Nourishing seasoning.
+  - Spice of Life: Carrot Edition replaces Full Belly with Varied Palate.
+  - With Quality Food, the Colonist stops rolling its own stars and leaves food quality to Quality Food. Its cooking
+    quality skills give luck instead, which Quality Food uses, Grand Chef becomes Lucky Chef, and seasonings still go on
+    the food.
+- A new `colonist` section in the server config: `qualityStep`, and `heal`, `food` and `seasoningDuration` for each
+  number of stars.
+- Strong minor skills. Notables that only raise a stat are now strong minors: a gold square with the same numbers and
+  the same price, placed along the arcs. The purple notable is kept for skills that change how you play.
+- A message in chat when a new tree gives points back: "The skill tree changed: N point(s) came back to you".
+- For datapacks: `"tier"` (1 to 3) on a notable chooses its arc, `"kind"` (`notable` or `major`) overrides the
+  strong minor detection, and a class may add a `"gate"` block (name, icon, effects) for the gates the tree adds.
+- For datapacks: the `seasoning` effect, the `on_harvest`, `on_fish`, `on_breed` and `on_cook` triggers, the
+  `grow_area` and `grant_experience` actions, the `food_level_at_least` condition, and `unless_mod`, which removes a
+  theme, skill or entry when any of the listed mods is installed.
+
+### Changed
+
+- The Angler and Essence Tender themes moved from the Artificer to the Colonist.
+- The generated tree has a new shape. The hubs sit close to the middle, inside a short inner ring that joins every
+  sector and has no gate. From there each sector climbs through 3 to 5 arcs, bridged to the next sector on every arc.
+  Every sector has the same number of arcs, of the same length, so the tree is round on every side. Between two arcs there is one gate: a black hole that
+  sits just above the arc, between two notables with two minors between them. Learn one or both of them before the
+  gate, because the one you leave behind is sealed. Each theme with a notable gets a moon, a short branch that ends in
+  that notable, and moons always grow outward, so a branch never looks like a way back. Keystones sit in rows past the
+  last arc, and each sector has at most one portal on its middle arc.
+- Two notables or strong minors always have at least two minors between them. Arcs grow to fit every notable of the
+  sector, so a sector can now hold up to 170 skills (`nodes_per_class` and a class's `nodes` go up to 170).
+- With an odd number of sectors, one sector has no portal instead of two, and reaches the others through its bridges.
+- A sector needs one gate per climb but has one black hole of its own, so the tree adds the others. They only boost
+  their neighbours, unless the class gives them effects with a `"gate"` block.
+- A black hole now seals and boosts only its neighbours on the arc, never the stair above it. A black hole without arc
+  links, as in a hand made tree from a datapack, keeps the old rule.
+- The arrows between two linked portals show when you select either portal, learned or not.
+- When a world draws its tree again, the sides of a gate stay notables: old skills saved there or right next to them
+  move instead.
+- A route you click never crosses a black hole from one of its sides to the other, since that side would be sealed.
+- Existing worlds draw the tree again once. Skills you learned stay when you can still reach them, and the rest give
+  their points back.
+
+---
+
 ## [2.1.6]
 
 The tree now keeps up with your modpack, and the hidden skills got a balance pass that started with player comments.
