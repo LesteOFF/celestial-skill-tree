@@ -37,6 +37,10 @@ public final class ModAttributes {
     public static final DeferredHolder<Attribute, Attribute> LOW_HEALTH_DAMAGE = reg("low_health_damage", 0.0, -1.0, 10.0);
     public static final DeferredHolder<Attribute, Attribute> SPELL_ECHO_CHANCE = reg("spell_echo_chance", 0.0, 0.0, 1.0);
     public static final DeferredHolder<Attribute, Attribute> HARVEST_BONUS = reg("harvest_bonus", 0.0, 0.0, 1.0);
+    public static final DeferredHolder<Attribute, Attribute> COOKING_QUALITY = reg("cooking_quality", 0.0, 0.0, 1.0);
+    public static final DeferredHolder<Attribute, Attribute> OFFSPRING_BONUS = reg("offspring_bonus", 0.0, 0.0, 1.0);
+    public static final DeferredHolder<Attribute, Attribute> SEASONING_SLOTS = reg("seasoning_slots", 2.0, 0.0, 3.0);
+    public static final DeferredHolder<Attribute, Attribute> SEASONING_DURATION = reg("seasoning_duration", 0.0, 0.0, 5.0);
     public static final DeferredHolder<Attribute, Attribute> BORROWED_KEYSTONES = reg("borrowed_keystones", 0.0, 0.0, 16.0);
 
     private ModAttributes() {

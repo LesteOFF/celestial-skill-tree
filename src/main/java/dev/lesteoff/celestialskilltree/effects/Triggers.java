@@ -26,6 +26,10 @@ public final class Triggers {
     public static final String ON_ROLL = "celestialskilltree:on_roll";
     public static final String ON_BOON_KEY = "celestialskilltree:on_boon_key";
     public static final String ON_FATAL_BLOW = "celestialskilltree:on_fatal_blow";
+    public static final String ON_HARVEST = "celestialskilltree:on_harvest";
+    public static final String ON_FISH = "celestialskilltree:on_fish";
+    public static final String ON_BREED = "celestialskilltree:on_breed";
+    public static final String ON_COOK = "celestialskilltree:on_cook";
     private static final Set<String> NEEDING_A_LIVING_TARGET = Set.of("target_effect", "ignite_target", "blink_behind_target", "web_target",
             "launch_target", "smite_target", "chaos_target");
 
@@ -83,6 +87,8 @@ public final class Triggers {
             case "smite_target" -> BoonActions.smite(player, target, action.amount());
             case "cheat_death" -> BoonActions.cheatDeath(player, action.amount());
             case "raise_ally" -> BoonActions.raiseAlly(player, action, target);
+            case "grow_area" -> BoonActions.growArea(player, action.amount());
+            case "grant_experience" -> player.giveExperiencePoints((int) action.amount());
             default -> {
                 ActionHandler extra = EXTRA_ACTIONS.get(action.type());
                 if (extra != null) {

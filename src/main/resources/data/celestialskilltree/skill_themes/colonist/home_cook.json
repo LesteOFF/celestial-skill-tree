@@ -1,0 +1,92 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.home_cook",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_home_cook.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:cooking_quality",
+        "operation": "add_value",
+        "amount": 0.02
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "steady_hand",
+      "name": "skill.celestialskilltree.colonist.steady_hand.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_steady_hand.png",
+      "unless_mod": [
+        "farmersdelight",
+        "quality_food"
+      ],
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:cooking_quality",
+          "operation": "add_value",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "kitchen_lore",
+      "name": "skill.celestialskilltree.colonist.kitchen_lore.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_kitchen_lore.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_cook",
+          "cooldown_ticks": 40,
+          "action": {
+            "type": "grant_experience",
+            "amount": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "pot_master",
+      "name": "skill.celestialskilltree.colonist.pot_master.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_pot_master.png",
+      "requires_mod": "farmersdelight",
+      "unless_mod": "quality_food",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:cooking_quality",
+          "operation": "add_value",
+          "amount": 0.15
+        }
+      ]
+    },
+    {
+      "id": "lucky_cook",
+      "name": "skill.celestialskilltree.colonist.lucky_cook.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_lucky_cook.png",
+      "requires_mod": "quality_food",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "minecraft:generic.luck",
+          "operation": "add_value",
+          "amount": 0.5
+        }
+      ]
+    },
+    {
+      "id": "preserves",
+      "name": "skill.celestialskilltree.colonist.preserves.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_preserves.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:seasoning_duration",
+          "operation": "add_value",
+          "amount": 0.25
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "class": "celestialskilltree:colonist",
+  "requires_mod": "quality_food",
+  "name": "skill.celestialskilltree.colonist.lucky_chef.name",
+  "text": "skill.celestialskilltree.colonist.lucky_chef.text",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_lucky_chef.png",
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.luck",
+      "operation": "add_value",
+      "amount": 1.0
+    },
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:seasoning_slots",
+      "operation": "add_value",
+      "amount": 1
+    },
+    {
+      "type": "damage_modifier",
+      "direction": "dealt",
+      "scope": "all",
+      "amount": -0.1
+    }
+  ]
+}

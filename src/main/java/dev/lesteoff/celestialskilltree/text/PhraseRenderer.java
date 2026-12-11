@@ -55,6 +55,7 @@ public final class PhraseRenderer {
             case DAMAGE_SCOPE -> lookup.translate(KEY_PREFIX + "damage_scope." + named.id(), named.id());
             case CONSTELLATION -> lookup.translate("constellation." + dotted(named.id()), named.id());
             case ASTRAL_TIER -> lookup.translate("tome.research.tier.astralsorcery." + named.id(), named.id());
+            case SEASONING -> lookup.translate("seasoning.celestialskilltree." + named.id(), named.id());
         };
     }
 

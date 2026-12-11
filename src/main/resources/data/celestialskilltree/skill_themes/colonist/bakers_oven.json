@@ -1,0 +1,48 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.bakers_oven",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_bakers_oven.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:cooking_quality",
+        "operation": "add_value",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "warming",
+      "name": "skill.celestialskilltree.colonist.warming.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_warming.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "warming",
+          "effect": "minecraft:fire_resistance",
+          "duration_ticks": 600,
+          "amplifier": 0
+        }
+      ]
+    },
+    {
+      "id": "sweet",
+      "name": "skill.celestialskilltree.colonist.sweet.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_sweet.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "sweet",
+          "effect": "minecraft:haste",
+          "duration_ticks": 600,
+          "amplifier": 0,
+          "item_tag": "celestialskilltree:sweets"
+        }
+      ]
+    }
+  ]
+}

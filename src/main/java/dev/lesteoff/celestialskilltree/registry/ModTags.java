@@ -23,6 +23,8 @@ public final class ModTags {
             ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "machine_damage"));
     public static final TagKey<Block> COUNTS_AS_SPAWNER = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "counts_as_spawner"));
+    public static final TagKey<Block> QUICKENING_TARGETS = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "quickening_targets"));
 
     public static final TagKey<EntityType<?>> NEVER_CONSTELLATED = entityType("never_constellated");
     public static final TagKey<EntityType<?>> ALWAYS_DROPS_FRAGMENT = entityType("always_drops_fragment");
