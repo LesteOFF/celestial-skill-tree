@@ -32,6 +32,11 @@ public final class TreeScreenQa {
         });
     }
 
+    public static void hoverNothing(SkillTreeScreen screen) {
+        screen.simulatedMouseX = -screen.width;
+        screen.simulatedMouseY = -screen.height;
+    }
+
     public static void hoverAt(SkillTreeScreen screen, String nodeId, double widthFraction, double heightFraction) {
         ClientSkillState.graph().flatMap(graph -> graph.node(nodeId)).ifPresent(node -> {
             double screenX = screen.width * widthFraction;
