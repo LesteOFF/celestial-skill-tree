@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#c:foods/fruit",
+    "#c:foods/vegetable",
+    "#c:foods/berry"
+  ]
+}

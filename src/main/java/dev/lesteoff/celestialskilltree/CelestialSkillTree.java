@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.registry.ModCriteria;
+import dev.lesteoff.celestialskilltree.registry.ModDataComponents;
 import dev.lesteoff.celestialskilltree.registry.ModEntities;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import dev.lesteoff.celestialskilltree.registry.ModBlocks;
@@ -27,6 +28,7 @@ public final class CelestialSkillTree {
 
     public CelestialSkillTree(IEventBus modBus, ModContainer container) {
         ModAttributes.register(modBus);
+        ModDataComponents.register(modBus);
         ModAttachments.register(modBus);
         ModBlocks.register(modBus);
         ModItems.register(modBus);

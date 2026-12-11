@@ -13,8 +13,9 @@ import java.util.Map;
 import java.util.Set;
 
 public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<SkillEffect.ConditionalAttribute>> conditional,
-                            List<Keyed<SkillEffect.DamageModifier>> damage, List<Keyed<SkillEffect.Trigger>> triggers) {
-    public static final CompiledBuild EMPTY = new CompiledBuild(Map.of(), List.of(), List.of(), List.of());
+                            List<Keyed<SkillEffect.DamageModifier>> damage, List<Keyed<SkillEffect.Trigger>> triggers,
+                            List<Keyed<SkillEffect.Seasoning>> seasonings) {
+    public static final CompiledBuild EMPTY = new CompiledBuild(Map.of(), List.of(), List.of(), List.of(), List.of());
 
     @FunctionalInterface
     public interface Tuning {
@@ -64,7 +65,8 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
             }
             SkillNodeDefinition node = graph.nodes().get(id);
             if (node != null) {
-                collector.addAll(id, node.effects(), strength(graph, state, node), node.traits().hiddenUntil().isPresent());
+                List<SkillEffect> effects = node.effects().stream().map(effect -> atRank(effect, ranks(node, state))).toList();
+                collector.addAll(id, effects, strength(graph, state, node), node.traits().hiddenUntil().isPresent());
             }
         }
         extraSources.forEach((sourceId, effects) -> collector.addAll(sourceId, effects, 1.0, false));
@@ -75,6 +77,10 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
         return amplification(graph, state, node.id()) * ranks(node, state);
     }
 
+    private static SkillEffect atRank(SkillEffect effect, int rank) {
+        return effect instanceof SkillEffect.Seasoning seasoning ? seasoning.atRank(rank) : effect;
+    }
+
     private static int ranks(SkillNodeDefinition node, PlayerSkillState state) {
         return Math.clamp(state.rank(node.id()), SkillNodeDefinition.SINGLE_RANK, Math.max(SkillNodeDefinition.SINGLE_RANK, node.maxRank()));
     }
@@ -83,7 +89,7 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
         double strongest = NodeTraits.NO_MULTIPLIER;
         for (String neighbour : graph.neighbours(nodeId)) {
             SkillNodeDefinition next = graph.nodes().get(neighbour);
-            if (next != null && state.isAllocated(neighbour)) {
+            if (next != null && state.isAllocated(neighbour) && graph.amplifies(neighbour, nodeId)) {
                 strongest = Math.max(strongest, next.traits().neighbourMultiplier());
             }
         }
@@ -99,6 +105,7 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
             case SkillEffect.DamageModifier damage ->
                     new SkillEffect.DamageModifier(damage.dealt(), damage.scope(), damage.amount() * factor, damage.condition());
             case SkillEffect.Trigger trigger -> trigger;
+            case SkillEffect.Seasoning seasoning -> seasoning;
         };
     }
 
@@ -108,6 +115,7 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
         private final List<Keyed<SkillEffect.ConditionalAttribute>> conditional = new ArrayList<>();
         private final List<Keyed<SkillEffect.DamageModifier>> damage = new ArrayList<>();
         private final List<Keyed<SkillEffect.Trigger>> triggers = new ArrayList<>();
+        private final List<Keyed<SkillEffect.Seasoning>> seasonings = new ArrayList<>();
 
         Collector(Tuning tuning) {
             this.tuning = tuning;
@@ -127,6 +135,7 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
                 case SkillEffect.ConditionalAttribute conditionalAttribute -> conditional.add(new Keyed<>(key(sourceId, index), conditionalAttribute));
                 case SkillEffect.DamageModifier damageModifier -> damage.add(new Keyed<>(key(sourceId, index), damageModifier));
                 case SkillEffect.Trigger trigger -> triggers.add(new Keyed<>(key(sourceId, index), trigger));
+                case SkillEffect.Seasoning seasoning -> seasonings.add(new Keyed<>(key(sourceId, index), seasoning));
             }
         }
 
@@ -135,7 +144,8 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
         }
 
         CompiledBuild build() {
-            return new CompiledBuild(Map.copyOf(attributeSums), List.copyOf(conditional), List.copyOf(damage), List.copyOf(triggers));
+            return new CompiledBuild(Map.copyOf(attributeSums), List.copyOf(conditional), List.copyOf(damage), List.copyOf(triggers),
+                    List.copyOf(seasonings));
         }
     }
 }

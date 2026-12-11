@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.effects;
 
+import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 
 import java.util.Set;
@@ -147,6 +148,12 @@ public record Attunement(double offenseDoublings, double survivalDoublings, Sett
         int level = action.amplifier() + 1;
         int grown = (int) Math.min(Math.max(level, MAX_EFFECT_LEVEL), Math.round(level * levelFactor));
         return with(action, duration, grown - 1);
+    }
+
+    public CookedFood.Seasoning season(CookedFood.Seasoning seasoning) {
+        SkillEffect.Action grown = prolonged(new SkillEffect.Action("self_effect", 0, seasoning.effect(), seasoning.durationTicks(),
+                seasoning.amplifier()));
+        return new CookedFood.Seasoning(seasoning.id(), seasoning.effect(), grown.durationTicks(), grown.amplifier());
     }
 
     private static SkillEffect.Action resized(SkillEffect.Action action, double factor) {

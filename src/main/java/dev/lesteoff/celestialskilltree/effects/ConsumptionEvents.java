@@ -1,9 +1,14 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
+import dev.lesteoff.celestialskilltree.effects.food.CookedMeals;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
+import dev.lesteoff.celestialskilltree.registry.ModDataComponents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -11,9 +16,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
 import java.util.List;
@@ -23,8 +32,38 @@ import java.util.UUID;
 @EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class ConsumptionEvents {
     private static final Map<UUID, Map<Holder<MobEffect>, Integer>> EFFECTS_BEFORE_MEAL = new HashMap<>();
+    private static final Map<ServerPlayer, BlockMeal> BLOCK_BEFORE_BITE = new HashMap<>();
 
     private ConsumptionEvents() {
+    }
+
+    private record BlockMeal(ServerLevel level, BlockPos pos, BlockState state, int foodLevel) {
+        boolean eaten(ServerPlayer eater) {
+            return eater.getFoodData().getFoodLevel() > foodLevel && level.getBlockState(pos) != state;
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void beforeBlockBite(PlayerInteractEvent.RightClickBlock event) {
+        if (event.getLevel() instanceof ServerLevel level && BossRewards.isRealPlayer(event.getEntity())
+                && event.getEntity().getFoodData().needsFood()) {
+            BLOCK_BEFORE_BITE.putIfAbsent((ServerPlayer) event.getEntity(),
+                    new BlockMeal(level, event.getPos(), level.getBlockState(event.getPos()), event.getEntity().getFoodData().getFoodLevel()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void afterBlockBites(ServerTickEvent.Post event) {
+        if (BLOCK_BEFORE_BITE.isEmpty()) {
+            return;
+        }
+        Map<ServerPlayer, BlockMeal> bites = Map.copyOf(BLOCK_BEFORE_BITE);
+        BLOCK_BEFORE_BITE.clear();
+        bites.forEach((eater, meal) -> {
+            if (meal.eaten(eater)) {
+                Triggers.fire(eater, "on_eat", null);
+            }
+        });
     }
 
     private static boolean isMeal(ItemStack stack) {
@@ -52,6 +91,10 @@ public final class ConsumptionEvents {
     }
 
     private static void finishMeal(ServerPlayer player, ItemStack meal, Map<Holder<MobEffect>, Integer> before) {
+        CookedFood cooked = meal.get(ModDataComponents.COOKED);
+        if (cooked != null) {
+            CookedMeals.apply(player, cooked);
+        }
         double bonus = EffectEngine.attributeValue(player, ModAttributes.POTION_DURATION);
         if (bonus != 0) {
             for (MobEffectInstance active : List.copyOf(player.getActiveEffects())) {
