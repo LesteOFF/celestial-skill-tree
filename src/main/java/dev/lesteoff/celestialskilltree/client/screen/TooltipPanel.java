@@ -44,12 +44,19 @@ public final class TooltipPanel {
     }
 
     public static void render(GuiGraphics graphics, Font font, List<FormattedCharSequence> lines, int mouseX, int mouseY) {
+        render(graphics, font, lines, mouseX, mouseY, graphics.guiWidth());
+    }
+
+    public static void render(GuiGraphics graphics, Font font, List<FormattedCharSequence> lines, int mouseX, int mouseY, int rightLimit) {
         if (lines.isEmpty()) {
             return;
         }
         int width = lines.stream().mapToInt(font::width).max().orElse(0) + 2 * PADDING;
         int height = lines.size() * LINE_HEIGHT - 1 + (lines.size() > 1 ? TITLE_GAP : 0) + 2 * PADDING;
-        Corner corner = place(graphics, mouseX, mouseY, width, height);
+        Corner corner = place(graphics, mouseX, mouseY, width, height, rightLimit);
+        if (rightLimit < graphics.guiWidth()) {
+            HudSprites.fillPanelBackdrop(graphics, corner.x(), corner.y(), width, height);
+        }
         begin(graphics, corner, width, height);
         int lineY = corner.y() + PADDING;
         for (int index = 0; index < lines.size(); index++) {
@@ -66,7 +73,7 @@ public final class TooltipPanel {
         int innerWidth = Math.max(headerWidth, bodyWidth);
         int height = HEADER_HEIGHT + sections.stream().mapToInt(lines -> sectionHeight(lines.size())).sum() + 2 * PADDING;
         int width = innerWidth + 2 * PADDING;
-        Corner corner = place(graphics, mouseX, mouseY, width, height);
+        Corner corner = place(graphics, mouseX, mouseY, width, height, graphics.guiWidth());
         begin(graphics, corner, width, height);
         int left = corner.x() + PADDING;
         int top = corner.y() + PADDING;
@@ -122,8 +129,8 @@ public final class TooltipPanel {
         return 2 * SECTION_GAP + DIVIDER_HEIGHT + lines * LINE_HEIGHT - 1;
     }
 
-    private static Corner place(GuiGraphics graphics, int mouseX, int mouseY, int width, int height) {
-        int x = mouseX + CURSOR_OFFSET + width <= graphics.guiWidth() ? mouseX + CURSOR_OFFSET : Math.max(0, mouseX - CURSOR_OFFSET - width);
+    private static Corner place(GuiGraphics graphics, int mouseX, int mouseY, int width, int height, int rightLimit) {
+        int x = mouseX + CURSOR_OFFSET + width <= rightLimit ? mouseX + CURSOR_OFFSET : Math.max(0, mouseX - CURSOR_OFFSET - width);
         int y = Mth.clamp(mouseY - CURSOR_OFFSET, 0, Math.max(0, graphics.guiHeight() - height));
         return new Corner(x, y);
     }
