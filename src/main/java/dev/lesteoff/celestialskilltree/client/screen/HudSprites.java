@@ -36,11 +36,25 @@ public final class HudSprites {
     public static final ResourceLocation POINT = icon("point");
     public static final ResourceLocation TAB_LOCK = icon("tab_lock");
     public static final ResourceLocation RANKING = icon("ranking");
+    public static final ResourceLocation EDITOR_MOVE = icon("editor_move");
+    public static final ResourceLocation EDITOR_LINK = icon("editor_link");
+    public static final ResourceLocation EDITOR_UNDO = icon("editor_undo");
+    public static final ResourceLocation EDITOR_REDO = icon("editor_redo");
+    public static final ResourceLocation EDITOR_APPLY = icon("editor_apply");
+    public static final ResourceLocation EDITOR_DISCARD = icon("editor_discard");
+    public static final ResourceLocation EDITOR_PIN = icon("editor_pin");
+    public static final ResourceLocation EDITOR_CATALOG = icon("editor_catalog");
+    public static final ResourceLocation EDITOR_REPORT = icon("editor_report");
+    public static final ResourceLocation EDITOR_ADD = icon("editor_add");
+    public static final ResourceLocation EDITOR_DELETE = icon("editor_delete");
+    public static final ResourceLocation EDITOR_SEARCH = icon("editor_search");
+    public static final ResourceLocation EDITOR_UP = icon("editor_up");
+    public static final ResourceLocation EDITOR_DOWN = icon("editor_down");
 
     private HudSprites() {
     }
 
-    static void fillPanelBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void fillPanelBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
         if (width <= 4 || height <= 4) {
             return;
         }
@@ -50,7 +64,7 @@ public final class HudSprites {
         graphics.flush();
     }
 
-    static void fillCardBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void fillCardBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
         if (width <= 4 || height <= 4) {
             return;
         }
