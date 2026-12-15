@@ -4,6 +4,7 @@ import com.mojang.brigadier.context.CommandContext;
 import dev.lesteoff.celestialskilltree.compat.Integrations;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.TreeFile;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
@@ -34,6 +35,9 @@ final class TreeCommands {
 
     static int regenerate(CommandContext<CommandSourceStack> context) {
         CommandSourceStack source = context.getSource();
+        if (refusedByTreeFile(source)) {
+            return 0;
+        }
         GeneratedTree.regenerateFor(source.getServer());
         source.getServer().getPlayerList().getPlayers().forEach(SkillService::resync);
         int nodes = SkillTreeManager.graph().map(graph -> graph.nodes().size()).orElse(0);
@@ -61,13 +65,28 @@ final class TreeCommands {
     }
 
     static int setSize(CommandContext<CommandSourceStack> context, int size) {
+        if (refusedByTreeFile(context.getSource())) {
+            return 0;
+        }
         WorldSkillData.of(context.getSource().getServer()).setTreeSize(size);
         return redraw(context.getSource());
     }
 
     static int setRings(CommandContext<CommandSourceStack> context, int rings) {
+        if (refusedByTreeFile(context.getSource())) {
+            return 0;
+        }
         WorldSkillData.of(context.getSource().getServer()).setTreeRings(rings);
         return redraw(context.getSource());
+    }
+
+    private static boolean refusedByTreeFile(CommandSourceStack source) {
+        if (!TreeFile.exists()) {
+            return false;
+        }
+        String shown = TreeFile.path().toAbsolutePath().normalize().toString();
+        source.sendFailure(Component.translatable("command.celestialskilltree.tree_file", shown));
+        return true;
     }
 
     private static int redraw(CommandSourceStack source) {

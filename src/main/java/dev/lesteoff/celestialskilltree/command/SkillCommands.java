@@ -123,6 +123,7 @@ public final class SkillCommands {
                                 .then(Commands.literal("reset").executes(context -> TreeCommands.setRings(context, WorldSkillData.NO_LIMIT)))
                                 .then(Commands.argument("orbits", IntegerArgumentType.integer(TreeLimits.MIN_RINGS, TreeLimits.MAX_RINGS))
                                         .executes(context -> TreeCommands.setRings(context, IntegerArgumentType.getInteger(context, "orbits"))))))
+                .then(owner("editor").executes(EditorCommands::toggle))
                 .then(owner("regenerate").executes(TreeCommands::regenerateWarning)
                         .then(Commands.literal("confirm").executes(TreeCommands::regenerate))));
         event.getDispatcher().register(Commands.literal(SHORT_ALIAS).redirect(root));

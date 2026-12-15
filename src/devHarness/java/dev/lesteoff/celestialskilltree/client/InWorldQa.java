@@ -2,6 +2,10 @@ package dev.lesteoff.celestialskilltree.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
+import dev.lesteoff.celestialskilltree.editor.NodeSources;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
 import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeRegion;
@@ -72,6 +76,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -378,7 +383,35 @@ final class InWorldQa {
         QaCategory.SHOWCASE.include(this::addShowcaseSteps);
         QaCategory.COLONIST.include(this::addColonistSteps);
         QaCategory.LAYOUT.include(this::addLayoutSteps);
+        QaCategory.EDITOR.include(this::addEditorSteps);
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
+    }
+
+    private void addEditorSteps() {
+        String[] notable = new String[1];
+        Vec2[] pinned = new Vec2[1];
+        AtomicReference<Optional<NodeSources.Source>> conditional = new AtomicReference<>(Optional.empty());
+        script.step("open the editor", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isOpen, WORLD_LOAD_TICKS);
+        script.then("pick a notable", () -> notable[0] = EditorQa.notable());
+        show("editor_open", () -> EditorQa.lookAt(notable[0]));
+        show("editor_selected", () -> EditorQa.select(notable[0]));
+        script.then("find a notable with a condition", () -> {
+            conditional.set(EditorQa.conditionalNotable());
+            script.expect("the catalog has a notable with a condition", conditional.get().isPresent());
+        });
+        show("editor_condition", () -> conditional.get().ifPresent(EditorQa::show));
+        show("editor_menu", EditorQa::openMenuAtCenter);
+        script.then("close the menu", EditorQa::closeMenus);
+        show("editor_catalog", EditorQa::openCatalog);
+        show("editor_report_error", () -> EditorQa.breakTheFirstEffectAmount(conditional.get().orElseThrow()));
+        script.then("check the local error", () -> script.expect("an amount of 5000 is refused before Apply", EditorQa.reportHasErrors()));
+        script.then("undo the broken amount", EditorQa::undoAll);
+        script.step("drag a notable and apply", () -> pinned[0] = EditorQa.dragAndApply(notable[0]),
+                () -> EditorQa.treeShows(notable[0], pinned[0]) && EditorQa.clean(), WORLD_LOAD_TICKS);
+        show("editor_after_apply", () -> EditorQa.select(notable[0]));
+        script.then("check the moved notable", () -> script.expect("the notable stays where it was dropped after the reload",
+                EditorQa.treeShows(notable[0], pinned[0])));
+        script.then("leave the editor", () -> minecraft().setScreen(null));
     }
 
     private void addColonistSteps() {

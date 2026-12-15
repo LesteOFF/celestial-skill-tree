@@ -11,8 +11,43 @@ can come out with stars of quality and seasonings that give an effect when someo
 - Cooked food with 1 to 3 stars and up to 3 seasonings, shown in a new food tooltip.
 - 11 seasonings, each with a stronger second rank, and two skills that make seasonings last longer.
 - A new shape for the tree: each sector climbs through 3 to 5 arcs, and a black hole is the gate to the next arc.
+- An in-game tree editor: `/celestialskilltree editor` lets the server owner change classes, themes, notables,
+  keystones, effects, rules and where each skill sits, without touching JSON.
 
 ### New
+
+- The tree editor, for the server owner (permission level 3; the host of a world with cheats on). `/celestialskilltree
+  editor` turns editing mode on and off. While it is on, the tree key opens the tree in editing mode, with every skill
+  visible and nothing to buy; closing the screen keeps the changes that are not applied yet.
+  - Drag a skill to pin it where you drop it (hold Shift to snap to a grid of 10). A small pin marks pinned skills, and
+    a right click on one unpins it.
+  - The link tool joins two skills with a path; clicking a path selects it and Delete removes it. The editor refuses a
+    removed path that would leave skills out of reach, and the report names the path.
+  - A right click on empty space adds a notable to a theme, a loose skill on the spot (already linked to the nearest
+    skill), a keystone or a theme.
+  - The panel on the right edits the selected skill: name (a translation key or plain text), icon (any skill icon from
+    the loaded resource packs or any item), kind, tier, max rank, black hole multiplier, required mods and its effects.
+    Each effect has a form for its type, with conditions and actions inside it, and lists of the game's attributes,
+    potion effects, tags and dimensions with search. A value out of range turns red and shows its limits.
+  - Selecting a hub edits its class; the catalog (book icon) lists classes, themes, keystones and the tree rules, with
+    search, new, duplicate and delete. Entries that need a mod that is not installed are dimmed.
+  - Ctrl+Z and Ctrl+Y undo and redo. Nothing changes for the players until Apply: the server checks everything with the
+    same rules as a datapack, writes the changes to `config/celestialskilltree/tree/`, reloads the tree and
+    gives players their points back for skills that left. If something is wrong, nothing is written and the report lists
+    the errors; clicking a line goes to the skill.
+  - Only one person edits at a time; anyone else who tries sees who is editing.
+- The tree can come from a file, like quest books in quest mods: when `config/celestialskilltree/tree/tree.json` exists,
+  every world uses the tree it describes (its seed, size, rings and which skill sits in each place), and the JSON files
+  next to it (`config/celestialskilltree/tree/<namespace>/skill_classes/...` and the same for themes, keystones, rules and
+  layout) override the bundled classes, themes, keystones, rules and layout. Without
+  that file, each world draws its own tree as before. The first Apply in the editor writes the file from the current
+  world's tree, and it ships with a modpack by copying the `config` folder. While the file exists, `regenerate`,
+  `tree size` and `tree rings` point to it instead of changing the world.
+- Datapacks can switch off a class, theme or keystone that another pack (or the mod) adds by writing a file at the same
+  path with `"disabled": true`.
+- Datapacks can place skills by hand with `data/celestialskilltree/skill_layout/main.json`: pinned positions, extra paths,
+  removed paths and loose skills, applied on top of the drawn tree. A pin for a skill that is not in the tree is ignored
+  with a warning.
 
 - Make the tree smaller in a world: `/celestialskilltree tree rings <4-6>` sets how many orbits each sector has (the
   inner ring counts), and `/celestialskilltree tree size <skills>` sets the most skills per sector. The server config

@@ -15,6 +15,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import net.minecraft.server.MinecraftServer;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -64,6 +65,14 @@ public final class GeneratedTree {
         return new TreeLimits(chosen(data.treeSize(), ServerConfig.TREE_SIZE.get()), chosen(data.treeRings(), ServerConfig.TREE_RINGS.get()));
     }
 
+    public static void freeze(MinecraftServer server) throws IOException {
+        TreeFile.write(worldSeed(server), limits(server), WorldSkillData.of(server).treeDraw().draw());
+    }
+
+    private static long worldSeed(MinecraftServer server) {
+        return server.getWorldData().worldGenOptions().seed();
+    }
+
     private static OptionalInt chosen(int world, int config) {
         int value = world != WorldSkillData.NO_LIMIT ? world : config;
         return value == WorldSkillData.NO_LIMIT ? OptionalInt.empty() : OptionalInt.of(value);
@@ -72,18 +81,20 @@ public final class GeneratedTree {
     private static GraphParser.Outcome generate(MinecraftServer server, Catalog catalog, ValidationReport catalogReport, LayoutOverrides layout,
                                                 ValidationReport layoutReport, boolean keepDraw) {
         WorldSkillData data = WorldSkillData.of(server);
-        long seed = server.getWorldData().worldGenOptions().seed();
-        DrawJson.Read saved = data.treeDraw();
+        Optional<TreeFile.Saved> fixed = TreeFile.read();
+        long seed = fixed.map(TreeFile.Saved::seed).orElseGet(() -> worldSeed(server));
+        TreeLimits limits = fixed.map(TreeFile.Saved::limits).orElseGet(() -> limits(server));
+        DrawJson.Read saved = fixed.map(TreeFile.Saved::draw).orElseGet(data::treeDraw);
         if (saved.discarded() && keepDraw) {
             CelestialSkillTree.LOGGER.info("[skill tree] saved tree draw is from an older layout, drawing again");
         }
-        TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, saved.draw(), limits(server));
+        TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, saved.draw(), limits);
         ValidationReport report = new ValidationReport();
         report.addAll(catalogReport);
         report.addAll(layoutReport);
         report.addAll(result.report());
         if (keepDraw && result.graph().isPresent()) {
-            data.setTreeDraw(result.draw());
+            fixed.ifPresentOrElse(file -> TreeFile.keep(file, result.draw()), () -> data.setTreeDraw(result.draw()));
         }
         Optional<SkillGraphSnapshot> priced = result.graph()
                 .map(graph -> LayoutApplier.apply(graph, layout, report))

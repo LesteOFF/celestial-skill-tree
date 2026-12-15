@@ -79,6 +79,10 @@ public final class SkillTexts {
         return Stream.concat(lines.stream(), topRank.stream()).toList();
     }
 
+    public static EffectLine effectLine(SkillEffect effect) {
+        return new EffectLine(EffectPhrases.tone(effect), Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))));
+    }
+
     private static MutableComponent exactEffects(SkillNodeDefinition node) {
         return Component.literal(RENDERER.sentence(EffectPhrases.describe(node.effects(), SkillTexts::isFraction)));
     }
