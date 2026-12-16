@@ -122,13 +122,54 @@ public final class Payloads {
         }
     }
 
-    public record EditorOpen(byte[] files, int treeRevision) implements CustomPacketPayload {
+    public record EditorOpen(byte[] files, int treeRevision, boolean unsaved) implements CustomPacketPayload {
         public static final Type<EditorOpen> TYPE = typeOf("editor_open");
         public static final StreamCodec<ByteBuf, EditorOpen> CODEC = StreamCodec.composite(
                 ByteBufCodecs.byteArray(EditorCodec.MAX_PACKED_BYTES), EditorOpen::files, ByteBufCodecs.VAR_INT, EditorOpen::treeRevision,
-                EditorOpen::new);
+                ByteBufCodecs.BOOL, EditorOpen::unsaved, EditorOpen::new);
+
+        public EditorOpen(byte[] files, int treeRevision) {
+            this(files, treeRevision, false);
+        }
 
         public Type<EditorOpen> type() {
+            return TYPE;
+        }
+    }
+
+    public record EditorChooseStart() implements CustomPacketPayload {
+        public static final Type<EditorChooseStart> TYPE = typeOf("editor_choose_start");
+        public static final StreamCodec<ByteBuf, EditorChooseStart> CODEC = StreamCodec.unit(new EditorChooseStart());
+
+        public Type<EditorChooseStart> type() {
+            return TYPE;
+        }
+    }
+
+    public record EditorConfirmSwitch() implements CustomPacketPayload {
+        public static final Type<EditorConfirmSwitch> TYPE = typeOf("editor_confirm_switch");
+        public static final StreamCodec<ByteBuf, EditorConfirmSwitch> CODEC = StreamCodec.unit(new EditorConfirmSwitch());
+
+        public Type<EditorConfirmSwitch> type() {
+            return TYPE;
+        }
+    }
+
+    public record EditorStart(boolean fromScratch) implements CustomPacketPayload {
+        public static final Type<EditorStart> TYPE = typeOf("editor_start");
+        public static final StreamCodec<ByteBuf, EditorStart> CODEC = StreamCodec.composite(
+                ByteBufCodecs.BOOL, EditorStart::fromScratch, EditorStart::new);
+
+        public Type<EditorStart> type() {
+            return TYPE;
+        }
+    }
+
+    public record EditorSwitchAccepted() implements CustomPacketPayload {
+        public static final Type<EditorSwitchAccepted> TYPE = typeOf("editor_switch_accepted");
+        public static final StreamCodec<ByteBuf, EditorSwitchAccepted> CODEC = StreamCodec.unit(new EditorSwitchAccepted());
+
+        public Type<EditorSwitchAccepted> type() {
             return TYPE;
         }
     }
@@ -171,6 +212,28 @@ public final class Payloads {
         public static final StreamCodec<ByteBuf, EditorClose> CODEC = StreamCodec.unit(new EditorClose());
 
         public Type<EditorClose> type() {
+            return TYPE;
+        }
+    }
+
+    public record EditorGrant(String nodeId, boolean owned, boolean withPrevious) implements CustomPacketPayload {
+        public static final Type<EditorGrant> TYPE = typeOf("editor_grant");
+        public static final StreamCodec<ByteBuf, EditorGrant> CODEC = StreamCodec.composite(
+                NODE_ID, EditorGrant::nodeId,
+                ByteBufCodecs.BOOL, EditorGrant::owned,
+                ByteBufCodecs.BOOL, EditorGrant::withPrevious,
+                EditorGrant::new);
+
+        public Type<EditorGrant> type() {
+            return TYPE;
+        }
+    }
+
+    public record EditorReload() implements CustomPacketPayload {
+        public static final Type<EditorReload> TYPE = typeOf("editor_reload");
+        public static final StreamCodec<ByteBuf, EditorReload> CODEC = StreamCodec.unit(new EditorReload());
+
+        public Type<EditorReload> type() {
             return TYPE;
         }
     }

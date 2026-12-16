@@ -46,6 +46,14 @@ final class ClientHandlers {
         EditorState.onOpen(open);
     }
 
+    static void editorChooseStart() {
+        EditorState.onChooseStart();
+    }
+
+    static void editorConfirmSwitch() {
+        EditorState.onConfirmSwitch();
+    }
+
     static void editorClose() {
         EditorState.onExit();
     }
