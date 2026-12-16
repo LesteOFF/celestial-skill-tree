@@ -19,6 +19,7 @@ import dev.lesteoff.celestialskilltree.graph.Vec2;
 import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import net.minecraft.Util;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraftforge.gametest.GameTestHolder;
@@ -190,6 +191,30 @@ public final class TreeFolderGameTests {
         });
     }
 
+    private static boolean readOnlyFilesRefuseReplacement() {
+        return Util.getPlatform() == Util.OS.WINDOWS;
+    }
+
+    private static Path stagedCopy(Path file) {
+        return file.resolveSibling(file.getFileName() + ".tmp");
+    }
+
+    private static void blockWrites(Path file) throws IOException {
+        if (readOnlyFilesRefuseReplacement()) {
+            Files.setAttribute(file, "dos:readonly", true);
+        } else {
+            Files.createDirectory(stagedCopy(file));
+        }
+    }
+
+    private static void unblockWrites(Path file) throws IOException {
+        if (readOnlyFilesRefuseReplacement()) {
+            Files.setAttribute(file, "dos:readonly", false);
+        } else {
+            Files.delete(stagedCopy(file));
+        }
+    }
+
     @GameTest(template = Scenario.EMPTY, batch = RELOAD_BATCH, timeoutTicks = 1200)
     public static void aFailedWriteKeepsThePreviousTree(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
@@ -224,11 +249,11 @@ public final class TreeFolderGameTests {
                 document.apply(new EditorOperation.MoveNode(nodeB, new Vec2(20.0, 20.0)));
 
                 TreeFolder.Result result;
-                Files.setAttribute(pathB, "dos:readonly", true);
+                blockWrites(pathB);
                 try {
                     result = TreeFolder.write(scenario.server(), document);
                 } finally {
-                    Files.setAttribute(pathB, "dos:readonly", false);
+                    unblockWrites(pathB);
                 }
 
                 scenario.check(result.report().hasErrors(), "failed write reports error");
