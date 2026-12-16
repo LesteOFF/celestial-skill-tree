@@ -182,6 +182,11 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - Learned ranks show as amber pips, the color of learned skills, and gold now only marks what you can learn.
 - Existing worlds draw the tree again once. Skills you can still reach stay, and the rest give their points back.
 
+### Coming later
+
+- Other tree shapes are on the way, for players who liked the old one better.
+- Choosing which seasonings go on your food will get easier in a later version.
+
 ---
 
 ## [2.1.6]
