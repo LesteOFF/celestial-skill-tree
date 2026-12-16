@@ -48,6 +48,10 @@ public final class LineBatch {
         quad(x0, y0, x0, y1, x1, y1, x1, y0, argb);
     }
 
+    public void triangle(double ax, double ay, double bx, double by, double cx, double cy, int argb) {
+        quad((float) ax, (float) ay, (float) bx, (float) by, (float) cx, (float) cy, (float) cx, (float) cy, argb);
+    }
+
     private void quad(float ax, float ay, float bx, float by, float cx, float cy, float dx, float dy, int argb) {
         positions.addElements(positions.size(), new float[]{ax, ay, bx, by, cx, cy, dx, dy});
         colors.add(argb);
