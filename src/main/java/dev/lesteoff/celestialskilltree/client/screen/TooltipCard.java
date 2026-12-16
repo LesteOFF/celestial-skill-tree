@@ -15,10 +15,10 @@ public record TooltipCard(Icon icon, Component title, Component subtitle, Compon
     public interface Icon {
         void draw(GuiGraphics graphics, double centerX, double centerY, double radius);
 
-        static Icon node(ResourceLocation frame, ResourceLocation icon) {
+        static Icon node(ResourceLocation frame, String icon) {
             return (graphics, centerX, centerY, radius) -> {
                 GraphRenderer.drawNodeFrame(graphics, frame, centerX, centerY, radius);
-                GraphRenderer.draw(graphics, icon, centerX, centerY, radius * 0.6);
+                GraphRenderer.drawIcon(graphics, icon, centerX, centerY, radius * 0.6);
             };
         }
     }
