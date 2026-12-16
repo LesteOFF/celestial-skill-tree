@@ -1,6 +1,10 @@
 package dev.lesteoff.celestialskilltree.editor;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.graph.Condition;
+import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 
 import java.util.ArrayList;
@@ -14,7 +18,7 @@ import static dev.lesteoff.celestialskilltree.graph.EffectParser.*;
 import static dev.lesteoff.celestialskilltree.graph.JsonFields.MAX_MAGNITUDE;
 
 public final class EffectSchema {
-    public enum Kind { NUMBER, INTEGER, TEXT, CHOICE, BOOLEAN, ATTRIBUTE, MOB_EFFECT, ITEM_TAG, BIOME_TAG, ENTITY_TAG, DIMENSION, ENTITY, ID, ACTION, CONDITION, ICON, CLASS, MOD, READ_ONLY }
+    public enum Kind { NUMBER, INTEGER, TEXT, CHOICE, BOOLEAN, ATTRIBUTE, MOB_EFFECT, ITEM_TAG, BIOME_TAG, ENTITY_TAG, DIMENSION, ENTITY, ID, ACTION, CONDITION, ICON, CLASS, MOD, COLOR, READ_ONLY }
 
     public record Field(String name, Kind kind, double min, double max, boolean exclusiveMin, List<String> choices, boolean optional) {
         public boolean accepts(double value) {
@@ -35,11 +39,81 @@ public final class EffectSchema {
         }
     }
 
+    public record Type(String id) {
+    }
+
+    private static final String DEFAULT_EFFECT_ICON = "celestialskilltree:textures/gui/sprites/hud/icon/editor/ui_effects.png";
+    private static final String VALUE_ICON_PREFIX = "celestialskilltree:textures/gui/sprites/hud/icon/editor/value_";
+
     public static final Map<String, List<Field>> EFFECTS = effects();
     public static final Map<String, List<Field>> ACTIONS = actions();
     public static final Map<String, List<Field>> CONDITIONS = conditions();
 
     private EffectSchema() {
+    }
+
+    public static List<Type> types() {
+        return EFFECTS.keySet().stream().map(Type::new).toList();
+    }
+
+    public static String iconOf(JsonObject effect) {
+        if (effect == null) {
+            return DEFAULT_EFFECT_ICON;
+        }
+        String mobIcon = mobEffectIcon(effect);
+        if (mobIcon != null) {
+            return mobIcon;
+        }
+        String type = stringField(effect, "type");
+        if ("trigger".equals(type) && effect.has("action") && effect.get("action").isJsonObject()) {
+            JsonObject action = effect.getAsJsonObject("action");
+            String actionMob = mobEffectIcon(action);
+            if (actionMob != null) {
+                return actionMob;
+            }
+            String actionType = stringField(action, "type");
+            if (actionType != null && !actionType.isEmpty()) {
+                return VALUE_ICON_PREFIX + actionType + ".png";
+            }
+        }
+        if ("damage_modifier".equals(type)) {
+            String scope = stringField(effect, "scope");
+            if (scope != null && SkillEffect.DAMAGE_SCOPES.contains(scope)) {
+                return VALUE_ICON_PREFIX + scope + ".png";
+            }
+        }
+        if (type != null && EFFECTS.containsKey(type)) {
+            return VALUE_ICON_PREFIX + type + ".png";
+        }
+        return DEFAULT_EFFECT_ICON;
+    }
+
+    private static String mobEffectIcon(JsonObject object) {
+        String mob = stringField(object, "effect");
+        if (mob != null && Ids.isValid(mob)) {
+            return Ids.namespace(mob) + ":textures/mob_effect/" + Ids.path(mob) + ".png";
+        }
+        return null;
+    }
+
+    private static String stringField(JsonObject object, String key) {
+        if (object == null || !object.has(key)) {
+            return null;
+        }
+        JsonElement element = object.get(key);
+        return element.isJsonPrimitive() && element.getAsJsonPrimitive().isString() ? element.getAsString() : null;
+    }
+
+    public static JsonObject defaultEffect(String typeId) {
+        String raw = switch (typeId == null ? "" : typeId) {
+            case "attribute" -> "{\"type\":\"attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1}";
+            case "conditional_attribute" -> "{\"type\":\"conditional_attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1,\"condition\":{\"type\":\"sneaking\"}}";
+            case "damage_modifier" -> "{\"type\":\"damage_modifier\",\"direction\":\"dealt\",\"scope\":\"all\",\"amount\":0.1}";
+            case "trigger" -> "{\"type\":\"trigger\",\"trigger\":\"on_kill\",\"action\":{\"type\":\"heal\",\"amount\":2}}";
+            case "seasoning" -> "{\"type\":\"seasoning\",\"id\":\"custom_seasoning\",\"effect\":\"minecraft:regeneration\",\"duration_ticks\":200,\"amplifier\":0}";
+            default -> null;
+        };
+        return raw == null ? EntryTemplates.effect() : JsonParser.parseString(raw).getAsJsonObject();
     }
 
     private static Map<String, List<Field>> effects() {

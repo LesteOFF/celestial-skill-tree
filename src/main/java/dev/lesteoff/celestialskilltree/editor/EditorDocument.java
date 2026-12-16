@@ -3,15 +3,11 @@ package dev.lesteoff.celestialskilltree.editor;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.lesteoff.celestialskilltree.generation.CatalogParser;
-import dev.lesteoff.celestialskilltree.generation.CatalogSources;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
-import java.util.EnumMap;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -23,53 +19,13 @@ import java.util.function.Function;
 public final class EditorDocument {
     public static final String NAMESPACE = "celestialskilltree";
     public static final String JSON = ".json";
-    public static final String LAYOUT = NAMESPACE + "/skill_layout/main.json";
-    public static final String RULES = NAMESPACE + "/skill_rules/main.json";
-
-    public enum Folder {
-        CLASSES("skill_classes"), THEMES("skill_themes"), KEYSTONES("skill_keystones"), RULES("skill_rules"), LAYOUT("skill_layout");
-
-        public static final List<Folder> CATALOG = List.of(CLASSES, THEMES, KEYSTONES, RULES);
-
-        private final String directory;
-
-        Folder(String directory) {
-            this.directory = directory;
-        }
-
-        public String directory() {
-            return directory;
-        }
-
-        public String path(String id) {
-            int colon = id.indexOf(':');
-            return id.substring(0, colon) + "/" + directory + "/" + id.substring(colon + 1) + JSON;
-        }
-
-        public static Optional<Folder> of(String path) {
-            String[] parts = path.split("/", 3);
-            if (parts.length < 3 || !path.endsWith(JSON)) {
-                return Optional.empty();
-            }
-            for (Folder folder : values()) {
-                if (folder.directory.equals(parts[1])) {
-                    return Optional.of(folder);
-                }
-            }
-            return Optional.empty();
-        }
-
-        public static String id(String path) {
-            String[] parts = path.split("/", 3);
-            return parts[0] + ":" + parts[2].substring(0, parts[2].length() - JSON.length());
-        }
-    }
 
     private record Step(Map<String, Optional<JsonObject>> before, Map<String, Optional<JsonObject>> after) {
     }
 
     private final Map<String, JsonObject> original;
     private final Map<String, JsonObject> current;
+    private final boolean unsaved;
     private final Deque<Step> undo = new ArrayDeque<>();
     private final Deque<Step> redo = new ArrayDeque<>();
     private EditorOperation.SetField typing;
@@ -78,14 +34,35 @@ public final class EditorDocument {
     private int changedCount;
 
     public EditorDocument(Map<String, JsonObject> files) {
-        this.original = copy(files);
-        this.current = copy(files);
+        this(files, files, false);
+    }
+
+    public EditorDocument(Map<String, JsonObject> original, Map<String, JsonObject> current) {
+        this(original, current, false);
+    }
+
+    private EditorDocument(Map<String, JsonObject> original, Map<String, JsonObject> current, boolean unsaved) {
+        this.original = copy(original);
+        this.current = copy(current);
+        this.unsaved = unsaved;
+    }
+
+    public static EditorDocument unsaved(Map<String, JsonObject> files) {
+        return new EditorDocument(files, files, true);
     }
 
     public static EditorDocument fromText(Map<String, String> files) {
+        return new EditorDocument(parseText(files));
+    }
+
+    public static EditorDocument unsavedFromText(Map<String, String> files) {
+        return unsaved(parseText(files));
+    }
+
+    private static Map<String, JsonObject> parseText(Map<String, String> files) {
         Map<String, JsonObject> parsed = new TreeMap<>();
         files.forEach((path, text) -> parsed.put(path, JsonParser.parseString(text).getAsJsonObject()));
-        return new EditorDocument(parsed);
+        return parsed;
     }
 
     public static Map<String, String> toText(Map<String, JsonObject> files) {
@@ -98,16 +75,6 @@ public final class EditorDocument {
         return toText(current);
     }
 
-    public static boolean isDisabled(JsonElement file) {
-        return file != null && CatalogParser.isDisabled(file);
-    }
-
-    public static JsonObject disabledFile() {
-        JsonObject file = new JsonObject();
-        file.addProperty(CatalogParser.DISABLED, true);
-        return file;
-    }
-
     public Map<String, JsonObject> files() {
         return Collections.unmodifiableMap(copy(current));
     }
@@ -116,24 +83,36 @@ public final class EditorDocument {
         return Optional.ofNullable(current.get(path));
     }
 
-    public Optional<JsonObject> entry(Folder folder, String id) {
-        return file(folder.path(id)).filter(file -> !isDisabled(file));
-    }
-
     public void apply(EditorOperation operation) {
-        change(operation, snapshot(operation.paths()));
+        change(operation, snapshotAll());
         typing = null;
     }
 
     public void type(EditorOperation.SetField field) {
         boolean sameField = typing != null && field.path().equals(typing.path()) && field.pointer().equals(typing.pointer());
-        change(field, sameField ? undo.pop().before() : snapshot(field.paths()));
+        Map<String, Optional<JsonObject>> before = snapshotAll();
+        if (sameField) {
+            undo.pop().before().forEach(before::put);
+        }
+        change(field, before);
         typing = field;
     }
 
-    private void change(EditorOperation operation, Map<String, Optional<JsonObject>> before) {
+    private void change(EditorOperation operation, Map<String, Optional<JsonObject>> beforeAll) {
         operation.applyTo(current);
-        undo.push(new Step(before, snapshot(operation.paths())));
+        Map<String, Optional<JsonObject>> before = new HashMap<>();
+        Map<String, Optional<JsonObject>> after = new HashMap<>();
+        Set<String> allKeys = new TreeSet<>(beforeAll.keySet());
+        allKeys.addAll(current.keySet());
+        for (String path : allKeys) {
+            Optional<JsonObject> prev = beforeAll.getOrDefault(path, Optional.empty());
+            Optional<JsonObject> next = Optional.ofNullable(current.get(path));
+            if (!Objects.equals(prev, next)) {
+                before.put(path, prev);
+                after.put(path, next.map(JsonObject::deepCopy));
+            }
+        }
+        undo.push(new Step(before, after));
         redo.clear();
         version++;
     }
@@ -177,10 +156,20 @@ public final class EditorDocument {
 
     public int changedCount() {
         if (countedVersion != version) {
-            changedCount = changedFiles().size();
+            changedCount = changedFiles().size() + removedFiles().size();
             countedVersion = version;
         }
         return changedCount;
+    }
+
+    public Set<String> removedFiles() {
+        Set<String> removed = new TreeSet<>();
+        for (String path : original.keySet()) {
+            if (!current.containsKey(path)) {
+                removed.add(path);
+            }
+        }
+        return Collections.unmodifiableSet(removed);
     }
 
     public boolean changed(String path, String pointer) {
@@ -190,31 +179,17 @@ public final class EditorDocument {
     }
 
     public Map<String, JsonObject> changedFiles() {
+        if (unsaved) {
+            return copy(current);
+        }
         Map<String, JsonObject> changed = new TreeMap<>();
         current.forEach((path, file) -> {
             JsonObject before = original.get(path);
-            boolean disabledNewFile = before == null && isDisabled(file);
-            if (!Objects.equals(before, file) && !disabledNewFile) {
+            if (!Objects.equals(before, file)) {
                 changed.put(path, file.deepCopy());
             }
         });
         return changed;
-    }
-
-    public CatalogSources toSources() {
-        Map<Folder, Map<String, JsonElement>> byFolder = new EnumMap<>(Folder.class);
-        Folder.CATALOG.forEach(folder -> byFolder.put(folder, new TreeMap<>()));
-        current.forEach((path, file) -> Folder.of(path).filter(byFolder::containsKey).filter(folder -> !isDisabled(file))
-                .ifPresent(folder -> byFolder.get(folder).put(Folder.id(path), file.deepCopy())));
-        Optional<JsonElement> rules = file(RULES).filter(file -> !isDisabled(file)).map(JsonObject::deepCopy);
-        return new CatalogSources(byFolder.get(Folder.CLASSES), byFolder.get(Folder.THEMES), byFolder.get(Folder.KEYSTONES), rules);
-    }
-
-    public Set<String> ids(Folder folder) {
-        Set<String> ids = new TreeSet<>();
-        current.forEach((path, file) -> Folder.of(path).filter(folder::equals).filter(found -> !isDisabled(file))
-                .ifPresent(found -> ids.add(Folder.id(path))));
-        return ids;
     }
 
     private boolean move(Deque<Step> from, Deque<Step> to, Function<Step, Map<String, Optional<JsonObject>>> side) {
@@ -229,9 +204,9 @@ public final class EditorDocument {
         return true;
     }
 
-    private Map<String, Optional<JsonObject>> snapshot(Set<String> paths) {
+    private Map<String, Optional<JsonObject>> snapshotAll() {
         Map<String, Optional<JsonObject>> files = new HashMap<>();
-        paths.forEach(path -> files.put(path, Optional.ofNullable(current.get(path)).map(JsonObject::deepCopy)));
+        current.forEach((path, file) -> files.put(path, Optional.of(file.deepCopy())));
         return files;
     }
 

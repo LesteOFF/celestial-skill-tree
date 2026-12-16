@@ -1,20 +1,26 @@
 package dev.lesteoff.celestialskilltree.editor;
 
 import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import dev.lesteoff.celestialskilltree.editor.EditorDocument.Folder;
-import dev.lesteoff.celestialskilltree.generation.LayoutParser;
+import dev.lesteoff.celestialskilltree.graph.NodeTraits;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
+import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Predicate;
 
 public final class EntryTemplates {
     public static final String DEFAULT_EFFECT = "{\"type\":\"attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1}";
     private static final String DEFAULT_ICON = "minecraft:nether_star";
+    private static final String BLACK_HOLE_ICON = "celestialskilltree:textures/skill_icons/black_hole.png";
+    private static final double BLACK_HOLE_MULTIPLIER = 1.5;
 
     private EntryTemplates() {
     }
@@ -42,71 +48,102 @@ public final class EntryTemplates {
         return classId.substring(classId.indexOf(':') + 1);
     }
 
-    public static EditorOperation.AddEntry newClass(EditorDocument document) {
-        String id = uniqueId(EditorDocument.NAMESPACE + ":new_class", taken(document, Folder.CLASSES));
-        JsonObject entry = new JsonObject();
-        entry.addProperty("name", "New class");
-        entry.addProperty("icon", DEFAULT_ICON);
-        entry.add("hub", withEffect(new JsonObject()));
-        JsonObject trunk = withEffect(new JsonObject());
-        trunk.addProperty("name", "New class trunk");
-        entry.add("trunk", trunk);
-        return new EditorOperation.AddEntry(Folder.CLASSES, id, entry);
+    public static HandTree.HandNode emptyNode(HandTree tree, Optional<String> classId, Vec2 position) {
+        String id = HandTreeOperations.nextId(tree, base(classId, "skill"));
+        return node(id, NodeType.MINOR, classId, position, "New skill", "", DEFAULT_ICON, new JsonArray(), NodeTraits.NO_MULTIPLIER);
     }
 
-    public static EditorOperation.AddEntry newTheme(EditorDocument document, String classId) {
-        String id = uniqueId(EditorDocument.NAMESPACE + ":" + classPath(classId) + "/new_theme", taken(document, Folder.THEMES));
-        JsonObject entry = new JsonObject();
-        entry.addProperty("class", classId);
-        entry.addProperty("name", "New theme");
-        entry.addProperty("icon", DEFAULT_ICON);
-        entry.add("minor", withEffect(new JsonObject()));
-        entry.add("notables", new JsonArray());
-        return new EditorOperation.AddEntry(Folder.THEMES, id, entry);
+    public static HandTree.HandNode nodeWithEffect(HandTree tree, Optional<String> classId, Vec2 position, JsonObject effect) {
+        String id = HandTreeOperations.nextId(tree, base(classId, "skill"));
+        JsonArray effects = new JsonArray();
+        if (effect != null) {
+            effects.add(effect.deepCopy());
+        }
+        return node(id, NodeType.MINOR, classId, position, "New skill", "", EffectSchema.iconOf(effect), effects, NodeTraits.NO_MULTIPLIER);
     }
 
-    public static EditorOperation.AddEntry newKeystone(EditorDocument document, String classId) {
-        String id = uniqueId(EditorDocument.NAMESPACE + ":" + classPath(classId) + "/new_keystone", taken(document, Folder.KEYSTONES));
-        JsonObject entry = withEffect(new JsonObject());
-        entry.addProperty("class", classId);
-        entry.addProperty("name", "New keystone");
-        entry.addProperty("text", "Describe what this keystone does.");
-        return new EditorOperation.AddEntry(Folder.KEYSTONES, id, entry);
+    public static HandTree.HandNode keystoneNode(HandTree tree, Optional<String> classId, Vec2 position) {
+        String id = HandTreeOperations.nextId(tree, base(classId, "keystone"));
+        JsonArray effects = new JsonArray();
+        effects.add(effect());
+        return node(id, NodeType.KEYSTONE, classId, position, "New keystone", "Describe what this keystone does.", DEFAULT_ICON,
+                effects, NodeTraits.NO_MULTIPLIER);
     }
 
-    public static EditorOperation.AddNotable newNotable(EditorDocument document, String themeId) {
+    public static HandTree.HandNode blackHoleNode(HandTree tree, Optional<String> classId, Vec2 position) {
+        String id = HandTreeOperations.nextId(tree, base(classId, "black_hole"));
+        return node(id, NodeType.NOTABLE, classId, position, "Black hole", "", BLACK_HOLE_ICON, new JsonArray(), BLACK_HOLE_MULTIPLIER);
+    }
+
+    public static HandTree.HandNode rootNode(HandTree tree, Optional<String> classId, Vec2 position) {
+        String id = HandTreeOperations.nextId(tree, base(classId, "hub"));
+        return node(id, NodeType.ROOT, classId, position, "Starting node", "", DEFAULT_ICON, new JsonArray(), NodeTraits.NO_MULTIPLIER);
+    }
+
+    public static HandTree.HandClass newClass(HandTree tree) {
         Set<String> used = new HashSet<>();
-        document.entry(Folder.THEMES, themeId).map(theme -> theme.get("notables")).filter(JsonElement::isJsonArray)
-                .ifPresent(notables -> notables.getAsJsonArray().forEach(notable -> JsonPointer.string(notable, "id").ifPresent(used::add)));
-        JsonObject notable = withEffect(new JsonObject());
-        notable.addProperty("id", uniqueId("new_notable", used::contains));
-        notable.addProperty("name", "New notable");
-        return new EditorOperation.AddNotable(themeId, notable);
+        if (tree != null) {
+            for (HandTree.HandClass handClass : tree.classes()) {
+                used.add(handClass.id());
+            }
+        }
+        String id = uniqueId(EditorDocument.NAMESPACE + ":new_class", used::contains);
+        int color = HandTreeConversion.CLASS_COLORS.get(used.size() % HandTreeConversion.CLASS_COLORS.size());
+        return new HandTree.HandClass(id, "New class", color, DEFAULT_ICON);
     }
 
-    public static EditorOperation.AddLooseNode newLooseNode(EditorDocument document, String classId, Vec2 position, Set<String> treeIds) {
-        Set<String> used = new HashSet<>(treeIds);
-        document.file(EditorDocument.LAYOUT).map(layout -> layout.get(LayoutParser.LOOSE_NODES)).filter(JsonElement::isJsonArray)
-                .ifPresent(nodes -> nodes.getAsJsonArray().forEach(node -> JsonPointer.string(node, "id").ifPresent(used::add)));
-        JsonObject node = withEffect(new JsonObject());
-        node.addProperty("id", uniqueId(classId + "/loose", used::contains));
-        node.addProperty("sector", classId);
-        node.addProperty("kind", "notable");
-        JsonArray at = new JsonArray();
-        at.add(Math.round(position.x()));
-        at.add(Math.round(position.y()));
-        node.add("position", at);
-        node.addProperty("name", "Loose skill");
-        node.addProperty("icon", DEFAULT_ICON);
-        return new EditorOperation.AddLooseNode(node);
+    public static HandTree.HandImage newImage(HandTree tree, String texture, Vec2 position) {
+        String id = numberedImageId(tree, "image");
+        Vec2 rounded = new Vec2(Math.round(position.x()), Math.round(position.y()));
+        return new HandTree.HandImage(id, texture == null ? "" : texture, "", rounded, 48.0, 48.0, 0.0, "center");
     }
 
-    public static EditorOperation.AddEntry duplicate(EditorDocument document, Folder folder, String id) {
-        JsonObject copy = document.entry(folder, id).orElseThrow().deepCopy();
-        return new EditorOperation.AddEntry(folder, uniqueId(id + "_copy", taken(document, folder)), copy);
+    public static HandTree.HandImage newText(HandTree tree, String initialText, Vec2 position) {
+        String id = numberedImageId(tree, "text");
+        Vec2 rounded = new Vec2(Math.round(position.x()), Math.round(position.y()));
+        return new HandTree.HandImage(id, "", initialText == null ? "" : initialText, rounded, 110.0, 18.0, 0.0, "center");
     }
 
-    private static Predicate<String> taken(EditorDocument document, Folder folder) {
-        return id -> document.file(folder.path(id)).isPresent();
+    private static String numberedImageId(HandTree tree, String prefix) {
+        Set<String> used = new HashSet<>();
+        if (tree != null) {
+            for (HandTree.HandImage image : tree.images()) {
+                used.add(image.id());
+            }
+        }
+        int number = 1;
+        while (used.contains(prefix + "_" + number)) {
+            number++;
+        }
+        return prefix + "_" + number;
+    }
+
+    private static String base(Optional<String> classId, String suffix) {
+        return classId.filter(id -> !id.isEmpty()).map(id -> id + "/" + suffix).orElse(EditorDocument.NAMESPACE + ":" + suffix);
+    }
+
+    private static HandTree.HandNode node(String id, NodeType type, Optional<String> classId, Vec2 position, String name, String text,
+                                          String icon, JsonArray effects, double neighbourMultiplier) {
+        Vec2 rounded = new Vec2(Math.round(position.x()), Math.round(position.y()));
+        return new HandTree.HandNode(
+                id,
+                type.serializedName(),
+                classId.filter(value -> !value.isEmpty()),
+                rounded,
+                name,
+                text,
+                icon,
+                type.defaultCost(),
+                SkillNodeDefinition.SINGLE_RANK,
+                effects,
+                1.0,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                false,
+                neighbourMultiplier,
+                new JsonObject(),
+                Optional.empty()
+        );
     }
 }

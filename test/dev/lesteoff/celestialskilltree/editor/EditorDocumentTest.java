@@ -1,18 +1,28 @@
 package dev.lesteoff.celestialskilltree.editor;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import dev.lesteoff.celestialskilltree.editor.EditorDocument.Folder;
-import dev.lesteoff.celestialskilltree.generation.CatalogParser;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.NodeTraits;
+import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
+import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.stream.Stream;
@@ -22,26 +32,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EditorDocumentTest {
+    private static final String CLASS_ID = "celestialskilltree:new_class";
+    private static final String CLASS_PATH = "classes/new_class.json";
+    private static final String HUB_ID = "celestialskilltree:new_class/hub";
+    private static final String ICON = "minecraft:nether_star";
     private static final Path DATA = Path.of(System.getProperty("celestialskilltree.dataRoot",
             "src/main/resources/data/celestialskilltree")).getParent();
-    private static final String THEME = "celestialskilltree:arcanist/antidote";
-    private static final String THEME_PATH = "celestialskilltree/skill_themes/arcanist/antidote.json";
-    private static final KnownIds EVERYTHING = new KnownIds() {
-        @Override
-        public boolean isAttribute(String id) {
-            return true;
-        }
-
-        @Override
-        public boolean isMobEffect(String id) {
-            return true;
-        }
-    };
 
     static EditorDocument bundled() {
         Map<String, JsonObject> files = new TreeMap<>();
-        for (Folder folder : Folder.CATALOG) {
-            Path base = DATA.resolve("celestialskilltree").resolve(folder.directory());
+        for (String directory : List.of("skill_classes", "skill_themes", "skill_keystones", "skill_rules")) {
+            Path base = DATA.resolve("celestialskilltree").resolve(directory);
             try (Stream<Path> paths = Files.walk(base)) {
                 for (Path path : paths.filter(found -> found.toString().endsWith(".json")).toList()) {
                     String key = DATA.relativize(path).toString().replace('\\', '/');
@@ -54,86 +55,120 @@ class EditorDocumentTest {
         return new EditorDocument(files);
     }
 
-    private static CatalogParser.Outcome parse(EditorDocument document) {
-        return new CatalogParser(EVERYTHING).parse(document.toSources().availableWith(mod -> false));
+    static EditorDocument starter() {
+        HandTree tree = HandTreeConversion.fromScratch();
+        HandTree.HandNode child = new HandTree.HandNode(
+                "celestialskilltree:new_class/spark",
+                "minor",
+                Optional.of(CLASS_ID),
+                new Vec2(40, 0),
+                "Spark",
+                "",
+                ICON,
+                1,
+                SkillNodeDefinition.SINGLE_RANK,
+                effectsWithAmount(1),
+                1.0,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                false,
+                NodeTraits.NO_MULTIPLIER,
+                new JsonObject(),
+                Optional.empty()
+        );
+        HandTree withTwo = new HandTree(
+                tree.version(),
+                tree.classes(),
+                List.of(tree.nodes().get(0), child),
+                List.of(new HandTree.HandLink(HUB_ID, child.id(), "path", List.of(), false)),
+                List.of(),
+                Optional.empty()
+        );
+        return new EditorDocument(HandTreeJson.files(withTwo));
     }
 
-    private static JsonObject notable(String id) {
-        JsonObject notable = JsonParser.parseString("{\"name\":\"Test\",\"effects\":[{\"type\":\"attribute\","
-                + "\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1}]}").getAsJsonObject();
-        notable.addProperty("id", id);
-        return notable;
+    private static JsonArray effectsWithAmount(double amount) {
+        JsonArray effects = new JsonArray();
+        JsonObject effect = EntryTemplates.effect();
+        effect.addProperty("amount", amount);
+        effects.add(effect);
+        return effects;
     }
 
     @Test
     void applyThenUndoGivesTheSameDocument() {
-        EditorDocument document = bundled();
+        EditorDocument document = starter();
         Map<String, JsonObject> before = document.files();
-        document.apply(new EditorOperation.SetField(THEME_PATH, "/minor/effects/0/amount", new JsonPrimitive(-0.02)));
-        document.apply(new EditorOperation.AddNotable(THEME, notable("tested")));
-        document.apply(new EditorOperation.PinNode("celestialskilltree:arcanist/hub", 10, 20));
-        document.apply(new EditorOperation.AddLink("celestialskilltree:a", "celestialskilltree:b", "line"));
+        document.apply(new EditorOperation.SetField(CLASS_PATH, "/nodes/1/effects/0/amount", new JsonPrimitive(2.5)));
+        document.apply(new EditorOperation.MoveNode(HUB_ID, new Vec2(10, 20)));
+        document.apply(new EditorOperation.AddNode(EntryTemplates.emptyNode(HandTreeConversion.fromScratch(), Optional.of(CLASS_ID), new Vec2(80, 0))));
         assertTrue(document.isDirty());
         while (document.undo()) {
         }
         assertEquals(before, document.files());
         assertFalse(document.isDirty());
         assertTrue(document.redo());
-        assertEquals(-0.02, document.file(THEME_PATH).orElseThrow().getAsJsonObject("minor")
-                .getAsJsonArray("effects").get(0).getAsJsonObject().get("amount").getAsDouble());
+        assertEquals(2.5, document.file(CLASS_PATH).orElseThrow().getAsJsonArray("nodes")
+                .get(1).getAsJsonObject().getAsJsonArray("effects").get(0).getAsJsonObject().get("amount").getAsDouble());
     }
 
     @Test
-    void removingABundledThemeWritesADisabledFile() {
-        EditorDocument document = bundled();
-        document.apply(new EditorOperation.RemoveEntry(Folder.THEMES, THEME));
-        JsonObject written = document.changedFiles().get(THEME_PATH);
-        assertTrue(EditorDocument.isDisabled(written), () -> String.valueOf(written));
-        CatalogParser.Outcome outcome = parse(document);
-        assertTrue(outcome.report().errors().isEmpty(), () -> outcome.report().errors().toString());
-        assertFalse(outcome.catalog().orElseThrow().themes().containsKey(THEME));
+    void removingAClassFileIsTrackedInRemovedFiles() {
+        EditorDocument document = starter();
+        document.apply(new EditorOperation.RemoveFile(CLASS_PATH));
+        assertTrue(document.removedFiles().contains(CLASS_PATH));
+        assertTrue(document.isDirty());
+        assertEquals(1, document.changedCount());
     }
 
     @Test
     void changedFilesListsOnlyWhatWasTouched() {
-        EditorDocument document = bundled();
-        document.apply(new EditorOperation.SetField(THEME_PATH, "/weight", new JsonPrimitive(20)));
-        document.apply(new EditorOperation.AddEntry(Folder.THEMES, "celestialskilltree:arcanist/brand_new", new JsonObject()));
-        document.apply(new EditorOperation.RemoveEntry(Folder.THEMES, "celestialskilltree:arcanist/brand_new"));
-        assertEquals(Set.of(THEME_PATH), document.changedFiles().keySet());
+        EditorDocument document = starter();
+        document.apply(new EditorOperation.SetNodeField(HUB_ID, "name", new JsonPrimitive("Origin")));
+        HandTree.HandClass added = new HandTree.HandClass("celestialskilltree:temp", "Temp", 0xFF112233, ICON);
+        document.apply(new EditorOperation.AddClass(added));
+        document.apply(new EditorOperation.RemoveClass(added.id(), Optional.empty()));
+        assertEquals(Set.of(CLASS_PATH), document.changedFiles().keySet());
     }
 
     @Test
-    void toSourcesParsesWithTheCatalogParser() {
-        CatalogParser.Outcome outcome = parse(bundled());
-        assertTrue(outcome.report().errors().isEmpty(), () -> outcome.report().errors().toString());
-        assertTrue(outcome.catalog().isPresent());
+    void handTreeDocumentAssemblesWithoutErrors() {
+        EditorDocument document = starter();
+        ValidationReport report = new ValidationReport();
+        HandTree tree = HandTreeJson.parse(document.files(), report).orElseThrow();
+        Optional<SkillGraphSnapshot> graph = HandTreeAssembler.assemble(tree, KnownIds.PERMISSIVE, report);
+        assertTrue(report.errors().isEmpty(), () -> report.errors().toString());
+        assertTrue(graph.isPresent());
+        assertEquals(2, graph.get().nodes().size());
     }
 
     @Test
-    void layoutOperationsCancelEachOther() {
-        EditorDocument document = bundled();
-        document.apply(new EditorOperation.RemoveLink("celestialskilltree:a", "celestialskilltree:b"));
-        document.apply(new EditorOperation.AddLink("celestialskilltree:b", "celestialskilltree:a", "line"));
-        JsonObject layout = document.file(EditorDocument.LAYOUT).orElseThrow();
-        assertEquals(0, layout.getAsJsonArray("removed_links").size());
-        assertEquals(0, layout.getAsJsonArray("added_links").size());
+    void addAndRemoveLinkCancelEachOther() {
+        EditorDocument document = starter();
+        Map<String, JsonObject> before = document.files();
+        HandTree.HandNode extra = EntryTemplates.emptyNode(HandTreeConversion.fromScratch(), Optional.of(CLASS_ID), new Vec2(80, 0));
+        document.apply(new EditorOperation.AddLink(new HandTree.HandLink(HUB_ID, extra.id(), "path", List.of(), false)));
+        document.apply(new EditorOperation.RemoveLink(extra.id(), HUB_ID));
+        assertEquals(before, document.files());
+        assertFalse(document.isDirty());
     }
 
     @Test
     void textRoundTripKeepsTheFiles() {
-        EditorDocument document = bundled();
+        EditorDocument document = starter();
         assertEquals(document.files(), EditorDocument.fromText(document.toText()).files());
     }
 
     @Test
     void clicksOnTheSameFieldAreSeparateUndoSteps() {
-        EditorDocument document = bundled();
-        document.type(new EditorOperation.SetField(THEME_PATH, "/name", new JsonPrimitive("A")));
-        document.apply(new EditorOperation.SetField(THEME_PATH, "/notables", JsonParser.parseString("[]")));
-        document.apply(new EditorOperation.SetField(THEME_PATH, "/notables", JsonParser.parseString("[{}]")));
+        EditorDocument document = starter();
+        document.type(new EditorOperation.SetField(CLASS_PATH, "/nodes/0/name", new JsonPrimitive("A")));
+        document.apply(new EditorOperation.SetField(CLASS_PATH, "/nodes/0/effects", JsonParser.parseString("[]")));
+        document.apply(new EditorOperation.SetField(CLASS_PATH, "/nodes/0/effects", JsonParser.parseString("[{}]")));
         assertTrue(document.undo());
-        assertEquals(0, document.file(THEME_PATH).orElseThrow().getAsJsonArray("notables").size());
+        assertEquals(0, document.file(CLASS_PATH).orElseThrow().getAsJsonArray("nodes")
+                .get(0).getAsJsonObject().getAsJsonArray("effects").size());
         assertTrue(document.undo() && document.undo());
         assertFalse(document.isDirty());
     }
@@ -143,12 +178,5 @@ class EditorDocumentTest {
         JsonObject root = JsonParser.parseString("{\"minor\":[1,2]}").getAsJsonObject();
         JsonPointer.set(root, "/minor/name", new JsonPrimitive("Spark"));
         assertEquals("Spark", JsonPointer.string(root, "/minor/name").orElseThrow());
-    }
-
-    @Test
-    void malformedNotablesDoNotBreakANewNotable() {
-        JsonObject theme = JsonParser.parseString("{\"notables\":[{\"id\":{}},3,{\"id\":\"new_notable\"}]}").getAsJsonObject();
-        EditorDocument document = new EditorDocument(Map.of(THEME_PATH, theme));
-        assertEquals("new_notable_2", EntryTemplates.newNotable(document, THEME).json().get("id").getAsString());
     }
 }
