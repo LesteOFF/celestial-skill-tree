@@ -14,8 +14,8 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - A new shape for the tree: each sector climbs through 3 to 5 arcs, and a black hole is the gate to the next arc.
 - An in-game tree editor: `/celestialskilltree editor` lets the server owner move, add, delete, link and edit every
   skill without touching JSON, starting from the current tree or from scratch.
-- On the tree screen, hovering a skill lights the path it needs and the skills it opens, and a class list on the left
-  shows your progress in each class.
+- On the tree screen, hovering a skill lights the way to it and what it unlocks, and a class list on the left shows
+  your progress in each class.
 
 ### New
 
@@ -23,7 +23,7 @@ in-game editor for the whole tree, and the tree screen is easier to read.
   `/celestialskilltree editor` turns editing mode on and off. The first time, a choice screen asks whether to start
   from the current world's tree or from scratch. If the world still uses its own drawn tree while a default tree
   exists, it asks before switching the world over and refunds skills that change. In editing mode the tree key opens
-  the editor, with every skill visible and nothing to buy, and closing it keeps the changes not applied yet.
+  the editor, with every skill visible and nothing to buy. Closing it keeps the changes you have not applied.
   - A short tour on first use points at the map, the skill panel and Apply. F1 or "?" lists every shortcut.
   - Drag a skill to move it (Shift snaps to a grid of 10). The link tool joins two skills with a path; click a path
     to select it and Delete removes it.
@@ -66,9 +66,9 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - The tree can come from a file, like quest books in quest mods. When `config/celestialskilltree/tree/tree.json` exists
   with its `classes/*.json` files, it is the default tree of the installation: new worlds use it, and older worlds keep
   their own drawn tree until you run `/celestialskilltree tree use_default` (with confirmation, refunding skills that
-  change). Without that folder, each world draws its own tree as before. The first Apply in the editor writes it, and a
-  modpack ships it by copying `config/celestialskilltree/tree/`. While a world uses it, `regenerate`, `tree size` and
-  `tree rings` point to that folder, and `/celestialskilltree tree reset` removes it.
+  change). Without that folder, each world draws its own tree as before. The first Apply in the editor creates the
+  folder, and a modpack ships the tree by copying `config/celestialskilltree/tree/`. While a world uses it,
+  `regenerate`, `tree size` and `tree rings` point to that folder, and `/celestialskilltree tree reset` removes it.
 - Datapacks can switch off a class, theme or keystone that another pack (or the mod) adds, with a file at the same path
   and `"disabled": true`.
 - Datapacks can place skills by hand with `data/celestialskilltree/skill_layout/main.json`: pinned positions, extra
@@ -78,12 +78,12 @@ in-game editor for the whole tree, and the tree screen is easier to read.
   counts), and `/celestialskilltree tree size <skills>` sets the most skills per sector. The server config has a
   default for both (`tree.rings` and `tree.sizePerSector`, 0 means no limit). A size keeps the orbits and makes them
   shorter, so every orbit still closes; a sector drops an orbit only when even the shortest ones do not fit. Strong
-  minors leave first, those that repeat a stat before the others, then notables of themes that still have another one.
+  minors leave first, starting with those that repeat a stat, then notables of themes that still have another one.
   Black holes, keystones and the last notable of each theme stay when they fit, and the command lists what left.
   `reset` goes back to the config, and players get their points back for skills that left.
 - The tree screen:
   - Point the mouse at a skill you don't have yet, and the cheapest way to it from the skills you own lights up in
-    gold. Before, only locked skills showed it. The same hover draws white lines to the skills it would unlock next.
+    gold (this used to work only on locked skills). The same hover draws white lines to the skills it unlocks next.
   - Without hovering, the lines you already walked are amber, the lines from your skills to a skill you can learn
     right now are gold, and every other line stays dark.
   - A locked skill's tooltip says what is missing, such as "Learn Bastion first" or "Spend 10 points in Guardian
@@ -179,8 +179,15 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - When a world draws its tree again, the sides of a gate stay notables, and old skills saved there or next to them
   move instead.
 - A route you click never crosses a black hole from one side to the other, since that side would be sealed.
+- When the whole tree fits on the screen, the common skills shrink a little so the paths between them show. Their icons
+  stay, and nothing changes once you zoom in.
 - Learned ranks show as amber pips, the color of learned skills, and gold now only marks what you can learn.
 - Existing worlds draw the tree again once. Skills you can still reach stay, and the rest give their points back.
+
+### Coming later
+
+- Other tree shapes are on the way, for players who liked the old one better.
+- Choosing which seasonings go on your food will get easier in a later version.
 
 ---
 
