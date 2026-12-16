@@ -1,0 +1,33 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.stable_hand",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_stable_hand.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.luck",
+        "operation": "add_value",
+        "amount": 0.05
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "gentle_touch",
+      "name": "skill.celestialskilltree.colonist.gentle_touch.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_gentle_touch.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_breed",
+          "cooldown_ticks": 200,
+          "action": {
+            "type": "heal",
+            "amount": 2
+          }
+        }
+      ]
+    }
+  ]
+}

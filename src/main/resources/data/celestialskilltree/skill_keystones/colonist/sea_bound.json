@@ -1,0 +1,30 @@
+{
+  "class": "celestialskilltree:colonist",
+  "exclusive_with": "celestialskilltree:colonist/land_bound",
+  "name": "skill.celestialskilltree.colonist.sea_bound.name",
+  "text": "skill.celestialskilltree.colonist.sea_bound.text",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_sea_bound.png",
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.luck",
+      "operation": "add_value",
+      "amount": 1.0
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_fish",
+      "cooldown_ticks": 40,
+      "action": {
+        "type": "grant_experience",
+        "amount": 3
+      }
+    },
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:harvest_bonus",
+      "operation": "add_value",
+      "amount": -0.1
+    }
+  ]
+}
