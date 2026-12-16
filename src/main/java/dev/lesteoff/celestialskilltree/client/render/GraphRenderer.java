@@ -32,9 +32,11 @@ public final class GraphRenderer {
     private static final double EDGE_OPEN_ALPHA = 0.55;
     private static final double EDGE_OPEN_ALPHA_HC = 0.75;
     private static final double CULLING_REACH = 1.6;
+    private static final double DENSE_NODE_SPACING = 60;
+    private static final double DENSE_NODE_SHARE = 0.8;
     private static final double MIN_LOCK_MARK_RADIUS = 5;
     private static final double MIN_DETAIL_RADIUS = 5;
-    private static final double MIN_ICON_RADIUS = 3;
+    private static final double MIN_ICON_RADIUS = 1.5;
     private static final int ICON_PIXELS = 32;
     private static final int ICON_SNAP_STEP = ICON_PIXELS / 2;
     private static final double ICON_SNAP_TOLERANCE = 1.15;
@@ -365,7 +367,12 @@ public final class GraphRenderer {
             case ROOT -> 5.2;
             case PORTAL -> 8.0;
         };
-        return Math.max(scaled, minimum * Math.min(1.0, node.size()));
+        return Math.max(scaled, Math.min(minimum * Math.min(1.0, node.size()), roomBetweenNeighbours(node.type(), camera)));
+    }
+
+    private static double roomBetweenNeighbours(NodeType type, Camera camera) {
+        boolean dense = type == NodeType.MINOR || type == NodeType.MAJOR || type == NodeType.NOTABLE;
+        return dense ? DENSE_NODE_SPACING * camera.zoomValue() * DENSE_NODE_SHARE / 2 : Double.MAX_VALUE;
     }
 
     public static void node(SpriteBatch batch, SkillNodeDefinition node, Camera camera, NodeState state,
