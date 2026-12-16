@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.network;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.server.EditorSessions;
 import dev.lesteoff.celestialskilltree.server.SkillRequests;
 import dev.lesteoff.celestialskilltree.server.TreeViewers;
 import net.minecraft.network.FriendlyByteBuf;
@@ -19,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class NetworkSetup {
-    public static final String VERSION = "11";
+    public static final String VERSION = "17";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CelestialSkillTree.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static int nextId;
@@ -38,6 +39,21 @@ public final class NetworkSetup {
         toServer(Payloads.DonateXp.class, Payloads.DonateXp::encode, Payloads.DonateXp::decode, SkillRequests::onDonate);
         toServer(Payloads.TreeViewing.class, Payloads.TreeViewing::encode, Payloads.TreeViewing::decode, TreeViewers::onViewing);
         toServer(Payloads.UseBoon.class, Payloads.UseBoon::encode, Payloads.UseBoon::decode, SkillRequests::onUseBoon);
+        toServer(Payloads.EditorApplyPart.class, Payloads.EditorApplyPart::encode, Payloads.EditorApplyPart::decode, EditorSessions::onApplyPart);
+        toServer(Payloads.EditorStart.class, Payloads.EditorStart::encode, Payloads.EditorStart::decode, EditorSessions::onStart);
+        toServer(Payloads.EditorSwitchAccepted.class, Payloads.EditorSwitchAccepted::encode, Payloads.EditorSwitchAccepted::decode, EditorSessions::onSwitchAccepted);
+        toServer(Payloads.EditorGrant.class, Payloads.EditorGrant::encode, Payloads.EditorGrant::decode, EditorSessions::onGrant);
+        toServer(Payloads.EditorReload.class, Payloads.EditorReload::encode, Payloads.EditorReload::decode, EditorSessions::onReload);
+        toClient(Payloads.EditorClose.class, Payloads.EditorClose::encode, Payloads.EditorClose::decode,
+                msg -> ClientHandlers.editorClose());
+        toClient(Payloads.EditorOpen.class, Payloads.EditorOpen::encode, Payloads.EditorOpen::decode,
+                msg -> ClientHandlers.editorOpen(msg));
+        toClient(Payloads.EditorChooseStart.class, Payloads.EditorChooseStart::encode, Payloads.EditorChooseStart::decode,
+                msg -> ClientHandlers.editorChooseStart());
+        toClient(Payloads.EditorConfirmSwitch.class, Payloads.EditorConfirmSwitch::encode, Payloads.EditorConfirmSwitch::decode,
+                msg -> ClientHandlers.editorConfirmSwitch());
+        toClient(Payloads.EditorResult.class, Payloads.EditorResult::encode, Payloads.EditorResult::decode,
+                msg -> ClientHandlers.editorResult(msg));
         toClient(Payloads.TreeViewer.class, Payloads.TreeViewer::encode, Payloads.TreeViewer::decode, msg -> ClientHandlers.viewer(msg));
         toClient(Payloads.Gesture.class, Payloads.Gesture::encode, Payloads.Gesture::decode, msg -> ClientHandlers.gesture(msg));
         toClient(Payloads.Stargaze.class, Payloads.Stargaze::encode, Payloads.Stargaze::decode, msg -> ClientHandlers.stargaze());
