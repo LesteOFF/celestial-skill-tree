@@ -1,11 +1,18 @@
 package dev.lesteoff.celestialskilltree.client;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.astralsorcery.AstralSorceryCompat;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
+import dev.lesteoff.celestialskilltree.graph.KnownIds;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
+import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
@@ -37,6 +44,7 @@ public final class VisualQa {
     private static final String PNG = ".png";
     private static final int OPEN_TICKS = 4;
     private static final int FRAME_TICKS = 60;
+    private static final double CLASS_LIST_MIN_ZOOM = 0.39;
     private static final int SYNC_TICKS = 400;
     private static final int FIXTURE_POINT_CAP = 10_000;
     private static final float FIXTURE_XP_PROGRESS = 0.4f;
@@ -147,6 +155,9 @@ public final class VisualQa {
         QaCategory.TREE.include(() -> {
             qa.then("check the fixture builds", () -> checkFixtures(qa));
             shots().forEach(shot -> addShot(qa, SHOT_PREFIX, shot));
+            addClasslessTooltipShot(qa);
+            addClassListShot(qa);
+            addStartViewShot(qa);
             addScrolledStatsShot(qa);
             addPendingStatsShot(qa);
             qa.step("return to the live build", VisualQa::leaveFixtures, InWorldQa::joined, SYNC_TICKS);
@@ -202,6 +213,106 @@ public final class VisualQa {
     private static void openAndFrame(QaScript qa, Shot shot) {
         qa.step("open " + shot.name(), () -> open(shot), () -> qa.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
         qa.step("frame " + shot.name(), () -> shot.frame().accept(screen()), () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
+    }
+
+    private static void addClassListShot(QaScript qa) {
+        Shot shot = new Shot("class_list", Fixture.HYBRID, screen -> {
+            TreeScreenQa.fit(screen);
+            TreeScreenQa.openClassList(screen);
+        });
+        qa.step("open class_list", () -> open(shot), () -> qa.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
+        qa.step("frame class_list", () -> shot.frame().accept(screen()), () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
+        qa.step("pick a class in the list", () -> TreeScreenQa.pickSecondClass(screen()), () -> qa.ticks() >= FRAME_TICKS,
+                2 * FRAME_TICKS);
+        qa.then("the camera flies in to the picked class", () -> qa.expect("the camera zooms in on the picked class",
+                TreeScreenQa.view(screen()).zoom() >= CLASS_LIST_MIN_ZOOM));
+        qa.then("capture class_list", () -> qa.capture(SHOT_PREFIX + "class_list_" + HD.size() + PNG));
+    }
+
+    private static void addClasslessTooltipShot(QaScript qa) {
+        String classId = id("classless_preview_class");
+        String rootId = id("classless_preview_root");
+        String freeId = id("classless_preview_free");
+        qa.step("open tree_classless_tooltip", () -> openClasslessTooltip(classId, rootId, freeId),
+                () -> qa.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
+        qa.step("frame tree_classless_tooltip", () -> {
+            TreeScreenQa.zoom(screen(), 1.2, freeId);
+            TreeScreenQa.hover(screen(), freeId);
+        }, () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
+        qa.then("capture tree_classless_tooltip", () -> qa.capture(SHOT_PREFIX + "tree_classless_tooltip_" + HD.size() + PNG));
+        qa.then("restore normal graph after classless tooltip", () ->
+                ClientSkillState.loadFixture(graph, Fixture.FRESH.build(), FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS));
+    }
+
+    private static void openClasslessTooltip(String classId, String rootId, String freeId) {
+        HandTree.HandClass previewClass = new HandTree.HandClass(classId, "Preview", 0xFF336699,
+                "celestialskilltree:textures/skill_icons/armor.png");
+        HandTree.HandNode rootNode = new HandTree.HandNode(rootId, "root", Optional.of(classId), new Vec2(0.0, 0.0),
+                "Origin", "Root node", "celestialskilltree:textures/skill_icons/armor.png", 1, 1,
+                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
+                new JsonObject(), Optional.empty());
+        HandTree.HandNode freeNode = new HandTree.HandNode(freeId, "minor", Optional.empty(), new Vec2(72.0, 0.0),
+                "Wandering Spark", "Unbound by any class", "celestialskilltree:textures/skill_icons/big_heart.png", 3, 1,
+                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
+                new JsonObject(), Optional.empty());
+        HandTree tree = new HandTree(HandTree.VERSION, List.of(previewClass), List.of(rootNode, freeNode),
+                List.of(new HandTree.HandLink(rootId, freeId, "path", List.of(), false)), List.of(), Optional.empty());
+        ValidationReport report = new ValidationReport();
+        SkillGraphSnapshot classlessGraph = HandTreeAssembler.assemble(tree, KnownIds.PERMISSIVE, report).orElseThrow();
+        PlayerSkillState classlessState = new PlayerSkillState();
+        LedgerService.grant(classlessState, 10, FIXTURE_POINT_CAP, true);
+        AllocationService.confirm(classlessGraph, classlessState, List.of(rootId));
+
+        resize(HD);
+        ClientConfig.REDUCED_MOTION.set(false);
+        ClientConfig.HIGH_CONTRAST.set(false);
+        ClientConfig.DETAILED_TOOLTIPS.set(false);
+        ClientSkillState.loadFixture(classlessGraph, classlessState, FIXTURE_ECONOMY, 24, FIXTURE_XP_PROGRESS);
+        hideTutorial();
+        Minecraft.getInstance().setScreen(new SkillTreeScreen());
+    }
+
+    private static void addStartViewShot(QaScript qa) {
+        String classId = id("start_view_preview_class");
+        String rootId = id("start_view_preview_root");
+        String targetId = id("start_view_preview_target");
+        qa.step("open tree_start_view", () -> openStartView(classId, rootId, targetId),
+                () -> qa.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
+        qa.then("verify tree_start_view camera center", () -> {
+            TreeScreenQa.View view = TreeScreenQa.view(screen());
+            qa.expect("tree_start_view opens centered X on 180", Math.abs(view.x() - 180.0) < 2.0);
+            qa.expect("tree_start_view opens centered Y on -90", Math.abs(view.y() + 90.0) < 2.0);
+        });
+        qa.then("capture tree_start_view", () -> qa.capture(SHOT_PREFIX + "tree_start_view_" + HD.size() + PNG));
+        qa.then("restore normal graph after start_view", () ->
+                ClientSkillState.loadFixture(graph, Fixture.FRESH.build(), FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS));
+    }
+
+    private static void openStartView(String classId, String rootId, String targetId) {
+        HandTree.HandClass previewClass = new HandTree.HandClass(classId, "Preview", 0xFF336699,
+                "celestialskilltree:textures/skill_icons/armor.png");
+        HandTree.HandNode rootNode = new HandTree.HandNode(rootId, "root", Optional.of(classId), new Vec2(0.0, 0.0),
+                "Origin", "Root node", "celestialskilltree:textures/skill_icons/armor.png", 1, 1,
+                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
+                new JsonObject(), Optional.empty());
+        HandTree.HandNode targetNode = new HandTree.HandNode(targetId, "minor", Optional.of(classId), new Vec2(180.0, -90.0),
+                "Distant Focus", "Opening focus", "celestialskilltree:textures/skill_icons/big_heart.png", 1, 1,
+                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
+                new JsonObject(), Optional.empty());
+        HandTree tree = new HandTree(HandTree.VERSION, List.of(previewClass), List.of(rootNode, targetNode),
+                List.of(new HandTree.HandLink(rootId, targetId, "path", List.of(), false)), List.of(), Optional.of(targetId));
+        ValidationReport report = new ValidationReport();
+        SkillGraphSnapshot startViewGraph = HandTreeAssembler.assemble(tree, KnownIds.PERMISSIVE, report).orElseThrow();
+        PlayerSkillState startViewState = new PlayerSkillState();
+        LedgerService.grant(startViewState, 10, FIXTURE_POINT_CAP, true);
+
+        resize(HD);
+        ClientConfig.REDUCED_MOTION.set(false);
+        ClientConfig.HIGH_CONTRAST.set(false);
+        ClientConfig.DETAILED_TOOLTIPS.set(false);
+        ClientSkillState.loadFixture(startViewGraph, startViewState, FIXTURE_ECONOMY, 24, FIXTURE_XP_PROGRESS);
+        hideTutorial();
+        Minecraft.getInstance().setScreen(new SkillTreeScreen());
     }
 
     private static void addScrolledStatsShot(QaScript qa) {
