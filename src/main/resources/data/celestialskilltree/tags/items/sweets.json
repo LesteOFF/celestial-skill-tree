@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "minecraft:cookie",
+    "minecraft:pumpkin_pie",
+    "minecraft:honey_bottle",
+    {
+      "id": "#forge:cookies",
+      "required": false
+    },
+    {
+      "id": "#forge:pies",
+      "required": false
+    },
+    {
+      "id": "#forge:candy",
+      "required": false
+    }
+  ]
+}

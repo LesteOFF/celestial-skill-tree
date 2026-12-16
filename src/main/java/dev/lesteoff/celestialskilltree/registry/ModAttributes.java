@@ -44,6 +44,10 @@ public final class ModAttributes {
     public static final RegistryObject<Attribute> LOW_HEALTH_DAMAGE = reg("low_health_damage", 0.0, -1.0, 10.0);
     public static final RegistryObject<Attribute> SPELL_ECHO_CHANCE = reg("spell_echo_chance", 0.0, 0.0, 1.0);
     public static final RegistryObject<Attribute> HARVEST_BONUS = reg("harvest_bonus", 0.0, 0.0, 1.0);
+    public static final RegistryObject<Attribute> COOKING_QUALITY = reg("cooking_quality", 0.0, 0.0, 1.0);
+    public static final RegistryObject<Attribute> OFFSPRING_BONUS = reg("offspring_bonus", 0.0, 0.0, 1.0);
+    public static final RegistryObject<Attribute> SEASONING_SLOTS = reg("seasoning_slots", 2.0, 0.0, 3.0);
+    public static final RegistryObject<Attribute> SEASONING_DURATION = reg("seasoning_duration", 0.0, 0.0, 5.0);
     public static final RegistryObject<Attribute> BORROWED_KEYSTONES = reg("borrowed_keystones", 0.0, 0.0, 16.0);
 
     public static final RegistryObject<Attribute> BURNING_TIME = backportForAllLiving("burning_time", 1.0, 0.0, 1024.0);

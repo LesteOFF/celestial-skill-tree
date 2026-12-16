@@ -17,6 +17,7 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue DETAILED_TOOLTIPS;
     public static final ForgeConfigSpec.BooleanValue HIGH_CONTRAST;
     public static final ForgeConfigSpec.EnumValue<PanelSide> COMMUNITY_PANEL_SIDE;
+    public static final ForgeConfigSpec.BooleanValue EDITOR_TOUR_SEEN;
 
     public enum PanelSide {
         LEFT, RIGHT
@@ -33,7 +34,7 @@ public final class ClientConfig {
                 .translation(KEY + "zoomStep").defineInRange("zoomStep", 1.15, 1.02, 1.6);
         PAN_SPEED = builder.comment("Screen pixels per second the tree scrolls while a pan key (WASD) is held")
                 .translation(KEY + "panSpeed").defineInRange("panSpeed", 320.0, 40.0, 2000.0);
-        DETAILED_TOOLTIPS = builder.comment("Always list every effect in node tooltips; when off, hold Shift to see them")
+        DETAILED_TOOLTIPS = builder.comment("Always show full node and cooked food tooltips; when off, hold Shift to see them")
                 .translation(KEY + "detailedTooltips").define("detailedTooltips", false);
         builder.pop();
         builder.translation(KEY + "look").push("look");
@@ -48,6 +49,10 @@ public final class ClientConfig {
         builder.translation(KEY + "feedback").push("feedback");
         UI_SOUND_VOLUME = builder.comment("Volume of the skill tree interface sounds; 0 mutes them")
                 .translation(KEY + "uiSoundVolume").defineInRange("uiSoundVolume", 0.5, 0.0, 1.0);
+        builder.pop();
+        builder.push("editor");
+        EDITOR_TOUR_SEEN = builder.comment("The tree editor already showed its first-use tour; set to false to see it again")
+                .define("tourSeen", false);
         builder.pop();
         SPEC = builder.build();
     }
