@@ -182,6 +182,21 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - Learned ranks show as amber pips, the color of learned skills, and gold now only marks what you can learn.
 - Existing worlds draw the tree again once. Skills you can still reach stay, and the rest give their points back.
 
+### Fixed
+
+- Tetra tools now get Mining Speed and Tool Preservation, and the tooltip shows both. The bonus follows the heads on
+  the tool: a pickaxe head mines stone faster but does nothing for dirt.
+- A Tetra weapon now counts as light or heavy depending on its parts. Heavy blades, spears, tridents, axes, adzes and
+  hammers are heavy, and Tetra's other blades are light.
+- Silent Gear tools now get Mining Speed and Tool Preservation. The tooltip already listed these bonuses on most of
+  them, but they had no effect. Swords, katanas and machetes count as light weapons, and axes, spears and tridents as
+  heavy ones.
+- Sledge hammers, scythes and javelins from Tinkers' Construct count as heavy weapons, and the melting pan gets the
+  mining bonuses.
+- Bows and crossbows from Tetra, Silent Gear and Tinkers' Construct now work with the skills that ask for a bow or a
+  crossbow.
+- Shears and other items that had a tree bonus without showing it now list it in the tooltip.
+
 ### Coming later
 
 - Other tree shapes are on the way, for players who liked the old one better.
