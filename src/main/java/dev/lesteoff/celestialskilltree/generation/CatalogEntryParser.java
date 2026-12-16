@@ -5,6 +5,8 @@ import dev.lesteoff.celestialskilltree.graph.EffectParser;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.JsonFields;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.NodeTraits;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.TraitsParser;
@@ -17,7 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-final class CatalogEntryParser {
+public final class CatalogEntryParser {
     static final String HUB_SUFFIX = "/hub";
     static final String PORTAL_SUFFIX = "/portal";
     static final String TRUNK_INFIX = "/trunk_";
@@ -26,10 +28,13 @@ final class CatalogEntryParser {
     private static final int MAX_CLASS_ID = GraphParser.MAX_NODE_ID - TRUNK_INFIX.length() - LARGEST_INDEX_DIGITS;
     private static final int MAX_THEME_ID = GraphParser.MAX_NODE_ID - MINOR_INFIX.length() - LARGEST_INDEX_DIGITS;
     private static final int MAX_NOTABLES = 32;
-    private static final int MAX_PRIORITY = 1_000;
+    public static final int MAX_PRIORITY = 1_000;
     private static final int DEFAULT_WEIGHT = 10;
-    private static final int MAX_WEIGHT = 1_000;
+    public static final int MAX_WEIGHT = 1_000;
     private static final Pattern LOCAL_ID = Pattern.compile("[a-z0-9_]+");
+    private static final String GATE_NAME = "skill.celestialskilltree.gate.name";
+    private static final String GATE_ICON = "celestialskilltree:textures/skill_icons/black_hole.png";
+    private static final Map<String, NodeType> KINDS = Map.of("notable", NodeType.NOTABLE, "major", NodeType.MAJOR);
 
     private final EffectParser effects;
 
@@ -46,7 +51,8 @@ final class CatalogEntryParser {
                 file.integerWithin("nodes", 0, TreeRules.MIN_NODES_PER_CLASS, TreeRules.MAX_NODES_PER_CLASS)) : Optional.empty();
         SkillTemplate hub = nested(file, "hub", name, icon);
         SkillTemplate trunk = nested(file, "trunk", null, icon);
-        return new ClassDefinition(id, priority, file.optionalId("fallback_class"), skills, hub, trunk);
+        Optional<SkillTemplate> gate = file.has("gate") ? Optional.ofNullable(nested(file, "gate", GATE_NAME, GATE_ICON)) : Optional.empty();
+        return new ClassDefinition(id, priority, file.optionalId("fallback_class"), skills, hub, trunk, gate);
     }
 
     ThemeDefinition theme(String id, JsonFields file) {
@@ -86,7 +92,9 @@ final class CatalogEntryParser {
             warnWhenHardToRead(notable, skill);
             int maxRank = notable.integerWithin("max_rank", SkillNodeDefinition.SINGLE_RANK, SkillNodeDefinition.SINGLE_RANK,
                     SkillNodeDefinition.MAX_RANK);
-            notables.add(new NotableDefinition(notableId, skill, maxRank, TraitsParser.blackHoleOnly(notable)));
+            NodeTraits traits = TraitsParser.blackHoleOnly(notable);
+            int tier = notable.integerWithin("tier", NotableDefinition.DEFAULT_TIER, 1, NotableDefinition.MAX_TIER);
+            notables.add(new NotableDefinition(notableId, skill, maxRank, traits, kind(notable, skill, traits), tier));
         }
         return List.copyOf(notables);
     }
@@ -104,6 +112,24 @@ final class CatalogEntryParser {
             notable.error("id", "the theme's folder plus the notable id must fit in " + GraphParser.MAX_NODE_ID + " characters");
         }
         return id;
+    }
+
+    private static NodeType kind(JsonFields notable, SkillTemplate skill, NodeTraits traits) {
+        Optional<String> written = notable.optionalText("kind");
+        if (written.isPresent() && !KINDS.containsKey(written.get())) {
+            notable.error("kind", "use 'notable' or 'major', got '" + written.get() + "'");
+        }
+        if (written.map(KINDS::get).filter(NodeType.MAJOR::equals).isPresent() && traits.amplifiesNeighbours()) {
+            notable.error("kind", "a black hole cannot be a major");
+        }
+        return written.map(KINDS::get).orElseGet(() -> detectedKind(skill, traits));
+    }
+
+    static NodeType detectedKind(SkillTemplate skill, NodeTraits traits) {
+        boolean onlyAttributes = skill != null && !skill.effects().isEmpty()
+                && skill.effects().stream().allMatch(effect -> effect instanceof SkillEffect.Attribute);
+        return onlyAttributes && !traits.amplifiesNeighbours() && !traits.standsAlone() && !traits.toggleable()
+                ? NodeType.MAJOR : NodeType.NOTABLE;
     }
 
     static String notableNodeId(String themeId, String notableId) {

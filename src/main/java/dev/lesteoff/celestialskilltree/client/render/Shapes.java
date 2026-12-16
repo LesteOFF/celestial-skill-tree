@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.render;
 
 public final class Shapes {
     private static final int RING_SEGMENTS = 64;
+    private static final int CIRCLE_SIDES = 32;
 
     private Shapes() {
     }
@@ -32,6 +33,34 @@ public final class Shapes {
         batch.segment(centerX - size, centerY, centerX + size, centerY, core, argb);
         batch.segment(centerX, centerY - size, centerX, centerY + size, core, argb);
         batch.rect((float) (centerX - core), (float) (centerY - core), (float) (centerX + core), (float) (centerY + core), argb);
+    }
+
+    public static void fillCircle(LineBatch batch, double centerX, double centerY, double radius, int argb) {
+        double[] v = circle(centerX, centerY, radius);
+        int count = v.length / 2;
+        for (int i = 0; i < count; i++) {
+            int next = (i + 1) % count;
+            batch.triangle(centerX, centerY, v[i * 2], v[i * 2 + 1], v[next * 2], v[next * 2 + 1], argb);
+        }
+    }
+
+    public static void outlineCircle(LineBatch batch, double centerX, double centerY, double radius, float width, int argb) {
+        double[] v = circle(centerX, centerY, radius);
+        int count = v.length / 2;
+        for (int i = 0; i < count; i++) {
+            int next = (i + 1) % count;
+            batch.segment(v[i * 2], v[i * 2 + 1], v[next * 2], v[next * 2 + 1], width, argb);
+        }
+    }
+
+    private static double[] circle(double cx, double cy, double radius) {
+        double[] points = new double[CIRCLE_SIDES * 2];
+        double step = 2 * Math.PI / CIRCLE_SIDES;
+        for (int i = 0; i < CIRCLE_SIDES; i++) {
+            points[i * 2] = cx + Math.cos(i * step) * radius;
+            points[i * 2 + 1] = cy + Math.sin(i * step) * radius;
+        }
+        return points;
     }
 
     public static int withAlpha(int argb, double alpha) {

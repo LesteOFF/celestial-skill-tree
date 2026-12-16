@@ -2,6 +2,9 @@ package dev.lesteoff.celestialskilltree.client;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.datafixers.util.Pair;
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.client.editor.EditorDemo;
+import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
 import dev.lesteoff.celestialskilltree.client.render.CubicBezier;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
@@ -97,6 +100,7 @@ final class MediaQa {
         QaCategory.ECLIPSE.include(media::addEclipseScenes);
         QaCategory.SHOWCASE.include(media::addConstellatedScene);
         QaCategory.TREE.include(media::addTreeScenes);
+        QaCategory.EDITOR.include(media::addEditorScene);
         qa.pause("let the frames reach the disk", 40);
         return qa;
     }
@@ -214,6 +218,32 @@ final class MediaQa {
         expectFrames("route_confirm", ROUTE_FRAMES);
         script.then("check the route was learned", () -> script.expect("every star of the route is learned",
                 route.stream().allMatch(ClientSkillState.state().orElseThrow()::isAllocated)));
+    }
+
+    private void addEditorScene() {
+        EditorDemo[] demo = new EditorDemo[1];
+        script.then("show the editor at the usual size", () -> {
+            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().options.hideGui = false;
+            InWorldQa.prepareWindow();
+        });
+        script.step("open the editor", () -> InWorldQa.command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen,
+                RECORD_TIMEOUT_TICKS);
+        script.step("start from the current tree", EditorQa::chooseFromCurrent, EditorQa::isOpen, RECORD_TIMEOUT_TICKS);
+        script.step("frame the demo", () -> {
+            EditorQa.endTour();
+            demo[0] = EditorDemo.around(EditorQa.notable());
+        }, () -> script.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
+        script.step("record the editor demo", () -> FrameRecorder.start("editor_demo", EditorDemo.FRAMES, 1), () -> {
+            demo[0].tick();
+            return FrameRecorder.done();
+        }, RECORD_TIMEOUT_TICKS);
+        expectFrames("editor_demo", EditorDemo.FRAMES);
+        script.step("leave the editor without applying", () -> {
+            Minecraft.getInstance().setScreen(null);
+            InWorldQa.command(CelestialSkillTree.MODID + " editor");
+            InWorldQa.command(CelestialSkillTree.MODID + " tree reset confirm");
+        }, () -> !EditorQa.isOpen(), RECORD_TIMEOUT_TICKS);
     }
 
     private void parkCursorStep() {

@@ -1,0 +1,74 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.bountiful_fields",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_bountiful_fields.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:harvest_bonus",
+        "operation": "add_value",
+        "amount": 0.02
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "green_thumb",
+      "name": "skill.celestialskilltree.colonist.green_thumb.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_green_thumb.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:harvest_bonus",
+          "operation": "add_value",
+          "amount": 0.1
+        }
+      ]
+    },
+    {
+      "id": "field_wisdom",
+      "name": "skill.celestialskilltree.colonist.field_wisdom.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_field_wisdom.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_harvest",
+          "cooldown_ticks": 40,
+          "action": {
+            "type": "grant_experience",
+            "amount": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "fertile_core",
+      "name": "skill.celestialskilltree.colonist.fertile_core.name",
+      "icon": "celestialskilltree:textures/skill_icons/black_hole.png",
+      "neighbour_multiplier": 1.5,
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:harvest_bonus",
+          "operation": "add_value",
+          "amount": 0.03
+        }
+      ]
+    },
+    {
+      "id": "essence_harvest",
+      "name": "skill.celestialskilltree.colonist.essence_harvest.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_essence_harvest.png",
+      "requires_mod": "mysticalagriculture",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:harvest_bonus",
+          "operation": "add_value",
+          "amount": 0.05
+        }
+      ]
+    }
+  ]
+}

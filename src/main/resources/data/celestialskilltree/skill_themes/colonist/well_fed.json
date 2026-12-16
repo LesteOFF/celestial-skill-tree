@@ -1,0 +1,69 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.well_fed",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_well_fed.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.max_health",
+        "operation": "add_value",
+        "amount": 0.5
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "full_belly",
+      "name": "skill.celestialskilltree.colonist.full_belly.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_full_belly.png",
+      "unless_mod": "solcarrot",
+      "effects": [
+        {
+          "type": "conditional_attribute",
+          "attribute": "minecraft:generic.attack_damage",
+          "operation": "add_multiplied_base",
+          "amount": 0.05,
+          "condition": {
+            "type": "food_level_at_least",
+            "amount": 16
+          }
+        }
+      ]
+    },
+    {
+      "id": "varied_palate",
+      "name": "skill.celestialskilltree.colonist.varied_palate.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_varied_palate.png",
+      "requires_mod": "solcarrot",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_eat",
+          "cooldown_ticks": 600,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:saturation",
+            "duration_ticks": 4,
+            "amplifier": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "hearty",
+      "name": "skill.celestialskilltree.colonist.hearty.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_hearty.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "hearty",
+          "effect": "minecraft:absorption",
+          "duration_ticks": 600,
+          "amplifier": 0
+        }
+      ]
+    }
+  ]
+}

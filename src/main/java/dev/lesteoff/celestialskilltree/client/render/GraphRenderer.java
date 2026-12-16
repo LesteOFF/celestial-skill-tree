@@ -12,23 +12,35 @@ import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 public final class GraphRenderer {
     private static final String FRAMES = "textures/gui/skill_tree/frames/";
-    private static final int TEXTURE_SIZE = 32;    private static final int ROUTE_PREVIEW_COLOR = 0x99F3D15C;
+    private static final int TEXTURE_SIZE = 32;
+    private static final int UNLOCKS_COLOR = 0xD9E9E3D8;
+    private static final double EDGE_OPEN_ALPHA = 0.55;
+    private static final double EDGE_OPEN_ALPHA_HC = 0.75;
     private static final double CULLING_REACH = 1.6;
+    private static final double DENSE_NODE_SPACING = 60;
+    private static final double DENSE_NODE_SHARE = 0.95;
+    private static final float LEARNED_EDGE_EXTRA = 1.0f;
+    private static final float MARKED_EDGE_EXTRA = 0.5f;
+    private static final double FULL_EDGE_EXTRA_ZOOM = 0.5;
     private static final double MIN_LOCK_MARK_RADIUS = 5;
     private static final double MIN_DETAIL_RADIUS = 5;
-    private static final double MIN_ICON_RADIUS = 3;
+    private static final double MIN_ICON_RADIUS = 1.5;
     private static final String ICON_FOLDER = "textures/skill_icons/";
     private static final int ICON_PIXELS = 32;
     private static final int ICON_SNAP_STEP = ICON_PIXELS / 2;
@@ -48,6 +60,8 @@ public final class GraphRenderer {
     private static final double PIP_STEP_PER_PIP_RADIUS = 1.45;
     private static final double PIP_DROP_PER_RADIUS = 1.3;
     private static final float[] NO_TINT = {1f, 1f, 1f};
+    private static final float[] NO_CLASS_TINT = tintOf(Palette.TEXT_DIM);
+    private static final float[] ALLOCATED_TINT = tintOf(Palette.ALLOCATED);
     private static final float[] HIDDEN_TINT = {0.72f, 0.5f, 1f};
     private static final float[] SILHOUETTE_TINT = {0.2f, 0.1f, 0.34f};
     private static final float[] PORTAL_TINT = {0.5f, 0.84f, 0.91f};
@@ -59,6 +73,11 @@ public final class GraphRenderer {
     private static final int DISC_FRAME = 1;
     private static final int LIT_FRAME = 2;
     private static final int HOLE_DISK = 0;
+    private static final int CURVE_STEPS = 24;
+    private static final double DASH_LENGTH = 6.0;
+    private static final double GAP_LENGTH = 5.0;
+    private static final String TINTABLE_FRAMES = "tinted/";
+    private static final float COLORED_DIM_SHADE = 0.6f;
     private static final Map<String, ResourceLocation> FRAME_CACHE = new HashMap<>();
     private static final Map<String, ResourceLocation> ICON_CACHE = new HashMap<>();
     private static final Map<String, ResourceLocation> ICON_SPRITE_CACHE = new HashMap<>();
@@ -106,6 +125,39 @@ public final class GraphRenderer {
         });
     }
 
+    private static TextureAtlasSprite itemSprite(String id) {
+        ResourceLocation location = iconTex(id);
+        if (location.getPath().endsWith(".png") || !BuiltInRegistries.ITEM.containsKey(location)) {
+            return null;
+        }
+        return Minecraft.getInstance().getItemRenderer().getItemModelShaper().getItemModel(BuiltInRegistries.ITEM.get(location))
+                .getParticleIcon();
+    }
+
+    private static TextureAtlasSprite iconSprite(String id) {
+        TextureAtlasSprite item = itemSprite(id);
+        if (item != null) {
+            return item;
+        }
+        ResourceLocation spriteId = iconSpriteId(id);
+        TextureAtlasSprite sprite = spriteId == null ? null : Minecraft.getInstance().getGuiSprites().getSprite(spriteId);
+        return sprite == null || sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation()) ? null : sprite;
+    }
+
+    public static void drawIcon(GuiGraphics graphics, String id, double centerX, double centerY, double radius) {
+        TextureAtlasSprite sprite = iconSprite(id);
+        if (sprite == null) {
+            draw(graphics, iconTex(id), centerX, centerY, radius);
+            return;
+        }
+        graphics.pose().pushPose();
+        graphics.pose().translate(centerX - radius, centerY - radius, 0);
+        float scale = (float) (2 * radius / TEXTURE_SIZE);
+        graphics.pose().scale(scale, scale, 1f);
+        graphics.blit(0, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE, sprite);
+        graphics.pose().popPose();
+    }
+
     private static double crispIconRadius(double radius, double guiScale) {
         double crisp = Math.floor(2 * radius * guiScale * ICON_SNAP_TOLERANCE / ICON_SNAP_STEP) * ICON_SNAP_STEP;
         return crisp < ICON_PIXELS ? radius : crisp / (2 * guiScale);
@@ -121,9 +173,8 @@ public final class GraphRenderer {
         x = onPixelGrid(x, radius, guiScale);
         y = onPixelGrid(y, radius, guiScale);
         SpriteBatch.Layer layer = 2 * radius * guiScale < ICON_PIXELS ? SpriteBatch.Layer.SMOOTH_ICON : SpriteBatch.Layer.ICON;
-        ResourceLocation spriteId = iconSpriteId(id);
-        TextureAtlasSprite sprite = spriteId == null ? null : Minecraft.getInstance().getGuiSprites().getSprite(spriteId);
-        if (sprite == null || sprite.contents().name().equals(MissingTextureAtlasSprite.getLocation())) {
+        TextureAtlasSprite sprite = iconSprite(id);
+        if (sprite == null) {
             batch.add(layer, iconTex(id), x, y, radius, 0, red, green, blue, 1f);
             return;
         }
@@ -134,6 +185,7 @@ public final class GraphRenderer {
     public static double diameter(NodeType nodeType) {
         return switch (nodeType) {
             case MINOR -> 32;
+            case MAJOR -> 33;
             case NOTABLE -> 34;
             case KEYSTONE -> 48;
             case ROOT -> 60;
@@ -150,31 +202,65 @@ public final class GraphRenderer {
     }
 
     public static void edges(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, StateLookup states,
-                             Set<String> routePreview, Fade fade) {
+                             Set<String> routePreview, String hoveredId, Fade fade) {
+        edges(graphics, graph, camera, states, routePreview, hoveredId, fade, false);
+    }
+
+    public static void edges(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, StateLookup states,
+                             Set<String> routePreview, String hoveredId, Fade fade, boolean showHidden) {
         float baseWidth = edgeWidth(camera);
-        int inactiveColor = ClientConfig.HIGH_CONTRAST.get() ? Palette.EDGE_INACTIVE_HC : Palette.EDGE_INACTIVE;
+        float extraShare = (float) Math.min(1.0, camera.zoomValue() / FULL_EDGE_EXTRA_ZOOM);
+        float learnedWidth = baseWidth + LEARNED_EDGE_EXTRA * extraShare;
+        float markedWidth = baseWidth + MARKED_EDGE_EXTRA * extraShare;
+        boolean highContrast = ClientConfig.HIGH_CONTRAST.get();
+        int inactiveColor = highContrast ? Palette.EDGE_INACTIVE_HC : Palette.EDGE_INACTIVE;
+        int openColor = Shapes.withAlpha(Palette.GOLD, highContrast ? EDGE_OPEN_ALPHA_HC : EDGE_OPEN_ALPHA);
         LineBatch inactive = new LineBatch(graphics);
         LineBatch active = new LineBatch(graphics);
         for (SkillConnection connection : graph.connections()) {
+            if (connection.hidden() && !showHidden) {
+                continue;
+            }
             NodeState a = states.state(connection.a());
             NodeState b = states.state(connection.b());
             boolean unseen = a == NodeState.HIDDEN || b == NodeState.HIDDEN;
             if (connection.isPortal() || unseen || entersHiddenRegion(graph, connection) || !lit(graph, connection, camera, fade)) {
                 continue;
             }
-            if (a == NodeState.ALLOCATED && b == NodeState.ALLOCATED) {
-                polyline(active, graph, connection, camera, baseWidth + 1.0f, Palette.ALLOCATED);
+            if (connection.hidden()) {
+                dashedPolyline(inactive, graph, connection, camera, baseWidth, Shapes.withAlpha(Palette.TEXT_DIM, 0.75));
+            } else if (a == NodeState.ALLOCATED && b == NodeState.ALLOCATED) {
+                polyline(active, graph, connection, camera, learnedWidth, Palette.ALLOCATED);
             } else if (held(a) && held(b)) {
-                polyline(active, graph, connection, camera, baseWidth + 0.5f, Palette.PENDING);
+                polyline(active, graph, connection, camera, markedWidth, Palette.PENDING);
             } else {
-                polyline(inactive, graph, connection, camera, baseWidth, inactiveColor);
+                polyline(inactive, graph, connection, camera, baseWidth, leadsOn(connection, a, b) ? openColor : inactiveColor);
                 if (routePreview.contains(connection.a()) && routePreview.contains(connection.b())) {
-                    polyline(active, graph, connection, camera, baseWidth, ROUTE_PREVIEW_COLOR);
+                    polyline(active, graph, connection, camera, markedWidth, Palette.GOLD);
+                } else if (unlocks(connection, hoveredId, a, b)) {
+                    polyline(active, graph, connection, camera, markedWidth, UNLOCKS_COLOR);
                 }
             }
         }
         inactive.draw();
         active.draw();
+    }
+
+    private static boolean leadsOn(SkillConnection connection, NodeState a, NodeState b) {
+        return held(a) && b == NodeState.AVAILABLE && passableFrom(connection, connection.a())
+                || held(b) && a == NodeState.AVAILABLE && passableFrom(connection, connection.b());
+    }
+
+    private static boolean unlocks(SkillConnection connection, String hoveredId, NodeState a, NodeState b) {
+        if (hoveredId == null) {
+            return false;
+        }
+        return connection.a().equals(hoveredId) && !held(b)
+                || connection.b().equals(hoveredId) && !held(a) && passableFrom(connection, hoveredId);
+    }
+
+    private static boolean passableFrom(SkillConnection connection, String from) {
+        return connection.a().equals(from) || !connection.directed();
     }
 
     private static boolean lit(SkillGraphSnapshot graph, SkillConnection connection, Camera camera, Fade fade) {
@@ -189,14 +275,65 @@ public final class GraphRenderer {
         return TreeRegion.isHidden(graph.nodes().get(connection.a())) != TreeRegion.isHidden(graph.nodes().get(connection.b()));
     }
 
+    public static List<Vec2> pathPoints(SkillGraphSnapshot graph, SkillConnection connection) {
+        Vec2 a = graph.nodes().get(connection.a()).position();
+        Vec2 b = graph.nodes().get(connection.b()).position();
+        if (connection.points().size() == 2) {
+            return CubicBezier.sample(a, connection.points().get(0), connection.points().get(1), b, CURVE_STEPS);
+        }
+        if (connection.points().isEmpty()) {
+            return List.of(a, b);
+        }
+        List<Vec2> result = new ArrayList<>(connection.points().size() + 2);
+        result.add(a);
+        result.addAll(connection.points());
+        result.add(b);
+        return List.copyOf(result);
+    }
+
     private static void polyline(LineBatch batch, SkillGraphSnapshot graph, SkillConnection connection, Camera camera,
                                  float width, int argb) {
-        Vec2 from = graph.nodes().get(connection.a()).position();
-        for (Vec2 bend : connection.points()) {
-            segment(batch, camera, from, bend, width, argb);
-            from = bend;
+        List<Vec2> points = pathPoints(graph, connection);
+        for (int i = 0; i < points.size() - 1; i++) {
+            segment(batch, camera, points.get(i), points.get(i + 1), width, argb);
         }
-        segment(batch, camera, from, graph.nodes().get(connection.b()).position(), width, argb);
+    }
+
+    private static void dashedPolyline(LineBatch batch, SkillGraphSnapshot graph, SkillConnection connection, Camera camera,
+                                       float width, int argb) {
+        List<Vec2> points = pathPoints(graph, connection);
+        double cycle = DASH_LENGTH + GAP_LENGTH;
+        double offset = 0;
+        for (int i = 0; i < points.size() - 1; i++) {
+            double x0 = camera.toScreenX(points.get(i).x());
+            double y0 = camera.toScreenY(points.get(i).y());
+            double x1 = camera.toScreenX(points.get(i + 1).x());
+            double y1 = camera.toScreenY(points.get(i + 1).y());
+            double len = Math.hypot(x1 - x0, y1 - y0);
+            if (len < 1e-4) {
+                continue;
+            }
+            double dx = (x1 - x0) / len;
+            double dy = (y1 - y0) / len;
+            double pos = 0;
+            while (pos < len) {
+                double phase = (offset + pos) % cycle;
+                if (phase < DASH_LENGTH) {
+                    double drawEnd = Math.min(len, pos + (DASH_LENGTH - phase));
+                    double sx0 = x0 + dx * pos;
+                    double sy0 = y0 + dy * pos;
+                    double sx1 = x0 + dx * drawEnd;
+                    double sy1 = y0 + dy * drawEnd;
+                    if (segmentVisible(camera, sx0, sy0, sx1, sy1)) {
+                        batch.segment(sx0, sy0, sx1, sy1, width, argb);
+                    }
+                    pos = drawEnd;
+                } else {
+                    pos += cycle - phase;
+                }
+            }
+            offset += len;
+        }
     }
 
     private static void segment(LineBatch batch, Camera camera, Vec2 from, Vec2 to, float width, int argb) {
@@ -214,14 +351,13 @@ public final class GraphRenderer {
                 && Math.max(y0, y1) >= camera.top() && Math.min(y0, y1) <= camera.bottom();
     }
 
-    public static void portalLinks(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, StateLookup states,
-                                   String selectedId, Fade fade, double time) {
+    public static void portalLinks(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, String selectedId, Fade fade,
+                                   double time) {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         for (SkillConnection connection : graph.connections()) {
             boolean selected = connection.a().equals(selectedId) || connection.b().equals(selectedId);
-            if (connection.isPortal() && selected && held(states.state(connection.a())) && held(states.state(connection.b()))
-                    && lit(graph, connection, camera, fade)) {
+            if (connection.isPortal() && selected && lit(graph, connection, camera, fade)) {
                 portalLink(graphics, graph, connection, camera, time);
             }
         }
@@ -250,15 +386,21 @@ public final class GraphRenderer {
     }
 
     public static double screenRadius(SkillNodeDefinition node, Camera camera) {
-        double scaled = diameter(node.type()) * camera.zoomValue() * ClientConfig.UI_SCALE.get() / 2;
+        double scaled = diameter(node.type()) * node.size() * camera.zoomValue() * ClientConfig.UI_SCALE.get() / 2;
         double minimum = switch (node.type()) {
             case MINOR -> 3.2;
+            case MAJOR -> 3.3;
             case NOTABLE -> 3.4;
             case KEYSTONE -> 4.4;
             case ROOT -> 5.2;
             case PORTAL -> 8.0;
         };
-        return Math.max(scaled, minimum);
+        return Math.max(scaled, Math.min(minimum * Math.min(1.0, node.size()), roomBetweenNeighbours(node.type(), camera)));
+    }
+
+    private static double roomBetweenNeighbours(NodeType type, Camera camera) {
+        boolean dense = type == NodeType.MINOR || type == NodeType.MAJOR || type == NodeType.NOTABLE;
+        return dense ? DENSE_NODE_SPACING * camera.zoomValue() * DENSE_NODE_SHARE / 2 : Double.MAX_VALUE;
     }
 
     public static void node(SpriteBatch batch, SkillNodeDefinition node, Camera camera, NodeState state,
@@ -294,7 +436,7 @@ public final class GraphRenderer {
         if (!disabled) {
             drawGlow(batch, state, affordable, x, y, radius, time);
         }
-        float[] tint = inHiddenRegion ? HIDDEN_TINT : NO_TINT;
+        float[] tint = inHiddenRegion ? HIDDEN_TINT : HandTreeAssembler.NO_CLASS.equals(node.sector()) ? NO_CLASS_TINT : NO_TINT;
         float frameShade = disabled ? DISABLED_SHADE : 1f;
         float iconShade = disabled ? DISABLED_SHADE : shade(state, affordable);
         drawFrame(batch, node, state, x, y, radius, tint, frameShade);
@@ -324,8 +466,23 @@ public final class GraphRenderer {
         y = onPixelGrid(y, radius, guiScale);
         batch.add(SpriteBatch.Layer.FRAME, strip, DISC_FRAME, STRIP_FRAMES, x, y, radius, 0, shade * tint[0], shade * tint[1],
                 shade * tint[2], 1f);
-        batch.add(SpriteBatch.Layer.FRAME, strip, frame, STRIP_FRAMES, x, y, radius, 0, shade * tint[0], shade * tint[1],
-                shade * tint[2], 1f);
+        if (node.color().isEmpty()) {
+            batch.add(SpriteBatch.Layer.FRAME, strip, frame, STRIP_FRAMES, x, y, radius, 0, shade * tint[0], shade * tint[1],
+                    shade * tint[2], 1f);
+            return;
+        }
+        int color = node.color().get();
+        float rimShade = shade * (state == NodeState.ALLOCATED ? 1f : COLORED_DIM_SHADE);
+        batch.add(SpriteBatch.Layer.FRAME, frameTex(TINTABLE_FRAMES + node.frame()), frame, STRIP_FRAMES, x, y, radius, 0,
+                rimShade * tint[0] * channel(color, 16), rimShade * tint[1] * channel(color, 8), rimShade * tint[2] * channel(color, 0), 1f);
+    }
+
+    private static float channel(int rgb, int shift) {
+        return ((rgb >> shift) & 0xFF) / 255f;
+    }
+
+    private static float[] tintOf(int rgb) {
+        return new float[]{channel(rgb, 16), channel(rgb, 8), channel(rgb, 0)};
     }
 
     public static void drawNodeFrame(GuiGraphics graphics, ResourceLocation strip, double centerX, double centerY, double radius) {
@@ -351,7 +508,7 @@ public final class GraphRenderer {
 
     private static float[] pipTint(Ranks ranks, int index) {
         if (index < ranks.owned()) {
-            return AVAILABLE_TINT;
+            return ALLOCATED_TINT;
         }
         return index < ranks.owned() + ranks.pending() ? PENDING_TINT : EMPTY_PIP_TINT;
     }
@@ -389,6 +546,7 @@ public final class GraphRenderer {
         }
         return switch (node.type()) {
             case MINOR -> 0.56;
+            case MAJOR -> 0.55;
             case NOTABLE -> 0.53;
             case KEYSTONE -> 0.41;
             case ROOT -> 0.47;

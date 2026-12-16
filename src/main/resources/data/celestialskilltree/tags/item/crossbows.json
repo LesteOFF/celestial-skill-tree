@@ -4,6 +4,10 @@
     {
       "id": "#miapi:crossbows",
       "required": false
+    },
+    {
+      "id": "silentgear:crossbow",
+      "required": false
     }
   ]
 }

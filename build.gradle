@@ -51,6 +51,7 @@ neoForge {
         client {
             sourceSet = sourceSets.devHarness
             client()
+            gameDirectory = file('extras/run')
             jvmArguments.addAll('-Xms4G', '-Xmx10G')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             if (project.hasProperty('visualqa')) {
@@ -78,19 +79,20 @@ neoForge {
         server {
             sourceSet = sourceSets.devHarness
             server()
+            gameDirectory = file('extras/run')
             programArgument '--nogui'
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         mpqaServer {
             sourceSet = sourceSets.devHarness
             server()
-            gameDirectory = file('run_mpqa/server')
+            gameDirectory = file('extras/run_mpqa/server')
             programArgument '--nogui'
         }
         mpqaAlpha {
             sourceSet = sourceSets.devHarness
             client()
-            gameDirectory = file('run_mpqa/alpha')
+            gameDirectory = file('extras/run_mpqa/alpha')
             programArguments.addAll('--username', 'Alpha')
             systemProperty 'celestialskilltree.mpqa', (project.findProperty('mpqaAlpha') ?: 'alpha').toString()
             systemProperty 'celestialskilltree.mpqa.address', '127.0.0.1:25565'
@@ -98,7 +100,7 @@ neoForge {
         mpqaBeta {
             sourceSet = sourceSets.devHarness
             client()
-            gameDirectory = file('run_mpqa/beta')
+            gameDirectory = file('extras/run_mpqa/beta')
             programArguments.addAll('--username', 'Beta')
             systemProperty 'celestialskilltree.mpqa', (project.findProperty('mpqaBeta') ?: 'beta').toString()
             systemProperty 'celestialskilltree.mpqa.address', '127.0.0.1:25566'
@@ -106,6 +108,7 @@ neoForge {
         gameTestServer {
             sourceSet = sourceSets.devHarness
             type = "gameTestServer"
+            gameDirectory = file('extras/run')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             if (project.hasProperty('bench')) {
                 systemProperty 'celestialskilltree.bench', 'true'
@@ -114,7 +117,13 @@ neoForge {
         packGameTestServer {
             type = "gameTestServer"
             sourceSet = sourceSets.packTest
-            gameDirectory = file('run-pack')
+            gameDirectory = file('extras/run-pack')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        foodPackGameTestServer {
+            type = "gameTestServer"
+            sourceSet = sourceSets.devHarness
+            gameDirectory = file('extras/run-pack-food')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
         configureEach {
@@ -170,6 +179,17 @@ def packModsProblem = !packModsDir
         : packTestMods.findAll { prefix -> !packJars.files.any { it.name.startsWith(prefix) } }
         .with { missing -> missing ? "Pack jars missing from ${packModsDir}: ${missing.collect { "${it}*.jar" }.join(', ')}" : null }
 
+def foodPackMods = [
+        'FarmersDelight-', 'starcatcher-', 'stardew_fishing-', 'harvest-with-ease-', 'cobweb-neoforge-', 'solcarrot-',
+        'letsdo-farm_and_charm-', 'letsdo-vinery-', 'architectury-'
+]
+def foodPackModsDir = providers.gradleProperty('food_pack_mods_dir').orElse(providers.environmentVariable('FOOD_PACK_MODS_DIR')).orNull
+def foodPackJars = foodPackModsDir ? fileTree(foodPackModsDir) { include foodPackMods.collect { "${it}*.jar" } } : files()
+def foodPackModsProblem = !foodPackModsDir
+        ? "Set food_pack_mods_dir in ~/.gradle/gradle.properties (or the FOOD_PACK_MODS_DIR environment variable) to a mods folder with the food mods"
+        : foodPackMods.findAll { prefix -> !foodPackJars.files.any { it.name.startsWith(prefix) } }
+        .with { missing -> missing ? "Food pack jars missing from ${foodPackModsDir}: ${missing.collect { "${it}*.jar" }.join(', ')}" : null }
+
 configurations {
     shaderMods {
         transitive = false
@@ -177,22 +197,36 @@ configurations {
 }
 
 def clearShaderMods = tasks.register('clearShaderMods', Delete) {
-    delete fileTree('run/mods') { include 'sodium-*.jar', 'iris-*.jar' }
+    delete fileTree('extras/run/mods') { include 'sodium-*.jar', 'iris-*.jar' }
 }
 
 def copyShaderMods = tasks.register('copyShaderMods', Copy) {
     dependsOn clearShaderMods
     from configurations.shaderMods
-    into 'run/mods'
+    into 'extras/run/mods'
 }
 
-tasks.matching { it.name.startsWith('run') && it.name != 'runPackGameTestServer' }.configureEach {
+tasks.matching { it.name.startsWith('run') && !(it.name in ['runPackGameTestServer', 'runFoodPackGameTestServer']) }.configureEach {
     dependsOn copyShaderMods
 }
 
 def copyKubeJsProbe = tasks.register('copyKubeJsProbe', Copy) {
     from 'src/packTest/kubejs'
-    into 'run-pack/kubejs'
+    into 'extras/run-pack/kubejs'
+}
+
+def copyFoodPackMods = tasks.register('copyFoodPackMods', Copy) {
+    from foodPackJars
+    into 'extras/run-pack-food/mods'
+}
+
+tasks.matching { it.name == 'runFoodPackGameTestServer' }.configureEach {
+    dependsOn copyFoodPackMods
+    doFirst {
+        if (foodPackModsProblem) {
+            throw new GradleException(foodPackModsProblem)
+        }
+    }
 }
 
 tasks.matching { it.name == 'runPackGameTestServer' }.configureEach {

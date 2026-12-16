@@ -8,6 +8,10 @@
     {
       "id": "mekaweapons:meka_bow",
       "required": false
+    },
+    {
+      "id": "silentgear:bow",
+      "required": false
     }
   ]
 }

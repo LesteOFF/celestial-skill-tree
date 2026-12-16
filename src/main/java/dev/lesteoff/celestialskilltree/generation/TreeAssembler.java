@@ -1,8 +1,7 @@
 package dev.lesteoff.celestialskilltree.generation;
 
 import dev.lesteoff.celestialskilltree.generation.TreeDraw.ClassDraw;
-import dev.lesteoff.celestialskilltree.generation.TreeDraw.NotableChoice;
-import dev.lesteoff.celestialskilltree.generation.TreeDraw.RibDraw;
+import dev.lesteoff.celestialskilltree.generation.TreeDraw.Placement;
 import dev.lesteoff.celestialskilltree.generation.TreeShape.Link;
 import dev.lesteoff.celestialskilltree.generation.TreeShape.LinkKind;
 import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
@@ -31,8 +30,13 @@ final class TreeAssembler {
     private static final String PORTAL_TEXT = "skill.celestialskilltree.portal.description";
     private static final List<String> PORTAL_ICONS = List.of("celestialskilltree:textures/skill_icons/portal_sun.png",
             "celestialskilltree:textures/skill_icons/portal_moon.png");
-    private static final Map<NodeType, String> FRAMES = Map.of(NodeType.ROOT, "class", NodeType.MINOR, "lesser",
-            NodeType.NOTABLE, "notable", NodeType.KEYSTONE, "keystone", NodeType.PORTAL, "gateway");
+    static final Map<NodeType, String> FRAMES = Map.of(NodeType.ROOT, "class", NodeType.MINOR, "lesser",
+            NodeType.NOTABLE, "notable", NodeType.KEYSTONE, "keystone", NodeType.PORTAL, "gateway", NodeType.MAJOR, "major");
+    private static final String GATE_NAME = "skill.celestialskilltree.gate.name";
+    private static final String GATE_TEXT = "skill.celestialskilltree.gate.description";
+    private static final String GATE_ICON = "celestialskilltree:textures/skill_icons/black_hole.png";
+    private static final String GATE_INFIX = "/gate_";
+    private static final double DEFAULT_GATE_MULTIPLIER = 1.5;
     private static final String EXCLUSIVE_PAIR_NAME = "gui.celestialskilltree.exclusive_pair";
     private static final int ONE_ACTIVE = 1;
     private static final Sector HIDDEN_SECTOR = Sector.rootless("celestialskilltree:hidden", "gui.celestialskilltree.hidden");
@@ -77,11 +81,22 @@ final class TreeAssembler {
         String classId = definition.id();
         add(shape.hub(), classId, classId + CatalogEntryParser.HUB_SUFFIX, NodeType.ROOT, definition.hub(), NodeTraits.NONE, classId);
         Map<String, Integer> copies = new HashMap<>();
-        for (int position = 0; position < shape.trunk().size(); position++) {
-            addMinor(pool, shape.trunk().get(position), draw.trunk().get(position), copies);
-        }
-        for (Rib rib : shape.ribs()) {
-            addRib(pool, rib, draw.ribs().get(TreeDrawer.ribKey(rib)), copies);
+        for (Slot slot : shape.slots()) {
+            Placement placement = draw.placements().get(slot.key());
+            if (placement == null) {
+                continue;
+            }
+            switch (placement.role()) {
+                case MINOR -> addMinor(pool, slot, placement.theme().orElseThrow(), copies);
+                case NOTABLE -> addNotable(pool, slot, placement);
+                case GATE -> {
+                    if (placement.isGenerated()) {
+                        addGeneratedGate(pool, slot, shape.gates().indexOf(slot) + 1);
+                    } else {
+                        addNotable(pool, slot, placement);
+                    }
+                }
+            }
         }
         Map<String, String> groupOf = exclusivePairs(pool, draw.keystones());
         for (int position = 0; position < shape.keystones().size(); position++) {
@@ -120,27 +135,28 @@ final class TreeAssembler {
         add(placement.slot(), HIDDEN_SECTOR.id(), keystone.id(), NodeType.KEYSTONE, keystone.skill(), keystone.traits(), classId);
     }
 
-    private void addRib(ClassPool pool, Rib rib, RibDraw drawn, Map<String, Integer> copies) {
-        Map<Slot, NotableChoice> notables = new HashMap<>();
-        drawn.opening().ifPresent(choice -> notables.put(rib.slots().get(0), choice));
-        drawn.middle().ifPresent(choice -> notables.put(rib.slots().get(rib.middleIndex()), choice));
-        drawn.notable().ifPresent(choice -> notables.put(rib.tip(), choice));
-        int nextMinor = 0;
-        for (Slot slot : rib.slots()) {
-            if (notables.containsKey(slot)) {
-                addNotable(pool, slot, notables.get(slot));
-            } else {
-                addMinor(pool, slot, drawn.minors().get(nextMinor++), copies);
-            }
-        }
+    private void addNotable(ClassPool pool, Slot slot, Placement placement) {
+        ThemeDefinition theme = pool.theme(placement.theme().orElseThrow()).orElseThrow();
+        NotableDefinition notable = theme.notables().stream().filter(candidate -> candidate.id().equals(placement.notable().orElseThrow()))
+                .findFirst().orElseThrow();
+        NodeType type = notable.traits().amplifiesNeighbours() ? NodeType.NOTABLE : notable.kind();
+        add(slot, pool.definition().id(), CatalogEntryParser.notableNodeId(theme.id(), notable.id()), type,
+                notable.skill(), notable.traits(), theme.id(), notable.maxRank(), Optional.empty());
     }
 
-    private void addNotable(ClassPool pool, Slot slot, NotableChoice choice) {
-        ThemeDefinition theme = pool.theme(choice.theme()).orElseThrow();
-        NotableDefinition notable = theme.notables().stream().filter(candidate -> candidate.id().equals(choice.notable()))
-                .findFirst().orElseThrow();
-        add(slot, pool.definition().id(), CatalogEntryParser.notableNodeId(theme.id(), notable.id()), NodeType.NOTABLE,
-                notable.skill(), notable.traits(), theme.id(), notable.maxRank(), Optional.empty());
+    private void addGeneratedGate(ClassPool pool, Slot slot, int number) {
+        String classId = pool.definition().id();
+        SkillTemplate skill = pool.definition().gate()
+                .orElse(new SkillTemplate(GATE_NAME, GATE_ICON, List.of(), Optional.of(GATE_TEXT)));
+        NodeTraits traits = new NodeTraits(gateMultiplier(pool), Optional.empty(), false);
+        add(slot, classId, classId + GATE_INFIX + number, NodeType.NOTABLE, skill, traits, classId);
+    }
+
+    private static double gateMultiplier(ClassPool pool) {
+        return pool.themes().stream().flatMap(theme -> theme.notables().stream()
+                        .map(notable -> Map.entry(CatalogEntryParser.notableNodeId(theme.id(), notable.id()), notable.traits())))
+                .filter(entry -> entry.getValue().amplifiesNeighbours()).min(Map.Entry.comparingByKey())
+                .map(entry -> entry.getValue().neighbourMultiplier()).orElse(DEFAULT_GATE_MULTIPLIER);
     }
 
     private void addMinor(ClassPool pool, Slot slot, String skill, Map<String, Integer> copies) {
@@ -184,7 +200,11 @@ final class TreeAssembler {
         String a = nodeIdBySlot.get(link.a());
         String b = nodeIdBySlot.get(link.b());
         boolean crossesClasses = !classBySlot.get(link.a()).equals(classBySlot.get(link.b()));
-        String style = link.kind() == LinkKind.PORTAL ? SkillConnection.PORTAL_STYLE : "path";
+        String style = switch (link.kind()) {
+            case PORTAL -> SkillConnection.PORTAL_STYLE;
+            case RING -> SkillConnection.RING_STYLE;
+            case PATH, BRIDGE -> "path";
+        };
         return new SkillConnection(GraphParser.derivedId(a, b), a, b, false, style, List.of(), crossesClasses, Optional.empty());
     }
 }

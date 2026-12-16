@@ -48,11 +48,8 @@ public final class CatalogValidatorCli {
     }
 
     private static void printSample(TreeDraw.ClassDraw drawn) {
-        System.out.println(drawn.classId() + " trunk: " + String.join(", ", drawn.trunk()));
-        drawn.ribs().forEach((key, rib) -> System.out.println(drawn.classId() + " branch " + key + ": "
-                + rib.opening().map(choice -> "[" + choice.notable() + "] ").orElse("") + String.join(", ", rib.minors())
-                + rib.middle().map(choice -> " (middle [" + choice.notable() + "])").orElse("")
-                + rib.notable().map(choice -> " [" + choice.notable() + "]").orElse("")));
+        new TreeMap<>(drawn.placements()).forEach((slot, placement) -> System.out.println(drawn.classId() + " " + slot + ": "
+                + placement.write()));
     }
 
     private static void print(ValidationReport report) {

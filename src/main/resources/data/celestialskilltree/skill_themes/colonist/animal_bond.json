@@ -1,0 +1,49 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.animal_bond",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_animal_bond.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:offspring_bonus",
+        "operation": "add_value",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "breeders_reward",
+      "name": "skill.celestialskilltree.colonist.breeders_reward.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_breeders_reward.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_breed",
+          "cooldown_ticks": 100,
+          "action": {
+            "type": "grant_experience",
+            "amount": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "feathered",
+      "name": "skill.celestialskilltree.colonist.feathered.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_feathered.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "feathered",
+          "effect": "minecraft:slow_falling",
+          "duration_ticks": 300,
+          "amplifier": 0,
+          "item_tag": "celestialskilltree:poultry_meals"
+        }
+      ]
+    }
+  ]
+}

@@ -1,37 +1,38 @@
 package dev.lesteoff.celestialskilltree.generation;
 
+import dev.lesteoff.celestialskilltree.generation.Canvas.Segment;
 import dev.lesteoff.celestialskilltree.generation.TreeShape.Link;
 import dev.lesteoff.celestialskilltree.generation.TreeShape.LinkKind;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Optional;
+import java.util.Random;
+import java.util.stream.IntStream;
 
 public final class TreeShapeGenerator {
     public static final int MAX_KEYSTONES = 100;
-    private static final int FIRST_ROW_KEYSTONES = 3;
-    private static final double SECOND_ROW_KEYSTONE_DISTANCE = 250;
-    private static final double[] SECOND_ROW_KEYSTONE_DEGREES = {-20, 20, -60, 60, -80, 80};
-    private static final int HUB_SLOTS = 1;
-    private static final int CROWN_STEM_SLOTS = 1;
+    public static final int MIN_LEVELS = 3;
+    public static final int MAX_LEVELS = 5;
+    public static final int MOON_LENGTH = 3;
+    private static final String INNER = "inner";
+    private static final double LEVEL_SHARE_OF_BUDGET = 0.6;
+    private static final int STAIR_SLOTS = 2;
+    public static final int MIN_ARC_SLOTS = 12;
+    public static final int GATE_SPAN = TreeDrawer.MINORS_BETWEEN_NOTABLES + 1;
+    private static final int NOTABLE_STRIDE = GATE_SPAN;
+    private static final double MOON_STEP = 65;
+    private static final int MIN_MOON_GAP = 3;
+    private static final int MIN_GATE_GAP = 2;
+    private static final double GATE_LIFT = 60;
+    private static final double PORTAL_STEM = 90;
+    private static final double PORTAL_DISTANCE = 170;
+    private static final long SEED_SPREAD = 31;
     private static final double KEYSTONE_DISTANCE = 130;
-    private static final double KEYSTONE_SPREAD_DEGREES = 40;
-    private static final double OUTER_ROW_DISTANCE_STEP = 120;
-    private static final double OUTER_ROW_SPACING = 100;
-    private static final double OUTER_ROW_HALF_ARC_DEGREES = 85;
-    private static final double OUTER_ROW_STAGGER = 0.146;
-    private static final double NEIGHBOUR_CLEARANCE = 45;
-    private static final double MIN_STAGGER = 0.15;
-    private static final double STAGGER_RANGE = 0.2;
-    private static final double PORTAL_ARC_OFFSET = 110;
-    private static final double PORTAL_TRUNK_OFFSET = 1.5;
-
-    private record RingPlan(int ring, int slotsPerSide, boolean reachesBoundary) {
-    }
-
-    private record CrownSpot(double distance, double degrees) {
-    }
+    private static final double KEYSTONE_ROW_STEP = 120;
+    private static final double KEYSTONE_SPACING = 100;
 
     record PortalPair(int first, int second) {
         boolean joins(int classIndex) {
@@ -39,22 +40,116 @@ public final class TreeShapeGenerator {
         }
     }
 
+    private static final class Builder {
+        final int index;
+        final long seed;
+        final Random random;
+        final List<Link> links = new ArrayList<>();
+        final List<Slot> stairs = new ArrayList<>();
+        final List<Slot> arrivals = new ArrayList<>();
+        final List<Slot> gates = new ArrayList<>();
+        final List<Integer> gateEdges = new ArrayList<>();
+        final List<ClassShape.Moon> moons = new ArrayList<>();
+        final List<Slot> keystones = new ArrayList<>();
+        final List<Slot> portals = new ArrayList<>();
+        final List<Integer> portalAnchors = new ArrayList<>();
+        List<List<Slot>> arcs = new ArrayList<>();
+        List<Slot> inner = new ArrayList<>();
+        int[] lengths;
+        Wheel wheel;
+        Slot hub;
+
+        Builder(int index, long seed, Wheel wheel) {
+            this.index = index;
+            this.seed = seed;
+            this.wheel = wheel;
+            this.random = new Random(seed * SEED_SPREAD + index);
+        }
+
+        double angle(int level, int position) {
+            return wheel.arcAngle(level, position, lengths[level]);
+        }
+
+        ClassShape build() {
+            return new ClassShape(index, hub, List.copyOf(inner), List.copyOf(arcs.stream().map(List::copyOf).toList()), List.copyOf(arrivals),
+                    List.copyOf(gates), List.copyOf(gateEdges), List.copyOf(moons), List.copyOf(stairs), List.copyOf(keystones), List.copyOf(portals));
+        }
+    }
+
     private TreeShapeGenerator() {
     }
 
-    public static TreeShape generate(ShapeRequest request) {
+    public static TreeShape generate(ShapeRequest request, long seed) {
         Wheel wheel = new Wheel(request.classes().size());
-        List<ClassShape> classes = new ArrayList<>();
-        List<Link> links = new ArrayList<>();
         List<PortalPair> portalPairs = request.portals() ? portalPairs(wheel.classCount()) : List.of();
-        for (int index = 0; index < request.classes().size(); index++) {
-            int classIndex = index;
-            int portals = (int) portalPairs.stream().filter(pair -> pair.joins(classIndex)).count();
-            classes.add(buildClass(wheel, index, request.classes().get(index), portals, links));
+        int[] portalCounts = IntStream.range(0, request.classes().size())
+                .map(classIndex -> (int) portalPairs.stream().filter(pair -> pair.joins(classIndex)).count()).toArray();
+        int levels = request.arcLevels() != ShapeRequest.AUTOMATIC_LEVELS ? request.arcLevels() : IntStream.range(0, request.classes().size())
+                .map(index -> levelCount(wheel, request.classes().get(index), portalCounts[index])).max().orElse(MIN_LEVELS);
+        if (request.capped() && request.arcLevels() == ShapeRequest.AUTOMATIC_LEVELS) {
+            levels = levelsUnderCap(wheel, request, portalCounts, levels);
         }
-        linkNeighbours(classes, links);
-        linkPortals(classes, portalPairs, links);
-        return new TreeShape(List.copyOf(classes), List.copyOf(links));
+        int[] lengths = new int[levels];
+        for (int index = 0; index < request.classes().size(); index++) {
+            int[] wanted = arcLengths(wheel, levels, request.classes().get(index), portalCounts[index]);
+            for (int level = 0; level < levels; level++) {
+                lengths[level] = Math.max(lengths[level], wanted[level]);
+            }
+        }
+        int[] moonCaps = new int[request.classes().size()];
+        Arrays.fill(moonCaps, Integer.MAX_VALUE);
+        TreeShape shape = assemble(wheel, request, portalPairs, portalCounts, lengths, moonCaps, seed);
+        if (!request.capped()) {
+            return shape;
+        }
+        int floor = levels * MIN_ARC_SLOTS;
+        while (true) {
+            int[] excess = shape.classes().stream().mapToInt(found -> found.skillCount() - request.skillCap()).toArray();
+            int worst = Arrays.stream(excess).max().orElse(0);
+            int arcs = Arrays.stream(lengths).sum();
+            if (worst <= 0) {
+                return shape;
+            }
+            if (arcs > floor) {
+                lengths = shrunk(wheel, lengths, Math.max(floor, arcs - Math.max(1, worst / 2)));
+            } else if (!fewerMoons(shape, excess, moonCaps)) {
+                return shape;
+            }
+            shape = assemble(wheel, request, portalPairs, portalCounts, lengths, moonCaps, seed);
+        }
+    }
+
+    private static boolean fewerMoons(TreeShape shape, int[] excess, int[] moonCaps) {
+        boolean changed = false;
+        for (ClassShape found : shape.classes()) {
+            int moons = found.moons().size();
+            if (excess[found.index()] > 0 && moons > 0) {
+                moonCaps[found.index()] = Math.max(0, moons - Math.ceilDiv(excess[found.index()], MOON_LENGTH));
+                changed = true;
+            }
+        }
+        return changed;
+    }
+
+    private static TreeShape assemble(Wheel wheel, ShapeRequest request, List<PortalPair> portalPairs, int[] portalCounts, int[] lengths,
+                                      int[] moonCaps, long seed) {
+        Canvas canvas = new Canvas();
+        List<Builder> builders = new ArrayList<>();
+        for (int index = 0; index < request.classes().size(); index++) {
+            Builder builder = new Builder(index, seed, wheel);
+            buildStructure(wheel, builder, request.classes().get(index), portalCounts[index], lengths, canvas);
+            builders.add(builder);
+        }
+        for (int index = 0; index < builders.size(); index++) {
+            ShapeRequest.ClassBudget budget = request.classes().get(index);
+            Builder builder = builders.get(index);
+            placeMoons(wheel, builder, withAtMost(moonsPerLevel(builder, budget), moonCaps[index]), canvas);
+        }
+        List<Link> links = new ArrayList<>();
+        builders.forEach(builder -> links.addAll(builder.links));
+        linkBridges(builders, links);
+        linkPortals(builders, portalPairs, links);
+        return new TreeShape(builders.stream().map(Builder::build).toList(), List.copyOf(links));
     }
 
     static List<PortalPair> portalPairs(int classCount) {
@@ -63,182 +158,372 @@ public final class TreeShapeGenerator {
         for (int index = 0; index < half; index++) {
             pairs.add(new PortalPair(index, index + half));
         }
-        boolean oneClassLeftOver = classCount > 1 && classCount % 2 == 1;
-        if (oneClassLeftOver) {
-            pairs.add(new PortalPair(classCount - 1, half));
-        }
         return pairs;
     }
 
-    private static List<RingPlan> planRings(Wheel wheel, ShapeRequest.ClassBudget budget) {
-        int remaining = budget.skills() - HUB_SLOTS - CROWN_STEM_SLOTS - keystoneCount(budget);
-        List<RingPlan> rings = new ArrayList<>();
-        for (int ring = 1; ; ring++) {
-            int capacity = wheel.ribCapacity(ring);
-            int slotsPerSide = Math.min(capacity, (remaining - Wheel.TRUNK_SLOTS_PER_RING) / 2);
-            if (slotsPerSide < Wheel.MIN_RIB_SLOTS) {
-                return rings;
+    static int levelCount(Wheel wheel, ShapeRequest.ClassBudget budget, int portalCount) {
+        int chosen = MIN_LEVELS;
+        for (int levels = MIN_LEVELS; levels <= MAX_LEVELS; levels++) {
+            if (fixedSlots(wheel, levels, portalCount) <= levelBudget(budget, levels, portalCount)) {
+                chosen = levels;
             }
-            rings.add(new RingPlan(ring, slotsPerSide, slotsPerSide == capacity));
-            remaining -= Wheel.TRUNK_SLOTS_PER_RING + 2 * slotsPerSide;
         }
+        return chosen;
+    }
+
+    private static double levelBudget(ShapeRequest.ClassBudget budget, int levels, int portalCount) {
+        int spacedNotables = NOTABLE_STRIDE * (budget.arcNotables() + levels);
+        return Math.max(budget.skills() * LEVEL_SHARE_OF_BUDGET, framing(levels, portalCount) + spacedNotables)
+                + NOTABLE_STRIDE * budget.leftOutLastTime();
+    }
+
+    private static int fixedSlots(Wheel wheel, int levels, int portalCount) {
+        int arcs = IntStream.range(0, levels).map(wheel::arcCapacity).sum();
+        return framing(levels, portalCount) + arcs;
+    }
+
+    private static int framing(int levels, int portalCount) {
+        return 1 + STAIR_SLOTS + STAIR_SLOTS * (levels - 1) + portalCount;
+    }
+
+    static int[] arcLengths(Wheel wheel, int levels, ShapeRequest.ClassBudget budget, int portalCount) {
+        int room = (int) levelBudget(budget, levels, portalCount) - framing(levels, portalCount);
+        int full = IntStream.range(0, levels).map(wheel::arcCapacity).sum();
+        double ratio = Math.min(1, (double) room / full);
+        return IntStream.range(0, levels)
+                .map(level -> Math.min(wheel.arcCapacity(level), Math.max(MIN_ARC_SLOTS, (int) Math.floor(wheel.arcCapacity(level) * ratio))))
+                .toArray();
+    }
+
+    private static int fixedSkills(Wheel wheel, int levels, ShapeRequest.ClassBudget budget, int portalCount) {
+        int climbs = levels + 1;
+        int gates = levels - 1;
+        return 1 + wheel.capacityAt(wheel.innerRadius()) + STAIR_SLOTS * climbs + portalCount + gates + keystoneCount(budget);
+    }
+
+    private static int roomUnderCap(Wheel wheel, ShapeRequest request, int index, int portalCount, int levels) {
+        return request.skillCap() - fixedSkills(wheel, levels, request.classes().get(index), portalCount);
+    }
+
+    private static int tightestRoom(Wheel wheel, ShapeRequest request, int[] portalCounts, int levels) {
+        return IntStream.range(0, request.classes().size()).map(index -> roomUnderCap(wheel, request, index, portalCounts[index], levels))
+                .min().orElse(0);
+    }
+
+    private static int levelsUnderCap(Wheel wheel, ShapeRequest request, int[] portalCounts, int levels) {
+        int chosen = levels;
+        while (chosen > MIN_LEVELS && tightestRoom(wheel, request, portalCounts, chosen) < chosen * MIN_ARC_SLOTS) {
+            chosen--;
+        }
+        return chosen;
+    }
+
+    private static int[] shrunk(Wheel wheel, int[] lengths, int total) {
+        int[] capped = lengths.clone();
+        while (Arrays.stream(capped).sum() > total) {
+            int fullest = IntStream.range(0, capped.length).filter(level -> capped[level] > MIN_ARC_SLOTS).boxed()
+                    .max(Comparator.comparingDouble(level -> (double) capped[level] / wheel.arcCapacity(level))).orElseThrow();
+            capped[fullest]--;
+        }
+        return capped;
+    }
+
+    private static int[] withAtMost(int[] wanted, int total) {
+        int[] kept = wanted.clone();
+        while (Arrays.stream(kept).sum() > total) {
+            int most = IntStream.range(0, kept.length).boxed().max(Comparator.comparingInt(level -> kept[level])).orElseThrow();
+            kept[most]--;
+        }
+        return kept;
     }
 
     private static int keystoneCount(ShapeRequest.ClassBudget budget) {
-        int fitsTheBudget = budget.skills() - HUB_SLOTS - CROWN_STEM_SLOTS;
-        return Math.max(0, Math.min(MAX_KEYSTONES, Math.min(budget.keystones(), fitsTheBudget)));
+        return Math.max(0, Math.min(MAX_KEYSTONES, budget.keystones()));
     }
 
-    private static ClassShape buildClass(Wheel wheel, int index, ShapeRequest.ClassBudget budget, int portalCount,
-                                         List<Link> links) {
-        List<RingPlan> rings = planRings(wheel, budget);
-        Slot hub = new Slot(index + "/hub", SlotKind.HUB, wheel.point(index, wheel.hubRadius(), 0));
-        List<Slot> trunk = buildTrunk(wheel, index, hub, rings.size(), links);
-        List<Rib> ribs = new ArrayList<>();
-        for (RingPlan plan : rings) {
-            Slot anchor = trunk.get(plan.ring() * Wheel.TRUNK_SLOTS_PER_RING - 1);
-            for (Rib.Side side : Rib.Side.values()) {
-                ribs.add(buildRib(wheel, index, plan, side, anchor, links));
+    private static void buildStructure(Wheel wheel, Builder builder, ShapeRequest.ClassBudget budget, int portalCount, int[] lengths,
+                                       Canvas canvas) {
+        int levels = lengths.length;
+        builder.hub = new Slot(builder.index + "/hub", SlotKind.HUB, wheel.at(builder.index, wheel.hubRadius(), 0));
+        builder.inner = buildInnerRing(wheel, builder.index);
+        builder.lengths = lengths.clone();
+        builder.arcs = buildArcs(wheel, builder.index, builder.lengths);
+        Slot innerArrival = climb(wheel, builder, builder.hub, wheel.hubRadius(), 0, builder.inner, wheel.innerRadius(), INNER);
+        double innerAngle = wheel.angleAt(wheel.innerRadius(), builder.inner.indexOf(innerArrival), builder.inner.size());
+        Slot arrival = climb(wheel, builder, innerArrival, wheel.innerRadius(), innerAngle, builder.arcs.get(0), wheel.arcRadius(0), "0");
+        builder.arrivals.add(arrival);
+        int side = builder.random.nextBoolean() ? 1 : -1;
+        linkArcs(builder);
+        for (int level = 0; level < levels - 1; level++) {
+            List<Slot> arc = builder.arcs.get(level);
+            int arrivalIndex = arc.indexOf(arrival);
+            int edge = gateEdge(arc, arrivalIndex, side);
+            side = edge > arrivalIndex ? -1 : 1;
+            double angle = (builder.angle(level, edge) + builder.angle(level, edge + GATE_SPAN)) / 2;
+            double radius = wheel.arcRadius(level) + GATE_LIFT;
+            Slot gate = new Slot(builder.index + "/gate_" + level, SlotKind.GATE, wheel.at(builder.index, radius, angle));
+            builder.links.add(new Link(arc.get(edge).key(), gate.key(), LinkKind.RING));
+            builder.links.add(new Link(gate.key(), arc.get(edge + GATE_SPAN).key(), LinkKind.RING));
+            builder.gates.add(gate);
+            builder.gateEdges.add(edge);
+            arrival = climb(wheel, builder, gate, radius, angle, builder.arcs.get(level + 1), wheel.arcRadius(level + 1), String.valueOf(level + 1));
+            builder.arrivals.add(arrival);
+        }
+        addToCanvas(builder, canvas);
+        buildPortals(wheel, builder, portalCount, canvas);
+        buildCrown(wheel, builder, keystoneCount(budget), canvas);
+    }
+
+    private static List<Slot> buildInnerRing(Wheel wheel, int index) {
+        int length = wheel.capacityAt(wheel.innerRadius());
+        List<Slot> ring = new ArrayList<>();
+        for (int position = 0; position < length; position++) {
+            ring.add(new Slot(index + "/" + INNER + "_" + position, SlotKind.ARC,
+                    wheel.at(index, wheel.innerRadius(), wheel.angleAt(wheel.innerRadius(), position, length))));
+        }
+        return ring;
+    }
+
+    private static List<List<Slot>> buildArcs(Wheel wheel, int index, int[] lengths) {
+        List<List<Slot>> arcs = new ArrayList<>();
+        for (int level = 0; level < lengths.length; level++) {
+            List<Slot> arc = new ArrayList<>();
+            for (int position = 0; position < lengths[level]; position++) {
+                arc.add(new Slot(index + "/arc_" + level + "_" + position, SlotKind.ARC,
+                        wheel.at(index, wheel.arcRadius(level), wheel.arcAngle(level, position, lengths[level]))));
+            }
+            arcs.add(arc);
+        }
+        return arcs;
+    }
+
+    private static Slot climb(Wheel wheel, Builder builder, Slot from, double fromRadius, double angle, List<Slot> ring, double ringRadius,
+                              String ringName) {
+        Slot previous = from;
+        double step = (ringRadius - fromRadius) / (STAIR_SLOTS + 1);
+        for (int number = 1; number <= STAIR_SLOTS; number++) {
+            Slot stair = new Slot(builder.index + "/stair_" + ringName + "_" + number, SlotKind.STAIR,
+                    wheel.at(builder.index, fromRadius + number * step, angle));
+            builder.links.add(new Link(previous.key(), stair.key(), LinkKind.PATH));
+            builder.stairs.add(stair);
+            previous = stair;
+        }
+        Slot top = previous;
+        Slot arrival = ring.stream().min(Comparator.comparingDouble(slot -> slot.position().distanceTo(top.position()))).orElseThrow();
+        builder.links.add(new Link(previous.key(), arrival.key(), LinkKind.PATH));
+        return arrival;
+    }
+
+    private static int gateEdge(List<Slot> arc, int arrival, int side) {
+        int ideal = arrival + side * Math.max(MIN_GATE_GAP, arc.size() / 4);
+        return IntStream.range(1, arc.size() - 1 - GATE_SPAN).boxed()
+                .filter(edge -> arrival < edge - MIN_GATE_GAP + 1 || arrival > edge + GATE_SPAN + MIN_GATE_GAP - 1)
+                .min(Comparator.comparingInt((Integer edge) -> Integer.signum(edge - arrival) == side ? 0 : 1)
+                        .thenComparingInt(edge -> Math.abs(edge - ideal)))
+                .orElseThrow(() -> new IllegalStateException("an arc of " + arc.size() + " slots has no room for a gate"));
+    }
+
+    private static void linkArcs(Builder builder) {
+        List<List<Slot>> rings = new ArrayList<>(builder.arcs);
+        rings.add(builder.inner);
+        for (List<Slot> arc : rings) {
+            for (int position = 1; position < arc.size(); position++) {
+                builder.links.add(new Link(arc.get(position - 1).key(), arc.get(position).key(), LinkKind.RING));
             }
         }
-        List<Slot> keystones = buildKeystones(wheel, index, trunk.get(trunk.size() - 1), keystoneCount(budget), links);
-        List<Slot> portals = new ArrayList<>();
+    }
+
+    private static void addToCanvas(Builder builder, Canvas canvas) {
+        List<Slot> slots = new ArrayList<>(List.of(builder.hub));
+        slots.addAll(builder.inner);
+        builder.arcs.forEach(slots::addAll);
+        slots.addAll(builder.gates);
+        slots.addAll(builder.stairs);
+        canvas.add(slots.stream().map(Slot::position).toList(), segments(builder.links, slots));
+    }
+
+    private static List<Segment> segments(List<Link> links, List<Slot> slots) {
+        List<Segment> segments = new ArrayList<>();
+        for (Link link : links) {
+            Slot a = slots.stream().filter(slot -> slot.key().equals(link.a())).findFirst().orElseThrow();
+            Slot b = slots.stream().filter(slot -> slot.key().equals(link.b())).findFirst().orElseThrow();
+            segments.add(new Segment(a.position(), b.position()));
+        }
+        return segments;
+    }
+
+    private static List<Integer> reserved(Builder builder, int level) {
+        List<Slot> arc = builder.arcs.get(level);
+        List<Integer> taken = new ArrayList<>(List.of(0, arc.size() - 1, arc.indexOf(builder.arrivals.get(level))));
+        if (level < builder.gateEdges.size()) {
+            int edge = builder.gateEdges.get(level);
+            IntStream.rangeClosed(edge, edge + GATE_SPAN).forEach(taken::add);
+        }
+        return taken;
+    }
+
+    private static void buildPortals(Wheel wheel, Builder builder, int portalCount, Canvas canvas) {
+        int level = (builder.arcs.size() - 1) / 2;
+        List<Slot> arc = builder.arcs.get(level);
+        double gateAngle = builder.angle(level, builder.gateEdges.get(level));
+        List<Integer> candidates = IntStream.range(0, arc.size()).boxed().filter(position -> !reserved(builder, level).contains(position))
+                .sorted(Comparator.comparingDouble(position -> Math.abs(builder.angle(level, position) + gateAngle / 2))).toList();
         for (int number = 0; number < portalCount; number++) {
-            portals.add(buildPortal(wheel, index, trunk, rings.size(), number, links));
+            for (int position : candidates) {
+                if (builder.portalAnchors.contains(position)) {
+                    continue;
+                }
+                double angle = builder.angle(level, position);
+                String suffix = number == 0 ? "" : "_" + (number + 1);
+                Slot stem = new Slot(builder.index + "/portal_stem" + suffix, SlotKind.STAIR,
+                        wheel.at(builder.index, wheel.arcRadius(level) + PORTAL_STEM, angle));
+                Slot portal = new Slot(builder.index + "/portal" + suffix, SlotKind.PORTAL,
+                        wheel.at(builder.index, wheel.arcRadius(level) + PORTAL_DISTANCE, angle));
+                Slot anchor = arc.get(position);
+                List<Segment> drawn = List.of(new Segment(anchor.position(), stem.position()), new Segment(stem.position(), portal.position()));
+                if (canvas.fits(List.of(stem.position(), portal.position()), drawn)) {
+                    canvas.add(List.of(stem.position(), portal.position()), drawn);
+                    builder.links.add(new Link(anchor.key(), stem.key(), LinkKind.PATH));
+                    builder.links.add(new Link(stem.key(), portal.key(), LinkKind.PATH));
+                    builder.stairs.add(stem);
+                    builder.portals.add(portal);
+                    builder.portalAnchors.add(position);
+                    break;
+                }
+            }
         }
-        return new ClassShape(index, hub, List.copyOf(trunk), List.copyOf(ribs), List.copyOf(keystones), List.copyOf(portals));
     }
 
-    private static List<Slot> buildTrunk(Wheel wheel, int index, Slot hub, int ringCount, List<Link> links) {
-        List<Slot> trunk = new ArrayList<>();
-        Slot previous = hub;
-        int length = ringCount * Wheel.TRUNK_SLOTS_PER_RING + CROWN_STEM_SLOTS;
-        for (int position = 1; position <= length; position++) {
-            Slot slot = new Slot(index + "/trunk_" + position, SlotKind.TRUNK, wheel.point(index, wheel.trunkRadius(position), 0));
-            links.add(new Link(previous.key(), slot.key(), LinkKind.PATH));
-            trunk.add(slot);
-            previous = slot;
+    private static void buildCrown(Wheel wheel, Builder builder, int count, Canvas canvas) {
+        int last = builder.arcs.size() - 1;
+        List<Slot> arc = builder.arcs.get(last);
+        int placed = 0;
+        for (int row = 0; placed < count; row++) {
+            double radius = wheel.arcRadius(last) + KEYSTONE_DISTANCE + row * KEYSTONE_ROW_STEP;
+            int capacity = Math.max(1, (int) ((2 * wheel.halfAngle() * radius - KEYSTONE_SPACING) / KEYSTONE_SPACING));
+            int inRow = Math.min(capacity, count - placed);
+            double shift = row % 2 == 0 ? 0 : 0.5;
+            for (int cell = 0; cell < inRow; cell++) {
+                double angle = (cell - (inRow - 1) / 2.0 + shift) * KEYSTONE_SPACING / radius;
+                Slot keystone = new Slot(builder.index + "/keystone_" + (++placed), SlotKind.KEYSTONE, wheel.at(builder.index, radius, angle));
+                Slot anchor = arc.stream().min(Comparator.comparingDouble(slot -> slot.position().distanceTo(keystone.position()))).orElseThrow();
+                builder.links.add(new Link(anchor.key(), keystone.key(), LinkKind.PATH));
+                builder.keystones.add(keystone);
+                canvas.add(List.of(keystone.position()), List.of(new Segment(anchor.position(), keystone.position())));
+            }
         }
-        return trunk;
     }
 
-    private static Rib buildRib(Wheel wheel, int index, RingPlan plan, Rib.Side side, Slot anchor, List<Link> links) {
-        List<Slot> slots = new ArrayList<>();
+    private static int[] moonsPerLevel(Builder builder, ShapeRequest.ClassBudget budget) {
+        int levels = builder.arcs.size();
+        int[] wanted = new int[levels];
+        int[] byTier = budget.moonsByTier();
+        wanted[0] += byTier[0];
+        wanted[levels - 1] += byTier[2];
+        for (int order = 0; order < byTier[1] + budget.leftOutLastTime(); order++) {
+            wanted[ClassShape.levelOfTier(2, levels, order)]++;
+        }
+        return wanted;
+    }
+
+    private static void placeMoons(Wheel wheel, Builder builder, int[] wanted, Canvas canvas) {
+        int levels = builder.arcs.size();
+        List<List<Integer>> anchors = new ArrayList<>();
+        for (int level = 0; level < levels; level++) {
+            anchors.add(new ArrayList<>());
+        }
+        for (int home = 0; home < levels; home++) {
+            int missing = wanted[home];
+            int from = home;
+            List<Integer> order = IntStream.range(0, Math.max(1, levels - 1)).boxed()
+                    .sorted(Comparator.comparingInt(level -> Math.abs(level - from))).toList();
+            for (int level : order) {
+                missing -= placeMoonsOn(wheel, builder, level, missing, anchors.get(level), canvas);
+            }
+        }
+    }
+
+    private static int placeMoonsOn(Wheel wheel, Builder builder, int level, int count, List<Integer> anchors, Canvas canvas) {
+        List<Slot> arc = builder.arcs.get(level);
+        List<Integer> blocked = new ArrayList<>(reserved(builder, level));
+        if (level == (builder.arcs.size() - 1) / 2) {
+            blocked.addAll(builder.portalAnchors);
+        }
+        List<Integer> candidates = new ArrayList<>(IntStream.range(1, arc.size() - 1).boxed().filter(position -> !blocked.contains(position)).toList());
+        candidates.sort(Comparator.comparingLong(position -> moonRank(builder, level, position)));
+        int placed = 0;
+        for (int position : candidates) {
+            if (placed >= count) {
+                break;
+            }
+            if (anchors.stream().anyMatch(other -> Math.abs(other - position) < MIN_MOON_GAP)) {
+                continue;
+            }
+            if (tryMoon(wheel, builder, level, position, canvas)) {
+                anchors.add(position);
+                placed++;
+            }
+        }
+        return placed;
+    }
+
+    private static long moonRank(Builder builder, int level, int position) {
+        return new Random((builder.seed * SEED_SPREAD + builder.index) * SEED_SPREAD * SEED_SPREAD + level * SEED_SPREAD + position).nextLong();
+    }
+
+    private static boolean tryMoon(Wheel wheel, Builder builder, int level, int position, Canvas canvas) {
+        Slot anchor = builder.arcs.get(level).get(position);
+        double angle = builder.angle(level, position);
+        List<Slot> branch = new ArrayList<>();
+        for (int step = 1; step <= MOON_LENGTH; step++) {
+            SlotKind kind = step == MOON_LENGTH ? SlotKind.MOON_TIP : SlotKind.MOON;
+            branch.add(new Slot(builder.index + "/moon_" + level + "_" + position + "_" + step, kind,
+                    wheel.at(builder.index, wheel.arcRadius(level) + step * MOON_STEP, angle)));
+        }
+        List<Segment> drawn = new ArrayList<>();
         Slot previous = anchor;
-        for (int position = 1; position <= plan.slotsPerSide(); position++) {
-            SlotKind kind = position == plan.slotsPerSide() ? SlotKind.RIB_END : SlotKind.RIB;
-            String key = index + "/rib_" + plan.ring() + side.label() + "_" + position;
-            double arc = side.direction() * position * Wheel.RIB_STEP;
-            Slot slot = new Slot(key, kind, wheel.point(index, wheel.ringRadius(plan.ring()), arc));
-            links.add(new Link(previous.key(), slot.key(), LinkKind.PATH));
-            slots.add(slot);
+        for (Slot slot : branch) {
+            drawn.add(new Segment(previous.position(), slot.position()));
             previous = slot;
         }
-        return new Rib(plan.ring(), side, List.copyOf(slots), plan.reachesBoundary());
+        List<Vec2> points = branch.stream().map(Slot::position).toList();
+        if (!canvas.fits(points, drawn)) {
+            return false;
+        }
+        canvas.add(points, drawn);
+        previous = anchor;
+        for (Slot slot : branch) {
+            builder.links.add(new Link(previous.key(), slot.key(), LinkKind.PATH));
+            previous = slot;
+        }
+        builder.moons.add(new ClassShape.Moon(level, anchor, List.copyOf(branch)));
+        return true;
     }
 
-    private static List<Slot> buildKeystones(Wheel wheel, int index, Slot stem, int count, List<Link> links) {
-        List<Slot> keystones = new ArrayList<>();
-        List<CrownSpot> spots = crownSpots(wheel, stem, count);
-        for (int position = 0; position < count; position++) {
-            CrownSpot spot = spots.get(position);
-            Slot slot = new Slot(index + "/keystone_" + (position + 1), SlotKind.KEYSTONE,
-                    wheel.fanned(stem.position(), index, spot.distance(), spot.degrees()));
-            links.add(new Link(stem.key(), slot.key(), LinkKind.PATH));
-            keystones.add(slot);
+    private static void linkBridges(List<Builder> builders, List<Link> links) {
+        if (builders.size() < 2) {
+            return;
         }
-        return keystones;
-    }
-
-    private static List<CrownSpot> crownSpots(Wheel wheel, Slot stem, int count) {
-        List<CrownSpot> spots = new ArrayList<>();
-        int firstRow = Math.min(count, FIRST_ROW_KEYSTONES);
-        for (int position = 0; position < firstRow; position++) {
-            spots.add(new CrownSpot(KEYSTONE_DISTANCE, (position - (firstRow - 1) / 2.0) * KEYSTONE_SPREAD_DEGREES));
-        }
-        for (int position = 0; position < SECOND_ROW_KEYSTONE_DEGREES.length && spots.size() < count; position++) {
-            spots.add(new CrownSpot(SECOND_ROW_KEYSTONE_DISTANCE, SECOND_ROW_KEYSTONE_DEGREES[position]));
-        }
-        double distance = SECOND_ROW_KEYSTONE_DISTANCE;
-        for (int row = 0; spots.size() < count; row++) {
-            distance += OUTER_ROW_DISTANCE_STEP;
-            List<CrownSpot> cells = outerRow(wheel, stem, distance, row);
-            spots.addAll(cells.subList(0, Math.min(count - spots.size(), cells.size())));
-        }
-        return spots;
-    }
-
-    private static List<CrownSpot> outerRow(Wheel wheel, Slot stem, double distance, int row) {
-        double stepDegrees = Math.toDegrees(OUTER_ROW_SPACING / distance);
-        int capacity = Math.max(1, (int) (2 * widestAngle(wheel, stem, distance) / stepDegrees));
-        double stagger = (MIN_STAGGER + STAGGER_RANGE * (row * OUTER_ROW_STAGGER % 1)) * stepDegrees;
-        List<CrownSpot> cells = new ArrayList<>();
-        for (int cell = 0; cell < capacity; cell++) {
-            cells.add(new CrownSpot(distance, (cell - (capacity - 1) / 2.0) * stepDegrees + stagger));
-        }
-        cells.sort(Comparator.comparingDouble(cell -> Math.abs(cell.degrees())));
-        return cells;
-    }
-
-    private static double widestAngle(Wheel wheel, Slot stem, double distance) {
-        if (wheel.classCount() < 2) {
-            return OUTER_ROW_HALF_ARC_DEGREES;
-        }
-        double half = wheel.halfAngle();
-        double stemRadius = Math.hypot(stem.position().x(), stem.position().y());
-        double room = Math.min(1, (stemRadius * Math.sin(half) - NEIGHBOUR_CLEARANCE) / distance);
-        return Math.min(OUTER_ROW_HALF_ARC_DEGREES, Math.toDegrees(half + Math.asin(room)));
-    }
-
-    private static Slot buildPortal(Wheel wheel, int index, List<Slot> trunk, int ringCount, int number, List<Link> links) {
-        int trunkSlotsBefore = ringCount / 2 * Wheel.TRUNK_SLOTS_PER_RING;
-        double radius = wheel.trunkRadius(0) + (trunkSlotsBefore + PORTAL_TRUNK_OFFSET) * Wheel.TRUNK_STEP;
-        Rib.Side side = number == 0 ? Rib.Side.CLOCKWISE : Rib.Side.COUNTER_CLOCKWISE;
-        String key = index + "/portal" + (number == 0 ? "" : "_" + (number + 1));
-        Slot portal = new Slot(key, SlotKind.PORTAL, wheel.point(index, radius, side.direction() * PORTAL_ARC_OFFSET));
-        links.add(new Link(trunk.get(trunkSlotsBefore).key(), portal.key(), LinkKind.PATH));
-        return portal;
-    }
-
-    private static void linkNeighbours(List<ClassShape> classes, List<Link> links) {
-        for (int index = 0; index < classes.size(); index++) {
-            ClassShape current = classes.get(index);
-            ClassShape next = classes.get((index + 1) % classes.size());
-            boolean alone = current == next;
-            boolean secondPassOverTheSamePair = classes.size() == 2 && index == 1;
-            boolean bridged = linkInnermostFacingRibs(current, next, alone ? LinkKind.PATH : LinkKind.BRIDGE, true, links);
-            if (!bridged && !alone && !secondPassOverTheSamePair) {
-                linkWithoutSharedBoundary(current, next, links);
+        for (int index = 0; index < builders.size(); index++) {
+            Builder current = builders.get(index);
+            Builder next = builders.get((index + 1) % builders.size());
+            links.add(new Link(current.inner.get(current.inner.size() - 1).key(), next.inner.get(0).key(), LinkKind.BRIDGE));
+            int shared = Math.min(current.arcs.size(), next.arcs.size());
+            for (int level = 0; level < shared; level++) {
+                List<Slot> here = current.arcs.get(level);
+                links.add(new Link(here.get(here.size() - 1).key(), next.arcs.get(level).get(0).key(), LinkKind.BRIDGE));
             }
         }
     }
 
-    private static boolean linkInnermostFacingRibs(ClassShape current, ClassShape next, LinkKind kind, boolean onlyAtBoundary,
-                                                   List<Link> links) {
-        for (Rib rib : current.ribs()) {
-            Optional<Rib> facing = next.rib(rib.ring(), Rib.Side.COUNTER_CLOCKWISE);
-            boolean meets = rib.side() == Rib.Side.CLOCKWISE && facing.isPresent()
-                    && (!onlyAtBoundary || (rib.reachesBoundary() && facing.get().reachesBoundary()));
-            if (meets) {
-                links.add(new Link(rib.tip().key(), facing.get().tip().key(), kind));
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void linkWithoutSharedBoundary(ClassShape current, ClassShape next, List<Link> links) {
-        if (!linkInnermostFacingRibs(current, next, LinkKind.BRIDGE, false, links)) {
-            links.add(new Link(current.hub().key(), next.hub().key(), LinkKind.BRIDGE));
-        }
-    }
-
-    private static void linkPortals(List<ClassShape> classes, List<PortalPair> pairs, List<Link> links) {
-        int[] used = new int[classes.size()];
+    private static void linkPortals(List<Builder> builders, List<PortalPair> pairs, List<Link> links) {
+        int[] used = new int[builders.size()];
         for (PortalPair pair : pairs) {
-            Slot first = classes.get(pair.first()).portals().get(used[pair.first()]++);
-            Slot second = classes.get(pair.second()).portals().get(used[pair.second()]++);
-            links.add(new Link(first.key(), second.key(), LinkKind.PORTAL));
+            List<Slot> first = builders.get(pair.first()).portals;
+            List<Slot> second = builders.get(pair.second()).portals;
+            if (used[pair.first()] < first.size() && used[pair.second()] < second.size()) {
+                links.add(new Link(first.get(used[pair.first()]++).key(), second.get(used[pair.second()]++).key(), LinkKind.PORTAL));
+            }
         }
     }
 }

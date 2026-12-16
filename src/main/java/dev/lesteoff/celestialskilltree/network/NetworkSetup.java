@@ -1,12 +1,13 @@
 package dev.lesteoff.celestialskilltree.network;
 
+import dev.lesteoff.celestialskilltree.server.EditorSessions;
 import dev.lesteoff.celestialskilltree.server.SkillRequests;
 import dev.lesteoff.celestialskilltree.server.TreeViewers;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "11";
+    public static final String VERSION = "17";
 
     private NetworkSetup() {
     }
@@ -22,6 +23,16 @@ public final class NetworkSetup {
         payloadRegistrar.playToServer(Payloads.DonateXp.TYPE, Payloads.DonateXp.CODEC, SkillRequests::onDonate);
         payloadRegistrar.playToServer(Payloads.TreeViewing.TYPE, Payloads.TreeViewing.CODEC, TreeViewers::onViewing);
         payloadRegistrar.playToServer(Payloads.UseBoon.TYPE, Payloads.UseBoon.CODEC, SkillRequests::onUseBoon);
+        payloadRegistrar.playToServer(Payloads.EditorApply.TYPE, Payloads.EditorApply.CODEC, EditorSessions::onApply);
+        payloadRegistrar.playToServer(Payloads.EditorStart.TYPE, Payloads.EditorStart.CODEC, EditorSessions::onStart);
+        payloadRegistrar.playToServer(Payloads.EditorSwitchAccepted.TYPE, Payloads.EditorSwitchAccepted.CODEC, EditorSessions::onSwitchAccepted);
+        payloadRegistrar.playToServer(Payloads.EditorGrant.TYPE, Payloads.EditorGrant.CODEC, EditorSessions::onGrant);
+        payloadRegistrar.playToServer(Payloads.EditorReload.TYPE, Payloads.EditorReload.CODEC, EditorSessions::onReload);
+        payloadRegistrar.playToClient(Payloads.EditorClose.TYPE, Payloads.EditorClose.CODEC, (msg, ctx) -> ClientHandlers.editorClose());
+        payloadRegistrar.playToClient(Payloads.EditorOpen.TYPE, Payloads.EditorOpen.CODEC, (msg, ctx) -> ClientHandlers.editorOpen(msg));
+        payloadRegistrar.playToClient(Payloads.EditorChooseStart.TYPE, Payloads.EditorChooseStart.CODEC, (msg, ctx) -> ClientHandlers.editorChooseStart());
+        payloadRegistrar.playToClient(Payloads.EditorConfirmSwitch.TYPE, Payloads.EditorConfirmSwitch.CODEC, (msg, ctx) -> ClientHandlers.editorConfirmSwitch());
+        payloadRegistrar.playToClient(Payloads.EditorResult.TYPE, Payloads.EditorResult.CODEC, (msg, ctx) -> ClientHandlers.editorResult(msg));
         payloadRegistrar.playToClient(Payloads.TreeViewer.TYPE, Payloads.TreeViewer.CODEC, (msg, ctx) -> ClientHandlers.viewer(msg));
         payloadRegistrar.playToClient(Payloads.Gesture.TYPE, Payloads.Gesture.CODEC, (msg, ctx) -> ClientHandlers.gesture(msg));
         payloadRegistrar.playToClient(Payloads.Stargaze.TYPE, Payloads.Stargaze.CODEC, (msg, ctx) -> ClientHandlers.stargaze());

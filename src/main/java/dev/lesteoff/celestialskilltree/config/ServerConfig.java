@@ -2,12 +2,15 @@ package dev.lesteoff.celestialskilltree.config;
 
 import dev.lesteoff.celestialskilltree.effects.Attunement;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
+import dev.lesteoff.celestialskilltree.generation.TreeLimits;
+import dev.lesteoff.celestialskilltree.generation.TreeRules;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
 import dev.lesteoff.celestialskilltree.server.FallenStars;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.neoforge.common.ModConfigSpec;
 
+import java.util.List;
 import java.util.regex.Pattern;
 
 public final class ServerConfig {
@@ -25,6 +28,8 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue COST_KEYSTONE;
     public static final ModConfigSpec.IntValue COST_ROOT;
     public static final ModConfigSpec.BooleanValue KEEP_ON_DEATH;
+    public static final ModConfigSpec.IntValue TREE_SIZE;
+    public static final ModConfigSpec.IntValue TREE_RINGS;
     public static final ModConfigSpec.BooleanValue ORB_REQUIRED_FOR_RESET;
     public static final ModConfigSpec.BooleanValue ALLOW_NODE_REFUNDS;
     public static final ModConfigSpec.BooleanValue ORB_REQUIRED_FOR_NODE_REFUND;
@@ -88,6 +93,10 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue STAR_SHOWER_FOLLOWS_ASTRAL_SORCERY;
     public static final ModConfigSpec.IntValue ASTRAL_TIER_FRAGMENTS;
     public static final ModConfigSpec.IntValue ASTRAL_CONSTELLATION_FRAGMENTS;
+    public static final ModConfigSpec.DoubleValue QUALITY_STEP;
+    public static final List<ModConfigSpec.DoubleValue> COOKED_HEAL;
+    public static final List<ModConfigSpec.DoubleValue> COOKED_FOOD;
+    public static final List<ModConfigSpec.DoubleValue> SEASONING_DURATION;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -107,6 +116,15 @@ public final class ServerConfig {
         COST_KEYSTONE = builder.defineInRange("keystone", -1, -1, 100);
         COST_ROOT = builder.comment("Cost of additional roots reached through the graph (the starting root is always free)")
                 .defineInRange("root", -1, -1, 100);
+        builder.pop();
+        builder.push("tree");
+        TREE_SIZE = builder.comment("Most skills per sector for new and existing worlds; 0 means no limit. A smaller tree leaves out",
+                        "strong minors first, then notables of themes that have more than one; black holes, keystones and the",
+                        "last notable of each theme always stay. A world can change it with /celestialskilltree tree size")
+                .defineInRange("sizePerSector", 0, 0, TreeRules.MAX_NODES_PER_CLASS);
+        TREE_RINGS = builder.comment("Orbits per sector, counting the inner ring; 0 means as many as the skills need.",
+                        "Fewer orbits leave skills out the same way as sizePerSector. A world can change it with /celestialskilltree tree rings")
+                .defineInRange("rings", 0, 0, TreeLimits.MAX_RINGS);
         builder.pop();
         builder.push("lifecycle");
         KEEP_ON_DEATH = builder.comment("Keep skill progression after death").define("keepOnDeath", true);
@@ -244,10 +262,28 @@ public final class ServerConfig {
         ASTRAL_CONSTELLATION_FRAGMENTS = builder.comment("With Astral Sorcery installed, Star Fragments given for each constellation memorized; 0 turns it off")
                 .defineInRange("astralConstellationFragments", 1, 0, 64);
         builder.pop();
+        builder.comment("Colonist sector: food a player cooks may come out with a quality of 1 to 3 stars").push("colonist");
+        QUALITY_STEP = builder.comment("Each star past the first is rolled with the previous chance times this")
+                .defineInRange("qualityStep", 0.5, 0.05, 1.0);
+        COOKED_HEAL = perStar(builder, "heal", "Health restored when eating food of each quality", 20.0, 1.0, 2.0, 4.0);
+        COOKED_FOOD = perStar(builder, "food", "Extra hunger points from food of each quality", 20.0, 0.0, 1.0, 2.0);
+        SEASONING_DURATION = perStar(builder, "seasoningDuration", "Multiplier on a seasoning's duration for each quality", 10.0, 1.0, 1.5, 2.0);
+        builder.pop();
         SPEC = builder.build();
     }
 
     private ServerConfig() {
+    }
+
+    private static List<ModConfigSpec.DoubleValue> perStar(ModConfigSpec.Builder builder, String name, String comment, double max,
+                                                           double oneStar, double twoStars, double threeStars) {
+        return List.of(builder.comment(comment).defineInRange(name + "OneStar", oneStar, 0.0, max),
+                builder.defineInRange(name + "TwoStars", twoStars, 0.0, max),
+                builder.defineInRange(name + "ThreeStars", threeStars, 0.0, max));
+    }
+
+    public static double perStar(List<ModConfigSpec.DoubleValue> values, int quality, double unrated) {
+        return quality <= 0 ? unrated : values.get(Math.min(quality, values.size()) - 1).get();
     }
 
     public static ProgressionService.Settings progression() {

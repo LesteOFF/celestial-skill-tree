@@ -109,7 +109,7 @@ public final class SkillTreeManager {
         List<SkillNodeDefinition> nodes = graph.nodes().values().stream()
                 .map(node -> withCost(node, overrides.getOrDefault(node.type(), NO_OVERRIDE))).toList();
         return new SkillGraphSnapshot(graph.treeId(), nodes, graph.connections(), graph.sectors(),
-                List.copyOf(graph.exclusiveGroups().values()));
+                List.copyOf(graph.exclusiveGroups().values()), graph.startView(), graph.images());
     }
 
     private static SkillNodeDefinition withCost(SkillNodeDefinition node, int cost) {

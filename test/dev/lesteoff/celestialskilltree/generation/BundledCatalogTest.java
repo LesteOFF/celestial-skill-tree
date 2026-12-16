@@ -38,14 +38,13 @@ class BundledCatalogTest {
     private static final Path LANG = Path.of("src/main/resources/assets/celestialskilltree/lang");
     private static final int SEEDS = 25;
     private static final int PAIRED_KEYSTONES = 2;
-    private static final int MAGE_NODES = 120;
     private static final List<String> NEWER_NOTABLE_FIELDS = List.of("max_rank", "requires_mod", "neighbour_multiplier");
-    private static final Map<String, Integer> NOTABLES_WITHOUT_MODS = Map.of(NS + ":arcanist", 16);
-    private static final List<String> BASE_CLASSES = List.of("arcanist", "artificer", "berserker", "duelist", "guardian", "marksman");
+    private static final List<String> BASE_CLASSES = List.of("arcanist", "artificer", "berserker", "colonist", "duelist", "guardian", "marksman");
     private static final Set<String> OWN_ATTRIBUTES = Set.of("crit_chance", "crit_damage", "dodge_chance",
             "light_weapon_damage", "heavy_weapon_damage", "projectile_damage", "long_range_damage", "crossbow_damage",
             "charged_shot_damage", "mining_speed", "tool_preservation", "potion_duration", "magic_resistance",
-            "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus");
+            "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus",
+            "cooking_quality", "offspring_bonus", "seasoning_slots", "seasoning_duration");
     private static final KnownIds WITHOUT_MODS = new KnownIds() {
         @Override
         public boolean isAttribute(String id) {
@@ -99,22 +98,39 @@ class BundledCatalogTest {
         return result.graph().orElseThrow();
     }
 
+    private static boolean isGeneratedGate(SkillNodeDefinition node) {
+        return node.id().contains("/gate_");
+    }
+
+    private static long catalogNotables(Catalog catalog, String classId) {
+        return catalog.themes().values().stream().filter(theme -> theme.classId().equals(classId))
+                .mapToLong(theme -> theme.notables().size()).sum();
+    }
+
+    private static long placedNotables(SkillGraphSnapshot graph, String classId) {
+        return graph.nodes().values().stream().filter(node -> node.sector().equals(classId) && !isGeneratedGate(node))
+                .filter(node -> node.type() == NodeType.NOTABLE || node.type() == NodeType.MAJOR).count();
+    }
+
+    private static long skills(SkillGraphSnapshot graph, String classId) {
+        return graph.nodes().values().stream().filter(node -> node.sector().equals(classId) && node.type() != NodeType.PORTAL).count();
+    }
+
     private static long count(SkillGraphSnapshot graph, String classId, NodeType type) {
         return graph.nodes().values().stream().filter(node -> node.sector().equals(classId) && node.type() == type).count();
     }
 
     @Test
-    void withoutOtherModsEveryWorldGetsTheSixClassesComplete() {
+    void withoutOtherModsEveryWorldGetsTheSevenClassesComplete() {
         Catalog catalog = catalog(WITHOUT_MODS, mod -> false);
         assertEquals(BASE_CLASSES.stream().map(id -> NS + ":" + id).toList(), List.copyOf(catalog.classes().keySet()));
         for (long seed = 0; seed < SEEDS; seed++) {
             SkillGraphSnapshot graph = tree(catalog, seed);
-            assertEquals(6, graph.roots().size());
+            assertEquals(BASE_CLASSES.size(), graph.roots().size());
             for (String classId : catalog.classes().keySet()) {
-                int notables = NOTABLES_WITHOUT_MODS.getOrDefault(classId, 14);
-                assertEquals(notables, count(graph, classId, NodeType.NOTABLE), classId);
+                assertEquals(catalogNotables(catalog, classId), placedNotables(graph, classId), classId);
                 assertEquals(3 + PAIRED_KEYSTONES, count(graph, classId, NodeType.KEYSTONE), classId);
-                assertEquals(95 - notables, count(graph, classId, NodeType.MINOR), classId);
+                assertTrue(skills(graph, classId) <= TreeRules.MAX_NODES_PER_CLASS, classId);
             }
         }
     }
@@ -125,15 +141,17 @@ class BundledCatalogTest {
         assertTrue(catalog.classes().containsKey(NS + ":mage"));
         for (long seed = 0; seed < SEEDS; seed++) {
             SkillGraphSnapshot graph = tree(catalog, seed);
-            assertEquals(7, graph.roots().size());
+            assertEquals(BASE_CLASSES.size() + 1, graph.roots().size());
             List<SkillNodeDefinition> hidden = graph.nodes().values().stream()
                     .filter(node -> node.traits().hiddenUntil().isPresent()).toList();
             double treeBottom = graph.nodes().values().stream().filter(node -> !hidden.contains(node))
                     .mapToDouble(node -> node.position().y()).max().orElseThrow();
             assertFalse(hidden.isEmpty());
             hidden.forEach(node -> assertTrue(node.position().y() >= treeBottom + HiddenSection.DISTANCE_BELOW_TREE, node.id()));
-            assertTrue(graph.nodes().values().stream()
-                    .filter(node -> node.type() != NodeType.PORTAL && !hidden.contains(node)).count() <= 6 * (100 + PAIRED_KEYSTONES) + MAGE_NODES + PAIRED_KEYSTONES);
+            for (String classId : catalog.classes().keySet()) {
+                assertEquals(catalogNotables(catalog, classId), placedNotables(graph, classId), classId);
+                assertTrue(skills(graph, classId) <= TreeRules.MAX_NODES_PER_CLASS, classId);
+            }
             assertEquals(8, graph.nodes().values().stream().filter(node -> node.type() == NodeType.PORTAL).count());
         }
     }
@@ -156,6 +174,46 @@ class BundledCatalogTest {
                 List.of("abyssal_diver", "terrible_wrath", "aredrite_bulwark", "infinite_weave")));
     }
 
+    @Test
+    void colonistBaseNotablesGiveWayToTheNotablesOfTheirMods() {
+        List<String> plain = colonistNotables(catalog(WITHOUT_MODS, mod -> false));
+        assertTrue(plain.containsAll(List.of("patient_wait", "steady_hand", "full_belly", "tide_reader")));
+        assertFalse(plain.contains("steady_line"));
+        List<String> fishing = colonistNotables(catalog(KnownIds.PERMISSIVE, Set.of("starcatcher", "stardew_fishing")::contains));
+        assertFalse(fishing.contains("patient_wait"));
+        assertTrue(fishing.containsAll(List.of("steady_line", "patient_angler", "minigame_master")));
+        List<String> everything = colonistNotables(catalog(KnownIds.PERMISSIVE, mod -> true));
+        assertFalse(everything.contains("steady_hand"));
+        assertFalse(everything.contains("pot_master"));
+        assertTrue(everything.containsAll(List.of("lucky_cook", "varied_palate", "aquaculturist", "essence_harvest")));
+        List<String> cooking = colonistNotables(catalog(KnownIds.PERMISSIVE, "farmersdelight"::equals));
+        assertTrue(cooking.containsAll(List.of("pot_master", "nourishing")));
+        assertFalse(cooking.contains("steady_hand"));
+    }
+
+    @Test
+    void withQualityFoodTheGrandChefGivesLuckInsteadOfCookingQuality() {
+        List<String> plain = catalog(WITHOUT_MODS, mod -> false).keystonesOf(NS + ":colonist").stream().map(KeystoneDefinition::id).toList();
+        assertTrue(plain.stream().anyMatch(id -> id.endsWith("grand_chef")), plain::toString);
+        assertFalse(plain.stream().anyMatch(id -> id.endsWith("lucky_chef")), plain::toString);
+        List<String> quality = catalog(KnownIds.PERMISSIVE, "quality_food"::equals).keystonesOf(NS + ":colonist").stream()
+                .map(KeystoneDefinition::id).toList();
+        assertTrue(quality.stream().anyMatch(id -> id.endsWith("lucky_chef")), quality::toString);
+        assertFalse(quality.stream().anyMatch(id -> id.endsWith("grand_chef")), quality::toString);
+    }
+
+    @Test
+    void theArtificerNoLongerCarriesTheFishingAndEssenceThemes() {
+        Catalog catalog = catalog(KnownIds.PERMISSIVE, mod -> true);
+        assertFalse(catalog.themes().containsKey(NS + ":artificer/angler"));
+        assertFalse(catalog.themes().containsKey(NS + ":artificer/essence_tender"));
+        assertTrue(catalog.themesOf(NS + ":colonist").size() >= 12);
+    }
+
+    private static List<String> colonistNotables(Catalog catalog) {
+        return catalog.themesOf(NS + ":colonist").stream().flatMap(theme -> theme.notables().stream()).map(NotableDefinition::id).toList();
+    }
+
     private static List<String> notableIds(Catalog catalog) {
         return catalog.themes().values().stream().flatMap(theme -> theme.notables().stream()).map(NotableDefinition::id).toList();
     }
@@ -169,17 +227,19 @@ class BundledCatalogTest {
     @Test
     void addingSkillsKeepsEverySkillOfAnExistingWorld() {
         Map<String, JsonElement> olderThemes = new TreeMap<>();
-        files("skill_themes").forEach((id, theme) -> olderThemes.put(id, withoutNewNotables(theme.getAsJsonObject())));
+        files("skill_themes").forEach((id, theme) -> olderThemes.put(id, id.startsWith(NS + ":colonist/") ? theme
+                : withoutNewNotables(theme.getAsJsonObject())));
         Map<String, JsonElement> olderKeystones = new TreeMap<>(files("skill_keystones"));
         olderKeystones.values().removeIf(keystone -> keystone.getAsJsonObject().has("exclusive_with"));
         Catalog before = catalog(KnownIds.PERMISSIVE, mod -> true, olderThemes, olderKeystones);
         Catalog after = catalog(KnownIds.PERMISSIVE, mod -> true);
         for (long seed = 0; seed < SEEDS; seed++) {
             TreeGenerator.Result created = TreeGenerator.generate(TREE, before, seed, TreeDraw.EMPTY);
-            TreeDraw saved = DrawJson.read(DrawJson.write(created.draw()));
+            TreeDraw saved = DrawJson.read(DrawJson.write(created.draw())).draw();
             Set<String> reopened = TreeGenerator.generate(TREE, after, seed, saved).graph().orElseThrow().ids();
             long seedNumber = seed;
-            created.graph().orElseThrow().ids().forEach(id -> assertTrue(reopened.contains(id), "seed " + seedNumber + " lost " + id));
+            created.graph().orElseThrow().nodes().values().stream().filter(node -> node.type() != NodeType.MINOR)
+                    .forEach(node -> assertTrue(reopened.contains(node.id()), "seed " + seedNumber + " lost " + node.id()));
         }
     }
 
@@ -195,7 +255,7 @@ class BundledCatalogTest {
     private static void reopeningKeepsTheTreeOf(Catalog catalog) {
         for (long seed = 0; seed < SEEDS; seed++) {
             TreeGenerator.Result created = TreeGenerator.generate(TREE, catalog, seed, TreeDraw.EMPTY);
-            TreeDraw saved = DrawJson.read(DrawJson.write(created.draw()));
+            TreeDraw saved = DrawJson.read(DrawJson.write(created.draw())).draw();
             TreeGenerator.Result reopened = TreeGenerator.generate(TREE, catalog, seed, saved);
             assertEquals(created.draw(), saved, "seed " + seed + ": the draw changes when it is saved");
             assertEquals(created.graph().orElseThrow().ids(), reopened.graph().orElseThrow().ids(), "seed " + seed + ": skills change");
@@ -214,42 +274,36 @@ class BundledCatalogTest {
                 assertEquals(1, pairs.size(), "seed " + seed + ": exclusive pairs of " + classId);
                 assertTrue(pairs.get(0).members().stream().allMatch(member -> graph.nodes().get(member).type() == NodeType.KEYSTONE));
                 long blackHoles = graph.nodes().values().stream()
-                        .filter(node -> node.sector().equals(classId) && node.traits().amplifiesNeighbours()).count();
+                        .filter(node -> node.sector().equals(classId) && node.traits().amplifiesNeighbours() && !isGeneratedGate(node)).count();
                 assertEquals(1, blackHoles, "seed " + seed + ": black holes of " + classId);
             }
         }
     }
 
     @Test
-    void aSavedBlackHoleInsideABranchMovesOutWhenTheWorldReopens() {
+    void aSavedBlackHoleOutsideAGateMovesBackWhenTheWorldReopens() {
         Catalog catalog = catalog(WITHOUT_MODS, mod -> false);
         TreeGenerator.Result created = TreeGenerator.generate(TREE, catalog, 0, TreeDraw.EMPTY);
-        Set<String> blackHoles = created.graph().orElseThrow().nodes().values().stream()
-                .filter(node -> node.traits().amplifiesNeighbours()).map(SkillNodeDefinition::id).collect(Collectors.toSet());
-        TreeDraw misplaced = new TreeDraw(created.draw().classes().stream().map(drawn -> blackHoleAtABranchStart(drawn, blackHoles)).toList());
-        assertFalse(misplaced.equals(created.draw()), "a black hole was moved to the start of a branch");
+        TreeDraw misplaced = new TreeDraw(created.draw().classes().stream().map(BundledCatalogTest::blackHoleOnAnArc).toList());
+        assertFalse(misplaced.equals(created.draw()), "a black hole was moved onto an arc");
         TreeGenerator.Result reopened = TreeGenerator.generate(TREE, catalog, 0, misplaced);
         assertTrue(reopened.graph().isPresent(), () -> reopened.report().issues().toString());
+        assertEquals(created.graph().orElseThrow().ids(), reopened.graph().orElseThrow().ids());
     }
 
-    private static TreeDraw.ClassDraw blackHoleAtABranchStart(TreeDraw.ClassDraw drawn, Set<String> blackHoles) {
-        Map<String, TreeDraw.RibDraw> ribs = new TreeMap<>(drawn.ribs());
-        Optional<String> tipRib = ribs.entrySet().stream().filter(rib -> rib.getValue().notable()
-                .filter(choice -> blackHoles.contains(CatalogEntryParser.notableNodeId(choice.theme(), choice.notable()))).isPresent())
-                .map(Map.Entry::getKey).findFirst();
-        if (tipRib.isEmpty()) {
+    private static TreeDraw.ClassDraw blackHoleOnAnArc(TreeDraw.ClassDraw drawn) {
+        Map<String, TreeDraw.Placement> placements = new TreeMap<>(drawn.placements());
+        Optional<String> gate = placements.entrySet().stream()
+                .filter(entry -> entry.getValue().role() == TreeDraw.Role.GATE && !entry.getValue().isGenerated()).map(Map.Entry::getKey).findFirst();
+        Optional<String> arc = placements.entrySet().stream()
+                .filter(entry -> entry.getKey().contains("/arc_") && entry.getValue().role() == TreeDraw.Role.NOTABLE).map(Map.Entry::getKey).findFirst();
+        if (gate.isEmpty() || arc.isEmpty()) {
             return drawn;
         }
-        Optional<String> openedRib = ribs.entrySet().stream()
-                .filter(rib -> !rib.getKey().equals(tipRib.get()) && rib.getValue().opening().isPresent()).map(Map.Entry::getKey).findFirst();
-        if (openedRib.isEmpty()) {
-            return drawn;
-        }
-        TreeDraw.RibDraw tip = ribs.get(tipRib.get());
-        TreeDraw.RibDraw opened = ribs.get(openedRib.get());
-        ribs.put(tipRib.get(), new TreeDraw.RibDraw(tip.opening(), tip.middle(), opened.opening(), tip.minors()));
-        ribs.put(openedRib.get(), new TreeDraw.RibDraw(tip.notable(), opened.middle(), opened.notable(), opened.minors()));
-        return new TreeDraw.ClassDraw(drawn.classId(), drawn.trunk(), ribs, drawn.keystones());
+        TreeDraw.Placement blackHole = placements.get(gate.get());
+        placements.put(gate.get(), placements.get(arc.get()));
+        placements.put(arc.get(), blackHole);
+        return new TreeDraw.ClassDraw(drawn.classId(), placements, drawn.keystones());
     }
 
     @Test

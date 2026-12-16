@@ -32,6 +32,11 @@ public final class TreeScreenQa {
         });
     }
 
+    public static void hoverNothing(SkillTreeScreen screen) {
+        screen.simulatedMouseX = -screen.width;
+        screen.simulatedMouseY = -screen.height;
+    }
+
     public static void hoverAt(SkillTreeScreen screen, String nodeId, double widthFraction, double heightFraction) {
         ClientSkillState.graph().flatMap(graph -> graph.node(nodeId)).ifPresent(node -> {
             double screenX = screen.width * widthFraction;
@@ -86,6 +91,22 @@ public final class TreeScreenQa {
 
     public static void showHelp(SkillTreeScreen screen) {
         screen.panel = SkillTreeScreen.Panel.HELP;
+    }
+
+    public static void openClassList(SkillTreeScreen screen) {
+        if (!screen.hud.classList().isOpen()) {
+            screen.hud.classList().toggle();
+        }
+        hoverNothing(screen);
+    }
+
+    public static boolean pickSecondClass(SkillTreeScreen screen) {
+        ClassList list = screen.hud.classList();
+        double x = list.centerX();
+        double y = list.rowCenterY(1);
+        screen.simulatedMouseX = x;
+        screen.simulatedMouseY = y;
+        return screen.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
     }
 
     public static void showStats(SkillTreeScreen screen) {

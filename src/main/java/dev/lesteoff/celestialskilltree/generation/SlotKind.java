@@ -4,9 +4,11 @@ import dev.lesteoff.celestialskilltree.graph.NodeType;
 
 public enum SlotKind {
     HUB(NodeType.ROOT),
-    TRUNK(NodeType.MINOR),
-    RIB(NodeType.MINOR),
-    RIB_END(NodeType.NOTABLE),
+    ARC(NodeType.MINOR),
+    STAIR(NodeType.MINOR),
+    GATE(NodeType.NOTABLE),
+    MOON(NodeType.MINOR),
+    MOON_TIP(NodeType.NOTABLE),
     KEYSTONE(NodeType.KEYSTONE),
     PORTAL(NodeType.PORTAL);
 
