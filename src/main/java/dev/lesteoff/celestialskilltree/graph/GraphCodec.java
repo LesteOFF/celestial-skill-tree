@@ -21,11 +21,13 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 public final class GraphCodec {
-    public static final int FORMAT = 3;
+    public static final int FORMAT = 6;
     public static final int MAX_BYTES = 900 * 1024;
     private static final int MAX_INFLATED = 16 * 1024 * 1024;
+    private static final int NO_COLOR = -1;
     private static final int MAX_SECTORS = 64;
     private static final int MAX_GROUPS = 1024;
+    private static final int MAX_IMAGES = 1024;
     private static final int MAX_STRINGS = 4096;
     private static final int MAX_CONDITION_PARAMETERS = 16;
 
@@ -49,6 +51,8 @@ public final class GraphCodec {
             writeAll(out, graph.exclusiveGroups().values(), GraphCodec::writeGroup);
             writeAll(out, graph.nodes().values(), GraphCodec::writeNode);
             writeAll(out, graph.connections(), GraphCodec::writeConnection);
+            out.writeUTF(graph.startView().orElse(""));
+            writeAll(out, graph.images(), GraphCodec::writeImage);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
@@ -69,7 +73,9 @@ public final class GraphCodec {
             List<ExclusiveGroup> groups = readAll(in, MAX_GROUPS, GraphCodec::readGroup);
             List<SkillNodeDefinition> nodes = readAll(in, GraphParser.MAX_NODES, GraphCodec::readNode);
             List<SkillConnection> connections = readAll(in, GraphParser.MAX_CONNECTIONS, GraphCodec::readConnection);
-            return new SkillGraphSnapshot(treeId, nodes, connections, sectors, groups);
+            Optional<String> startView = optional(in.readUTF());
+            List<TreeImage> images = readAll(in, MAX_IMAGES, GraphCodec::readImage);
+            return new SkillGraphSnapshot(treeId, nodes, connections, sectors, groups, startView, images);
         }
     }
 
@@ -147,6 +153,9 @@ public final class GraphCodec {
         out.writeDouble(node.traits().neighbourMultiplier());
         out.writeUTF(node.traits().hiddenUntil().orElse(""));
         out.writeBoolean(node.traits().toggleable());
+        out.writeDouble(node.size());
+        out.writeInt(node.color().orElse(NO_COLOR));
+        out.writeUTF(node.mirrorOf().orElse(""));
     }
 
     private static SkillNodeDefinition readNode(DataInputStream in) throws IOException {
@@ -167,8 +176,12 @@ public final class GraphCodec {
         String cluster = in.readUTF();
         Optional<String> exclusiveGroup = optional(in.readUTF());
         NodeTraits traits = new NodeTraits(in.readDouble(), optional(in.readUTF()), in.readBoolean());
+        double size = in.readDouble();
+        int color = in.readInt();
+        Optional<String> mirrorOf = optional(in.readUTF());
         return new SkillNodeDefinition(id, tree, sector, type, position, name, description, icon, frame, cost, maxRank,
-                requirements, effects, tags, cluster, exclusiveGroup, traits);
+                requirements, effects, tags, cluster, exclusiveGroup, traits, size,
+                color == NO_COLOR ? Optional.empty() : Optional.of(color), mirrorOf);
     }
 
     private static NodeType readNodeType(DataInputStream in) throws IOException {
@@ -197,6 +210,7 @@ public final class GraphCodec {
         writeAll(out, connection.points(), GraphCodec::writePoint);
         out.writeBoolean(connection.bridge());
         out.writeUTF(connection.corridor().orElse(""));
+        out.writeBoolean(connection.hidden());
     }
 
     private static SkillConnection readConnection(DataInputStream in) throws IOException {
@@ -207,7 +221,25 @@ public final class GraphCodec {
         String style = in.readUTF();
         List<Vec2> points = readAll(in, GraphParser.MAX_POINTS, GraphCodec::readPoint);
         boolean bridge = in.readBoolean();
-        return new SkillConnection(id, a, b, directed, style, points, bridge, optional(in.readUTF()));
+        Optional<String> corridor = optional(in.readUTF());
+        boolean hidden = in.readBoolean();
+        return new SkillConnection(id, a, b, directed, style, points, bridge, corridor, hidden);
+    }
+
+    private static void writeImage(DataOutputStream out, TreeImage image) throws IOException {
+        out.writeUTF(image.id());
+        out.writeUTF(image.texture());
+        out.writeUTF(image.text());
+        writePoint(out, image.position());
+        out.writeDouble(image.width());
+        out.writeDouble(image.height());
+        out.writeDouble(image.rotation());
+        out.writeUTF(image.align());
+    }
+
+    private static TreeImage readImage(DataInputStream in) throws IOException {
+        return new TreeImage(in.readUTF(), in.readUTF(), in.readUTF(), readPoint(in),
+                in.readDouble(), in.readDouble(), in.readDouble(), in.readUTF());
     }
 
     private static void writeEffect(DataOutputStream out, SkillEffect effect) throws IOException {
@@ -237,6 +269,12 @@ public final class GraphCodec {
             if (trigger.condition().isPresent()) {
                 writeCondition(out, trigger.condition().get());
             }
+        } else if (effect instanceof SkillEffect.Seasoning seasoning) {
+            out.writeUTF(seasoning.id());
+            out.writeUTF(seasoning.effect());
+            out.writeInt(seasoning.durationTicks());
+            out.writeInt(seasoning.amplifier());
+            out.writeUTF(seasoning.itemTag().orElse(""));
         }
     }
 
@@ -248,6 +286,7 @@ public final class GraphCodec {
                     in.readDouble(), readCondition(in));
             case "damage_modifier" -> readDamageModifier(in);
             case "trigger" -> readTrigger(in);
+            case "seasoning" -> new SkillEffect.Seasoning(in.readUTF(), in.readUTF(), in.readInt(), in.readInt(), optional(in.readUTF()));
             default -> throw new IOException("unknown effect type " + type);
         };
     }
