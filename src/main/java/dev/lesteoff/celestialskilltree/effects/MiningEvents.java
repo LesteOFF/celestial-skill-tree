@@ -20,6 +20,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class MiningEvents {
     private static final double MIN_MINING_MULTIPLIER = 0.1;
+    private static final float UNSUITED_TOOL_SPEED = 1f;
     private static final Map<UUID, PendingWear> PENDING_WEAR = new HashMap<>();
 
     private MiningEvents() {
@@ -28,8 +29,13 @@ public final class MiningEvents {
     private record PendingWear(ItemStack stack, int damageBefore, double roll) {
     }
 
+    public static boolean isMiningTool(ItemStack stack) {
+        return stack.is(ModTags.itemTag(ServerConfig.MINING_TOOL_TAG.get()));
+    }
+
     private static boolean isEligibleMiningTool(ItemStack tool, BlockState state) {
-        return tool.is(ModTags.itemTag(ServerConfig.MINING_TOOL_TAG.get())) && tool.isCorrectToolForDrops(state);
+        return isMiningTool(tool) && tool.isCorrectToolForDrops(state)
+                && (state.requiresCorrectToolForDrops() || tool.getDestroySpeed(state) > UNSUITED_TOOL_SPEED);
     }
 
     @SubscribeEvent

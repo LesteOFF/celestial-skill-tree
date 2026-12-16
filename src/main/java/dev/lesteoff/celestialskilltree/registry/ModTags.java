@@ -11,6 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 
 public final class ModTags {
+    public static final TagKey<Item> BOWS = item("bows");
     public static final TagKey<Item> BONUS_HARVEST = item("bonus_harvest");
     public static final TagKey<DamageType> MAGIC = TagKey.create(Registries.DAMAGE_TYPE,
             new ResourceLocation(CelestialSkillTree.MODID, "magic"));
