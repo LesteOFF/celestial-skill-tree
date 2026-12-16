@@ -83,7 +83,8 @@ class EffectPhrasesTest {
                 condition("target_type", Map.of("tag", "celestialskilltree:dragons")), condition("wet", Map.of()),
                 condition("astral_attuned", Map.of("constellation", "astralsorcery:discidia")),
                 condition("astral_discovered", Map.of("constellation", "astralsorcery:armara")),
-                condition("astral_attuned", Map.of()), condition("astral_tier", Map.of("tier", "luminance")));
+                condition("astral_attuned", Map.of()), condition("astral_tier", Map.of("tier", "luminance")),
+                condition("food_level_at_least", Map.of("amount", 16.0)));
         assertEquals(Condition.TYPES.size() + 2, conditions.size());
         for (Condition condition : conditions) {
             SkillEffect effect = new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, condition);
@@ -99,5 +100,12 @@ class EffectPhrasesTest {
                 english(new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, conditions.get(21))));
         assertEquals("+1 Armadura após alcançar luminance no Astral Sorcery.",
                 portuguese(new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, conditions.get(22))));
+    }
+
+    @Test
+    void aSeasoningNamesTheLevelOfItsEffect() {
+        SkillEffect strongSpicy = new SkillEffect.Seasoning("spicy", "minecraft:strength", 400, 1, Optional.empty());
+        assertEquals("food you cook gets the Spicy seasoning: Strength II for 20s.", english(strongSpicy));
+        assertEquals("sua comida ganha o tempero Apimentado: Força II por 20s.", portuguese(strongSpicy));
     }
 }

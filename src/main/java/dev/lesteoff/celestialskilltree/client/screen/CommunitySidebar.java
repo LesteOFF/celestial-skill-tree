@@ -295,7 +295,7 @@ final class CommunitySidebar {
         double radius = HEADER_ICON / 2.0;
         GraphRenderer.drawNodeFrame(graphics, GraphRenderer.frameTex("notable"), centerX, centerY, radius,
                 CommunityConstellation.status(star) == StarStatus.LIT);
-        GraphRenderer.draw(graphics, GraphRenderer.iconTex(star.icon()), centerX, centerY, radius * 0.6);
+        GraphRenderer.drawIcon(graphics, star.icon(), centerX, centerY, radius * 0.6);
     }
 
     private void drawMark(GuiGraphics graphics, boolean open, int right, int top) {

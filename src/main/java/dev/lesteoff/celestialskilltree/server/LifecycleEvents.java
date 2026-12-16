@@ -75,6 +75,7 @@ public final class LifecycleEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SkillRequests.forget(player);
+            EditorSessions.forget(player);
             TreeViewers.forget(player);
             EffectEngine.forget(player);
             CombatEvents.forget(player.getUUID());

@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.network;
 
+import dev.lesteoff.celestialskilltree.editor.EditorCodec;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
@@ -18,9 +19,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.IntStream;
 
 public final class Payloads {
     static final int NODE_ID_LENGTH = 64;
@@ -165,6 +168,156 @@ public final class Payloads {
 
         public static ToggleNode decode(FriendlyByteBuf buf) {
             return new ToggleNode(buf.readUUID(), buf.readVarLong(), buf.readVarInt(), readNodeId(buf));
+        }
+    }
+
+    public record EditorOpen(byte[] files, int treeRevision, boolean unsaved) {
+        public EditorOpen(byte[] files, int treeRevision) {
+            this(files, treeRevision, false);
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeByteArray(files);
+            buf.writeVarInt(treeRevision);
+            buf.writeBoolean(unsaved);
+        }
+
+        public static EditorOpen decode(FriendlyByteBuf buf) {
+            return new EditorOpen(buf.readByteArray(EditorCodec.MAX_PACKED_BYTES), buf.readVarInt(), buf.readBoolean());
+        }
+    }
+
+    public record EditorChooseStart() {
+        public void encode(FriendlyByteBuf buf) {
+        }
+
+        public static EditorChooseStart decode(FriendlyByteBuf buf) {
+            return new EditorChooseStart();
+        }
+    }
+
+    public record EditorConfirmSwitch() {
+        public void encode(FriendlyByteBuf buf) {
+        }
+
+        public static EditorConfirmSwitch decode(FriendlyByteBuf buf) {
+            return new EditorConfirmSwitch();
+        }
+    }
+
+    public record EditorStart(boolean fromScratch) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeBoolean(fromScratch);
+        }
+
+        public static EditorStart decode(FriendlyByteBuf buf) {
+            return new EditorStart(buf.readBoolean());
+        }
+    }
+
+    public record EditorSwitchAccepted() {
+        public void encode(FriendlyByteBuf buf) {
+        }
+
+        public static EditorSwitchAccepted decode(FriendlyByteBuf buf) {
+            return new EditorSwitchAccepted();
+        }
+    }
+
+    public record EditorApply(UUID requestId, int expectedTreeRevision, byte[] changedFiles) {
+        public List<EditorApplyPart> parts() {
+            int count = Math.max(1, (changedFiles.length + EditorApplyPart.MAX_BYTES - 1) / EditorApplyPart.MAX_BYTES);
+            return IntStream.range(0, count).mapToObj(index -> new EditorApplyPart(requestId, expectedTreeRevision, index, count,
+                    Arrays.copyOfRange(changedFiles, index * EditorApplyPart.MAX_BYTES,
+                            Math.min(changedFiles.length, (index + 1) * EditorApplyPart.MAX_BYTES)))).toList();
+        }
+    }
+
+    public record EditorApplyPart(UUID requestId, int expectedTreeRevision, int index, int count, byte[] bytes) {
+        public static final int MAX_BYTES = 30_000;
+        public static final int MAX_PARTS = (EditorCodec.MAX_PACKED_BYTES + MAX_BYTES - 1) / MAX_BYTES;
+
+        public boolean last() {
+            return index == count - 1;
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeVarInt(expectedTreeRevision);
+            buf.writeVarInt(index);
+            buf.writeVarInt(count);
+            buf.writeByteArray(bytes);
+        }
+
+        public static EditorApplyPart decode(FriendlyByteBuf buf) {
+            EditorApplyPart part = new EditorApplyPart(buf.readUUID(), buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+                    buf.readByteArray(MAX_BYTES));
+            if (part.count < 1 || part.count > MAX_PARTS || part.index < 0 || part.index >= part.count) {
+                throw new DecoderException("Part " + part.index + " of " + part.count + " is out of range");
+            }
+            return part;
+        }
+    }
+
+    public record EditorResult(UUID requestId, boolean ok, List<String> errors, List<String> warnings) {
+        public static final int MAX_LINES = 64;
+        public static final int MAX_LINE = 512;
+
+        public static EditorResult of(UUID requestId, boolean ok, List<String> errors, List<String> warnings) {
+            return new EditorResult(requestId, ok, fit(errors), fit(warnings));
+        }
+
+        private static List<String> fit(List<String> lines) {
+            return lines.stream().limit(MAX_LINES).map(line -> line.length() > MAX_LINE ? line.substring(0, MAX_LINE) : line).toList();
+        }
+
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeUUID(requestId);
+            buf.writeBoolean(ok);
+            writeLines(buf, errors);
+            writeLines(buf, warnings);
+        }
+
+        public static EditorResult decode(FriendlyByteBuf buf) {
+            return new EditorResult(buf.readUUID(), buf.readBoolean(), readLines(buf), readLines(buf));
+        }
+
+        private static void writeLines(FriendlyByteBuf buf, List<String> lines) {
+            writeList(buf, lines, MAX_LINES, (out, line) -> out.writeUtf(line, MAX_LINE));
+        }
+
+        private static List<String> readLines(FriendlyByteBuf buf) {
+            return readList(buf, MAX_LINES, in -> in.readUtf(MAX_LINE));
+        }
+    }
+
+    public record EditorClose() {
+        public void encode(FriendlyByteBuf buf) {
+        }
+
+        public static EditorClose decode(FriendlyByteBuf buf) {
+            return new EditorClose();
+        }
+    }
+
+    public record EditorGrant(String nodeId, boolean owned, boolean withPrevious) {
+        public void encode(FriendlyByteBuf buf) {
+            writeNodeId(buf, nodeId);
+            buf.writeBoolean(owned);
+            buf.writeBoolean(withPrevious);
+        }
+
+        public static EditorGrant decode(FriendlyByteBuf buf) {
+            return new EditorGrant(readNodeId(buf), buf.readBoolean(), buf.readBoolean());
+        }
+    }
+
+    public record EditorReload() {
+        public void encode(FriendlyByteBuf buf) {
+        }
+
+        public static EditorReload decode(FriendlyByteBuf buf) {
+            return new EditorReload();
         }
     }
 

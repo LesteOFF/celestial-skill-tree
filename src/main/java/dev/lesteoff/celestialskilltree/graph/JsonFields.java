@@ -7,7 +7,7 @@ import com.google.gson.JsonObject;
 import java.util.Optional;
 
 public final class JsonFields {
-    private static final double MAX_MAGNITUDE = 1_000;
+    public static final double MAX_MAGNITUDE = 1_000;
 
     private final JsonObject json;
     private final String source;

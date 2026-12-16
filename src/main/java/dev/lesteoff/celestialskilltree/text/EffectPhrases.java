@@ -47,6 +47,9 @@ public final class EffectPhrases {
         if (effect instanceof SkillEffect.Trigger) {
             return Tone.NEUTRAL;
         }
+        if (effect instanceof SkillEffect.Seasoning) {
+            return Tone.GAIN;
+        }
         throw new IllegalStateException("Unexpected effect " + effect);
     }
 
@@ -68,6 +71,11 @@ public final class EffectPhrases {
         }
         if (effect instanceof SkillEffect.Trigger trigger) {
             return trigger(trigger);
+        }
+        if (effect instanceof SkillEffect.Seasoning seasoning) {
+            return Phrase.of("effect.seasoning", new Named(Named.Kind.SEASONING, seasoning.id()),
+                    new Named(Named.Kind.MOB_EFFECT, seasoning.effect()), new Literal(Numbers.roman(seasoning.amplifier() + 1)),
+                    seconds(seasoning.durationTicks()));
         }
         throw new IllegalStateException("Unexpected effect " + effect);
     }
@@ -115,6 +123,7 @@ public final class EffectPhrases {
             case "blink_behind_target", "web_target" -> Phrase.of("effect.action." + action.type());
             case "area_effect" -> Phrase.of("effect.action.area_effect", new Named(Named.Kind.MOB_EFFECT, action.effect()),
                     new Literal(Numbers.roman(action.amplifier() + 1)), seconds(action.durationTicks()), plain(action.amount()));
+            case "grow_area", "grant_experience" -> Phrase.of("effect.action." + action.type(), plain(action.amount()));
             case "gust", "pull", "sunstrike", "burst", "launch_target", "smite_target", "lunge", "chaos_target" -> Phrase.of("effect.action." + action.type(), plain(action.amount()));
             case "cheat_death" -> Phrase.of(countedHearts("effect.action.cheat_death", action.amount()), plain(action.amount()),
                     plain(action.amount() / HEALTH_PER_HEART));
@@ -139,6 +148,7 @@ public final class EffectPhrases {
         }
         return switch (type) {
             case "below_y" -> Phrase.of(key, plain(condition.number("y")));
+            case "food_level_at_least" -> Phrase.of(key, plain(condition.number("amount")));
             case "target_type" -> Phrase.of(key, new Named(Named.Kind.ENTITY_TAG, condition.string("tag")));
             case "in_dimension" -> Phrase.of(key, new Literal(condition.string("dimension")));
             case "in_biome_tag" -> Phrase.of(key, new Literal(condition.string("tag")));

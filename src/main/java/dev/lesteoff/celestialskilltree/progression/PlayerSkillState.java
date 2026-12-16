@@ -256,6 +256,26 @@ public final class PlayerSkillState {
         netGrantedPoints += paidCost;
     }
 
+    public void grantForEditor(String id, boolean asStartingRoot) {
+        if (!allocations.containsKey(id)) {
+            reclaim(id, 1, 0);
+        }
+        if (asStartingRoot && startingRoot == null) {
+            startingRoot = id;
+        }
+        bumpRevision();
+    }
+
+    public void revokeForEditor(String id) {
+        if (allocations.containsKey(id)) {
+            forfeit(id);
+            if (id.equals(startingRoot)) {
+                startingRoot = null;
+            }
+            bumpRevision();
+        }
+    }
+
     void rename(String from, String to) {
         Allocation allocation = allocations.remove(from);
         if (allocation != null) {
@@ -269,7 +289,7 @@ public final class PlayerSkillState {
         }
     }
 
-    void setStartingRoot(String id) {
+    public void setStartingRoot(String id) {
         this.startingRoot = id;
     }
 

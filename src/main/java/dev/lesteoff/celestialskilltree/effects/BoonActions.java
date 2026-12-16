@@ -1,12 +1,14 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
+import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -24,7 +26,9 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.common.util.BlockSnapshot;
@@ -118,6 +122,21 @@ final class BoonActions {
         BlockPos feet = target.blockPosition();
         if (level.getBlockState(feet).isAir() && mayPlace(player, level, feet)) {
             level.setBlockAndUpdate(feet, Blocks.COBWEB.defaultBlockState());
+        }
+    }
+
+    static void growArea(ServerPlayer player, double radius) {
+        ServerLevel level = player.serverLevel();
+        int reach = (int) radius;
+        for (BlockPos pos : BlockPos.betweenClosed(player.blockPosition().offset(-reach, -reach, -reach),
+                player.blockPosition().offset(reach, reach, reach))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.is(ModTags.QUICKENING_TARGETS) && state.getBlock() instanceof BonemealableBlock crop
+                    && crop.isValidBonemealTarget(level, pos, state, false)
+                    && crop.isBonemealSuccess(level, level.random, pos, state) && mayPlace(player, level, pos)) {
+                crop.performBonemeal(level, level.random, pos.immutable(), state);
+                level.sendParticles(ParticleTypes.HAPPY_VILLAGER, pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5, 4, 0.3, 0.3, 0.3, 0);
+            }
         }
     }
 

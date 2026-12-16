@@ -1,0 +1,51 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.sun_and_soil",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_sun_and_soil.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.movement_speed",
+        "operation": "add_multiplied_base",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "farmers_vigor",
+      "name": "skill.celestialskilltree.colonist.farmers_vigor.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_farmers_vigor.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_harvest",
+          "cooldown_ticks": 400,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:haste",
+            "duration_ticks": 200,
+            "amplifier": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "bright",
+      "name": "skill.celestialskilltree.colonist.bright.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_bright.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "bright",
+          "effect": "minecraft:night_vision",
+          "duration_ticks": 1200,
+          "amplifier": 0,
+          "item_tag": "celestialskilltree:bright_meals"
+        }
+      ]
+    }
+  ]
+}

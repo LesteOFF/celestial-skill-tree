@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.client.ClientScreens;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.ClientViewers;
 import dev.lesteoff.celestialskilltree.client.PlayerGestures;
+import dev.lesteoff.celestialskilltree.client.editor.EditorState;
 
 final class ClientHandlers {
     private ClientHandlers() {
@@ -39,5 +40,25 @@ final class ClientHandlers {
 
     static void open(Payloads.OpenScreen openScreen) {
         ClientSkillState.onOpen(openScreen);
+    }
+
+    static void editorOpen(Payloads.EditorOpen open) {
+        EditorState.onOpen(open);
+    }
+
+    static void editorChooseStart() {
+        EditorState.onChooseStart();
+    }
+
+    static void editorConfirmSwitch() {
+        EditorState.onConfirmSwitch();
+    }
+
+    static void editorClose() {
+        EditorState.onExit();
+    }
+
+    static void editorResult(Payloads.EditorResult result) {
+        EditorState.onResult(result);
     }
 }

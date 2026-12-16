@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
+import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.RejectReason;
@@ -21,6 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 final class TreeHud {
@@ -79,6 +81,7 @@ final class TreeHud {
 
     private final Actions actions;
     private final SkyTabs tabs = new SkyTabs();
+    private final ClassList classList = new ClassList();
     private Font font;
     private SkillButton buyButton;
     private SkillButton statsButton;
@@ -129,7 +132,23 @@ final class TreeHud {
     boolean covers(double mouseX, double mouseY) {
         return searchIsland.contains(mouseX, mouseY) || dock.contains(mouseX, mouseY) || tabs.contains(mouseX, mouseY)
                 || bottomIsland.contains(mouseX, mouseY)
-                || confirmButton.visible && pendingIsland.contains(mouseX, mouseY);
+                || confirmButton.visible && pendingIsland.contains(mouseX, mouseY) || classList.contains(mouseX, mouseY);
+    }
+
+    ClassList classList() {
+        return classList;
+    }
+
+    Optional<ClassList.Row> classAt(double mouseX, double mouseY) {
+        return classList.rowAt(mouseX, mouseY);
+    }
+
+    boolean scrollClasses(double mouseX, double mouseY, double amount) {
+        if (!classList.contains(mouseX, mouseY)) {
+            return false;
+        }
+        classList.scroll(amount);
+        return true;
     }
 
     void layout(Font font, int width, int height, Consumer<AbstractWidget> add) {
@@ -164,7 +183,8 @@ final class TreeHud {
     private void addDock(Consumer<AbstractWidget> add) {
         statsButton = icon(HudSprites.STATS, "show_stats", actions::toggleStats, add);
         signButton = icon(HudSprites.SIGN, "sign", actions::openSign, add);
-        tools = List.of(statsButton, signButton, icon(HudSprites.HOME, "home", actions::home, add),
+        tools = List.of(statsButton, signButton, icon(HudSprites.CLASSES, "classes", classList::toggle, add),
+                icon(HudSprites.HOME, "home", actions::home, add),
                 icon(HudSprites.FIT, "fit", actions::fit, add), icon(HudSprites.HELP, "help", actions::toggleHelp, add));
         arrangeDock();
     }
@@ -268,9 +288,18 @@ final class TreeHud {
         graphics.drawString(font, String.valueOf(pointsLeft), pointsX + HudSprites.ICON_SIZE + ICON_TEXT_GAP, bottomIsland.y() + TEXT_TOP,
                 pointsLeft > 0 ? Palette.GOLD : Palette.textDim(), true);
         ProgressBar.render(graphics, font, xpLeft, xpRight, bottomIsland.y() + ISLAND_HEIGHT / 2, mouseX, mouseY);
+        renderClassList(graphics, mouseX, mouseY);
         boolean overPoints = mouseX >= pointsX && mouseX < pointsX + pointsWidth && bottomIsland.contains(mouseX, mouseY);
         if (overPoints) {
             TooltipPanel.render(graphics, font, font.split(pointsTooltip, TOOLTIP_WIDTH), mouseX, mouseY);
+        }
+    }
+
+    private void renderClassList(GuiGraphics graphics, int mouseX, int mouseY) {
+        Optional<SkillGraphSnapshot> graph = ClientSkillState.graph();
+        Optional<PlayerSkillState> state = ClientSkillState.state();
+        if (graph.isPresent() && state.isPresent()) {
+            classList.render(graphics, font, graph.get(), state.get(), bottomIsland.y() - ISLAND_GAP, mouseX, mouseY);
         }
     }
 
