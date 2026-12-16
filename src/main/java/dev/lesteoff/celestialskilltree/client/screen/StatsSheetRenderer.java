@@ -53,7 +53,6 @@ final class StatsSheetRenderer {
     private static final int COUNT_GAP = 3;
     private static final float ABOVE_WIDGETS = 400;
     private static final String ARROW = " → ";
-    private static final String ELLIPSIS = "…";
     private static final String TIMES = "×";
 
     private interface Line {
@@ -167,7 +166,7 @@ final class StatsSheetRenderer {
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             GraphRenderer.draw(graphics, stat.icon(), left + ICON_SIZE / 2.0, top + TEXT_HEIGHT / 2.0 - 0.5, ICON_SIZE / 2.0);
             drawValue(graphics, font, left + INNER_WIDTH - TREE_COLUMN, top);
-            String label = fitted(font, stat.label().getString(), labelSpace(font));
+            String label = GuiText.fitted(font, stat.label().getString(), labelSpace(font));
             graphics.drawString(font, label, left + LABEL_LEFT, top, Palette.textDim(), true);
             String bonus = stat.treeBonus().orElse("–");
             graphics.drawString(font, bonus, left + INNER_WIDTH - font.width(bonus), top,
@@ -194,10 +193,6 @@ final class StatsSheetRenderer {
             }
             x -= font.width(stat.value());
             graphics.drawString(font, stat.value(), x, top, Palette.TEXT, true);
-        }
-
-        private static String fitted(Font font, String text, int width) {
-            return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width(ELLIPSIS)) + ELLIPSIS;
         }
     }
 

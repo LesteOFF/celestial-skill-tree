@@ -2,6 +2,8 @@ package dev.lesteoff.celestialskilltree.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.client.editor.EditorScreen;
+import dev.lesteoff.celestialskilltree.client.editor.EditorState;
 import dev.lesteoff.celestialskilltree.client.render.FallingStarRenderer;
 import dev.lesteoff.celestialskilltree.client.screen.GuiSprites;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
@@ -76,13 +78,21 @@ public final class ClientSetup {
             }
             while (OPEN_KEY.consumeClick()) {
                 if (minecraft.player != null && minecraft.screen == null) {
-                    ClientScreens.open(false);
+                    openTree(minecraft);
                 }
             }
             while (BOON_KEY.consumeClick()) {
                 if (minecraft.player != null && minecraft.screen == null) {
                     ClientRequests.send(new Payloads.UseBoon());
                 }
+            }
+        }
+
+        private static void openTree(Minecraft minecraft) {
+            if (EditorState.editing()) {
+                minecraft.setScreen(new EditorScreen());
+            } else {
+                ClientScreens.open(false);
             }
         }
 
@@ -100,6 +110,7 @@ public final class ClientSetup {
             viewedSectorKey = "";
             ClientViewers.clear();
             ClientSkillState.reset();
+            EditorState.close();
         }
     }
 }

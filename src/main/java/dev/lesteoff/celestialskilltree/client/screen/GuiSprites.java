@@ -35,8 +35,16 @@ public final class GuiSprites {
         SPRITES.clear();
     }
 
+    public static boolean exists(ResourceLocation sprite) {
+        return Minecraft.getInstance().getResourceManager().getResource(texture(sprite)).isPresent();
+    }
+
+    private static ResourceLocation texture(ResourceLocation sprite) {
+        return new ResourceLocation(sprite.getNamespace(), "textures/gui/sprites/" + sprite.getPath() + ".png");
+    }
+
     private static Sprite load(ResourceLocation sprite) {
-        ResourceLocation texture = new ResourceLocation(sprite.getNamespace(), "textures/gui/sprites/" + sprite.getPath() + ".png");
+        ResourceLocation texture = texture(sprite);
         ResourceLocation metadata = new ResourceLocation(texture.getNamespace(), texture.getPath() + ".mcmeta");
         return new Sprite(texture, Minecraft.getInstance().getResourceManager().getResource(metadata)
                 .flatMap(resource -> readScaling(metadata, resource)).orElse(Stretch.INSTANCE));

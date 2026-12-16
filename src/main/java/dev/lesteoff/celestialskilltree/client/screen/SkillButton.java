@@ -8,9 +8,9 @@ import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-final class SkillButton extends Button {
-    static final ButtonSprites PLAIN = new ButtonSprites(HudSprites.BUTTON, HudSprites.BUTTON_DISABLED, HudSprites.BUTTON_HIGHLIGHTED);
-    static final ButtonSprites PRIMARY = new ButtonSprites(HudSprites.BUTTON_PRIMARY, HudSprites.BUTTON_DISABLED,
+public final class SkillButton extends Button {
+    public static final ButtonSprites PLAIN = new ButtonSprites(HudSprites.BUTTON, HudSprites.BUTTON_DISABLED, HudSprites.BUTTON_HIGHLIGHTED);
+    public static final ButtonSprites PRIMARY = new ButtonSprites(HudSprites.BUTTON_PRIMARY, HudSprites.BUTTON_DISABLED,
             HudSprites.BUTTON_PRIMARY_HIGHLIGHTED);
     static final ButtonSprites BUY = new ButtonSprites(HudSprites.BUTTON_BUY, HudSprites.BUTTON_BUY_DISABLED,
             HudSprites.BUTTON_BUY_HIGHLIGHTED);
@@ -20,16 +20,16 @@ final class SkillButton extends Button {
     private ButtonSprites sprites;
     private ResourceLocation icon;
 
-    SkillButton(int x, int y, int width, int height, Component label, OnPress onPress) {
+    public SkillButton(int x, int y, int width, int height, Component label, OnPress onPress) {
         this(x, y, width, height, label, onPress, PLAIN);
     }
 
-    SkillButton(int x, int y, int width, int height, Component label, OnPress onPress, ButtonSprites sprites) {
+    public SkillButton(int x, int y, int width, int height, Component label, OnPress onPress, ButtonSprites sprites) {
         super(x, y, width, height, label, onPress, DEFAULT_NARRATION);
         this.sprites = sprites;
     }
 
-    static SkillButton icon(int x, int y, int size, ResourceLocation icon, Component label, OnPress onPress) {
+    public static SkillButton icon(int x, int y, int size, ResourceLocation icon, Component label, OnPress onPress) {
         SkillButton button = new SkillButton(x, y, size, size, label, onPress);
         button.icon = icon;
         return button;
@@ -39,7 +39,7 @@ final class SkillButton extends Button {
         this.icon = icon;
     }
 
-    void setSprites(ButtonSprites sprites) {
+    public void setSprites(ButtonSprites sprites) {
         this.sprites = sprites;
     }
 

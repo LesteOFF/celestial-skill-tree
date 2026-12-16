@@ -112,10 +112,10 @@ final class PanelRenderer {
         }
         int markX = left + width - PADDING;
         if (scrollOffset > 0) {
-            graphics.drawString(font, MORE_ABOVE, markX, top + TEXT_TOP, Palette.GOLD, true);
+            graphics.drawString(font, MORE_ABOVE, markX, top + TEXT_TOP, Palette.textDim(), true);
         }
         if (scrollOffset + visibleLines < wrapped.size()) {
-            graphics.drawString(font, MORE_BELOW, markX, top + TEXT_TOP + (visibleLines - 1) * LINE_HEIGHT, Palette.GOLD, true);
+            graphics.drawString(font, MORE_BELOW, markX, top + TEXT_TOP + (visibleLines - 1) * LINE_HEIGHT, Palette.textDim(), true);
         }
         layoutButtons(view.actions(), left, top + height - BUTTON_HEIGHT - BUTTON_BOTTOM_GAP, width);
         buttons.forEach(button -> drawButton(graphics, font, button, mouseX, mouseY));
