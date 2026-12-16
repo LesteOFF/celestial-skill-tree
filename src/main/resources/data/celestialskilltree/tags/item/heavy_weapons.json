@@ -238,6 +238,26 @@
     {
       "id": "avaritia:infinity_sword",
       "required": false
+    },
+    {
+      "id": "hephaestus_tools:sledge_hammer",
+      "required": false
+    },
+    {
+      "id": "hephaestus_tools:scythe",
+      "required": false
+    },
+    {
+      "id": "silentgear:spear",
+      "required": false
+    },
+    {
+      "id": "silentgear:trident",
+      "required": false
+    },
+    {
+      "id": "silentgear:mace",
+      "required": false
     }
   ]
 }
