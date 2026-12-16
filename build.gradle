@@ -38,7 +38,7 @@ minecraft {
 
     runs {
         configureEach {
-            workingDirectory project.file('run')
+            workingDirectory project.file('extras/run-1.20.1')
             property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'info'
             property 'mixin.env.remapRefMap', 'true'
@@ -69,12 +69,12 @@ minecraft {
 
         mpqaServer {
             parent runs.server
-            workingDirectory project.file('run_mpqa/server')
+            workingDirectory project.file('extras/run_mpqa-1.20.1/server')
         }
 
         mpqaAlpha {
             parent runs.client
-            workingDirectory project.file('run_mpqa/alpha')
+            workingDirectory project.file('extras/run_mpqa-1.20.1/alpha')
             args '--username', 'Alpha'
             property 'celestialskilltree.mpqa', (project.findProperty('mpqaAlpha') ?: 'alpha').toString()
             property 'celestialskilltree.mpqa.address', '127.0.0.1:25565'
@@ -82,7 +82,7 @@ minecraft {
 
         mpqaBeta {
             parent runs.client
-            workingDirectory project.file('run_mpqa/beta')
+            workingDirectory project.file('extras/run_mpqa-1.20.1/beta')
             args '--username', 'Beta'
             property 'celestialskilltree.mpqa', (project.findProperty('mpqaBeta') ?: 'beta').toString()
             property 'celestialskilltree.mpqa.address', '127.0.0.1:25566'

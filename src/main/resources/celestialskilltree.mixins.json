@@ -5,10 +5,13 @@
   "refmap": "celestialskilltree.refmap.json",
   "compatibilityLevel": "JAVA_17",
   "mixins": [
+    "ContainerQuickMoveMixin",
     "EntityMixin",
     "ExplosionMixin",
+    "ItemStackCraftedMixin",
     "LevelMixin",
     "LivingEntityMixin",
+    "MerchantResultSlotMixin",
     "PlayerMixin"
   ],
   "client": [
