@@ -184,6 +184,16 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - Learned ranks show as amber pips, the color of learned skills, and gold now only marks what you can learn.
 - Existing worlds draw the tree again once. Skills you can still reach stay, and the rest give their points back.
 
+### Fixed
+
+- Hammers, paxels, excavators, mattocks, saws, sickles and shears from Silent Gear now get Mining Speed and Tool
+  Preservation. The tooltip already listed these bonuses on most of them, but they had no effect.
+- Spears, tridents and maces from Silent Gear count as heavy weapons, and its bow and crossbow now work with the
+  skills that ask for one.
+- Hephaestus Tools now show Mining Speed and Tool Preservation in the tooltip. They already had the bonuses. Its
+  sledge hammer and scythe count as heavy weapons.
+- Shears and other items that had a tree bonus without showing it now list it in the tooltip.
+
 ### Coming later
 
 - Other tree shapes are on the way, for players who liked the old one better.
