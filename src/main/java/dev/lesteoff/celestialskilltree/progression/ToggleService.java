@@ -9,7 +9,8 @@ public final class ToggleService {
     private ToggleService() {
     }
 
-    public static Optional<RejectReason> rejection(SkillGraphSnapshot graph, PlayerSkillState state, String nodeId) {
+    public static Optional<RejectReason> rejection(SkillGraphSnapshot graph, PlayerSkillState state, String askedId) {
+        String nodeId = graph.canonical(askedId);
         Optional<SkillNodeDefinition> node = graph.node(nodeId);
         if (node.isEmpty()) {
             return Optional.of(RejectReason.UNKNOWN_NODE);
@@ -20,7 +21,8 @@ public final class ToggleService {
         return node.get().traits().toggleable() ? Optional.empty() : Optional.of(RejectReason.NOT_TOGGLEABLE);
     }
 
-    public static Optional<RejectReason> toggle(SkillGraphSnapshot graph, PlayerSkillState state, String nodeId) {
+    public static Optional<RejectReason> toggle(SkillGraphSnapshot graph, PlayerSkillState state, String askedId) {
+        String nodeId = graph.canonical(askedId);
         Optional<RejectReason> rejection = rejection(graph, state, nodeId);
         if (rejection.isEmpty()) {
             state.setDisabled(nodeId, !state.isDisabled(nodeId));

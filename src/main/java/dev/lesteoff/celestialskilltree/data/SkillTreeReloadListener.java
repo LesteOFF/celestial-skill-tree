@@ -6,8 +6,6 @@ import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
-import dev.lesteoff.celestialskilltree.editor.EditorDocument;
-import dev.lesteoff.celestialskilltree.editor.TreeFolder;
 import dev.lesteoff.celestialskilltree.generation.CatalogEditor;
 import dev.lesteoff.celestialskilltree.generation.CatalogParser;
 import dev.lesteoff.celestialskilltree.generation.CatalogSources;
@@ -122,14 +120,6 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
                 }
             } catch (Exception unreadable) {
                 errors.add(directory + "/" + id + " (pack " + resource.sourcePackId() + "): unreadable JSON: " + unreadable.getMessage());
-            }
-        });
-        TreeFolder.configFiles(directory, errors).forEach((path, file) -> {
-            String id = EditorDocument.Folder.id(path);
-            if (ModRequirement.isMet(file, isModLoaded)) {
-                files.put(id, file);
-            } else {
-                files.remove(id);
             }
         });
         return files;

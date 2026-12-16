@@ -22,7 +22,8 @@ public final class RefundService {
     private RefundService() {
     }
 
-    public static Plan plan(SkillGraphSnapshot graph, PlayerSkillState state, String nodeId, boolean enabled) {
+    public static Plan plan(SkillGraphSnapshot graph, PlayerSkillState state, String askedId, boolean enabled) {
+        String nodeId = graph.canonical(askedId);
         if (!enabled) {
             return Plan.reject(RejectReason.REFUND_DISABLED, nodeId);
         }
@@ -47,7 +48,8 @@ public final class RefundService {
         return new Plan(true, Optional.empty(), nodeId, List.copyOf(removed), refund);
     }
 
-    public static Plan apply(SkillGraphSnapshot graph, PlayerSkillState state, String nodeId, boolean enabled) {
+    public static Plan apply(SkillGraphSnapshot graph, PlayerSkillState state, String askedId, boolean enabled) {
+        String nodeId = graph.canonical(askedId);
         Plan planned = plan(graph, state, nodeId, enabled);
         if (!planned.ok()) {
             return planned;

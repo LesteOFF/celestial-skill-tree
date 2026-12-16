@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.graph;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,6 +24,10 @@ public final class GraphValidator {
             case ROOT -> 15.0;
             case PORTAL -> 30.0;
         };
+    }
+
+    public static double radius(SkillNodeDefinition node) {
+        return radius(node.type()) * node.size();
     }
 
     public ValidationReport validate(SkillGraphSnapshot graph) {
@@ -71,9 +76,6 @@ public final class GraphValidator {
         for (SkillNodeDefinition node : graph.nodes().values()) {
             if (!ids.contains(node.sector())) {
                 report.error("skill_nodes/" + node.id(), "sector", "unknown sector '" + node.sector() + "'");
-            }
-            if (node.isRoot() && graph.sectors().stream().noneMatch(sector -> sector.root().equals(node.id()))) {
-                report.error("skill_nodes/" + node.id(), "type", "root node is not the root of any sector");
             }
         }
     }
@@ -162,13 +164,11 @@ public final class GraphValidator {
     }
 
     private static void checkReachability(SkillGraphSnapshot graph, ValidationReport report) {
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, Set.of());
-            for (String id : graph.ids()) {
-                if (!seen.contains(id) && !standsAlone(graph, id)) {
-                    report.error("skill_nodes/" + id, "", "not reachable from root '" + root + "'");
-                    return;
-                }
+        Set<String> seen = reachAll(graph, graph.roots(), Set.of());
+        for (String id : graph.ids()) {
+            if (!seen.contains(id) && !standsAlone(graph, id)) {
+                report.error("skill_nodes/" + id, "", "not reachable from any root");
+                return;
             }
         }
     }
@@ -179,13 +179,11 @@ public final class GraphValidator {
         if (exclusive.isEmpty()) {
             return;
         }
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, exclusive);
-            for (String id : graph.ids()) {
-                if (!exclusive.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                    report.error("skill_nodes/" + id, "", "only reachable through an exclusive choice (from '" + root + "')");
-                    return;
-                }
+        Set<String> seen = reachAll(graph, graph.roots(), exclusive);
+        for (String id : graph.ids()) {
+            if (!exclusive.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
+                report.error("skill_nodes/" + id, "", "only reachable through an exclusive choice");
+                return;
             }
         }
     }
@@ -196,13 +194,11 @@ public final class GraphValidator {
         if (blackHoles.isEmpty()) {
             return;
         }
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, (from, next) -> !graph.amplifies(from, next));
-            for (String id : graph.ids()) {
-                if (!blackHoles.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                    report.error("skill_nodes/" + id, "", "only reachable through a black hole, which would seal it (from '" + root + "')");
-                    return;
-                }
+        Set<String> seen = reachAll(graph, graph.roots(), (from, next) -> !graph.amplifies(from, next));
+        for (String id : graph.ids()) {
+            if (!blackHoles.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
+                report.error("skill_nodes/" + id, "", "only reachable through a black hole, which would seal it");
+                return;
             }
         }
     }
@@ -221,13 +217,11 @@ public final class GraphValidator {
         if (hidden.isEmpty()) {
             return;
         }
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, hidden);
-            for (String id : graph.ids()) {
-                if (!hidden.contains(id) && !seen.contains(id)) {
-                    report.error("skill_nodes/" + id, "", "only reachable through a hidden skill (from '" + root + "')");
-                    return;
-                }
+        Set<String> seen = reachAll(graph, graph.roots(), hidden);
+        for (String id : graph.ids()) {
+            if (!hidden.contains(id) && !seen.contains(id)) {
+                report.error("skill_nodes/" + id, "", "only reachable through a hidden skill");
+                return;
             }
         }
     }
@@ -237,10 +231,15 @@ public final class GraphValidator {
     }
 
     static Set<String> reach(SkillGraphSnapshot graph, String start, Set<String> blocked) {
-        return reach(graph, start, (from, next) -> !blocked.contains(from) || from.equals(start));
+        return reachAll(graph, List.of(start), blocked);
     }
 
-    private static Set<String> reach(SkillGraphSnapshot graph, String start, BiPredicate<String, String> canStep) {
+    private static Set<String> reachAll(SkillGraphSnapshot graph, Collection<String> starts, Set<String> blocked) {
+        Set<String> startSet = Set.copyOf(starts);
+        return reachAll(graph, starts, (from, next) -> !blocked.contains(from) || startSet.contains(from));
+    }
+
+    private static Set<String> reachAll(SkillGraphSnapshot graph, Collection<String> starts, BiPredicate<String, String> canStep) {
         Map<String, List<String>> forward = new HashMap<>();
         for (SkillConnection connection : graph.connections()) {
             forward.computeIfAbsent(connection.a(), from -> new ArrayList<>()).add(connection.b());
@@ -248,10 +247,19 @@ public final class GraphValidator {
                 forward.computeIfAbsent(connection.b(), from -> new ArrayList<>()).add(connection.a());
             }
         }
+        for (SkillNodeDefinition node : graph.nodes().values()) {
+            node.mirrorOf().ifPresent(original -> {
+                forward.computeIfAbsent(node.id(), from -> new ArrayList<>()).add(original);
+                forward.computeIfAbsent(original, from -> new ArrayList<>()).add(node.id());
+            });
+        }
         Set<String> seen = new HashSet<>();
         Deque<String> frontier = new ArrayDeque<>();
-        seen.add(start);
-        frontier.add(start);
+        for (String start : starts) {
+            if (seen.add(start)) {
+                frontier.add(start);
+            }
+        }
         while (!frontier.isEmpty()) {
             String current = frontier.poll();
             for (String next : forward.getOrDefault(current, List.of())) {
@@ -298,7 +306,7 @@ public final class GraphValidator {
             for (int j = i + 1; j < nodes.size(); j++) {
                 SkillNodeDefinition node = nodes.get(i);
                 SkillNodeDefinition other = nodes.get(j);
-                double clearance = radius(node.type()) + radius(other.type()) + OVERLAP_MARGIN;
+                double clearance = radius(node) + radius(other) + OVERLAP_MARGIN;
                 if (node.position().distanceTo(other.position()) < clearance) {
                     report.warn("skill_nodes/" + node.id(), "position", "visually overlaps '" + other.id() + "'");
                 }

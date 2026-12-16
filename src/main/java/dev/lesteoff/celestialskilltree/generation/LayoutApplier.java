@@ -47,7 +47,7 @@ public final class LayoutApplier {
         List<SkillConnection> connections = withoutRemoved(generated.connections(), overrides.removed(), report);
         overrides.added().forEach(link -> addLink(connections, nodes, link, report));
         return new SkillGraphSnapshot(generated.treeId(), nodes.values(), connections, generated.sectors(),
-                List.copyOf(generated.exclusiveGroups().values()));
+                List.copyOf(generated.exclusiveGroups().values()), generated.startView(), generated.images());
     }
 
     private static void addLoose(SkillGraphSnapshot generated, LayoutOverrides overrides, Map<String, SkillNodeDefinition> nodes,

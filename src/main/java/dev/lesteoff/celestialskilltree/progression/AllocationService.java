@@ -7,6 +7,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +53,8 @@ public final class AllocationService {
     private AllocationService() {
     }
 
-    public static BatchResult validate(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> request) {
+    public static BatchResult validate(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> asked) {
+        List<String> request = withoutRepeatedMirrors(graph, asked);
         Set<String> ids = new TreeSet<>(request);
         Optional<Rejection> malformed = malformedRequest(graph, state, request, ids);
         if (malformed.isPresent()) {
@@ -105,6 +107,20 @@ public final class AllocationService {
             return Optional.of(new Rejection(RejectReason.MULTIPLE_STARTING_ROOTS, "", String.valueOf(roots)));
         }
         return Optional.empty();
+    }
+
+    private static List<String> withoutRepeatedMirrors(SkillGraphSnapshot graph, Collection<String> asked) {
+        Set<String> named = new HashSet<>(asked);
+        Set<String> mirrored = new HashSet<>();
+        List<String> request = new ArrayList<>();
+        for (String id : asked) {
+            String original = graph.canonical(id);
+            boolean mirror = !original.equals(id);
+            if (!mirror || !named.contains(original) && mirrored.add(original)) {
+                request.add(original);
+            }
+        }
+        return request;
     }
 
     public static BatchResult confirm(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> request) {
@@ -264,7 +280,7 @@ public final class AllocationService {
             this.graph = graph;
             this.holdings = Holdings.of(graph, state);
             this.needsStartingRoot = state.startingRoot().isEmpty();
-            this.remaining = new TreeSet<>(request);
+            this.remaining = new TreeSet<>(graph.canonical(request));
             this.remaining.removeAll(holdings.nodeIds());
         }
 

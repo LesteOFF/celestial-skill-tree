@@ -30,6 +30,7 @@ public final class WorldSkillData extends SavedData {
     private static final String PATRON_NAME = "name";
     private static final String PATRON_STARS = "stars";
     private static final String TREE_DRAW = "tree_draw";
+    private static final String TREE_ORIGIN = "tree_origin";
     private static final String TREE_SIZE = "tree_size";
     private static final String TREE_RINGS = "tree_rings";
     public static final int NO_LIMIT = 0;
@@ -43,6 +44,7 @@ public final class WorldSkillData extends SavedData {
     private Map<String, Long> communityStars = Map.of();
     private final Map<UUID, CommunityProgress.Patron> patrons = new HashMap<>();
     private String treeDraw = "";
+    private TreeOrigin treeOrigin = TreeOrigin.UNDECIDED;
     private int treeSize = NO_LIMIT;
     private int treeRings = NO_LIMIT;
     private long skyDay = SkyEventSchedule.UNSCHEDULED;
@@ -50,6 +52,10 @@ public final class WorldSkillData extends SavedData {
 
     public static WorldSkillData of(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(new Factory<>(WorldSkillData::new, WorldSkillData::load), FILE_NAME);
+    }
+
+    public static WorldSkillData loadFromTag(CompoundTag tag, HolderLookup.Provider registries) {
+        return load(tag, registries);
     }
 
     private static WorldSkillData load(CompoundTag tag, HolderLookup.Provider registries) {
@@ -65,6 +71,9 @@ public final class WorldSkillData extends SavedData {
                     new CommunityProgress.Patron(patron.getString(PATRON_NAME), amounts(patron.getCompound(PATRON_STARS))));
         }
         data.treeDraw = tag.getString(TREE_DRAW);
+        data.treeOrigin = tag.contains(TREE_ORIGIN)
+                ? TreeOrigin.byName(tag.getString(TREE_ORIGIN)).orElseGet(() -> legacyOrigin(data.treeDraw))
+                : legacyOrigin(data.treeDraw);
         data.treeSize = tag.getInt(TREE_SIZE);
         data.treeRings = tag.getInt(TREE_RINGS);
         data.skyDay = scheduledDay(tag, SKY_DAY);
@@ -82,6 +91,10 @@ public final class WorldSkillData extends SavedData {
         CompoundTag tag = new CompoundTag();
         amounts.forEach(tag::putLong);
         return tag;
+    }
+
+    private static TreeOrigin legacyOrigin(String treeDraw) {
+        return treeDraw.isEmpty() ? TreeOrigin.UNDECIDED : TreeOrigin.DRAWN;
     }
 
     private static long scheduledDay(CompoundTag tag, String key) {
@@ -107,6 +120,7 @@ public final class WorldSkillData extends SavedData {
         });
         tag.put(COMMUNITY_PATRONS, patronList);
         tag.putString(TREE_DRAW, treeDraw);
+        tag.putString(TREE_ORIGIN, treeOrigin.serializedName());
         tag.putInt(TREE_SIZE, treeSize);
         tag.putInt(TREE_RINGS, treeRings);
         tag.putLong(SKY_DAY, skyDay);
@@ -168,6 +182,15 @@ public final class WorldSkillData extends SavedData {
 
     public void setTreeRings(int rings) {
         treeRings = rings;
+        setDirty();
+    }
+
+    public TreeOrigin treeOrigin() {
+        return treeOrigin;
+    }
+
+    public void setTreeOrigin(TreeOrigin origin) {
+        treeOrigin = origin;
         setDirty();
     }
 
