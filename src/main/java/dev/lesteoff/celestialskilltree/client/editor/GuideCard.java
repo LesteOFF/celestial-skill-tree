@@ -10,52 +10,71 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.List;
 
 final class GuideCard {
-    private static final int PAD = 8;
     private static final int ICON = HudSprites.TOOL_ICON_SIZE;
     private static final int ICON_GAP = 6;
     private static final int STEP_GAP = 5;
-    private static final int TITLE_GAP = 8;
+    private static final int TITLE_GAP = 7;
+    private static final int BOTTOM_GAP = 12;
 
     private record Step(ResourceLocation icon, String key) {
     }
 
-    private static final List<Step> STEPS = List.of(new Step(HudSprites.EDITOR_MOVE, "empty.click"), new Step(HudSprites.EDITOR_PIN, "empty.drag"),
-            new Step(HudSprites.EDITOR_ADD, "empty.create"), new Step(HudSprites.EDITOR_LINK, "empty.link"),
-            new Step(HudSprites.EDITOR_CATALOG, "empty.catalog"), new Step(HudSprites.EDITOR_APPLY, "empty.apply"));
+    private static final List<Step> STEPS = List.of(new Step(EditorIcons.MOVE, "empty.click"), new Step(EditorIcons.MOVE, "empty.drag"),
+            new Step(EditorIcons.PLUS, "empty.create"), new Step(EditorIcons.LINK, "empty.link"),
+            new Step(EditorIcons.CHECK, "empty.apply"));
 
     private int left;
     private int top;
-    private int width;
+    private int columnOffset;
     private int height;
     private List<List<FormattedCharSequence>> wrapped = List.of();
 
-    void place(Font font, int cardLeft, int cardTop, int cardWidth) {
+    void place(Font font, int cardLeft, int cardTop, int columnWidth, int columnGap) {
         left = cardLeft;
         top = cardTop;
-        width = cardWidth;
-        int textWidth = width - 2 * PAD - ICON - ICON_GAP;
+        columnOffset = columnWidth + columnGap;
+        int textWidth = columnWidth - ICON - ICON_GAP;
         wrapped = STEPS.stream().map(step -> font.split(EditorGui.text(step.key()), textWidth)).toList();
-        height = 2 * PAD + font.lineHeight + TITLE_GAP + wrapped.stream().mapToInt(lines -> Math.max(ICON, lines.size() * font.lineHeight) + STEP_GAP)
-                .sum() - STEP_GAP;
+        int stepsHeight = Math.max(columnHeight(font, 0, firstColumnSize()), columnHeight(font, firstColumnSize(), STEPS.size()));
+        height = font.lineHeight + TITLE_GAP + stepsHeight + BOTTOM_GAP;
     }
 
-    boolean contains(double mouseX, double mouseY) {
-        return mouseX >= left && mouseX < left + width && mouseY >= top && mouseY < top + height;
+    int height() {
+        return height;
     }
 
     void render(GuiGraphics graphics, Font font) {
-        EditorGui.panel(graphics, left, top, width, height);
-        graphics.drawString(font, EditorGui.text("empty.title"), left + PAD, top + PAD, Palette.HEADING, true);
-        int y = top + PAD + font.lineHeight + TITLE_GAP;
-        for (int index = 0; index < STEPS.size(); index++) {
-            List<FormattedCharSequence> lines = wrapped.get(index);
-            EditorGui.icon(graphics, STEPS.get(index).icon(), left + PAD, y - (ICON - font.lineHeight) / 2 - 1, ICON);
+        graphics.drawString(font, EditorGui.text("shortcuts.col.start"), left, top, Palette.HEADING, false);
+        renderColumn(graphics, font, 0, firstColumnSize(), left);
+        renderColumn(graphics, font, firstColumnSize(), STEPS.size(), left + columnOffset);
+    }
+
+    private static int firstColumnSize() {
+        return (STEPS.size() + 1) / 2;
+    }
+
+    private int stepHeight(Font font, int index) {
+        return Math.max(ICON, wrapped.get(index).size() * font.lineHeight) + STEP_GAP;
+    }
+
+    private int columnHeight(Font font, int from, int to) {
+        int total = 0;
+        for (int index = from; index < to; index++) {
+            total += stepHeight(font, index);
+        }
+        return total - STEP_GAP;
+    }
+
+    private void renderColumn(GuiGraphics graphics, Font font, int from, int to, int x) {
+        int y = top + font.lineHeight + TITLE_GAP;
+        for (int index = from; index < to; index++) {
+            EditorGui.icon(graphics, STEPS.get(index).icon(), x, y - (ICON - font.lineHeight) / 2 - 1, ICON);
             int lineY = y;
-            for (FormattedCharSequence line : lines) {
-                graphics.drawString(font, line, left + PAD + ICON + ICON_GAP, lineY, index == STEPS.size() - 1 ? Palette.GOLD : Palette.TEXT, false);
+            for (FormattedCharSequence line : wrapped.get(index)) {
+                graphics.drawString(font, line, x + ICON + ICON_GAP, lineY, Palette.TEXT, false);
                 lineY += font.lineHeight;
             }
-            y += Math.max(ICON, lines.size() * font.lineHeight) + STEP_GAP;
+            y += stepHeight(font, index);
         }
     }
 }

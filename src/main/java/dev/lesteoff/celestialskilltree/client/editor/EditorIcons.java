@@ -13,8 +13,31 @@ import java.util.Optional;
 
 final class EditorIcons {
     static final int SIZE = 16;
+    static final int SMALL_SIZE = 12;
     private static final String FOLDER = "hud/icon/editor/";
     private static final Map<String, Optional<ResourceLocation>> KNOWN = new HashMap<>();
+    static final ResourceLocation PLUS = line("plus");
+    static final ResourceLocation MINUS = line("minus");
+    static final ResourceLocation CHECK = line("check");
+    static final ResourceLocation CLOSE = line("close");
+    static final ResourceLocation TRASH = line("trash");
+    static final ResourceLocation LINK = line("link");
+    static final ResourceLocation MOVE = line("move");
+    static final ResourceLocation UNDO = line("undo");
+    static final ResourceLocation REDO = line("redo");
+    static final ResourceLocation RELOAD = line("reload");
+    static final ResourceLocation UP = line("up");
+    static final ResourceLocation DOWN = line("down");
+    static final ResourceLocation CHEVRON = line("chev");
+    static final ResourceLocation SEARCH = line("search");
+    static final ResourceLocation HELP = line("help");
+    static final ResourceLocation COPY = line("copy");
+    static final ResourceLocation PANEL_LEFT = line("panel_left");
+    static final ResourceLocation PANEL_RIGHT = line("panel_right");
+
+    static ResourceLocation line(String name) {
+        return ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "hud/icon/line/" + name);
+    }
 
     private EditorIcons() {
     }
@@ -32,8 +55,12 @@ final class EditorIcons {
     }
 
     static void draw(GuiGraphics graphics, ResourceLocation icon, int x, int y) {
+        draw(graphics, icon, x, y, SIZE);
+    }
+
+    static void draw(GuiGraphics graphics, ResourceLocation icon, int x, int y, int size) {
         RenderSystem.enableBlend();
-        graphics.blitSprite(icon, x, y, SIZE, SIZE);
+        graphics.blitSprite(icon, x, y, size, size);
         RenderSystem.disableBlend();
     }
 

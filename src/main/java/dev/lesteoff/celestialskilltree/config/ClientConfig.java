@@ -16,6 +16,7 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue DETAILED_TOOLTIPS;
     public static final ModConfigSpec.BooleanValue HIGH_CONTRAST;
     public static final ModConfigSpec.EnumValue<PanelSide> COMMUNITY_PANEL_SIDE;
+    public static final ModConfigSpec.BooleanValue EDITOR_TOUR_SEEN;
 
     public enum PanelSide {
         LEFT, RIGHT
@@ -47,6 +48,10 @@ public final class ClientConfig {
         builder.push("feedback");
         UI_SOUND_VOLUME = builder.comment("Volume of the skill tree interface sounds; 0 mutes them")
                 .defineInRange("uiSoundVolume", 0.5, 0.0, 1.0);
+        builder.pop();
+        builder.push("editor");
+        EDITOR_TOUR_SEEN = builder.comment("The tree editor already showed its first-use tour; set to false to see it again")
+                .define("tourSeen", false);
         builder.pop();
         SPEC = builder.build();
     }

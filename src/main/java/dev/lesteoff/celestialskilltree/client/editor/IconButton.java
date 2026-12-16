@@ -1,9 +1,5 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import dev.lesteoff.celestialskilltree.client.render.Palette;
-import dev.lesteoff.celestialskilltree.client.screen.SkillButton;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -14,6 +10,7 @@ final class IconButton extends Button {
     private static final int INSET = 3;
     private static final int LABEL_GAP = 5;
     private static final float INACTIVE_SHADE = 0.4f;
+    private static final int ICON_MARGIN = 2;
 
     interface Icon {
         Icon NONE = (graphics, x, y) -> false;
@@ -28,7 +25,10 @@ final class IconButton extends Button {
         }
     }
 
+    enum Style { FIELD, GHOST, LINK, DANGER, SECONDARY, PRIMARY }
+
     private final Icon icon;
+    private Style style = Style.FIELD;
     private boolean chosen;
     private boolean quiet;
     private boolean centered;
@@ -67,27 +67,90 @@ final class IconButton extends Button {
         return this;
     }
 
+    IconButton style(Style style) {
+        this.style = style;
+        return this;
+    }
+
+    private void renderFrame(GuiGraphics graphics) {
+        boolean hot = active && isHoveredOrFocused();
+        int x = getX();
+        int y = getY();
+        if (style == Style.PRIMARY) {
+            graphics.fill(x, y, x + width, y + height, !active ? EditorGui.RAISE : hot ? EditorGui.CHOSEN : EditorGui.ACCENT_SOFT);
+            return;
+        }
+        if (chosen && style == Style.FIELD) {
+            graphics.fill(x, y, x + width, y + height, EditorGui.ACCENT_SOFT);
+            graphics.renderOutline(x, y, width, height, EditorGui.ACCENT);
+            return;
+        }
+        if (chosen) {
+            graphics.fill(x, y, x + width, y + height, EditorGui.CHOSEN);
+            return;
+        }
+        switch (style) {
+            case FIELD -> {
+                graphics.fill(x, y, x + width, y + height, EditorGui.FIELD_FILL);
+                graphics.renderOutline(x, y, width, height, hot ? EditorGui.FIELD_BORDER_HOVER : EditorGui.FIELD_BORDER);
+            }
+            case SECONDARY -> {
+                graphics.fill(x, y, x + width, y + height, EditorGui.RAISE);
+                graphics.renderOutline(x, y, width, height, hot ? EditorGui.FIELD_BORDER_HOVER : EditorGui.LINE_STRONG);
+            }
+            case GHOST -> {
+                if (hot) {
+                    graphics.fill(x, y, x + width, y + height, EditorGui.HOVER);
+                }
+            }
+            default -> {
+            }
+        }
+    }
+
+    private int textColor() {
+        if (style == Style.PRIMARY) {
+            return active ? EditorGui.ACCENT_INK : EditorGui.DISABLED;
+        }
+        if (!active) {
+            return EditorGui.DISABLED;
+        }
+        if (chosen) {
+            return 0xFFFFFFFF;
+        }
+        if (style == Style.LINK) {
+            return isHoveredOrFocused() ? 0xFFC4D9FF : EditorGui.ACCENT_INK;
+        }
+        if (style == Style.DANGER) {
+            return EditorGui.ERROR;
+        }
+        return quiet ? EditorGui.FAINT : EditorGui.TEXT;
+    }
+
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        RenderSystem.enableBlend();
-        graphics.blitSprite((chosen ? SkillButton.PRIMARY : SkillButton.PLAIN).get(active, isHoveredOrFocused()), getX(), getY(), width, height);
-        RenderSystem.disableBlend();
-        Font font = Minecraft.getInstance().font;
+        renderFrame(graphics);
+        Font font = EditorFonts.font();
         boolean labelled = width > height + LABEL_GAP;
         String text = labelled ? getMessage().getString() : "";
         int textRoom = width - 2 * INSET - EditorIcons.SIZE - LABEL_GAP;
-        String shown = compact && font.width(text) > textRoom ? "" : font.plainSubstrByWidth(text, Math.max(0, textRoom));
-        int content = EditorIcons.SIZE + (shown.isEmpty() ? 0 : LABEL_GAP + font.width(shown));
+        String shown = compact && font.width(text) > textRoom ? "" : EditorGui.clip(font, text, Math.max(0, textRoom));
+        int iconSize = Math.min(EditorIcons.SIZE, height - ICON_MARGIN);
+        int content = iconSize + (shown.isEmpty() ? 0 : LABEL_GAP + font.width(shown));
         int iconX = labelled && !centered && !shown.isEmpty() ? getX() + INSET : getX() + (width - content) / 2;
-        int iconY = getY() + (height - EditorIcons.SIZE) / 2;
+        int iconY = getY() + (height - iconSize) / 2;
         float shade = active ? 1f : INACTIVE_SHADE;
         graphics.setColor(shade, shade, shade, 1f);
-        boolean drawn = icon.draw(graphics, iconX, iconY);
+        graphics.pose().pushPose();
+        graphics.pose().translate(iconX, iconY, 0);
+        float scale = iconSize / (float) EditorIcons.SIZE;
+        graphics.pose().scale(scale, scale, 1f);
+        boolean drawn = icon.draw(graphics, 0, 0);
+        graphics.pose().popPose();
         graphics.setColor(1f, 1f, 1f, 1f);
         if (!shown.isEmpty()) {
-            int textX = drawn ? iconX + EditorIcons.SIZE + LABEL_GAP : iconX;
-            int color = !active ? Palette.FAINT : quiet ? Palette.textDim() : chosen ? Palette.GOLD : Palette.TEXT;
-            graphics.drawString(font, shown, textX, getY() + (height - font.lineHeight) / 2 + 1, color, false);
+            int textX = drawn ? iconX + iconSize + LABEL_GAP : iconX;
+            graphics.drawString(font, shown, textX, getY() + (height - font.lineHeight) / 2 + 1, textColor(), false);
         }
     }
 }

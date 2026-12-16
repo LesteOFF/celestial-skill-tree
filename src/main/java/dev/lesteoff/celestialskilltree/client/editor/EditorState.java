@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Optional;
 
 public final class EditorState {
+    private static final NodeClipboard CLIPBOARD = new NodeClipboard();
     private static EditorDocument document;
     private static int treeRevision;
     private static Payloads.EditorResult lastResult;
@@ -23,18 +24,29 @@ public final class EditorState {
         if (files.isEmpty()) {
             return;
         }
-        document = EditorDocument.fromText(files.get());
+        document = open.unsaved() ? EditorDocument.unsavedFromText(files.get()) : EditorDocument.fromText(files.get());
         treeRevision = open.treeRevision();
-        if (Minecraft.getInstance().screen instanceof EditorScreen screen) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.screen instanceof StartChoiceScreen) {
+            minecraft.setScreen(new EditorScreen());
+        } else if (minecraft.screen instanceof EditorScreen screen) {
             screen.reloaded();
         }
         onChange.run();
     }
 
+    public static void onChooseStart() {
+        Minecraft.getInstance().setScreen(StartChoiceScreen.chooseStart());
+    }
+
+    public static void onConfirmSwitch() {
+        Minecraft.getInstance().setScreen(StartChoiceScreen.confirmSwitch());
+    }
+
     public static void onExit() {
         close();
         Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.screen instanceof EditorScreen) {
+        if (minecraft.screen instanceof EditorScreen || minecraft.screen instanceof StartChoiceScreen) {
             minecraft.setScreen(null);
         }
     }
@@ -64,6 +76,10 @@ public final class EditorState {
         return lastResult == null ? List.of() : lastResult.errors();
     }
 
+    static NodeClipboard clipboard() {
+        return CLIPBOARD;
+    }
+
     static void listen(Runnable listener) {
         onChange = listener;
     }
@@ -71,7 +87,9 @@ public final class EditorState {
     public static void close() {
         document = null;
         lastResult = null;
+        CLIPBOARD.clear();
         Choices.forget();
+        IconCatalog.forget();
         onChange = () -> { };
     }
 }
