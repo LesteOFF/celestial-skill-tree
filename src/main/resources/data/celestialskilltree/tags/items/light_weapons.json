@@ -52,6 +52,18 @@
     {
       "id": "#farmersdelight:tools/knives",
       "required": false
+    },
+    {
+      "id": "silentgear:sword",
+      "required": false
+    },
+    {
+      "id": "silentgear:katana",
+      "required": false
+    },
+    {
+      "id": "silentgear:machete",
+      "required": false
     }
   ]
 }

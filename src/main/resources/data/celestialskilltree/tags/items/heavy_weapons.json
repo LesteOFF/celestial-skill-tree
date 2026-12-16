@@ -241,6 +241,30 @@
     {
       "id": "avaritia:infinity_sword",
       "required": false
+    },
+    {
+      "id": "tconstruct:sledge_hammer",
+      "required": false
+    },
+    {
+      "id": "tconstruct:scythe",
+      "required": false
+    },
+    {
+      "id": "tconstruct:javelin",
+      "required": false
+    },
+    {
+      "id": "silentgear:axe",
+      "required": false
+    },
+    {
+      "id": "silentgear:spear",
+      "required": false
+    },
+    {
+      "id": "silentgear:trident",
+      "required": false
     }
   ]
 }

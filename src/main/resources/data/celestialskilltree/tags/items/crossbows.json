@@ -4,6 +4,22 @@
     {
       "id": "#miapi:crossbows",
       "required": false
+    },
+    {
+      "id": "tetra:modular_crossbow",
+      "required": false
+    },
+    {
+      "id": "tconstruct:crossbow",
+      "required": false
+    },
+    {
+      "id": "tconstruct:war_pick",
+      "required": false
+    },
+    {
+      "id": "silentgear:crossbow",
+      "required": false
     }
   ]
 }
