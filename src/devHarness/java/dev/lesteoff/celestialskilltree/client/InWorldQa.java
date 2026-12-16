@@ -2,14 +2,20 @@ package dev.lesteoff.celestialskilltree.client;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
+import dev.lesteoff.celestialskilltree.data.GeneratedTree;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
 import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeRegion;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
+import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
+import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
@@ -20,12 +26,17 @@ import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
+import dev.lesteoff.celestialskilltree.registry.ModAttributes;
+import dev.lesteoff.celestialskilltree.effects.food.CookedFoodTag;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
@@ -33,15 +44,28 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelSettings;
 import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
+import net.minecraftforge.fml.ModList;
+import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
+import net.minecraftforge.client.ForgeHooksClient;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -50,13 +74,17 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 final class InWorldQa {
     private static final String WORLD = "celestialskilltree_qa";
@@ -65,6 +93,28 @@ final class InWorldQa {
     private static final String SHOT_SUFFIX = "_1280x720.png";
     private static final String GUARDIAN = "celestialskilltree:guardian";
     private static final String HUB = GUARDIAN + "/hub";
+    private static final String COLONIST = "celestialskilltree:colonist";
+    private static final String COLONIST_HUB = COLONIST + "/hub";
+    private static final String QUALITY_FOOD = "quality_food";
+    private static final String BREAD_SEASONINGS = "[{id:\"smoked\",effect:\"minecraft:resistance\",duration_ticks:400,amplifier:0},"
+            + "{id:\"spicy\",effect:\"minecraft:strength\",duration_ticks:400,amplifier:1}]";
+    private static final int MASTERWORK = 3;
+    private static final String SPICY = COLONIST + "/spicy";
+    private static final String SLOW_SIMMER = COLONIST + "/slow_simmer";
+    private static final String PRESERVES = COLONIST + "/preserves";
+    private static final String SEASONING_DURATION_NAME = "attribute.name.celestialskilltree.seasoning_duration";
+    private static final double STRONGER_DURATION_BONUS = 0.7;
+    private static final int STRONGER_SPICY_TICKS = 680;
+    private static final int RANK_UP_POINTS = 20;
+    private static final List<String> STEW_INGREDIENTS = List.of("minecraft:bowl", "minecraft:brown_mushroom", "minecraft:red_mushroom",
+            "minecraft:dandelion");
+    private static final int CRAFTING_RESULT_SLOT = 0;
+    private static final int FIRST_CRAFTING_SLOT = 1;
+    private static final int FIRST_INVENTORY_SLOT = 9;
+    private static final double COLONIST_SECTOR_ZOOM = 1.0;
+    private static final double FULL_TREE_MARGIN = 0.92;
+    private static final double COLONIST_TOOLTIP_ZOOM = 1.2;
+    private static final int SLOT_CENTER = 8;
     private static final String GATEKEEPER = GUARDIAN + "/gatekeeper";
     private static final String GATEKEEPER_THEME = "data/celestialskilltree/skill_themes/guardian/plating.json";
     private static final String RECONCILE_PACK = "qa_reconcile";
@@ -76,6 +126,10 @@ final class InWorldQa {
     private static final int WORLD_LOAD_TICKS = 2400;
     private static final int SERVER_ANSWER_TICKS = 400;
     private static final int COMMAND_TICKS = 200;
+    private static final int SMALLER_TREE = 110;
+    private static final int NEAR_THE_ASKED_SIZE = 20;
+    private static final int FEWER_RINGS = 5;
+    private static final String HIDDEN_SECTOR = "celestialskilltree:hidden";
     private static final int RELOAD_TICKS = 1200;
     private static final int SETTLE_TICKS = 10;
     private static final int SPARK_TICKS = 3;
@@ -220,11 +274,15 @@ final class InWorldQa {
     }
 
     private static Optional<List<String>> validRouteTo(String targetId) {
+        return validRouteTo(HUB, targetId);
+    }
+
+    private static Optional<List<String>> validRouteTo(String startingHub, String targetId) {
         PlayerSkillState simulated = state().copy();
         List<String> nodes = new ArrayList<>();
         if (simulated.startingRoot().isEmpty()) {
-            AllocationService.confirm(graph(), simulated, List.of(HUB));
-            nodes.add(HUB);
+            AllocationService.confirm(graph(), simulated, List.of(startingHub));
+            nodes.add(startingHub);
         }
         return PathFinder.route(graph(), simulated, List.of(), targetId).filter(PathFinder.Route::valid).map(found -> {
             nodes.addAll(found.newNodes());
@@ -233,7 +291,12 @@ final class InWorldQa {
     }
 
     private static List<String> routeTo(String targetId) {
-        return validRouteTo(targetId).orElseThrow(() -> new IllegalStateException("no valid route to " + targetId));
+        return routeTo(HUB, targetId);
+    }
+
+    private static List<String> routeTo(String startingHub, String targetId) {
+        return validRouteTo(startingHub, targetId).orElseThrow(() -> new IllegalStateException("no valid route to " + targetId
+                + ": " + PathFinder.route(graph(), state(), List.of(), targetId)));
     }
 
     private static int costOf(List<String> nodes) {
@@ -266,9 +329,15 @@ final class InWorldQa {
     }
 
     void enterWorld() {
+        enterWorld(WorldPresets.FLAT, WORLD_SEED);
+    }
+
+    void enterWorld(ResourceKey<WorldPreset> preset, long seed) {
         script.then("prepare the window", InWorldQa::prepareWindow);
         script.then("delete the previous QA world", InWorldQa::deleteWorld);
-        script.step("create a flat world", InWorldQa::createWorld, InWorldQa::joined, WORLD_LOAD_TICKS);
+        script.then("set aside a tree saved by hand", QaSavedTree::setAside);
+        script.whenFinished(QaSavedTree::restore);
+        script.step("create the world", () -> createWorld(preset, seed), InWorldQa::joined, WORLD_LOAD_TICKS);
         script.then("check the fresh player", () -> {
             healthAtJoin = maxHealth();
             script.note("joined: " + graph().nodes().size() + " skills in the tree, max health " + healthAtJoin);
@@ -298,12 +367,12 @@ final class InWorldQa {
         }
     }
 
-    private static void createWorld() {
+    private static void createWorld(ResourceKey<WorldPreset> preset, long seed) {
         ClientSkillState.reset();
         LevelSettings settings = new LevelSettings(WORLD, GameType.SURVIVAL, false, Difficulty.PEACEFUL, true, new GameRules(),
                 WorldDataConfiguration.DEFAULT);
-        minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(WORLD_SEED, false, false),
-                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value()
+        minecraft().createWorldOpenFlows().createFreshLevel(WORLD, settings, new WorldOptions(seed, preset != WorldPresets.FLAT, false),
+                registries -> registries.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(preset).value()
                         .createWorldDimensions());
     }
 
@@ -316,7 +385,413 @@ final class InWorldQa {
         QaCategory.TABS.include(this::addTabSteps);
         QaCategory.SKY.include(this::addSkySteps);
         QaCategory.SHOWCASE.include(this::addShowcaseSteps);
+        QaCategory.COLONIST.include(this::addColonistSteps);
+        QaCategory.LAYOUT.include(this::addLayoutSteps);
+        QaCategory.EDITOR.include(this::addEditorSteps);
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
+    }
+
+    private void addEditorSteps() {
+        String[] notable = new String[1];
+        Vec2[] moved = new Vec2[1];
+        AtomicReference<Optional<String>> conditional = new AtomicReference<>(Optional.empty());
+        script.step("open start choice", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
+        show("editor_start_choice", () -> { });
+        script.step("start from the current tree", EditorQa::chooseFromCurrent, EditorQa::isOpen, WORLD_LOAD_TICKS);
+        script.then("pick a notable", () -> notable[0] = EditorQa.notable());
+        show("editor_tour", () -> script.expect("the first-use tour shows", EditorQa.showTour()));
+        show("editor_tour_2", EditorQa::nextTourStop);
+        show("editor_tour_3", EditorQa::nextTourStop);
+        script.then("close the tour", EditorQa::endTour);
+        show("editor_open", () -> EditorQa.lookAt(notable[0]));
+        show("editor_selected", () -> EditorQa.select(notable[0]));
+        show("editor_player_preview", () -> script.expect("the player tooltip preview button exists", EditorQa.hoverPlayerPreview(notable[0])));
+        script.then("move the cursor back to the map", EditorQa::parkCursor);
+        show("editor_icon_picker", () -> script.expect("the icon picker opens", EditorQa.openIconPicker(notable[0])));
+        show("editor_icon_search", () -> EditorQa.typeInPicker("pot"));
+        script.then("close the icon picker", EditorQa::closeMenus);
+        show("editor_rules", () -> script.expect("the rule menu opens", EditorQa.openRuleMenu()));
+        script.then("close the rule menu", EditorQa::closeMenus);
+        show("editor_add_effect", () -> script.expect("the add effect menu opens", EditorQa.openAddEffectMenu()));
+        script.then("close the add effect menu", EditorQa::closeMenus);
+        script.then("check node panel shows kind and class",
+                () -> script.expect("node panel shows kind and class", EditorQa.nodePanelShowsKindAndClass()));
+        script.then("check copying node id",
+                () -> script.expect("copying a node id puts it on the clipboard", EditorQa.copyIdMatches(notable[0])));
+        script.step("open shortcuts", EditorQa::openShortcuts, EditorQa::isShortcutsOpen, COMMAND_TICKS);
+        show("editor_shortcuts", () -> { });
+        script.step("close shortcuts", EditorQa::closeShortcuts, EditorQa::isOpen, COMMAND_TICKS);
+        script.then("find a node with a condition", () -> {
+            conditional.set(EditorQa.conditionalNode());
+            script.expect("the tree has a node with a condition", conditional.get().isPresent());
+        });
+        show("editor_condition", () -> conditional.get().ifPresent(EditorQa::select));
+        show("editor_menu", EditorQa::openMenuAtCenter);
+        script.then("close the menu", EditorQa::closeMenus);
+        show("editor_class_menu", EditorQa::openFirstClassMenu);
+        script.then("close the class menu", EditorQa::closeMenus);
+        show("editor_create_effect_form", () -> script.expect("creating a skill with an effect opens its form",
+                EditorQa.createWithEffectOpensItsForm()));
+        script.then("undo the created skill", EditorQa::undoAll);
+        show("editor_attribute_picker", () -> {
+            script.expect("the attribute picker opens", EditorQa.openAttributePicker());
+            EditorQa.typeInPicker("cook");
+        });
+        script.then("close the attribute picker", EditorQa::closeMenus);
+        script.then("undo the attribute skill", EditorQa::undoAll);
+        show("editor_inline_name", () -> {
+            EditorQa.select(notable[0]);
+            EditorQa.startInlineNameEdit();
+            script.expect("inline name edit is active", EditorQa.isEditingName());
+        });
+        script.then("cancel inline name edit", () -> {
+            EditorQa.closeMenus();
+            script.expect("inline name edit closed on Esc", !EditorQa.isEditingName());
+        });
+        show("editor_report_error", () -> EditorQa.breakTheFirstEffectAmount(conditional.get().orElseThrow()));
+        script.then("check the local error", () -> script.expect("an amount of 5000 is refused before Apply", EditorQa.reportHasErrors()));
+        show("editor_report_fix", () -> script.expect("the report offers a fix for the amount", EditorQa.fixFromReport()));
+        script.then("check the fix", () -> script.expect("the fix clears the error", !EditorQa.reportHasErrors()));
+        script.then("undo the broken amount", EditorQa::undoAll);
+        show("editor_shapes_sizes", () -> EditorQa.applyShapesAndSizesPreview(notable[0]));
+        script.then("undo shapes and sizes", EditorQa::undoAll);
+        show("editor_curve", () -> EditorQa.applyCurvePreview(notable[0]));
+        script.then("undo curve", EditorQa::undoAll);
+        show("editor_hidden_link", () -> EditorQa.applyHiddenLinkPreview(notable[0]));
+        script.then("undo hidden link", EditorQa::undoAll);
+        show("editor_images", () -> EditorQa.applyImagesPreview(notable[0]));
+        script.then("check images preview", () -> script.expect("images preview shows image and text", EditorQa.imagesPreviewPresent()));
+        script.then("undo images preview", EditorQa::undoAll);
+        boolean[] boxOk = new boolean[1];
+        show("editor_box_select", () -> boxOk[0] = EditorQa.boxSelectsThree());
+        script.then("check box selection", () -> script.expect("box selection selects at least 3 nodes", boxOk[0]));
+        script.then("check arrow nudge", () -> {
+            EditorQa.select(notable[0]);
+            script.expect("arrow key moves selection by 1", EditorQa.arrowsMoveSelection());
+        });
+        script.then("undo the arrow nudge", EditorQa::undoAll);
+        show("editor_moved_preview", () -> moved[0] = EditorQa.dragInPreview(notable[0]));
+        script.then("check the preview moved", () -> script.expect("the preview moves the node before Apply",
+                EditorQa.previewShows(notable[0], moved[0])));
+        script.step("apply the moved notable", EditorQa::apply,
+                () -> EditorQa.treeShows(notable[0], moved[0]) && EditorQa.clean(), WORLD_LOAD_TICKS);
+        show("editor_after_apply", () -> EditorQa.select(notable[0]));
+        script.then("check the moved notable", () -> script.expect("the notable stays where it was dropped after the reload",
+                EditorQa.treeShows(notable[0], moved[0])));
+        script.step("leave the editor and reset default tree", () -> {
+            minecraft().setScreen(null);
+            command(CelestialSkillTree.MODID + " editor");
+            command(CelestialSkillTree.MODID + " tree reset confirm");
+        }, () -> !GeneratedTree.defaultTreeExists() && !EditorQa.isOpen(), WORLD_LOAD_TICKS);
+    }
+
+    private void addColonistSteps() {
+        script.then("check the colonist sector", () -> script.expect("the tree has a colonist sector",
+                graph().nodes().values().stream().anyMatch(node -> node.sector().equals(COLONIST))));
+        show("colonist_full_tree", () -> {
+            TreeScreenQa.setup(screen(), List.of(), false, false);
+            TreeScreenQa.show(screen(), fullTreeView());
+            TreeScreenQa.hoverNothing(screen());
+        });
+        show("colonist_sector", () -> {
+            TreeScreenQa.setup(screen(), List.of(), false, false);
+            TreeScreenQa.show(screen(), colonistSectorView());
+            TreeScreenQa.hoverNothing(screen());
+        });
+        show("colonist_seasoning_tooltip", () -> hoverColonistSkill("/spicy"));
+        show("colonist_strong_seasoning_tooltip", () -> hoverColonistSkill("/slow_simmer"));
+        show("colonist_trigger_tooltip", () -> hoverColonistSkill("/quickening"));
+        List.of(SPICY, SLOW_SIMMER, PRESERVES, COLONIST + (qualityFood() ? "/lucky_cook" : "/steady_hand")).forEach(this::addColonistLearnSteps);
+        show("colonist_build", () -> {
+            TreeScreenQa.setup(screen(), List.of(), true, false);
+            TreeScreenQa.zoom(screen(), 1.0, COLONIST_HUB);
+        });
+        script.then("check the cooking skill", () -> script.expect(qualityFood() ? "luck after Lucky Cook" : "cooking quality after Steady Hand",
+                qualityFood() ? player().getAttributeValue(Attributes.LUCK) > 0.4 : player().getAttributeValue(ModAttributes.COOKING_QUALITY.get()) > 0.1));
+        script.step("receive bread of every quality", () -> {
+            minecraft().setScreen(null);
+            for (int quality = 1; quality <= MASTERWORK; quality++) {
+                command("give @s minecraft:bread" + cookedNbt(quality));
+            }
+        }, () -> cookedBread(MASTERWORK).isPresent() && cookedBread(1).isPresent(), COMMAND_TICKS);
+        show("colonist_food_tooltip", () -> hoverCookedBread(2));
+        script.then("check the bread tooltip", () -> {
+            ItemStack bread = cookedBread(2).orElseThrow();
+            List<Component> lines = bread.getTooltipLines(player(), TooltipFlag.NORMAL);
+            script.note("bread tooltip text: " + lines.stream().map(Component::getString).toList());
+            script.expect("the drawn food tooltip is part of the tooltip", ForgeHooksClient.gatherTooltipComponents(bread, lines,
+                    bread.getTooltipImage(), 0, screenWidth(), screenHeight(), minecraft().font).stream()
+                    .anyMatch(component -> component.getClass().getSimpleName().equals("ClientCookedFoodTooltip")));
+            script.expect("the old star text line is gone", lines.stream().noneMatch(line -> line.getString().contains("★")));
+        });
+        show("colonist_food_details", () -> {
+            ClientConfig.DETAILED_TOOLTIPS.set(true);
+            hoverCookedBread(2);
+        });
+        script.then("go back to compact food tooltips", () -> ClientConfig.DETAILED_TOOLTIPS.set(false));
+        show("colonist_food_masterwork", () -> hoverCookedBread(MASTERWORK));
+        if (qualityFood()) {
+            addQualityFoodBreadSteps();
+        }
+        script.then("check the masterwork name", () -> {
+            String name = cookedBread(MASTERWORK).orElseThrow().getTooltipLines(player(),
+                    TooltipFlag.NORMAL).get(0).getString();
+            script.note("masterwork name: " + name);
+            boolean masterworkName = name.contains(I18n.get("gui.celestialskilltree.food.tier.masterwork"));
+            script.expect(qualityFood() ? "with Quality Food the dish keeps its plain name" : "a three-star dish carries the masterwork name",
+                    masterworkName != qualityFood());
+        });
+        addStrongerSeasoningSteps();
+    }
+
+    private void addLayoutSteps() {
+        showFullTree("layout_full_tree");
+        show("layout_colonist", () -> {
+            TreeScreenQa.setup(screen(), List.of(), false, false);
+            TreeScreenQa.show(screen(), colonistSectorView());
+            TreeScreenQa.hoverNothing(screen());
+        });
+        show("layout_gate_tooltip", () -> hoverColonistSkill(colonistFirstGate().substring(COLONIST.length())));
+        show("layout_major_tooltip", () -> hoverColonistSkill(colonistMajorPath()));
+        addColonistLearnSteps("the colonist's first gate", InWorldQa::colonistFirstGate);
+        show("layout_gate_learned", () -> {
+            TreeScreenQa.setup(screen(), List.of(), true, false);
+            TreeScreenQa.zoom(screen(), 1.0, colonistFirstGate());
+        });
+        addSmallerTreeSteps();
+    }
+
+    private void showFullTree(String name) {
+        show(name, () -> {
+            TreeScreenQa.setup(screen(), List.of(), false, false);
+            TreeScreenQa.show(screen(), fullTreeView());
+            TreeScreenQa.hoverNothing(screen());
+        });
+    }
+
+    private void addSmallerTreeSteps() {
+        script.step("make the tree smaller", () -> command("celestialskilltree tree size " + SMALLER_TREE),
+                () -> largestSector() <= SMALLER_TREE, COMMAND_TICKS);
+        script.then("check the smaller tree", () -> script.expect("the largest sector stays near " + SMALLER_TREE + ": " + largestSector(),
+                largestSector() >= SMALLER_TREE - NEAR_THE_ASKED_SIZE));
+        showFullTree("layout_size_" + SMALLER_TREE);
+        script.then("give it fewer orbits too", () -> command("celestialskilltree tree rings " + FEWER_RINGS));
+        script.pause("let the tree with fewer orbits arrive", COMMAND_TICKS / 2);
+        showFullTree("layout_size_" + SMALLER_TREE + "_rings_" + FEWER_RINGS);
+        script.then("go back to the full tree", () -> {
+            command("celestialskilltree tree size reset");
+            command("celestialskilltree tree rings reset");
+        });
+        script.step("wait for the full tree", () -> { }, () -> largestSector() > SMALLER_TREE, COMMAND_TICKS);
+        script.then("check the full tree is back", () -> script.note("full tree largest sector: " + largestSector()));
+    }
+
+    private static long largestSector() {
+        return graph().nodes().values().stream().filter(node -> node.type() != NodeType.PORTAL)
+                .collect(Collectors.groupingBy(SkillNodeDefinition::sector, Collectors.counting()))
+                .entrySet().stream().filter(entry -> !entry.getKey().equals(HIDDEN_SECTOR)).mapToLong(Map.Entry::getValue).max().orElse(0);
+    }
+
+    private static String colonistFirstGate() {
+        return graph().nodes().values().stream().filter(node -> node.sector().equals(COLONIST) && node.traits().amplifiesNeighbours())
+                .min(Comparator.comparingDouble(node -> Math.hypot(node.position().x(), node.position().y()))).orElseThrow().id();
+    }
+
+    private static String colonistMajorPath() {
+        return graph().nodes().values().stream().filter(node -> node.sector().equals(COLONIST) && node.type() == NodeType.MAJOR)
+                .map(SkillNodeDefinition::id).sorted().findFirst().orElseThrow().substring(COLONIST.length());
+    }
+
+    private void addStrongerSeasoningSteps() {
+        addRankUpSteps(SPICY, 2);
+        addRankUpSteps(SLOW_SIMMER, 3);
+        show("colonist_spicy_rank_two", () -> hoverColonistSkill("/spicy"));
+        show("colonist_slow_simmer_rank_three", () -> hoverColonistSkill("/slow_simmer"));
+        show("colonist_seasoning_duration_stats", () -> {
+            TreeScreenQa.setup(screen(), List.of(), true, false);
+            TreeScreenQa.zoom(screen(), 1.0, COLONIST_HUB);
+        });
+        script.then("check the seasoning duration in the stats panel", () -> {
+            List<String> stats = TreeScreenQa.statsText(screen());
+            script.note("stats: " + stats.stream().filter(line -> line.contains(I18n.get(SEASONING_DURATION_NAME))).toList());
+            script.expect("the stats panel lists the seasoning duration", stats.stream().anyMatch(line -> line.contains(I18n.get(SEASONING_DURATION_NAME))));
+            script.expectNear("seasoning duration from Slow Simmer 3 and Preserves", STRONGER_DURATION_BONUS,
+                    player().getAttributeValue(ModAttributes.SEASONING_DURATION.get()));
+        });
+        script.step("prepare a real dish", () -> {
+            minecraft().setScreen(null);
+            command("attribute @s celestialskilltree:cooking_quality base set 1");
+            command("attribute @s celestialskilltree:seasoning_slots base set 3");
+            STEW_INGREDIENTS.forEach(ingredient -> command("give @s " + ingredient));
+        }, () -> STEW_INGREDIENTS.stream().allMatch(ingredient -> menuSlotHolding(ingredient) >= 0), COMMAND_TICKS);
+        script.step("cook the stew in the crafting grid", () -> {
+            for (int ingredient = 0; ingredient < STEW_INGREDIENTS.size(); ingredient++) {
+                click(menuSlotHolding(STEW_INGREDIENTS.get(ingredient)), ClickType.PICKUP);
+                click(FIRST_CRAFTING_SLOT + ingredient, ClickType.PICKUP);
+            }
+            click(CRAFTING_RESULT_SLOT, ClickType.QUICK_MOVE);
+        }, () -> cookedStew().isPresent(), COMMAND_TICKS);
+        script.then("check the cooked stew", () -> {
+            CookedFood.Seasoning spicy = CookedFoodTag.read(cookedStew().orElseThrow()).orElseThrow().seasonings().stream()
+                    .filter(seasoning -> seasoning.id().equals("spicy")).findFirst().orElseThrow();
+            script.note("stew seasonings: " + CookedFoodTag.read(cookedStew().orElseThrow()));
+            script.expect("Spicy at rank 2 cooks Strength II", 1, spicy.amplifier());
+            script.expect("Slow Simmer and Preserves stretch Strength II from 20s to 34s", STRONGER_SPICY_TICKS, spicy.durationTicks());
+        });
+        show("colonist_stew_tooltip", () -> {
+            ClientConfig.DETAILED_TOOLTIPS.set(true);
+            hoverSlot(stack -> stack.is(Items.SUSPICIOUS_STEW));
+        });
+        script.step("eat the stew", () -> {
+            ClientConfig.DETAILED_TOOLTIPS.set(false);
+            minecraft().setScreen(null);
+            player().getInventory().selected = player().getInventory().findSlotMatchingItem(cookedStew().orElseThrow());
+            minecraft().options.keyUse.setDown(true);
+        }, () -> player().hasEffect(MobEffects.DAMAGE_BOOST), SERVER_ANSWER_TICKS);
+        script.then("check the strength from the stew", () -> {
+            minecraft().options.keyUse.setDown(false);
+            MobEffectInstance strength = player().getEffect(MobEffects.DAMAGE_BOOST);
+            script.note("strength after eating: " + strength);
+            script.expect("the stew gives Strength II", 1, strength.getAmplifier());
+            script.expect("the stew's Strength lasts past 34s", strength.getDuration() > STRONGER_SPICY_TICKS - SERVER_ANSWER_TICKS);
+        });
+        show("colonist_stew_eaten", () -> minecraft().setScreen(new InventoryScreen(player())));
+    }
+
+    private void addRankUpSteps(String target, int rank) {
+        script.step("receive the points to rank up " + target, () -> command("celestialskilltree player @s points add " + RANK_UP_POINTS),
+                () -> state().availablePoints() >= RANK_UP_POINTS, COMMAND_TICKS);
+        script.step("rank " + target + " up to " + rank, () -> confirm(List.of(target)), () -> {
+            if (state().rank(target) >= rank) {
+                return true;
+            }
+            if (!ClientSkillState.requestInFlight() && script.ticks() % RETRY_TICKS == 0) {
+                confirm(List.of(target));
+            }
+            return false;
+        }, SERVER_ANSWER_TICKS);
+    }
+
+    private static void click(int slot, ClickType type) {
+        minecraft().gameMode.handleInventoryMouseClick(player().inventoryMenu.containerId, slot, 0, type, player());
+    }
+
+    private static int menuSlotHolding(String item) {
+        List<Slot> slots = player().inventoryMenu.slots;
+        for (int slot = FIRST_INVENTORY_SLOT; slot < slots.size(); slot++) {
+            if (BuiltInRegistries.ITEM.getKey(slots.get(slot).getItem().getItem()).toString().equals(item)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private static Optional<ItemStack> cookedStew() {
+        return player().getInventory().items.stream().filter(stack -> stack.is(Items.SUSPICIOUS_STEW) && CookedFoodTag.read(stack).isPresent())
+                .findFirst();
+    }
+
+    private void addQualityFoodBreadSteps() {
+        script.step("receive gold Quality Food bread with seasonings", () -> {
+            minecraft().setScreen(null);
+            command("give @s minecraft:bread{quality_food:{type:\"quality_food:gold\",level:2},\"" + CookedFoodTag.KEY + "\":{quality:0,seasonings:"
+                    + BREAD_SEASONINGS + "}}");
+        }, () -> cookedBread(0).isPresent(), COMMAND_TICKS);
+        show("colonist_food_quality_food", () -> hoverCookedBread(0));
+        script.then("check the Quality Food bread", () -> {
+            ItemStack bread = cookedBread(0).orElseThrow();
+            List<Component> lines = bread.getTooltipLines(player(), TooltipFlag.NORMAL);
+            script.note("Quality Food bread tooltip text: " + lines.stream().map(Component::getString).toList());
+            ItemStack plainGold = bread.copy();
+            plainGold.removeTagKey(CookedFoodTag.KEY);
+            List<Component> plainLines = plainGold.getTooltipLines(player(), TooltipFlag.NORMAL);
+            script.note("same bread without seasonings: " + plainLines.stream().map(Component::getString).toList());
+            script.expect("seasonings hide no Quality Food text line", lines.size() >= plainLines.size());
+            List<String> plainParts = ForgeHooksClient.gatherTooltipComponents(plainGold, plainLines, plainGold.getTooltipImage(), 0, screenWidth(),
+                    screenHeight(), minecraft().font).stream().map(component -> component.getClass().getSimpleName()).toList();
+            List<String> seasonedParts = ForgeHooksClient.gatherTooltipComponents(bread, lines, bread.getTooltipImage(), 0, screenWidth(),
+                    screenHeight(), minecraft().font).stream().map(component -> component.getClass().getSimpleName()).toList();
+            script.note("tooltip parts without seasonings: " + plainParts + " / with seasonings: " + seasonedParts);
+            script.expect("seasonings hide no Quality Food tooltip part", seasonedParts.size() == plainParts.size() + 1);
+            script.expect("the drawn seasoning tooltip is still there", ForgeHooksClient.gatherTooltipComponents(bread, lines, bread.getTooltipImage(), 0,
+                    screenWidth(), screenHeight(), minecraft().font).stream()
+                    .anyMatch(component -> component.getClass().getSimpleName().equals("ClientCookedFoodTooltip")));
+        });
+    }
+
+    private static boolean qualityFood() {
+        return ModList.get().isLoaded(QUALITY_FOOD);
+    }
+
+    private void addColonistLearnSteps(String target) {
+        addColonistLearnSteps(target, () -> target);
+    }
+
+    private void addColonistLearnSteps(String label, Supplier<String> target) {
+        script.step("receive the points to reach " + label, () -> {
+            route = routeTo(COLONIST_HUB, target.get());
+            expectedCost = costOf(route);
+            command("celestialskilltree player @s points add " + Math.max(0, expectedCost - state().availablePoints()));
+        }, () -> state().availablePoints() >= expectedCost, COMMAND_TICKS);
+        script.step("learn " + label, () -> confirm(route), this::learnedRoute, SERVER_ANSWER_TICKS);
+    }
+
+    private static TreeScreenQa.View fullTreeView() {
+        List<SkillNodeDefinition> visible = graph().nodes().values().stream().filter(node -> node.traits().hiddenUntil().isEmpty()).toList();
+        double minX = visible.stream().mapToDouble(node -> node.position().x()).min().orElseThrow();
+        double maxX = visible.stream().mapToDouble(node -> node.position().x()).max().orElseThrow();
+        double minY = visible.stream().mapToDouble(node -> node.position().y()).min().orElseThrow();
+        double maxY = visible.stream().mapToDouble(node -> node.position().y()).max().orElseThrow();
+        double zoom = FULL_TREE_MARGIN * Math.min(screen().width / (maxX - minX), screen().height / (maxY - minY));
+        return new TreeScreenQa.View(zoom, (minX + maxX) / 2, (minY + maxY) / 2);
+    }
+
+    private static TreeScreenQa.View colonistSectorView() {
+        List<SkillNodeDefinition> nodes = graph().nodes().values().stream().filter(node -> node.sector().equals(COLONIST)).toList();
+        double x = nodes.stream().mapToDouble(node -> node.position().x()).average().orElseThrow();
+        double y = nodes.stream().mapToDouble(node -> node.position().y()).average().orElseThrow();
+        return new TreeScreenQa.View(COLONIST_SECTOR_ZOOM, x, y);
+    }
+
+    private static void hoverColonistSkill(String path) {
+        TreeScreenQa.setup(screen(), List.of(), false, false);
+        TreeScreenQa.zoom(screen(), COLONIST_TOOLTIP_ZOOM, COLONIST_HUB);
+        TreeScreenQa.hover(screen(), COLONIST + path);
+    }
+
+    private static Optional<ItemStack> cookedBread(int quality) {
+        return player().getInventory().items.stream().filter(stack -> hasCookedQuality(stack, quality)).findFirst();
+    }
+
+    private static boolean hasCookedQuality(ItemStack stack, int quality) {
+        return CookedFoodTag.read(stack).filter(cooked -> cooked.quality() == quality).isPresent();
+    }
+
+    private static String cookedNbt(int quality) {
+        return "{\"" + CookedFoodTag.KEY + "\":{quality:" + quality + ",seasonings:" + BREAD_SEASONINGS + "}}";
+    }
+
+    private static int screenWidth() {
+        return minecraft().getWindow().getGuiScaledWidth();
+    }
+
+    private static int screenHeight() {
+        return minecraft().getWindow().getGuiScaledHeight();
+    }
+
+    private static void hoverCookedBread(int quality) {
+        hoverSlot(stack -> hasCookedQuality(stack, quality));
+    }
+
+    private static void hoverSlot(Predicate<ItemStack> wanted) {
+        InventoryScreen inventory = new InventoryScreen(player());
+        minecraft().setScreen(inventory);
+        Slot slot = inventory.getMenu().slots.stream().filter(candidate -> wanted.test(candidate.getItem())).findFirst().orElseThrow();
+        double scale = minecraft().getWindow().getGuiScale();
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, minecraft().mouseHandler,
+                (inventory.getGuiLeft() + slot.x + SLOT_CENTER) * scale, "xpos");
+        ObfuscationReflectionHelper.setPrivateValue(MouseHandler.class, minecraft().mouseHandler,
+                (inventory.getGuiTop() + slot.y + SLOT_CENTER) * scale, "ypos");
     }
 
     private void addEconomySteps() {
@@ -648,7 +1123,8 @@ final class InWorldQa {
         script.then("capture community", () -> capture("community"));
         script.step("light the trunk and the forge", () -> LIT_COMMUNITY.forEach(star -> command("celestialskilltree world community set " + star)),
                 () -> ClientSkillState.worldRules().community().status(CLOSED_RIVAL) == CommunityProgress.StarStatus.EXCLUDED, COMMAND_TICKS);
-        script.pause("let the lit tiers draw", SETTLE_TICKS);
+        script.step("let the lit tiers draw without toasts", () -> minecraft().getToasts().clear(),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
         script.then("capture community_lit", () -> capture("community_lit"));
         script.step("fold the community panels", TreeScreenQa::toggleCommunityPanels, TreeScreenQa::communityPanelsClosed, SETTLE_TICKS);
         script.pause("let the folded panels draw", SETTLE_TICKS);
