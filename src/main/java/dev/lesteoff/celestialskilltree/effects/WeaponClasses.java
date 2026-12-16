@@ -23,6 +23,10 @@ public final class WeaponClasses {
         CLASSIFIERS.add(classifier);
     }
 
+    public static void registerPriorityClassifier(Function<ItemStack, Optional<WeaponClass>> classifier) {
+        CLASSIFIERS.add(0, classifier);
+    }
+
     public static boolean isLight(ItemStack stack) {
         return matches(stack, ServerConfig.LIGHT_WEAPON_TAG.get());
     }
