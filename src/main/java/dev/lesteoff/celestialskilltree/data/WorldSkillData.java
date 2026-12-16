@@ -29,6 +29,10 @@ public final class WorldSkillData extends SavedData {
     private static final String PATRON_NAME = "name";
     private static final String PATRON_STARS = "stars";
     private static final String TREE_DRAW = "tree_draw";
+    private static final String TREE_ORIGIN = "tree_origin";
+    private static final String TREE_SIZE = "tree_size";
+    private static final String TREE_RINGS = "tree_rings";
+    public static final int NO_LIMIT = 0;
     private static final String SKY_DAY = "sky_day";
     private static final String SKY_TIME_OF_DAY = "sky_time_of_day";
 
@@ -39,6 +43,9 @@ public final class WorldSkillData extends SavedData {
     private Map<String, Long> communityStars = Map.of();
     private final Map<UUID, CommunityProgress.Patron> patrons = new HashMap<>();
     private String treeDraw = "";
+    private TreeOrigin treeOrigin = TreeOrigin.UNDECIDED;
+    private int treeSize = NO_LIMIT;
+    private int treeRings = NO_LIMIT;
     private long skyDay = SkyEventSchedule.UNSCHEDULED;
     private long skyTimeOfDay;
 
@@ -46,7 +53,7 @@ public final class WorldSkillData extends SavedData {
         return server.overworld().getDataStorage().computeIfAbsent(WorldSkillData::load, WorldSkillData::new, FILE_NAME);
     }
 
-    private static WorldSkillData load(CompoundTag tag) {
+    public static WorldSkillData load(CompoundTag tag) {
         WorldSkillData data = new WorldSkillData();
         data.eclipseDay = scheduledDay(tag, ECLIPSE_DAY);
         data.showerDay = scheduledDay(tag, SHOWER_DAY);
@@ -59,6 +66,11 @@ public final class WorldSkillData extends SavedData {
                     new CommunityProgress.Patron(patron.getString(PATRON_NAME), amounts(patron.getCompound(PATRON_STARS))));
         }
         data.treeDraw = tag.getString(TREE_DRAW);
+        data.treeOrigin = tag.contains(TREE_ORIGIN)
+                ? TreeOrigin.byName(tag.getString(TREE_ORIGIN)).orElseGet(() -> legacyOrigin(data.treeDraw))
+                : legacyOrigin(data.treeDraw);
+        data.treeSize = tag.getInt(TREE_SIZE);
+        data.treeRings = tag.getInt(TREE_RINGS);
         data.skyDay = scheduledDay(tag, SKY_DAY);
         data.skyTimeOfDay = tag.getLong(SKY_TIME_OF_DAY);
         return data;
@@ -74,6 +86,10 @@ public final class WorldSkillData extends SavedData {
         CompoundTag tag = new CompoundTag();
         amounts.forEach(tag::putLong);
         return tag;
+    }
+
+    private static TreeOrigin legacyOrigin(String treeDraw) {
+        return treeDraw.isEmpty() ? TreeOrigin.UNDECIDED : TreeOrigin.DRAWN;
     }
 
     private static long scheduledDay(CompoundTag tag, String key) {
@@ -99,6 +115,9 @@ public final class WorldSkillData extends SavedData {
         });
         tag.put(COMMUNITY_PATRONS, patronList);
         tag.putString(TREE_DRAW, treeDraw);
+        tag.putString(TREE_ORIGIN, treeOrigin.serializedName());
+        tag.putInt(TREE_SIZE, treeSize);
+        tag.putInt(TREE_RINGS, treeRings);
         tag.putLong(SKY_DAY, skyDay);
         tag.putLong(SKY_TIME_OF_DAY, skyTimeOfDay);
         return tag;
@@ -143,8 +162,40 @@ public final class WorldSkillData extends SavedData {
         return today;
     }
 
-    public TreeDraw treeDraw() {
+    public int treeSize() {
+        return treeSize;
+    }
+
+    public void setTreeSize(int size) {
+        treeSize = size;
+        setDirty();
+    }
+
+    public int treeRings() {
+        return treeRings;
+    }
+
+    public void setTreeRings(int rings) {
+        treeRings = rings;
+        setDirty();
+    }
+
+    public TreeOrigin treeOrigin() {
+        return treeOrigin;
+    }
+
+    public void setTreeOrigin(TreeOrigin origin) {
+        treeOrigin = origin;
+        setDirty();
+    }
+
+    public DrawJson.Read treeDraw() {
         return DrawJson.read(treeDraw);
+    }
+
+    public void setSavedTreeDraw(String text) {
+        treeDraw = text;
+        setDirty();
     }
 
     public void setTreeDraw(TreeDraw draw) {
