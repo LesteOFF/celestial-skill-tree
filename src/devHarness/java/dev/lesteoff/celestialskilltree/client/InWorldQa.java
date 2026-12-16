@@ -35,9 +35,11 @@ import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
@@ -93,6 +95,7 @@ final class InWorldQa {
     private static final String HUB = GUARDIAN + "/hub";
     private static final String COLONIST = "celestialskilltree:colonist";
     private static final String COLONIST_HUB = COLONIST + "/hub";
+    private static final List<String> MODULAR_TOOLS = List.of("minecraft:shears", "hephaestus_tools:pickaxe", "silentgear:hammer");
     private static final String QUALITY_FOOD = "quality_food";
     private static final String BREAD_SEASONINGS = "[{id:\"smoked\",effect:\"minecraft:resistance\",duration_ticks:400,amplifier:0},"
             + "{id:\"spicy\",effect:\"minecraft:strength\",duration_ticks:400,amplifier:1}]";
@@ -384,6 +387,7 @@ final class InWorldQa {
         QaCategory.SKY.include(this::addSkySteps);
         QaCategory.SHOWCASE.include(this::addShowcaseSteps);
         QaCategory.COLONIST.include(this::addColonistSteps);
+        QaCategory.GEAR.include(this::addModularGearSteps);
         QaCategory.LAYOUT.include(this::addLayoutSteps);
         QaCategory.EDITOR.include(this::addEditorSteps);
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
@@ -714,6 +718,28 @@ final class InWorldQa {
             script.expect("the drawn seasoning tooltip is still there", ClientHooks.gatherTooltipComponents(bread, lines, bread.getTooltipImage(), 0,
                     screenWidth(), screenHeight(), minecraft().font).stream()
                     .anyMatch(component -> component.getClass().getSimpleName().equals("ClientCookedFoodTooltip")));
+        });
+    }
+
+    private void addModularGearSteps() {
+        script.then("raise the mining speed shown on tools", () -> command("attribute @s celestialskilltree:mining_speed base set 0.21"));
+        MODULAR_TOOLS.stream().filter(tool -> BuiltInRegistries.ITEM.containsKey(ResourceLocation.parse(tool))).forEach(this::addMiningTooltipSteps);
+    }
+
+    private void addMiningTooltipSteps(String tool) {
+        Predicate<ItemStack> wanted = stack -> BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals(tool);
+        script.step("receive " + tool, () -> {
+            minecraft().setScreen(null);
+            command("clear @s");
+            command("give @s " + tool);
+        }, () -> player().getInventory().items.stream().anyMatch(wanted), COMMAND_TICKS);
+        show("gear_" + tool.replace(':', '_'), () -> hoverSlot(wanted));
+        script.then("check the tooltip of " + tool, () -> {
+            List<String> lines = player().getInventory().items.stream().filter(wanted).findFirst().orElseThrow()
+                    .getTooltipLines(Item.TooltipContext.of(player().level()), player(), TooltipFlag.NORMAL).stream().map(Component::getString).toList();
+            script.note(tool + " tooltip text: " + lines);
+            String title = I18n.get("attribute.name.celestialskilltree.mining_speed");
+            script.expect(tool + " shows the mining speed", lines.stream().anyMatch(line -> line.endsWith(title)));
         });
     }
 
