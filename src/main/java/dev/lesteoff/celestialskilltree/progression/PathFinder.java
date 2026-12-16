@@ -29,8 +29,10 @@ public final class PathFinder {
     private PathFinder() {
     }
 
-    public static Optional<Route> route(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
-                                        String target) {
+    public static Optional<Route> route(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> asked,
+                                        String shownTarget) {
+        Collection<String> pending = graph.canonical(asked);
+        String target = graph.canonical(shownTarget);
         if (!graph.contains(target) || state.isAllocated(target) || pending.contains(target)) {
             return Optional.empty();
         }

@@ -4,7 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
-import dev.lesteoff.celestialskilltree.editor.NodeSources;
+import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
 import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
@@ -333,6 +333,8 @@ final class InWorldQa {
     void enterWorld(ResourceKey<WorldPreset> preset, long seed) {
         script.then("prepare the window", InWorldQa::prepareWindow);
         script.then("delete the previous QA world", InWorldQa::deleteWorld);
+        script.then("set aside a tree saved by hand", QaSavedTree::setAside);
+        script.whenFinished(QaSavedTree::restore);
         script.step("create the world", () -> createWorld(preset, seed), InWorldQa::joined, WORLD_LOAD_TICKS);
         script.then("check the fresh player", () -> {
             healthAtJoin = maxHealth();
@@ -389,29 +391,96 @@ final class InWorldQa {
 
     private void addEditorSteps() {
         String[] notable = new String[1];
-        Vec2[] pinned = new Vec2[1];
-        AtomicReference<Optional<NodeSources.Source>> conditional = new AtomicReference<>(Optional.empty());
-        script.step("open the editor", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isOpen, WORLD_LOAD_TICKS);
+        Vec2[] moved = new Vec2[1];
+        AtomicReference<Optional<String>> conditional = new AtomicReference<>(Optional.empty());
+        script.step("open start choice", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
+        show("editor_start_choice", () -> { });
+        script.step("start from the current tree", EditorQa::chooseFromCurrent, EditorQa::isOpen, WORLD_LOAD_TICKS);
         script.then("pick a notable", () -> notable[0] = EditorQa.notable());
+        show("editor_tour", () -> script.expect("the first-use tour shows", EditorQa.showTour()));
+        show("editor_tour_2", EditorQa::nextTourStop);
+        show("editor_tour_3", EditorQa::nextTourStop);
+        script.then("close the tour", EditorQa::endTour);
         show("editor_open", () -> EditorQa.lookAt(notable[0]));
         show("editor_selected", () -> EditorQa.select(notable[0]));
-        script.then("find a notable with a condition", () -> {
-            conditional.set(EditorQa.conditionalNotable());
-            script.expect("the catalog has a notable with a condition", conditional.get().isPresent());
+        show("editor_player_preview", () -> script.expect("the player tooltip preview button exists", EditorQa.hoverPlayerPreview(notable[0])));
+        script.then("move the cursor back to the map", EditorQa::parkCursor);
+        show("editor_icon_picker", () -> script.expect("the icon picker opens", EditorQa.openIconPicker(notable[0])));
+        show("editor_icon_search", () -> EditorQa.typeInPicker("pot"));
+        script.then("close the icon picker", EditorQa::closeMenus);
+        show("editor_rules", () -> script.expect("the rule menu opens", EditorQa.openRuleMenu()));
+        script.then("close the rule menu", EditorQa::closeMenus);
+        show("editor_add_effect", () -> script.expect("the add effect menu opens", EditorQa.openAddEffectMenu()));
+        script.then("close the add effect menu", EditorQa::closeMenus);
+        script.then("check node panel shows kind and class",
+                () -> script.expect("node panel shows kind and class", EditorQa.nodePanelShowsKindAndClass()));
+        script.then("check copying node id",
+                () -> script.expect("copying a node id puts it on the clipboard", EditorQa.copyIdMatches(notable[0])));
+        script.step("open shortcuts", EditorQa::openShortcuts, EditorQa::isShortcutsOpen, COMMAND_TICKS);
+        show("editor_shortcuts", () -> { });
+        script.step("close shortcuts", EditorQa::closeShortcuts, EditorQa::isOpen, COMMAND_TICKS);
+        script.then("find a node with a condition", () -> {
+            conditional.set(EditorQa.conditionalNode());
+            script.expect("the tree has a node with a condition", conditional.get().isPresent());
         });
-        show("editor_condition", () -> conditional.get().ifPresent(EditorQa::show));
+        show("editor_condition", () -> conditional.get().ifPresent(EditorQa::select));
         show("editor_menu", EditorQa::openMenuAtCenter);
         script.then("close the menu", EditorQa::closeMenus);
-        show("editor_catalog", EditorQa::openCatalog);
+        show("editor_class_menu", EditorQa::openFirstClassMenu);
+        script.then("close the class menu", EditorQa::closeMenus);
+        show("editor_create_effect_form", () -> script.expect("creating a skill with an effect opens its form",
+                EditorQa.createWithEffectOpensItsForm()));
+        script.then("undo the created skill", EditorQa::undoAll);
+        show("editor_attribute_picker", () -> {
+            script.expect("the attribute picker opens", EditorQa.openAttributePicker());
+            EditorQa.typeInPicker("cook");
+        });
+        script.then("close the attribute picker", EditorQa::closeMenus);
+        script.then("undo the attribute skill", EditorQa::undoAll);
+        show("editor_inline_name", () -> {
+            EditorQa.select(notable[0]);
+            EditorQa.startInlineNameEdit();
+            script.expect("inline name edit is active", EditorQa.isEditingName());
+        });
+        script.then("cancel inline name edit", () -> {
+            EditorQa.closeMenus();
+            script.expect("inline name edit closed on Esc", !EditorQa.isEditingName());
+        });
         show("editor_report_error", () -> EditorQa.breakTheFirstEffectAmount(conditional.get().orElseThrow()));
         script.then("check the local error", () -> script.expect("an amount of 5000 is refused before Apply", EditorQa.reportHasErrors()));
+        show("editor_report_fix", () -> script.expect("the report offers a fix for the amount", EditorQa.fixFromReport()));
+        script.then("check the fix", () -> script.expect("the fix clears the error", !EditorQa.reportHasErrors()));
         script.then("undo the broken amount", EditorQa::undoAll);
-        script.step("drag a notable and apply", () -> pinned[0] = EditorQa.dragAndApply(notable[0]),
-                () -> EditorQa.treeShows(notable[0], pinned[0]) && EditorQa.clean(), WORLD_LOAD_TICKS);
+        show("editor_shapes_sizes", () -> EditorQa.applyShapesAndSizesPreview(notable[0]));
+        script.then("undo shapes and sizes", EditorQa::undoAll);
+        show("editor_curve", () -> EditorQa.applyCurvePreview(notable[0]));
+        script.then("undo curve", EditorQa::undoAll);
+        show("editor_hidden_link", () -> EditorQa.applyHiddenLinkPreview(notable[0]));
+        script.then("undo hidden link", EditorQa::undoAll);
+        show("editor_images", () -> EditorQa.applyImagesPreview(notable[0]));
+        script.then("check images preview", () -> script.expect("images preview shows image and text", EditorQa.imagesPreviewPresent()));
+        script.then("undo images preview", EditorQa::undoAll);
+        boolean[] boxOk = new boolean[1];
+        show("editor_box_select", () -> boxOk[0] = EditorQa.boxSelectsThree());
+        script.then("check box selection", () -> script.expect("box selection selects at least 3 nodes", boxOk[0]));
+        script.then("check arrow nudge", () -> {
+            EditorQa.select(notable[0]);
+            script.expect("arrow key moves selection by 1", EditorQa.arrowsMoveSelection());
+        });
+        script.then("undo the arrow nudge", EditorQa::undoAll);
+        show("editor_moved_preview", () -> moved[0] = EditorQa.dragInPreview(notable[0]));
+        script.then("check the preview moved", () -> script.expect("the preview moves the node before Apply",
+                EditorQa.previewShows(notable[0], moved[0])));
+        script.step("apply the moved notable", EditorQa::apply,
+                () -> EditorQa.treeShows(notable[0], moved[0]) && EditorQa.clean(), WORLD_LOAD_TICKS);
         show("editor_after_apply", () -> EditorQa.select(notable[0]));
         script.then("check the moved notable", () -> script.expect("the notable stays where it was dropped after the reload",
-                EditorQa.treeShows(notable[0], pinned[0])));
-        script.then("leave the editor", () -> minecraft().setScreen(null));
+                EditorQa.treeShows(notable[0], moved[0])));
+        script.step("leave the editor and reset default tree", () -> {
+            minecraft().setScreen(null);
+            command(CelestialSkillTree.MODID + " editor");
+            command(CelestialSkillTree.MODID + " tree reset confirm");
+        }, () -> !GeneratedTree.defaultTreeExists() && !EditorQa.isOpen(), WORLD_LOAD_TICKS);
     }
 
     private void addColonistSteps() {

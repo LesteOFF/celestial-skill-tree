@@ -4,57 +4,72 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
+import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
-import dev.lesteoff.celestialskilltree.client.screen.HudSprites;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTexts;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
+import dev.lesteoff.celestialskilltree.editor.EffectRecipes;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Field;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Kind;
 import dev.lesteoff.celestialskilltree.editor.EntrySchema;
-import dev.lesteoff.celestialskilltree.editor.EntryTemplates;
 import dev.lesteoff.celestialskilltree.editor.JsonPointer;
 import dev.lesteoff.celestialskilltree.editor.LocalIssues;
-import dev.lesteoff.celestialskilltree.editor.NodeSources;
-import dev.lesteoff.celestialskilltree.editor.NodeSources.Source;
 import dev.lesteoff.celestialskilltree.editor.ReadableIds;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
+import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
+import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
+import org.lwjgl.glfw.GLFW;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 final class PropertyPanel {
-    private static final int MIN_WIDTH = 190;
-    private static final int MAX_WIDTH = 290;
+    record Target(EntrySchema schema, String path, String pointer, String id) {
+        String field(String name) {
+            return pointer + "/" + name;
+        }
+    }
+
+    private static final int MIN_WIDTH = 170;
+    private static final int MAX_WIDTH = 240;
     private static final int NARROW = 600;
-    private static final double SCREEN_SHARE = 0.38;
+    private static final double SCREEN_SHARE = 0.30;
     private static final double NARROW_SHARE = 0.45;
     private static final int PAD = 8;
     private static final int ROW = 20;
     private static final int CONTROL = 16;
-    private static final int LABEL = 92;
+    private static final int LABEL = 52;
+    private static final int LABEL_MAX = 96;
     private static final int TEXT_DROP = 4;
-    private static final int LABEL_TEXT = EditorIcons.SIZE + 4;
     private static final int NEST = 10;
     private static final int SMALL = 16;
     private static final int SCROLL_STEP = 24;
@@ -65,15 +80,43 @@ final class PropertyPanel {
     private static final int CARD_INSET = 3;
     private static final int SCROLLBAR = 3;
     private static final int GUIDE = 0x30FFFFFF;
-    private static final int DIVIDER = 0x40FFFFFF;
-    private static final int CARD_FILL = 0x1E6EC8DC;
-    private static final int CARD_LINE = 0x606EC8DC;
-    private static final int SCROLL_TRACK = 0x30FFFFFF;
-    private static final int SCROLL_THUMB = 0xA06EC8DC;
+    private static final int DIVIDER = EditorGui.LINE;
+    private static final int CARD_FILL = 0xFF1B1E24;
+    private static final int CARD_LINE = EditorGui.FIELD_BORDER;
+    private static final int SCROLL_TRACK = 0x00000000;
+    private static final int SCROLL_THUMB = EditorGui.FIELD_BORDER_HOVER;
     private static final double TICKS_PER_SECOND = 20;
     private static final String TICKS = "_ticks";
-    private static final String EFFECTS = NodeSources.EFFECTS;
+    private static final String EFFECTS = "/effects";
     private static final String FIELD_KEY = "gui.celestialskilltree.editor.field.";
+    private static final String REQUIRES = "/requires";
+    private static final int TAG_LIST_MAX_LENGTH = 512;
+    private static final Field CLASS_POINTS_FIELD = new Field("class_points", Kind.INTEGER, 0, GraphParser.MAX_NODES, false, List.of(), true);
+    private static final Field ALL_OF_FIELD = new Field("all_of", Kind.TEXT, 0, 0, false, List.of(), true);
+    private static final Field ANY_OF_FIELD = new Field("any_of", Kind.TEXT, 0, 0, false, List.of(), true);
+    private static final Map<String, Field> REQUIRE_FIELDS = Map.of("class_points", CLASS_POINTS_FIELD, "all_of", ALL_OF_FIELD, "any_of", ANY_OF_FIELD);
+    private static final List<String> KIND_CHOICES = List.of("minor", "notable", "major", "keystone");
+    private static final Map<String, String> KIND_FRAMES = Map.of("minor", "lesser", "notable", "notable", "major", "major", "keystone", "keystone");
+    private static final Map<String, String> RULE_GROUPS = orderedMap("all_of", "learn", "any_of", "learn", "class_points", "learn",
+            "exclusive_with", "learn", "hidden_until", "map", "size", "map", "shape", "map", "color", "map", "toggleable", "behaviour",
+            "neighbour_multiplier", "behaviour");
+    private static final Map<String, String> EFFECT_GROUPS = orderedMap("attribute", "always", "damage_modifier", "always",
+            "conditional_attribute", "sometimes", "trigger", "sometimes", "seasoning", "colonist");
+    private static final Map<String, String> RULE_ICONS = Map.of("all_of", "lock", "any_of", "lock", "class_points", "coins",
+            "exclusive_with", "ban", "hidden_until", "eye", "size", "brush", "shape", "brush", "color", "brush", "toggleable", "power",
+            "neighbour_multiplier", "star");
+    private static final int KIND_GAP = 3;
+    private static final int STEPPER_GAP = 6;
+    private static final int CHIP_GAP = 3;
+    private static final String DRAFT_PATH = "__group_effect__";
+    private static final String DRAFT_POINTER = "/effect";
+    private static final long DOUBLE_CLICK_MILLIS = 350;
+
+    private record GroupEffectDraft(Set<String> targetIds, JsonObject root, Consumer<JsonObject> onApply, Runnable onCancel) {
+    }
+
+    private record EffectCard(String nodeId, String path, String arrayPointer, int index, int count) {
+    }
 
     interface Host {
         EditorDocument document();
@@ -84,16 +127,35 @@ final class PropertyPanel {
 
         void type(EditorOperation.SetField field);
 
+        void openMenu(List<ContextMenu.Item> items, double mouseX, double mouseY);
+
         void pick(Component title, List<String> options, boolean optional, IconPreview.Painter painter, Function<String, String> label, int x,
                   int y, Consumer<String> onPick);
 
+        void pickGuided(Component title, List<String> options, IconPreview.Painter painter, Function<String, String> label,
+                        PickerPopup.Guide guide, int x, int y, Consumer<String> onPick);
+
+        void pickIcon(String current, Optional<String> classId, boolean previewOnNode, int x, int y, Consumer<String> onPick);
+
         List<LocalIssues.Located> issues();
 
-        void select(List<Source> sources);
+        void selectNode(String nodeId);
+
+        List<SkillNodeDefinition> linkedNodes(String nodeId);
+
+        void copyNodeId(String nodeId);
+
+        void deleteNode(String nodeId);
 
         <T extends AbstractWidget> T add(T widget);
 
         void remove(AbstractWidget widget);
+
+        void focusWidget(GuiEventListener widget);
+
+        void clearFocus();
+
+        void setTooltipForNextRenderPass(List<FormattedCharSequence> tooltip);
     }
 
     private record Control(AbstractWidget main, AbstractWidget extra, int extraOffset) {
@@ -126,15 +188,29 @@ final class PropertyPanel {
     private final Host host;
     private final List<Row> rows = new ArrayList<>();
     private final List<Integer> cardOf = new ArrayList<>();
+    private final List<EffectCard> effectCards = new ArrayList<>();
     private final List<AbstractWidget> widgets = new ArrayList<>();
     private final Set<String> expanded = new HashSet<>();
-    private List<Source> sources = List.of();
+    private final Set<String> shownFields = new HashSet<>();
+    private final Set<String> pendingRules = new HashSet<>();
+    private IconButton previewButton;
+    private String previewNodeId;
+    private List<Target> targets = List.of();
+    private GroupEffectDraft groupDraft;
     private int card = -1;
+    private int effectsRowTop = -1;
+    private int headerY = Integer.MIN_VALUE;
+    private boolean hasHeader;
+    private EditBox nameBox;
+    private String editingNameNodeId;
+    private String editingNameOriginal;
+    private long lastNameClickMillis;
     private int left;
     private int top;
     private int width = MIN_WIDTH;
     private int height;
     private int scroll;
+    private boolean hidden;
     private List<LocalIssues.Located> indexedIssues;
     private Map<String, String> errors = Map.of();
 
@@ -146,21 +222,214 @@ final class PropertyPanel {
         return Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, (int) (screenWidth * (screenWidth < NARROW ? NARROW_SHARE : SCREEN_SHARE))));
     }
 
-    void show(List<Source> shown) {
-        if (!shown.equals(sources)) {
-            scroll = 0;
+    void show(List<Target> shown) {
+        groupDraft = null;
+        String primaryId = !shown.isEmpty() && shown.get(0).schema() == EntrySchema.NODE ? shown.get(0).id() : null;
+        if (editingNameNodeId != null && !editingNameNodeId.equals(primaryId)) {
+            stopInlineNameEdit();
         }
-        sources = shown;
+        if (!shown.equals(targets)) {
+            scroll = 0;
+            lastNameClickMillis = 0L;
+        }
+        targets = shown;
+        rebuild();
+    }
+
+    void showGroupEffect(Set<String> targetIds, JsonObject initialEffect, Consumer<JsonObject> onApply, Runnable onCancel) {
+        stopInlineNameEdit();
+        targets = List.of();
+        JsonObject root = new JsonObject();
+        root.add("effect", initialEffect.deepCopy());
+        groupDraft = new GroupEffectDraft(Set.copyOf(targetIds), root, onApply, onCancel);
+        scroll = 0;
         rebuild();
     }
 
     void hide() {
-        sources = List.of();
+        stopInlineNameEdit();
+        groupDraft = null;
+        targets = List.of();
         rebuild();
     }
 
     boolean isOpen() {
-        return !sources.isEmpty();
+        return !hidden && (!targets.isEmpty() || groupDraft != null);
+    }
+
+    boolean isHidden() {
+        return hidden;
+    }
+
+    void setHidden(boolean hidden) {
+        this.hidden = hidden;
+        place();
+    }
+
+    boolean showsField(String name) {
+        return shownFields.contains(name);
+    }
+
+    boolean isEditingName() {
+        return nameBox != null && editingNameNodeId != null;
+    }
+
+    boolean nameEditContains(double mouseX, double mouseY) {
+        if (!isEditingName() || !nameBox.visible) {
+            return false;
+        }
+        return mouseX >= nameBox.getX() - 3 && mouseX < nameBox.getX() + nameBox.getWidth() + 3
+                && mouseY >= nameBox.getY() - 3 && mouseY < nameBox.getY() + nameBox.getHeight() + 3;
+    }
+
+    void startInlineNameEdit() {
+        if (targets.isEmpty() || groupDraft != null) {
+            return;
+        }
+        Target primary = targets.get(0);
+        if (primary.schema() != EntrySchema.NODE) {
+            return;
+        }
+        String nodeId = primary.id();
+        String current = value(primary.path(), primary.field("name"))
+                .filter(JsonElement::isJsonPrimitive)
+                .map(JsonElement::getAsString)
+                .orElse("");
+        stopInlineNameEdit();
+        editingNameNodeId = nodeId;
+        editingNameOriginal = current;
+        scroll = 0;
+        int room = Math.max(20, inner() - BIG_ICON - 8 - 2);
+        nameBox = new EditBox(host.font(), 0, 0, room, 12, EditorGui.text("inline_name.hint"));
+        nameBox.setBordered(false);
+        nameBox.setMaxLength(GraphParser.MAX_TEXT);
+        nameBox.setValue(current);
+        nameBox.moveCursorToEnd(false);
+        nameBox.setHighlightPos(0);
+        nameBox.setFocused(true);
+        host.add(nameBox);
+        host.focusWidget(nameBox);
+        place();
+    }
+
+    void commitInlineNameEdit() {
+        if (!isEditingName()) {
+            return;
+        }
+        String trimmed = nameBox.getValue().trim();
+        String nodeId = editingNameNodeId;
+        String original = editingNameOriginal;
+        stopInlineNameEdit();
+        if (!trimmed.isEmpty() && !trimmed.equals(original)) {
+            host.apply(new EditorOperation.SetNodeField(nodeId, "name", new JsonPrimitive(trimmed)), true);
+        }
+    }
+
+    void cancelInlineNameEdit() {
+        stopInlineNameEdit();
+    }
+
+    private void stopInlineNameEdit() {
+        if (nameBox != null) {
+            host.remove(nameBox);
+            nameBox = null;
+        }
+        editingNameNodeId = null;
+        editingNameOriginal = null;
+        host.clearFocus();
+    }
+
+    boolean keyPressed(int key, int scanCode, int modifiers) {
+        if (!isEditingName()) {
+            return false;
+        }
+        if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+            commitInlineNameEdit();
+            return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE) {
+            cancelInlineNameEdit();
+            return true;
+        }
+        nameBox.keyPressed(key, scanCode, modifiers);
+        return true;
+    }
+
+    boolean charTyped(char typed, int modifiers) {
+        if (!isEditingName()) {
+            return false;
+        }
+        return nameBox.charTyped(typed, modifiers);
+    }
+
+    void openFirstEffect() {
+        if (!targets.isEmpty()) {
+            Target target = targets.get(0);
+            expanded.add(target.path() + target.pointer() + EFFECTS + "/0");
+            rebuild();
+        }
+        scrollToEffects();
+    }
+
+    private void scrollToEffects() {
+        if (effectsRowTop < 0) {
+            return;
+        }
+        scroll = Math.max(0, Math.min(maxScroll(), effectsRowTop));
+        place();
+    }
+
+    boolean click(double mouseX, double mouseY, int button) {
+        if (!contains(mouseX, mouseY)) {
+            return false;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && headerNameContains(mouseX, mouseY)) {
+            long now = Util.getMillis();
+            if (now - lastNameClickMillis <= DOUBLE_CLICK_MILLIS) {
+                lastNameClickMillis = 0L;
+                startInlineNameEdit();
+            } else {
+                lastNameClickMillis = now;
+            }
+            return true;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && groupDraft == null) {
+            int cardIndex = effectCardAt(mouseX, mouseY);
+            if (cardIndex >= 0 && cardIndex < effectCards.size()) {
+                openEffectMenu(effectCards.get(cardIndex), mouseX, mouseY);
+                return true;
+            }
+        }
+        return true;
+    }
+
+    private boolean headerNameContains(double mouseX, double mouseY) {
+        if (!hasHeader || groupDraft != null || targets.isEmpty() || targets.get(0).schema() != EntrySchema.NODE) {
+            return false;
+        }
+        int textX = left + PAD + BIG_ICON + 8;
+        int room = inner() - BIG_ICON - 8;
+        int visibleTop = Math.max(top + PAD - 1, headerY + 2);
+        int visibleBottom = Math.min(top + height - PAD + 1, headerY + 18);
+        return mouseX >= textX && mouseX < textX + room && mouseY >= visibleTop && mouseY < visibleBottom;
+    }
+
+    private int effectCardAt(double mouseX, double mouseY) {
+        int x0 = left + PAD - CARD_INSET;
+        int x1 = left + PAD + inner() + CARD_INSET;
+        if (mouseX < x0 || mouseX >= x1 || mouseY < top + PAD - 1 || mouseY >= top + height - PAD + 1) {
+            return -1;
+        }
+        int y = top + PAD - scroll;
+        for (int index = 0; index < rows.size(); index++) {
+            int rowBottom = y + rows.get(index).height();
+            int owner = cardOf.get(index);
+            if (owner >= 0 && mouseY >= y && mouseY < rowBottom + 1) {
+                return owner;
+            }
+            y = rowBottom;
+        }
+        return -1;
     }
 
     void bounds(int panelLeft, int panelTop, int panelWidth, int panelHeight) {
@@ -193,6 +462,10 @@ final class PropertyPanel {
         return Math.max(0, content() - height);
     }
 
+    private int labelWidth() {
+        return Math.max(LABEL, Math.min(LABEL_MAX, inner() * 9 / 20));
+    }
+
     private int inner() {
         return width - 2 * PAD - SCROLLBAR - 2;
     }
@@ -200,26 +473,43 @@ final class PropertyPanel {
     void rebuild() {
         widgets.forEach(host::remove);
         widgets.clear();
+        previewButton = null;
         rows.clear();
         cardOf.clear();
+        effectCards.clear();
+        shownFields.clear();
         card = -1;
+        effectsRowTop = -1;
+        hasHeader = false;
+        headerY = Integer.MIN_VALUE;
+        if (groupDraft != null) {
+            buildGroupEffect(groupDraft);
+            scroll = Math.min(scroll, maxScroll());
+            place();
+            return;
+        }
         EditorDocument document = host.document();
         boolean first = true;
-        for (Source source : sources) {
-            if (document.file(source.path()).flatMap(file -> JsonPointer.get(file, source.pointer())).isEmpty()
-                    && source.schema() != EntrySchema.GATE) {
+        for (Target target : targets) {
+            if (document.file(target.path()).flatMap(file -> JsonPointer.get(file, target.pointer())).isEmpty()) {
                 continue;
             }
-            row(first ? header(source) : sectionTitle(schemaIcon(source.schema()), schemaName(source.schema()), 0));
-            first = false;
-            fieldRows(source);
-            if (source.schema() == EntrySchema.THEME) {
-                notableRows(source);
+            if (first) {
+                hasHeader = true;
             }
-            if (source.schema().hasEffects()) {
-                effectRows(source.path(), source.pointer() + EFFECTS);
+            row(first ? header(target) : sectionTitle(schemaName(target.schema())));
+            first = false;
+            fieldRows(target);
+            if (target.schema().hasEffects()) {
+                effectRows(target, target.path(), target.pointer() + EFFECTS);
+            }
+            if (target.schema() == EntrySchema.NODE) {
+                nodeExtraRows(target);
             }
             row(spacer());
+        }
+        if (editingNameNodeId != null && (!hasHeader || targets.isEmpty() || !editingNameNodeId.equals(targets.get(0).id()))) {
+            stopInlineNameEdit();
         }
         scroll = Math.min(scroll, maxScroll());
         place();
@@ -232,11 +522,34 @@ final class PropertyPanel {
 
     private void place() {
         int y = top + PAD - scroll;
-        for (Row row : rows) {
+        headerY = Integer.MIN_VALUE;
+        for (int index = 0; index < rows.size(); index++) {
+            Row row = rows.get(index);
+            if (index == 0 && hasHeader) {
+                headerY = y;
+            }
             boolean visible = isOpen() && y >= top + PAD - 1 && y + row.height() <= top + height - PAD + 1;
             row.place(left + PAD, y, visible);
             y += row.height();
         }
+        placeNameBox();
+    }
+
+    private void placeNameBox() {
+        if (nameBox == null) {
+            return;
+        }
+        if (!isOpen() || !hasHeader || headerY == Integer.MIN_VALUE) {
+            nameBox.visible = false;
+            return;
+        }
+        int textX = left + PAD + BIG_ICON + 8;
+        int room = Math.max(20, inner() - BIG_ICON - 8 - 2);
+        boolean inside = headerY + 2 >= top + PAD - 1 && headerY + 18 <= top + height - PAD + 1;
+        nameBox.setX(textX);
+        nameBox.setY(headerY + 5);
+        nameBox.setWidth(room);
+        nameBox.visible = inside;
     }
 
     void render(GuiGraphics graphics, int mouseX, int mouseY) {
@@ -255,6 +568,9 @@ final class PropertyPanel {
             y += row.height();
         }
         graphics.disableScissor();
+        if (!isEditingName() && headerNameContains(mouseX, mouseY)) {
+            host.setTooltipForNextRenderPass(host.font().split(EditorGui.text("inline_name.hint"), 200));
+        }
         renderScrollbar(graphics);
     }
 
@@ -292,9 +608,9 @@ final class PropertyPanel {
         graphics.fill(x, thumbTop, x + SCROLLBAR, thumbTop + thumb, SCROLL_THUMB);
     }
 
-    private Row header(Source source) {
-        String id = JsonPointer.string(host.document().file(source.path()).orElseGet(JsonObject::new), source.field("id"))
-                .orElseGet(() -> EditorDocument.Folder.id(source.path()));
+    private Row header(Target target) {
+        String id = JsonPointer.string(host.document().file(target.path()).orElseGet(JsonObject::new), target.field("id"))
+                .orElse(target.id());
         return new Row() {
             public int height() {
                 return HEADER;
@@ -304,44 +620,60 @@ final class PropertyPanel {
             }
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
-                boolean drawn = value(source.path(), source.field("icon")).filter(JsonElement::isJsonPrimitive)
+                String iconField = target.schema() == EntrySchema.IMAGE ? "texture" : "icon";
+                boolean drawn = value(target.path(), target.field(iconField)).filter(JsonElement::isJsonPrimitive)
                         .map(icon -> IconPreview.draw(graphics, icon.getAsString(), x, y + 4, BIG_ICON)).orElse(false);
                 if (!drawn) {
-                    graphics.blitSprite(schemaIcon(source.schema()), x, y + 4, BIG_ICON, BIG_ICON);
+                    graphics.blitSprite(schemaIcon(target), x, y + 4, BIG_ICON, BIG_ICON);
                 }
                 int textX = x + BIG_ICON + 8;
                 int room = inner() - BIG_ICON - 8;
-                String name = value(source.path(), source.field("name")).filter(JsonElement::isJsonPrimitive)
-                        .map(element -> EditorGui.readable(element.getAsString()).getString()).orElseGet(() -> ReadableIds.of(id));
-                graphics.drawString(font, font.plainSubstrByWidth(name, room), textX, y + 6, Palette.TEXT, true);
-                graphics.drawString(font, font.plainSubstrByWidth(subtitle(source), room), textX, y + 18, Palette.HEADING, false);
-                graphics.drawString(font, font.plainSubstrByWidth(id, room), textX, y + 30, Palette.textDim(), false);
+                if (isEditingName() && target.id().equals(editingNameNodeId)) {
+                    EditorGui.field(graphics, textX - 3, y + 2, room + 3, 14, false);
+                } else {
+                    String nameField = target.schema() == EntrySchema.IMAGE ? "text" : "name";
+                    String name = value(target.path(), target.field(nameField)).filter(JsonElement::isJsonPrimitive)
+                            .map(element -> EditorGui.readable(element.getAsString()).getString())
+                            .filter(text -> !text.isEmpty())
+                            .orElseGet(() -> ReadableIds.of(id));
+                    graphics.drawString(font, EditorGui.clip(font, name, room), textX, y + 6, Palette.TEXT, false);
+                }
+                graphics.drawString(font, EditorGui.clip(font, subtitle(target), room), textX, y + 18, EditorGui.MUTED, false);
+                graphics.drawString(font, EditorGui.clip(font, id, room), textX, y + 30, Palette.textDim(), false);
             }
         };
     }
 
-    private String subtitle(Source source) {
-        String kind = schemaName(source.schema()).getString();
-        return value(source.path(), source.field("class")).filter(JsonElement::isJsonPrimitive)
-                .map(element -> kind + " · " + Labels.of(Kind.CLASS, element.getAsString(), host.document())).orElse(kind);
+    private String subtitle(Target target) {
+        if (target.schema() == EntrySchema.NODE) {
+            String kind = value(target.path(), target.field("kind")).filter(JsonElement::isJsonPrimitive)
+                    .map(element -> Labels.value(element.getAsString())).orElseGet(() -> schemaName(target.schema()).getString());
+            String classLabel = value(target.path(), target.field("class")).filter(JsonElement::isJsonPrimitive)
+                    .map(element -> Labels.of(Kind.CLASS, element.getAsString(), host.document()))
+                    .orElseGet(() -> EditorGui.text("no_class").getString());
+            return kind + " · " + classLabel;
+        }
+        return schemaName(target.schema()).getString();
     }
 
     private static Component schemaName(EntrySchema schema) {
         return EditorGui.text("schema." + schema.name().toLowerCase(Locale.ROOT));
     }
 
-    static ResourceLocation schemaIcon(EntrySchema schema) {
-        return switch (schema) {
-            case CLASS -> EditorIcons.ui("class");
-            case HUB -> EditorIcons.ui("hub");
-            case TRUNK -> EditorIcons.ui("trunk");
-            case GATE -> EditorIcons.ui("gate");
-            case THEME -> EditorIcons.ui("theme");
-            case MINOR -> EditorIcons.ui("minor");
-            case NOTABLE -> EditorIcons.value("notable").orElse(EditorIcons.ui("notables"));
-            case KEYSTONE -> EditorIcons.ui("keystone");
-            case LOOSE -> EditorIcons.ui("loose");
-            case RULES -> EditorIcons.ui("rules");
+    private ResourceLocation schemaIcon(Target target) {
+        if (target.schema() == EntrySchema.CLASS_ENTRY) {
+            return EditorIcons.ui("class");
+        }
+        if (target.schema() == EntrySchema.IMAGE) {
+            return EditorIcons.ui("appearance");
+        }
+        String kind = value(target.path(), target.field("kind")).filter(JsonElement::isJsonPrimitive)
+                .map(JsonElement::getAsString).orElse("");
+        return switch (kind) {
+            case "root" -> EditorIcons.ui("hub");
+            case "keystone" -> EditorIcons.ui("keystone");
+            case "minor" -> EditorIcons.ui("minor");
+            default -> EditorIcons.value(kind).orElse(EditorIcons.ui("notables"));
         };
     }
 
@@ -374,7 +706,7 @@ final class PropertyPanel {
         };
     }
 
-    private Row sectionTitle(ResourceLocation icon, Component title, int indent) {
+    private Row sectionTitle(Component title) {
         return new Row() {
             public int height() {
                 return ROW + 2;
@@ -384,102 +716,559 @@ final class PropertyPanel {
             }
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
-                guides(graphics, x, y, height(), indent);
-                EditorIcons.draw(graphics, icon, x + indent, y + 3);
-                graphics.drawString(font, title, x + indent + LABEL_TEXT, y + 7, Palette.GOLD, true);
+                graphics.fill(x, y + 1, x + inner(), y + 2, DIVIDER);
+                EditorGui.sectionLabel(graphics, font, title, x, y + 8);
             }
         };
     }
 
-    private void fieldRows(Source source) {
+    private void fieldRows(Target target) {
+        if (target.schema() == EntrySchema.NODE) {
+            nodeRows(target);
+            return;
+        }
         List<Field> more = new ArrayList<>();
-        for (Field field : source.schema().fields()) {
+        for (Field field : target.schema().fields()) {
             if (field.kind() == Kind.READ_ONLY) {
                 continue;
             }
-            if (field.optional() && value(source.path(), source.field(field.name())).isEmpty()) {
+            if (field.optional() && value(target.path(), target.field(field.name())).isEmpty()) {
                 more.add(field);
             } else {
-                row(fieldRow(source.path(), source.field(field.name()), field, 0));
+                row(fieldRow(target, target.path(), target.field(field.name()), field, 0));
             }
         }
         if (more.isEmpty()) {
             return;
         }
-        String key = source.path() + source.pointer();
+        String key = target.path() + target.pointer();
         boolean open = expanded.contains(key);
         Component label = open ? EditorGui.text("fewer_options") : EditorGui.text("more_options", more.size());
-        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(EditorIcons.ui("more")), label, pressed -> {
-            if (!expanded.remove(key)) {
-                expanded.add(key);
-            }
-            rebuild();
-        }).quiet(true)), 0));
+        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.NONE, label, pressed -> toggleExpanded(key))
+                .style(IconButton.Style.LINK)), 0));
         if (open) {
-            more.forEach(field -> row(fieldRow(source.path(), source.field(field.name()), field, 0)));
+            more.forEach(field -> row(fieldRow(target, target.path(), target.field(field.name()), field, 0)));
         }
     }
 
-    private Row fieldRow(String path, String pointer, Field field, int indent) {
-        Optional<JsonElement> current = value(path, pointer);
-        String shown = current.filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).orElse("");
-        Component label = label(field.name());
-        int controlWidth = inner() - LABEL - indent;
-        Control control = control(path, pointer, field, current, shown, controlWidth);
-        Optional<ResourceLocation> icon = EditorIcons.field(field.name());
+    private void nodeRows(Target target) {
+        fieldOf(target, "text").ifPresent(field -> row(descriptionRow(target, field)));
+        row(sectionTitle(EditorGui.text("section.kind")));
+        row(kindRow(target));
+        row(sectionTitle(EditorGui.text("section.cost")));
+        row(steppersRow(target));
+        row(sectionTitle(EditorGui.text("section.appearance")));
+        for (String name : List.of("icon", "class")) {
+            fieldOf(target, name).ifPresent(field -> row(fieldRow(target, target.path(), target.field(name), field, 0)));
+        }
+    }
+
+    private static Optional<Field> fieldOf(Target target, String name) {
+        return target.schema().fields().stream().filter(field -> field.name().equals(name)).findFirst();
+    }
+
+    private static Map<String, String> orderedMap(String... pairs) {
+        Map<String, String> map = new LinkedHashMap<>();
+        for (int index = 0; index < pairs.length; index += 2) {
+            map.put(pairs[index], pairs[index + 1]);
+        }
+        return Collections.unmodifiableMap(map);
+    }
+
+    private String stringAt(Target target, String name) {
+        return value(target.path(), target.field(name)).filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).orElse("");
+    }
+
+    private Row descriptionRow(Target target, Field field) {
+        shownFields.add(field.name());
+        String pointer = target.field(field.name());
+        Optional<JsonElement> current = value(target.path(), pointer);
+        String shown = current.filter(JsonElement::isJsonPrimitive).map(element -> shown(field, element)).orElse("");
+        Control control = control(target, target.path(), pointer, field, current, shown, inner());
+        if (control.main() instanceof EditBox box) {
+            box.setHint(EditorGui.text("description_hint").withStyle(style -> style.withColor(Palette.FAINT)));
+        }
         return new Row() {
             public int height() {
                 return ROW;
             }
 
             public void place(int x, int y, boolean visible) {
-                control.place(x + indent + LABEL, y + 2, visible);
+                control.place(x, y + 2, visible);
             }
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
-                boolean error = hasError(path, pointer, field);
-                guides(graphics, x, y, height(), indent);
-                icon.ifPresent(sprite -> EditorIcons.draw(graphics, sprite, x + indent, y + 2));
-                graphics.drawString(font, font.plainSubstrByWidth(label.getString(), LABEL - LABEL_TEXT - 4), x + indent + LABEL_TEXT, y + 6,
-                        error ? EditorGui.ERROR : Palette.textDim(), false);
-                int controlX = x + indent + LABEL;
-                if (control.main() instanceof EditBox box) {
-                    int boxWidth = control.extra() == null ? controlWidth : control.extraOffset() - 2;
-                    EditorGui.field(graphics, controlX, y + 2, boxWidth, CONTROL, error);
-                    suffix(font, box, field, error).ifPresent(text -> graphics.drawString(font, text,
-                            controlX + boxWidth - font.width(text) - 4, y + 6, error ? EditorGui.ERROR : Palette.textDim(), false));
+                EditorGui.field(graphics, x, y + 2, inner(), CONTROL, hasError(target.path(), pointer, field));
+            }
+        };
+    }
+
+    private Row kindRow(Target target) {
+        String current = stringAt(target, "kind");
+        Field kindField = fieldOf(target, "kind").orElseThrow();
+        if (!KIND_CHOICES.contains(current)) {
+            return fieldRow(target, target.path(), target.field("kind"), kindField, 0);
+        }
+        shownFields.add(kindField.name());
+        int buttonWidth = (inner() - KIND_GAP) / 2;
+        List<IconButton> buttons = KIND_CHOICES.stream().map(kind -> add(new IconButton(0, 0, buttonWidth, CONTROL, frameIcon(KIND_FRAMES.get(kind)),
+                Component.literal(Labels.value(kind)), pressed -> setField(target.path(), target.field("kind"), new JsonPrimitive(kind))))
+                .choose(kind.equals(current))).toList();
+        return new Row() {
+            public int height() {
+                return 2 * (CONTROL + KIND_GAP) + 2;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                for (int index = 0; index < buttons.size(); index++) {
+                    IconButton button = buttons.get(index);
+                    button.setX(x + index % 2 * (buttonWidth + KIND_GAP));
+                    button.setY(y + 2 + index / 2 * (CONTROL + KIND_GAP));
+                    button.visible = visible;
                 }
-                if (control.main() == null) {
-                    graphics.drawString(font, font.plainSubstrByWidth(shown, controlWidth), controlX, y + 6, Palette.textDim(), false);
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+            }
+        };
+    }
+
+    private static IconButton.Icon frameIcon(String shape) {
+        return (graphics, x, y) -> {
+            double half = EditorIcons.SIZE / 2.0;
+            GraphRenderer.drawNodeFrame(graphics, GraphRenderer.frameTex(shape), x + half, y + half, half);
+            return true;
+        };
+    }
+
+    private Row steppersRow(Target target) {
+        int half = (inner() - STEPPER_GAP) / 2;
+        int defaultCost = HandTreeJson.KINDS.contains(stringAt(target, "kind")) ? NodeType.parse(stringAt(target, "kind")).defaultCost() : 0;
+        List<Stepper> steppers = List.of(
+                stepper(target, "cost", defaultCost, 0, GraphParser.MAX_COST, "unit.point", "unit.points"),
+                stepper(target, "max_rank", SkillNodeDefinition.SINGLE_RANK, SkillNodeDefinition.SINGLE_RANK, SkillNodeDefinition.MAX_RANK,
+                        "unit.level", "unit.levels"));
+        return new Row() {
+            public int height() {
+                return ROW;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                for (int index = 0; index < steppers.size(); index++) {
+                    Stepper stepper = steppers.get(index);
+                    int left = x + index * (half + STEPPER_GAP);
+                    stepper.minus().setX(left);
+                    stepper.minus().setY(y + 2);
+                    stepper.minus().visible = visible;
+                    stepper.plus().setX(left + half - SMALL);
+                    stepper.plus().setY(y + 2);
+                    stepper.plus().visible = visible;
                 }
-                boolean overLabel = mouseX >= x + indent && mouseX < controlX && mouseY >= y && mouseY < y + height();
-                boolean overRow = mouseX >= x && mouseX < x + inner() && mouseY >= y && mouseY < y + height();
-                if (error && overRow) {
-                    issueAt(path, pointer).ifPresent(issue -> graphics.renderTooltip(font, font.split(Component.literal(issue), 200),
-                            mouseX, mouseY));
-                } else if (overLabel) {
-                    Labels.hint(field.name()).ifPresent(hint -> graphics.renderTooltip(font, font.split(hint, 200), mouseX, mouseY));
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                for (int index = 0; index < steppers.size(); index++) {
+                    Stepper stepper = steppers.get(index);
+                    int left = x + index * (half + STEPPER_GAP);
+                    EditorGui.field(graphics, left, y + 2, half, CONTROL, false);
+                    String text = EditorGui.clip(font, stepper.text(), half - 2 * SMALL - 4);
+                    graphics.drawString(font, text, left + SMALL + 2, y + 6, stepper.explicit() ? Palette.TEXT : EditorGui.DIM, false);
                 }
             }
         };
     }
 
-    private Control control(String path, String pointer, Field field, Optional<JsonElement> current, String shown, int width) {
+    private record Stepper(IconButton minus, IconButton plus, String text, boolean explicit) {
+    }
+
+    private Stepper stepper(Target target, String name, int fallback, int min, int max, String one, String many) {
+        shownFields.add(name);
+        String pointer = target.field(name);
+        Optional<Integer> explicit = value(target.path(), pointer).filter(JsonElement::isJsonPrimitive).map(element -> {
+            try {
+                return element.getAsInt();
+            } catch (RuntimeException notANumber) {
+                return null;
+            }
+        });
+        int current = explicit.orElse(fallback);
+        IconButton minus = add(IconButton.square(SMALL, EditorIcons.MINUS, EditorGui.text("less"),
+                pressed -> stepTo(target, pointer, fallback, Math.max(min, current - 1))).style(IconButton.Style.GHOST));
+        IconButton plus = add(IconButton.square(SMALL, EditorIcons.PLUS, EditorGui.text("more"),
+                pressed -> stepTo(target, pointer, fallback, Math.min(max, current + 1))).style(IconButton.Style.GHOST));
+        minus.active = current > min;
+        plus.active = current < max;
+        String text = current + " " + EditorGui.text(current == 1 ? one : many).getString();
+        return new Stepper(minus, plus, text, explicit.isPresent());
+    }
+
+    private void stepTo(Target target, String pointer, int fallback, int next) {
+        setField(target.path(), pointer, next == fallback ? null : new JsonPrimitive(next));
+    }
+
+    private void toggleExpanded(String key) {
+        if (!expanded.remove(key)) {
+            expanded.add(key);
+        }
+        rebuild();
+    }
+
+    private void nodeExtraRows(Target target) {
+        ruleRows(target);
+        linkedRows(target);
+        row(previewRow(target));
+        row(footer(target));
+    }
+
+    private void ruleRows(Target target) {
+        row(sectionTitle(EditorGui.text("section.rules")));
+        List<String> available = new ArrayList<>();
+        for (String rule : RULE_GROUPS.keySet()) {
+            if (fieldOf(target, rule).isEmpty() && !REQUIRE_FIELDS.containsKey(rule)) {
+                continue;
+            }
+            String pointer = rulePointer(target, rule);
+            String key = target.path() + pointer;
+            boolean set = value(target.path(), pointer).isPresent();
+            if (!set && !pendingRules.contains(key)) {
+                available.add(rule);
+                continue;
+            }
+            boolean open = !set || expanded.contains(key);
+            row(ruleRow(target, rule, pointer, key));
+            if (open) {
+                row(REQUIRE_FIELDS.containsKey(rule) ? requiresRow(target, REQUIRE_FIELDS.get(rule))
+                        : fieldRow(target, target.path(), pointer, fieldOf(target, rule).orElseThrow(), NEST));
+            }
+        }
+        if (!available.isEmpty()) {
+            row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(EditorIcons.PLUS), EditorGui.text("add_rule"),
+                    pressed -> pickRule(target, available, pressed)).style(IconButton.Style.LINK)), 0));
+        }
+    }
+
+    private static boolean paintRuleIcon(GuiGraphics graphics, String rule, int x, int y) {
+        EditorIcons.draw(graphics, EditorIcons.line(RULE_ICONS.get(rule)), x, y);
+        return true;
+    }
+
+    private static String rulePointer(Target target, String rule) {
+        return REQUIRE_FIELDS.containsKey(rule) ? target.pointer() + REQUIRES + "/" + rule : target.field(rule);
+    }
+
+    private void pickRule(Target target, List<String> available, AbstractWidget anchor) {
+        PickerPopup.Guide guide = new PickerPopup.Guide(rule -> EditorGui.text("rule." + rule + ".detail").getString(),
+                rule -> EditorGui.text("rule_group." + RULE_GROUPS.get(rule)).getString());
+        host.pickGuided(EditorGui.text("add_rule"), available, PropertyPanel::paintRuleIcon, rule -> EditorGui.text("rule." + rule + ".title").getString(),
+                guide, anchor.getX(), anchor.getY() + CONTROL, rule -> {
+                    String pointer = rulePointer(target, rule);
+                    if (rule.equals("toggleable")) {
+                        setField(target.path(), pointer, new JsonPrimitive(true));
+                        return;
+                    }
+                    pendingRules.add(target.path() + pointer);
+                    rebuild();
+                });
+    }
+
+    private void removeRule(Target target, String pointer, String key) {
+        pendingRules.remove(key);
+        expanded.remove(key);
+        if (value(target.path(), pointer).isPresent()) {
+            setField(target.path(), pointer, null);
+        } else {
+            rebuild();
+        }
+    }
+
+    private Row ruleRow(Target target, String rule, String pointer, String key) {
+        IconButton toggle = add(new IconButton(0, 0, inner() - SMALL - 2, ROW, IconButton.Icon.NONE, Component.empty(),
+                pressed -> toggleExpanded(key)).style(IconButton.Style.LINK));
+        IconButton remove = add(IconButton.square(SMALL, EditorIcons.CLOSE, EditorGui.text("remove"),
+                pressed -> removeRule(target, pointer, key)).style(IconButton.Style.GHOST));
+        boolean set = value(target.path(), pointer).isPresent();
+        return new Row() {
+            private List<FormattedCharSequence> lines = List.of();
+
+            public int height() {
+                return Math.max(ROW, lines.size() * LINE + 10);
+            }
+
+            public void place(int x, int y, boolean visible) {
+                lines = host.font().split(ruleSentence(target, rule, pointer), inner() - SMALL - 10);
+                toggle.setX(x);
+                toggle.setY(y + 1);
+                toggle.setHeight(height() - 2);
+                toggle.visible = visible;
+                remove.setX(x + inner() - SMALL - 2);
+                remove.setY(y + 3);
+                remove.visible = visible;
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                graphics.fill(x, y + 1, x + inner(), y + height() - 1, CARD_FILL);
+                graphics.renderOutline(x, y + 1, inner(), height() - 2, CARD_LINE);
+                int lineY = y + 6;
+                for (FormattedCharSequence line : lines) {
+                    graphics.drawString(font, line, x + 5, lineY, set ? Palette.TEXT : EditorGui.MUTED, false);
+                    lineY += LINE;
+                }
+            }
+        };
+    }
+
+    private Component ruleSentence(Target target, String rule, String pointer) {
+        Optional<JsonElement> current = value(target.path(), pointer);
+        if (current.isEmpty()) {
+            return EditorGui.text("rule." + rule + ".title");
+        }
+        JsonElement raw = current.get();
+        String plain = raw.isJsonPrimitive() ? raw.getAsString() : raw.toString();
+        return switch (rule) {
+            case "toggleable" -> EditorGui.text(raw.isJsonPrimitive() && raw.getAsBoolean() ? "rule.toggleable" : "rule.toggleable.off");
+            case "all_of", "any_of", "exclusive_with" -> EditorGui.text("rule." + rule, skillNames(raw));
+            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + plain));
+            case "hidden_until" -> EditorGui.text("rule.hidden_until", ReadableIds.of(plain));
+            default -> EditorGui.text("rule." + rule, plain);
+        };
+    }
+
+    private String skillNames(JsonElement raw) {
+        List<String> terms = new ArrayList<>();
+        if (raw.isJsonArray()) {
+            raw.getAsJsonArray().forEach(element -> terms.add(element.getAsString()));
+        } else {
+            for (String part : raw.getAsString().split(",")) {
+                terms.add(part.trim());
+            }
+        }
+        EditorDocument document = host.document();
+        return String.join(", ", terms.stream().filter(term -> !term.isEmpty()).map(term -> term.startsWith("#") ? term
+                : HandTreeOperations.locateNode(document.files(), term)
+                .flatMap(location -> document.file(location.path())
+                        .flatMap(file -> JsonPointer.string(file, "/nodes/" + location.index() + "/name")))
+                .map(name -> EditorGui.readable(name).getString())
+                .orElseGet(() -> ReadableIds.of(term))).toList());
+    }
+
+    private void linkedRows(Target target) {
+        List<SkillNodeDefinition> linked = host.linkedNodes(target.id());
+        if (linked.isEmpty()) {
+            return;
+        }
+        row(sectionTitle(EditorGui.text("section.linked")));
+        List<IconButton> chips = linked.stream().map(node -> {
+            Component name = Component.literal(EditorGui.readable(node.nameKey()).getString());
+            int chipWidth = Math.min(inner(), IconButton.labelledWidth(host.font(), name));
+            IconButton chip = add(new IconButton(0, 0, chipWidth, CONTROL, (graphics, x, y) -> IconPreview.draw(graphics, node.icon(), x, y, EditorIcons.SIZE),
+                    name, pressed -> host.selectNode(node.id())));
+            chip.setTooltip(Tooltip.create(Component.literal(node.id())));
+            return chip;
+        }).toList();
+        row(chipFlow(chips));
+    }
+
+    private Row chipFlow(List<IconButton> chips) {
+        return new Row() {
+            public int height() {
+                int lines = 1;
+                int lineWidth = 0;
+                for (IconButton chip : chips) {
+                    if (lineWidth > 0 && lineWidth + chip.getWidth() > inner()) {
+                        lines++;
+                        lineWidth = 0;
+                    }
+                    lineWidth += chip.getWidth() + CHIP_GAP;
+                }
+                return lines * (CONTROL + CHIP_GAP) + CHIP_GAP;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                int chipX = x;
+                int chipY = y + CHIP_GAP;
+                for (IconButton chip : chips) {
+                    if (chipX > x && chipX + chip.getWidth() > x + inner()) {
+                        chipX = x;
+                        chipY += CONTROL + CHIP_GAP;
+                    }
+                    chip.setX(chipX);
+                    chip.setY(chipY);
+                    chip.visible = visible;
+                    chipX += chip.getWidth() + CHIP_GAP;
+                }
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+            }
+        };
+    }
+
+    Optional<String> playerPreviewNode() {
+        return previewButton != null && previewButton.visible && previewButton.isHovered() ? Optional.of(previewNodeId) : Optional.empty();
+    }
+
+    private Row previewRow(Target target) {
+        previewNodeId = target.id();
+        previewButton = add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(EditorIcons.line("eye")), EditorGui.text("player_preview"),
+                pressed -> { }).style(IconButton.Style.LINK));
+        return buttonRow(previewButton, 0);
+    }
+
+    private Row footer(Target target) {
+        IconButton copy = add(new IconButton(0, 0, IconButton.labelledWidth(host.font(), EditorGui.text("copy_id")), CONTROL,
+                IconButton.Icon.sprite(EditorIcons.COPY), EditorGui.text("copy_id"), pressed -> host.copyNodeId(target.id()))
+                .style(IconButton.Style.LINK));
+        IconButton delete = add(new IconButton(0, 0, IconButton.labelledWidth(host.font(), EditorGui.text("action.delete")), CONTROL,
+                IconButton.Icon.sprite(EditorIcons.TRASH), EditorGui.text("action.delete"), pressed -> host.deleteNode(target.id()))
+                .style(IconButton.Style.DANGER));
+        return new Row() {
+            public int height() {
+                return ROW + 8;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                copy.setX(x);
+                copy.setY(y + 6);
+                copy.visible = visible;
+                delete.setX(x + inner() - delete.getWidth());
+                delete.setY(y + 6);
+                delete.visible = visible;
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                graphics.fill(x, y + 1, x + inner(), y + 2, DIVIDER);
+            }
+        };
+    }
+
+    private Row requiresRow(Target target, Field field) {
+        if (field == CLASS_POINTS_FIELD) {
+            return fieldRow(target, target.path(), target.pointer() + REQUIRES + "/" + field.name(), field, 0);
+        }
+        shownFields.add(field.name());
+        String path = target.path();
+        String pointer = target.pointer() + REQUIRES + "/" + field.name();
+        Optional<JsonElement> current = value(path, pointer);
+        String shown = joinTerms(current);
+        Component label = label(field.name());
+        int controlWidth = inner() - labelWidth();
+        EditBox box = textBox(field, controlWidth - 8);
+        box.setMaxLength(TAG_LIST_MAX_LENGTH);
+        box.setValue(shown);
+        box.moveCursorToStart(false);
+        box.setHint(EditorGui.text("none").withStyle(style -> style.withColor(Palette.FAINT)));
+        box.setResponder(text -> host.type(new EditorOperation.SetField(path, pointer, termsArray(text))));
+        add(box);
+        Control control = new Control(box, null, 0);
+        return new Row() {
+            public int height() {
+                return ROW;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                control.place(x + labelWidth(), y + 2, visible);
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                Optional<String> issue = issueAt(path, pointer).or(() -> issueAtPrefix(path, pointer + "/"));
+                boolean error = issue.isPresent();
+                graphics.drawString(font, EditorGui.clip(font, label.getString(), labelWidth() - 4), x, y + 6,
+                        error ? EditorGui.ERROR : Palette.textDim(), false);
+                int controlX = x + labelWidth();
+                EditorGui.field(graphics, controlX, y + 2, controlWidth, CONTROL, error);
+                boolean overLabel = mouseX >= x && mouseX < controlX && mouseY >= y && mouseY < y + height();
+                boolean overRow = mouseX >= x && mouseX < x + inner() && mouseY >= y && mouseY < y + height();
+                if (error && overRow) {
+                    host.setTooltipForNextRenderPass(font.split(Component.literal(issue.get()), 200));
+                } else if (overLabel) {
+                    Labels.hint(field.name()).ifPresent(hint -> host.setTooltipForNextRenderPass(font.split(hint, 200)));
+                }
+            }
+        };
+    }
+
+    private static String joinTerms(Optional<JsonElement> current) {
+        if (current.isEmpty() || !current.get().isJsonArray()) {
+            return "";
+        }
+        List<String> parts = new ArrayList<>();
+        for (JsonElement element : current.get().getAsJsonArray()) {
+            if (element.isJsonPrimitive()) {
+                parts.add(element.getAsString());
+            }
+        }
+        return String.join(", ", parts);
+    }
+
+    private static JsonElement termsArray(String text) {
+        JsonArray array = new JsonArray();
+        for (String part : text.split(",")) {
+            String trimmed = part.trim();
+            if (!trimmed.isEmpty()) {
+                array.add(trimmed);
+            }
+        }
+        return array.isEmpty() ? null : array;
+    }
+
+    private Row fieldRow(Target target, String path, String pointer, Field field, int indent) {
+        shownFields.add(field.name());
+        Optional<JsonElement> current = value(path, pointer);
+        String shown = current.filter(JsonElement::isJsonPrimitive).map(element -> shown(field, element)).orElse("");
+        Component label = target != null && target.schema() == EntrySchema.NODE && field.name().equals("text") ? EditorGui.text("field.description") : label(field.name());
+        int controlWidth = inner() - labelWidth() - indent;
+        Control control = control(target, path, pointer, field, current, shown, controlWidth);
+        return new Row() {
+            public int height() {
+                return ROW;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                control.place(x + indent + labelWidth(), y + 2, visible);
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                boolean error = hasError(path, pointer, field);
+                guides(graphics, x, y, height(), indent);
+                graphics.drawString(font, EditorGui.clip(font, label.getString(), labelWidth() - 4), x + indent, y + 6,
+                        error ? EditorGui.ERROR : Palette.textDim(), false);
+                int controlX = x + indent + labelWidth();
+                if (control.main() instanceof EditBox box) {
+                    int boxWidth = control.extra() == null ? controlWidth : control.extraOffset() - 2;
+                    EditorGui.field(graphics, controlX, y + 2, boxWidth, CONTROL, error);
+                    suffix(font, box, field, unitOf(path, pointer, field), error).ifPresent(text -> graphics.drawString(font, text,
+                            controlX + boxWidth - font.width(text) - 4, y + 6, error ? EditorGui.ERROR : Palette.textDim(), false));
+                }
+                if (control.main() == null) {
+                    graphics.drawString(font, EditorGui.clip(font, shown, controlWidth), controlX, y + 6, Palette.textDim(), false);
+                }
+                boolean overLabel = mouseX >= x + indent && mouseX < controlX && mouseY >= y && mouseY < y + height();
+                boolean overRow = mouseX >= x && mouseX < x + inner() && mouseY >= y && mouseY < y + height();
+                if (error && overRow) {
+                    issueAt(path, pointer).ifPresent(issue -> host.setTooltipForNextRenderPass(font.split(Component.literal(issue), 200)));
+                } else if (overLabel) {
+                    Labels.hint(field.name()).ifPresent(hint -> host.setTooltipForNextRenderPass(font.split(hint, 200)));
+                }
+            }
+        };
+    }
+
+    private Control control(Target target, String path, String pointer, Field field, Optional<JsonElement> current, String shown, int width) {
         if (field.kind() == Kind.READ_ONLY) {
             return Control.NONE;
         }
         if (field.kind() == Kind.BOOLEAN) {
             boolean on = current.filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsBoolean).orElse(false);
-            IconButton.Icon icon = IconButton.Icon.sprite(on ? HudSprites.EDITOR_APPLY : HudSprites.EDITOR_DISCARD);
+            IconButton.Icon icon = IconButton.Icon.sprite(on ? EditorIcons.CHECK : EditorIcons.CLOSE);
             return new Control(add(new IconButton(0, 0, width, CONTROL, icon, EditorGui.text(on ? "yes" : "no"),
-                    button -> host.apply(new EditorOperation.SetField(path, pointer, new JsonPrimitive(!on)), true))), null, 0);
+                    button -> setField(path, pointer, new JsonPrimitive(!on)))), null, 0);
         }
-        if (Choices.isPicked(field) && field.kind() != Kind.TEXT) {
+        if (Choices.isPicked(field) && field.kind() != Kind.TEXT && field.kind() != Kind.COLOR) {
             IconPreview.Painter painter = IconPreview.of(field.kind(), host.document());
-            Component label = shown.isEmpty() ? EditorGui.text(field.optional() ? "default" : "choose")
+            Component label = shown.isEmpty() ? EditorGui.text(field.kind() == Kind.CLASS ? "no_class" : field.optional() ? "default" : "choose")
                     : Component.literal(Labels.of(field.kind(), shown, host.document()));
             IconButton button = add(new IconButton(0, 0, width, CONTROL, (graphics, x, y) -> !shown.isEmpty() && painter.paint(graphics, shown, x, y),
-                    label, pressed -> openPicker(path, pointer, field, pressed)).quiet(shown.isEmpty()));
+                    label, pressed -> openPicker(target, path, pointer, field, pressed)).quiet(shown.isEmpty()));
             if (!shown.isEmpty()) {
                 button.setTooltip(Tooltip.create(Component.literal(shown)));
             }
@@ -488,22 +1277,26 @@ final class PropertyPanel {
         boolean picked = Choices.isPicked(field);
         int boxWidth = picked ? width - SMALL - 2 : width;
         EditBox box = textBox(field, boxWidth - 8);
-        box.setValue(shown);
+        Unit unit = unitOf(path, pointer, field);
+        box.setValue(unit.show(shown));
         box.moveCursorToStart(false);
         if (field.optional()) {
-            box.setHint(EditorGui.text("default").withStyle(style -> style.withColor(Palette.FAINT)));
+            box.setHint(EditorGui.text(field.kind() == Kind.TEXT ? "optional" : "default").withStyle(style -> style.withColor(Palette.FAINT)));
         }
         box.setFormatter((visible, start) -> visible.isEmpty() ? FormattedCharSequence.EMPTY : readable(box, field)
                 .map(text -> FormattedCharSequence.forward(host.font().plainSubstrByWidth(text, box.getInnerWidth()),
-                        Style.EMPTY.withColor(Palette.HEADING)))
+                        Style.EMPTY))
                 .orElseGet(() -> FormattedCharSequence.forward(visible, Style.EMPTY)));
-        box.setResponder(text -> host.type(new EditorOperation.SetField(path, pointer, typed(field, text))));
+        box.setResponder(text -> typeField(path, pointer, typed(field, unit.store(text))));
         add(box);
         if (!picked) {
             return new Control(box, null, 0);
         }
-        IconButton more = add(IconButton.square(SMALL, HudSprites.EDITOR_SEARCH, EditorGui.text("choose"),
-                pressed -> openPicker(path, pointer, field, pressed)));
+        IconButton.Icon moreIcon = field.kind() == Kind.COLOR
+                ? (graphics, x, y) -> HexColor.swatch(graphics, box.getValue(), x, y)
+                : IconButton.Icon.sprite(EditorIcons.SEARCH);
+        IconButton more = add(new IconButton(0, 0, SMALL, SMALL, moreIcon, EditorGui.text("choose"),
+                pressed -> openPicker(target, path, pointer, field, pressed)));
         return new Control(box, more, boxWidth + 2);
     }
 
@@ -522,11 +1315,36 @@ final class PropertyPanel {
         return box;
     }
 
-    private void openPicker(String path, String pointer, Field field, AbstractWidget anchor) {
+    private void openPicker(Target target, String path, String pointer, Field field, AbstractWidget anchor) {
+        if (field.kind() == Kind.ICON) {
+            openIconPicker(target, path, pointer, field, anchor);
+            return;
+        }
         EditorDocument document = host.document();
+        if (field.kind() == Kind.ATTRIBUTE && !field.optional()) {
+            Function<String, String> name = raw -> Labels.of(Kind.ATTRIBUTE, raw, document);
+            host.pickGuided(label(field.name()), AttributeGroups.sorted(Choices.of(field, document), name), IconPreview.of(field.kind(), document),
+                    name, new PickerPopup.Guide(Labels::attributeDetail, AttributeGroups::group), anchor.getX(), anchor.getY() + CONTROL,
+                    picked -> setField(path, pointer, typed(field, picked)));
+            return;
+        }
         host.pick(label(field.name()), Choices.of(field, document), field.optional(), IconPreview.of(field.kind(), document),
-                raw -> Labels.of(field.kind(), raw, document), anchor.getX(), anchor.getY() + CONTROL,
-                picked -> host.apply(new EditorOperation.SetField(path, pointer, picked.isEmpty() ? null : new JsonPrimitive(picked)), true));
+                raw -> Labels.of(field.kind(), raw, document), anchor.getX(), anchor.getY() + CONTROL, picked -> {
+                    if (target != null && target.schema() == EntrySchema.NODE && field.name().equals("class")) {
+                        host.apply(new EditorOperation.SetNodeClass(target.id(), picked.isEmpty() ? Optional.empty() : Optional.of(picked)), true);
+                        host.selectNode(target.id());
+                        return;
+                    }
+                    setField(path, pointer, typed(field, picked));
+                });
+    }
+
+    private void openIconPicker(Target target, String path, String pointer, Field field, AbstractWidget anchor) {
+        String current = value(path, pointer).filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).orElse("");
+        Optional<String> classId = target == null ? Optional.empty()
+                : value(target.path(), target.field("class")).filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString);
+        boolean nodeIcon = target != null && target.schema() == EntrySchema.NODE && pointer.equals(target.field("icon"));
+        host.pickIcon(current, classId, nodeIcon, anchor.getX(), anchor.getY() + CONTROL, picked -> setField(path, pointer, typed(field, picked)));
     }
 
     private static Optional<String> readable(EditBox box, Field field) {
@@ -540,26 +1358,62 @@ final class PropertyPanel {
         return I18n.exists(raw) ? Optional.of(I18n.get(raw)) : Optional.empty();
     }
 
-    private static Optional<String> suffix(Font font, EditBox box, Field field, boolean error) {
+    private static Optional<String> suffix(Font font, EditBox box, Field field, Unit unit, boolean error) {
         String text = box.getValue().trim();
         String extra = null;
-        if (field.isNumeric() && error) {
+        if (field.isNumeric() && error && unit == Unit.NONE) {
             extra = bounds(field);
-        } else if (text.isEmpty() || box.isFocused()) {
-            return Optional.empty();
-        } else if (field.name().endsWith(TICKS)) {
-            extra = seconds(text);
+        } else if (!text.isEmpty() && unit != Unit.NONE) {
+            extra = unit.symbol();
         }
         boolean fits = extra != null && font.width(text) + font.width(extra) + 12 <= box.getWidth();
         return fits ? Optional.of(extra) : Optional.empty();
     }
 
-    private static String seconds(String ticks) {
-        try {
-            return EditorGui.text("seconds", trim(Double.parseDouble(ticks) / TICKS_PER_SECOND)).getString();
-        } catch (NumberFormatException notANumber) {
-            return null;
+    private enum Unit {
+        NONE(""), SECONDS("s"), PERCENT("%");
+
+        private final String symbol;
+
+        Unit(String symbol) {
+            this.symbol = symbol;
         }
+
+        String symbol() {
+            return symbol;
+        }
+
+        String show(String raw) {
+            return this == NONE ? raw : convert(raw, number -> this == SECONDS
+                    ? number.divide(BigDecimal.valueOf(TICKS_PER_SECOND)) : number.movePointRight(2));
+        }
+
+        String store(String typed) {
+            return this == NONE ? typed : convert(typed, number -> this == SECONDS
+                    ? BigDecimal.valueOf(Math.round(number.doubleValue() * TICKS_PER_SECOND)) : number.movePointLeft(2));
+        }
+
+        private static String convert(String text, UnaryOperator<BigDecimal> change) {
+            try {
+                return change.apply(new BigDecimal(text.trim().replace(',', '.'))).stripTrailingZeros().toPlainString();
+            } catch (NumberFormatException | ArithmeticException notANumber) {
+                return text;
+            }
+        }
+    }
+
+    private Unit unitOf(String path, String pointer, Field field) {
+        if (field.name().endsWith(TICKS)) {
+            return Unit.SECONDS;
+        }
+        if (!field.name().equals("amount")) {
+            return Unit.NONE;
+        }
+        Optional<JsonElement> owner = value(path, pointer.substring(0, pointer.lastIndexOf('/')));
+        String operation = owner.filter(JsonElement::isJsonObject).map(element -> element.getAsJsonObject().get("operation"))
+                .filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).orElse("");
+        boolean percent = owner.map(PropertyPanel::typeOf).filter("damage_modifier"::equals).isPresent() || operation.startsWith("add_multiplied");
+        return percent ? Unit.PERCENT : Unit.NONE;
     }
 
     private static void guides(GuiGraphics graphics, int x, int y, int height, int indent) {
@@ -574,6 +1428,9 @@ final class PropertyPanel {
         if (trimmed.isEmpty()) {
             return null;
         }
+        if (field.kind() == Kind.COLOR) {
+            return HexColor.parse(trimmed).<JsonElement>map(JsonPrimitive::new).orElseGet(() -> new JsonPrimitive(trimmed));
+        }
         if (field.isNumeric()) {
             try {
                 double value = Double.parseDouble(trimmed);
@@ -586,6 +1443,11 @@ final class PropertyPanel {
             }
         }
         return new JsonPrimitive(text);
+    }
+
+    private static String shown(Field field, JsonElement element) {
+        boolean number = element.getAsJsonPrimitive().isNumber();
+        return field.kind() == Kind.COLOR && number ? HexColor.format(element.getAsInt()) : element.getAsString();
     }
 
     private boolean hasError(String path, String pointer, Field field) {
@@ -604,6 +1466,20 @@ final class PropertyPanel {
     }
 
     private Optional<String> issueAt(String path, String pointer) {
+        ensureErrorsIndexed();
+        return Optional.ofNullable(errors.get(path + "#" + pointer));
+    }
+
+    private Optional<String> issueAtPrefix(String path, String prefix) {
+        ensureErrorsIndexed();
+        String keyPrefix = path + "#" + prefix;
+        return errors.entrySet().stream()
+                .filter(entry -> entry.getKey().startsWith(keyPrefix))
+                .map(Map.Entry::getValue)
+                .findFirst();
+    }
+
+    private void ensureErrorsIndexed() {
         List<LocalIssues.Located> issues = host.issues();
         if (issues != indexedIssues) {
             indexedIssues = issues;
@@ -611,7 +1487,6 @@ final class PropertyPanel {
             issues.stream().filter(LocalIssues.Located::isError)
                     .forEach(located -> errors.putIfAbsent(located.path() + "#" + located.pointer(), located.issue().message()));
         }
-        return Optional.ofNullable(errors.get(path + "#" + pointer));
     }
 
     private static Component label(String field) {
@@ -630,55 +1505,56 @@ final class PropertyPanel {
     }
 
     private Optional<JsonElement> value(String path, String pointer) {
+        if (groupDraft != null && DRAFT_PATH.equals(path)) {
+            return JsonPointer.get(groupDraft.root(), pointer);
+        }
         return host.document().file(path).flatMap(file -> JsonPointer.get(file, pointer));
     }
 
-    private void notableRows(Source theme) {
-        JsonElement notables = value(theme.path(), "/notables").orElseGet(JsonArray::new);
-        int count = notables.isJsonArray() ? notables.getAsJsonArray().size() : 0;
-        row(sectionTitle(EditorIcons.ui("notables"), EditorGui.text("notables_count", count), 0));
-        String themeId = EditorDocument.Folder.id(theme.path());
-        IconPreview.Painter icons = IconPreview.of(Kind.ICON, host.document());
-        for (int index = 0; index < count; index++) {
-            JsonElement notable = notables.getAsJsonArray().get(index);
-            String name = JsonPointer.string(notable, "name").map(text -> EditorGui.readable(text).getString()).orElse("?");
-            String icon = JsonPointer.string(notable, "icon").orElse("");
-            Source source = new Source(EntrySchema.NOTABLE, theme.path(), "/notables/" + index);
-            row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, (graphics, x, y) -> !icon.isEmpty() && icons.paint(graphics, icon, x, y),
-                    Component.literal(name), pressed -> host.select(List.of(source)))), 0));
+    private void setField(String path, String pointer, JsonElement value) {
+        if (groupDraft != null && DRAFT_PATH.equals(path)) {
+            JsonPointer.set(groupDraft.root(), pointer, value);
+            rebuild();
+            return;
         }
-        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(HudSprites.EDITOR_ADD), EditorGui.text("add_notable"),
-                pressed -> host.apply(EntryTemplates.newNotable(host.document(), themeId), true)).quiet(true)), 0));
+        host.apply(new EditorOperation.SetField(path, pointer, value), true);
     }
 
-    private void effectRows(String path, String arrayPointer) {
-        JsonElement effects = value(path, arrayPointer).orElseGet(JsonArray::new);
-        int count = effects.isJsonArray() ? effects.getAsJsonArray().size() : 0;
-        row(sectionTitle(EditorIcons.ui("effects"), EditorGui.text("effects_count", count), 0));
-        for (int index = 0; index < count; index++) {
-            String pointer = arrayPointer + "/" + index;
-            String type = typeOf(effects.getAsJsonArray().get(index));
-            card = index;
-            row(effectTitle(path, pointer, index, arrayPointer, count));
-            row(typeRow(path, pointer, EditorGui.text("effect.type"), EditorIcons.ui("effects"), EffectSchema.EFFECTS, type, false, 0));
-            Optional.ofNullable(EffectSchema.EFFECTS.get(type)).ifPresent(fields -> fieldsWithNesting(path, pointer, fields, 0));
-            card = -1;
-            row(gap());
+    private void typeField(String path, String pointer, JsonElement value) {
+        if (groupDraft != null && DRAFT_PATH.equals(path)) {
+            JsonPointer.set(groupDraft.root(), pointer, value);
+            return;
         }
-        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(HudSprites.EDITOR_ADD), EditorGui.text("add_effect"),
-                pressed -> addEffect(path, arrayPointer)).quiet(true)), 0));
+        host.type(new EditorOperation.SetField(path, pointer, value));
     }
 
-    private Row effectTitle(String path, String pointer, int index, String arrayPointer, int count) {
+    private void buildGroupEffect(GroupEffectDraft draft) {
+        row(sectionTitle(EditorGui.text("group.add_effect")));
+        card = 0;
+        row(effectSentenceRow(DRAFT_PATH, DRAFT_POINTER));
+        String type = value(DRAFT_PATH, DRAFT_POINTER).map(PropertyPanel::typeOf).orElse("");
+        row(typeRow(DRAFT_PATH, DRAFT_POINTER, EditorGui.text("effect.type"), EffectSchema.EFFECTS, type, false, 0));
+        Optional.ofNullable(EffectSchema.EFFECTS.get(type)).ifPresent(fields -> fieldsWithNesting(DRAFT_PATH, DRAFT_POINTER, fields, 0));
+        card = -1;
+        row(gap());
+        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(EditorIcons.CHECK),
+                EditorGui.text("group.apply_effect_to_all", draft.targetIds().size()), pressed -> {
+                    JsonObject result = value(DRAFT_PATH, DRAFT_POINTER)
+                            .filter(JsonElement::isJsonObject)
+                            .map(element -> element.getAsJsonObject().deepCopy())
+                            .orElseGet(JsonObject::new);
+                    groupDraft = null;
+                    draft.onApply().accept(result);
+                })), 0));
+        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(EditorIcons.CLOSE),
+                EditorGui.text("start.cancel"), pressed -> {
+                    groupDraft = null;
+                    draft.onCancel().run();
+                }).quiet(true)), 0));
+    }
+
+    private Row effectSentenceRow(String path, String pointer) {
         EffectSentence sentence = new EffectSentence();
-        int buttons = 3 * (SMALL + 2);
-        IconButton up = add(IconButton.square(SMALL, HudSprites.EDITOR_UP, EditorGui.text("move_up"), pressed -> moveEffect(path, arrayPointer, index, -1)));
-        IconButton down = add(IconButton.square(SMALL, HudSprites.EDITOR_DOWN, EditorGui.text("move_down"),
-                pressed -> moveEffect(path, arrayPointer, index, 1)));
-        IconButton remove = add(IconButton.square(SMALL, HudSprites.EDITOR_DELETE, EditorGui.text("remove"),
-                pressed -> removeEffect(path, arrayPointer, index)));
-        up.active = index > 0;
-        down.active = index < count - 1;
         return new Row() {
             private List<FormattedCharSequence> lines = List.of();
             private int color = Palette.textDim();
@@ -690,20 +1566,13 @@ final class PropertyPanel {
             public void place(int x, int y, boolean visible) {
                 Optional<SkillTexts.EffectLine> line = value(path, pointer).flatMap(sentence::of);
                 Component text = line.<Component>map(SkillTexts.EffectLine::text).orElseGet(() -> EditorGui.text("effect.incomplete"));
-                List<FormattedCharSequence> wrapped = host.font().split(text, inner() - buttons - 4);
+                List<FormattedCharSequence> wrapped = host.font().split(text, inner() - 4);
                 lines = wrapped.subList(0, Math.min(SENTENCE_LINES, wrapped.size()));
                 color = line.map(found -> switch (found.tone()) {
                     case COST -> EditorGui.ERROR;
                     case GAIN -> Palette.GAIN;
                     case NEUTRAL -> Palette.TEXT;
                 }).orElse(Palette.textDim());
-                int buttonX = x + inner() - buttons + 2;
-                for (AbstractWidget button : List.of(up, down, remove)) {
-                    button.setX(buttonX);
-                    button.setY(y + 2);
-                    button.visible = visible;
-                    buttonX += SMALL + 2;
-                }
             }
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
@@ -716,47 +1585,118 @@ final class PropertyPanel {
         };
     }
 
+    private void effectRows(Target target, String path, String arrayPointer) {
+        JsonElement effects = value(path, arrayPointer).orElseGet(JsonArray::new);
+        int count = effects.isJsonArray() ? effects.getAsJsonArray().size() : 0;
+        effectsRowTop = rows.stream().mapToInt(Row::height).sum();
+        row(sectionTitle(EditorGui.text("section.effects")));
+        for (int index = 0; index < count; index++) {
+            String pointer = arrayPointer + "/" + index;
+            String type = typeOf(effects.getAsJsonArray().get(index));
+            effectCards.add(new EffectCard(target.id(), path, arrayPointer, index, count));
+            card = effectCards.size() - 1;
+            String key = path + pointer;
+            boolean open = expanded.contains(key);
+            row(effectTitle(path, pointer, arrayPointer, index, open, () -> toggleExpanded(key)));
+            if (open) {
+                row(typeRow(path, pointer, EditorGui.text("effect.type"), EffectSchema.EFFECTS, type, false, 0));
+                Optional.ofNullable(EffectSchema.EFFECTS.get(type)).ifPresent(fields -> fieldsWithNesting(path, pointer, fields, 0));
+            }
+            card = -1;
+            row(gap());
+        }
+        row(buttonRow(add(new IconButton(0, 0, inner(), CONTROL, IconButton.Icon.sprite(EditorIcons.PLUS), EditorGui.text("add_effect"),
+                pressed -> pickAndAddEffect(target.id(), path, arrayPointer, pressed)).style(IconButton.Style.LINK)), 0));
+    }
+
+    private Row effectTitle(String path, String pointer, String arrayPointer, int index, boolean open, Runnable toggle) {
+        EffectSentence sentence = new EffectSentence();
+        IconButton expand = add(new IconButton(0, 0, inner() - SMALL - 2, ROW, IconButton.Icon.NONE, Component.empty(),
+                pressed -> toggle.run()).style(IconButton.Style.LINK));
+        IconButton remove = add(IconButton.square(SMALL, EditorIcons.TRASH, EditorGui.text("remove"),
+                pressed -> removeEffect(path, arrayPointer, index)).style(IconButton.Style.GHOST));
+        return new Row() {
+            private List<FormattedCharSequence> lines = List.of();
+            private int color = Palette.textDim();
+
+            public int height() {
+                return Math.max(ROW, lines.size() * LINE + 8);
+            }
+
+            public void place(int x, int y, boolean visible) {
+                Optional<SkillTexts.EffectLine> line = value(path, pointer).flatMap(sentence::of);
+                Component text = line.<Component>map(SkillTexts.EffectLine::text).orElseGet(() -> EditorGui.text("effect.incomplete"));
+                List<FormattedCharSequence> wrapped = host.font().split(text, inner() - SMALL - EditorIcons.SMALL_SIZE - 8);
+                lines = wrapped.subList(0, Math.min(SENTENCE_LINES, wrapped.size()));
+                color = line.map(found -> switch (found.tone()) {
+                    case COST -> EditorGui.ERROR;
+                    case GAIN -> Palette.GAIN;
+                    case NEUTRAL -> Palette.TEXT;
+                }).orElse(Palette.textDim());
+                expand.setX(x);
+                expand.setY(y);
+                expand.setHeight(height());
+                expand.visible = visible;
+                remove.setX(x + inner() - SMALL);
+                remove.setY(y + 2);
+                remove.visible = visible;
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                EditorIcons.draw(graphics, open ? EditorIcons.DOWN : EditorIcons.CHEVRON, x, y + 4, EditorIcons.SMALL_SIZE);
+                int lineY = y + 6;
+                for (FormattedCharSequence line : lines) {
+                    graphics.drawString(font, line, x + EditorIcons.SMALL_SIZE + 4, lineY, color, false);
+                    lineY += LINE;
+                }
+            }
+        };
+    }
+
     private void fieldsWithNesting(String path, String pointer, List<Field> fields, int indent) {
         for (Field field : fields) {
             String fieldPointer = pointer + "/" + field.name();
             if (!field.isNested()) {
-                row(fieldRow(path, fieldPointer, field, indent));
+                row(fieldRow(null, path, fieldPointer, field, indent));
                 continue;
             }
             Map<String, List<Field>> types = field.kind() == Kind.ACTION ? EffectSchema.ACTIONS : EffectSchema.CONDITIONS;
             Optional<JsonElement> nested = value(path, fieldPointer);
-            ResourceLocation icon = EditorIcons.field(field.name()).orElse(EditorIcons.ui("more"));
+            ResourceLocation icon = EditorIcons.field(field.name()).orElse(EditorIcons.PLUS);
             if (nested.isEmpty() && field.optional()) {
                 row(buttonRow(add(new IconButton(0, 0, inner() - indent, CONTROL, IconButton.Icon.sprite(icon), EditorGui.text("add_" + field.name()),
-                        pressed -> host.apply(new EditorOperation.SetField(path, fieldPointer, typeOnly(types.keySet().iterator().next())), true))
+                        pressed -> setField(path, fieldPointer, typeOnly(types.keySet().iterator().next())))
                         .quiet(true)), indent));
                 continue;
             }
             String type = nested.map(PropertyPanel::typeOf).orElse("");
-            row(typeRow(path, fieldPointer, label(field.name()), icon, types, type, field.optional(), indent));
+            row(typeRow(path, fieldPointer, label(field.name()), types, type, field.optional(), indent));
             Optional.ofNullable(types.get(type)).ifPresent(nestedFields -> fieldsWithNesting(path, fieldPointer, nestedFields, indent + NEST));
         }
     }
 
-    private Row typeRow(String path, String pointer, Component title, ResourceLocation icon, Map<String, List<Field>> types, String type,
+    private Row typeRow(String path, String pointer, Component title, Map<String, List<Field>> types, String type,
                         boolean removable, int indent) {
-        int width = inner() - LABEL - indent - (removable ? SMALL + 2 : 0);
+        int width = inner() - labelWidth() - indent - (removable ? SMALL + 2 : 0);
         Component label = type.isEmpty() ? EditorGui.text("choose") : Component.literal(Labels.value(type));
         IconButton picker = add(new IconButton(0, 0, width, CONTROL, (graphics, x, y) -> IconPreview.value(graphics, type, x, y), label,
                 pressed -> host.pick(title, List.copyOf(types.keySet()), false, IconPreview::value, Labels::value, pressed.getX(),
-                        pressed.getY() + CONTROL, picked -> host.apply(new EditorOperation.SetField(path, pointer, withType(path, pointer, picked)), true))));
+                        pressed.getY() + CONTROL, picked -> setField(path, pointer,
+                                groupDraft != null && DRAFT_PATH.equals(path) && DRAFT_POINTER.equals(pointer)
+                                        ? EffectSchema.defaultEffect(picked)
+                                        : withType(path, pointer, picked)))));
         if (!type.isEmpty()) {
             picker.setTooltip(Tooltip.create(Component.literal(type)));
         }
-        IconButton remove = removable ? add(IconButton.square(SMALL, HudSprites.EDITOR_DELETE, EditorGui.text("remove"),
-                pressed -> host.apply(new EditorOperation.SetField(path, pointer, null), true))) : null;
+        IconButton remove = removable ? add(IconButton.square(SMALL, EditorIcons.TRASH, EditorGui.text("remove"),
+                pressed -> setField(path, pointer, null))) : null;
         return new Row() {
             public int height() {
                 return ROW;
             }
 
             public void place(int x, int y, boolean visible) {
-                picker.setX(x + indent + LABEL);
+                picker.setX(x + indent + labelWidth());
                 picker.setY(y + 2);
                 picker.visible = visible;
                 if (remove != null) {
@@ -768,9 +1708,7 @@ final class PropertyPanel {
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
                 guides(graphics, x, y, height(), indent);
-                EditorIcons.draw(graphics, icon, x + indent, y + 2);
-                graphics.drawString(font, font.plainSubstrByWidth(title.getString(), LABEL - LABEL_TEXT - 4), x + indent + LABEL_TEXT, y + 6,
-                        Palette.GOLD, false);
+                graphics.drawString(font, EditorGui.clip(font, title.getString(), labelWidth() - 4), x + indent, y + 6, EditorGui.DIM, false);
             }
         };
     }
@@ -815,21 +1753,105 @@ final class PropertyPanel {
         };
     }
 
-    private void addEffect(String path, String arrayPointer) {
+    private void pickAndAddEffect(String nodeId, String path, String arrayPointer, AbstractWidget anchor) {
+        List<String> known = EffectSchema.types().stream().map(EffectSchema.Type::id).toList();
+        List<String> options = new ArrayList<>(EffectRecipes.ids());
+        EFFECT_GROUPS.keySet().stream().filter(known::contains).forEach(options::add);
+        known.stream().filter(type -> !options.contains(type)).forEach(options::add);
+        PickerPopup.Guide guide = new PickerPopup.Guide(option -> EditorGui.textOr(effectOptionKey(option) + ".detail", "").getString(),
+                option -> EditorGui.text("effect_group." + (EffectRecipes.isRecipe(option) ? "recipes" : EFFECT_GROUPS.getOrDefault(option, "other")))
+                        .getString());
+        host.pickGuided(EditorGui.text("add_effect"), options, PropertyPanel::paintEffectOption,
+                option -> EditorGui.textOr(effectOptionKey(option), Labels.value(option)).getString(), guide,
+                anchor.getX(), anchor.getY() + CONTROL, picked -> appendEffect(nodeId, path, arrayPointer,
+                        EffectRecipes.isRecipe(picked) ? EffectRecipes.effect(picked) : EffectSchema.defaultEffect(picked)));
+    }
+
+    private static String effectOptionKey(String option) {
+        return EffectRecipes.isRecipe(option) ? "effect_recipe." + EffectRecipes.name(option) : "effect_pick." + option;
+    }
+
+    private static boolean paintEffectOption(GuiGraphics graphics, String option, int x, int y) {
+        if (EffectRecipes.isRecipe(option)) {
+            return IconPreview.draw(graphics, EffectSchema.iconOf(EffectRecipes.effect(option)), x, y, EditorIcons.SIZE);
+        }
+        return IconPreview.value(graphics, option, x, y);
+    }
+
+    private void appendEffect(String nodeId, String path, String arrayPointer, JsonObject effect) {
+        int index = value(path, arrayPointer).filter(JsonElement::isJsonArray).map(element -> element.getAsJsonArray().size()).orElse(0);
+        expanded.add(path + arrayPointer + "/" + index);
+        if (nodeId != null) {
+            host.apply(new EditorOperation.AppendNodeEffect(nodeId, effect), true);
+            return;
+        }
         JsonArray effects = value(path, arrayPointer).filter(JsonElement::isJsonArray).map(element -> element.getAsJsonArray().deepCopy())
                 .orElseGet(JsonArray::new);
-        effects.add(EntryTemplates.effect());
+        effects.add(effect.deepCopy());
         host.apply(new EditorOperation.SetField(path, arrayPointer, effects), true);
     }
 
+    private void openEffectMenu(EffectCard card, double mouseX, double mouseY) {
+        List<ContextMenu.Item> items = new ArrayList<>();
+        if (card.index() > 0) {
+            items.add(new ContextMenu.Item(EditorIcons.UP, EditorGui.text("move_up"),
+                    () -> moveEffect(card.nodeId(), card.path(), card.arrayPointer(), card.index(), -1)));
+        }
+        if (card.index() < card.count() - 1) {
+            items.add(new ContextMenu.Item(EditorIcons.DOWN, EditorGui.text("move_down"),
+                    () -> moveEffect(card.nodeId(), card.path(), card.arrayPointer(), card.index(), 1)));
+        }
+        items.add(new ContextMenu.Item(EditorIcons.field("icon").orElse(EditorIcons.PLUS),
+                EditorGui.text("effect.use_as_icon"), () -> useEffectAsIcon(card)));
+        items.add(new ContextMenu.Item(EditorIcons.COPY,
+                EditorGui.text("effect.duplicate"), () -> duplicateEffect(card)));
+        items.add(new ContextMenu.Item(EditorIcons.TRASH,
+                EditorGui.text("effect.delete"), () -> removeEffect(card.path(), card.arrayPointer(), card.index())));
+        host.openMenu(items, mouseX, mouseY);
+    }
+
+    private void useEffectAsIcon(EffectCard card) {
+        value(card.path(), card.arrayPointer() + "/" + card.index())
+                .filter(JsonElement::isJsonObject)
+                .map(JsonElement::getAsJsonObject)
+                .ifPresent(effectJson -> host.apply(
+                        new EditorOperation.SetNodeField(card.nodeId(), "icon", new JsonPrimitive(EffectSchema.iconOf(effectJson))), true));
+    }
+
+    private void duplicateEffect(EffectCard card) {
+        value(card.path(), card.arrayPointer()).filter(JsonElement::isJsonArray).map(element -> element.getAsJsonArray().deepCopy())
+                .ifPresent(effects -> {
+                    if (card.index() < 0 || card.index() >= effects.size()) {
+                        return;
+                    }
+                    JsonElement copy = effects.get(card.index()).deepCopy();
+                    List<JsonElement> items = new ArrayList<>(effects.size() + 1);
+                    effects.forEach(items::add);
+                    items.add(card.index() + 1, copy);
+                    JsonArray updated = new JsonArray();
+                    items.forEach(updated::add);
+                    host.apply(new EditorOperation.SetField(card.path(), card.arrayPointer(), updated), true);
+                });
+    }
+
     private void removeEffect(String path, String arrayPointer, int index) {
+        forgetExpandedEffects(path, arrayPointer);
         value(path, arrayPointer).filter(JsonElement::isJsonArray).map(element -> element.getAsJsonArray().deepCopy()).ifPresent(effects -> {
             effects.remove(index);
             host.apply(new EditorOperation.SetField(path, arrayPointer, effects), true);
         });
     }
 
-    private void moveEffect(String path, String arrayPointer, int index, int direction) {
+    private void forgetExpandedEffects(String path, String arrayPointer) {
+        expanded.removeIf(key -> key.startsWith(path + arrayPointer + "/"));
+    }
+
+    private void moveEffect(String nodeId, String path, String arrayPointer, int index, int direction) {
+        forgetExpandedEffects(path, arrayPointer);
+        if (nodeId != null) {
+            host.apply(new EditorOperation.MoveNodeEffect(nodeId, index, direction), true);
+            return;
+        }
         value(path, arrayPointer).filter(JsonElement::isJsonArray).map(element -> element.getAsJsonArray().deepCopy()).ifPresent(effects -> {
             int target = index + direction;
             if (target < 0 || target >= effects.size()) {

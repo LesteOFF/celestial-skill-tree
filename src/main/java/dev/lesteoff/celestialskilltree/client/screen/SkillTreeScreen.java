@@ -9,6 +9,7 @@ import dev.lesteoff.celestialskilltree.client.render.BackgroundRenderer;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
 import dev.lesteoff.celestialskilltree.client.render.SpriteBatch;
+import dev.lesteoff.celestialskilltree.client.render.TreeImageRenderer;
 import dev.lesteoff.celestialskilltree.client.sound.TreeSounds;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import dev.lesteoff.celestialskilltree.effects.BorrowedNodes;
@@ -17,6 +18,7 @@ import dev.lesteoff.celestialskilltree.graph.Sector;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
@@ -79,7 +81,7 @@ public final class SkillTreeScreen extends Screen {
 
     final Camera camera = new Camera();
     private final SpriteBatch sprites = new SpriteBatch();
-    private final TreeHud hud = new TreeHud(new TreeHud.Actions() {
+    final TreeHud hud = new TreeHud(new TreeHud.Actions() {
         @Override
         public void buy(int count) {
             buyPoints(count);
@@ -167,6 +169,7 @@ public final class SkillTreeScreen extends Screen {
 
     private String hoverId;
     private String focusId;
+    private final CameraGlide glide = new CameraGlide();
     private String routeFor;
     private Optional<PathFinder.Route> route = Optional.empty();
     private TooltipCard tooltipCache;
@@ -311,8 +314,12 @@ public final class SkillTreeScreen extends Screen {
 
     public String viewedSectorKey() {
         return ClientSkillState.graph().flatMap(graph -> graph.nodes().values().stream()
+                .filter(node -> !HandTreeAssembler.NO_CLASS.equals(node.sector()))
                 .min(Comparator.comparingDouble(this::distanceToCameraCenter))
-                .flatMap(nearest -> graph.sectors().stream().filter(sector -> sector.id().equals(nearest.sector())).findFirst()))
+                .flatMap(nearest -> graph.sectors().stream()
+                        .filter(sector -> !HandTreeAssembler.NO_CLASS.equals(sector.id()))
+                        .filter(sector -> sector.id().equals(nearest.sector()))
+                        .findFirst()))
                 .map(Sector::nameKey).orElse("");
     }
 
@@ -325,6 +332,14 @@ public final class SkillTreeScreen extends Screen {
             return;
         }
         cameraPlaced = true;
+        Optional<SkillNodeDefinition> startView = ClientSkillState.graph()
+                .flatMap(graph -> graph.startView().flatMap(graph::node));
+        if (startView.isPresent()) {
+            fit();
+            camera.zoom = Math.max(camera.zoomValue(), OPENING_ZOOM);
+            centerOn(startView.get());
+            return;
+        }
         if (playerState().startingRoot().isPresent()) {
             camera.zoom = OPENING_ZOOM;
             home();
@@ -656,6 +671,9 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private static String sectorName(SkillGraphSnapshot graph, SkillNodeDefinition node) {
+        if (HandTreeAssembler.NO_CLASS.equals(node.sector())) {
+            return "";
+        }
         return graph.sectors().stream().filter(sector -> sector.id().equals(node.sector())).findFirst()
                 .map(sector -> Component.translatable(sector.nameKey()).getString()).orElse("");
     }
@@ -767,6 +785,12 @@ public final class SkillTreeScreen extends Screen {
             hud.search().setFocused(false);
             setFocused(null);
         }
+        Optional<ClassList.Row> pickedClass = hud.classAt(mouseX, mouseY);
+        if (pickedClass.isPresent()) {
+            focusId = pickedClass.get().rootId();
+            glide.to(camera, pickedClass.get().position(), Math.max(camera.zoomValue(), OPENING_ZOOM));
+            return true;
+        }
         if (hud.covers(mouseX, mouseY) || statsRenderer.contains(mouseX, mouseY)) {
             return true;
         }
@@ -797,6 +821,7 @@ public final class SkillTreeScreen extends Screen {
         double threshold = DRAG_THRESHOLD_WINDOW_PX / Math.max(1.0, Minecraft.getInstance().getWindow().getGuiScale());
         dragging |= Math.hypot(mouseX - pressX, mouseY - pressY) > threshold;
         if (dragging) {
+            glide.stop();
             camera.pan(dragX, dragY);
         }
         return true;
@@ -828,6 +853,9 @@ public final class SkillTreeScreen extends Screen {
         }
         if (panelRenderer.contains(mouseX, mouseY)) {
             panelRenderer.scroll(scrollY);
+            return true;
+        }
+        if (hud.scrollClasses(mouseX, mouseY, scrollY)) {
             return true;
         }
         if (camera.inViewport(mouseX, mouseY) && scrollY != 0) {
@@ -977,6 +1005,7 @@ public final class SkillTreeScreen extends Screen {
         BackgroundRenderer.veil(graphics, width, height, hiddenPresence());
         refreshStatesIfDirty();
         placeCamera();
+        glide.step(camera);
         if (ClientSkillState.graph().isEmpty() || ClientSkillState.state().isEmpty()) {
             renderWaitingNotice(graphics);
             renderIslandsUnlessHidden(graphics);
@@ -988,7 +1017,8 @@ public final class SkillTreeScreen extends Screen {
         Vec2 origin = revealOrigin(graph, state);
         GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y());
         graphics.enableScissor((int) camera.left(), (int) camera.top(), (int) camera.right(), (int) camera.bottom());
-        GraphRenderer.edges(graphics, graph, camera, nodeStates::of, routePreview(graph, state), fade);
+        TreeImageRenderer.render(graphics, font, graph.images(), camera);
+        GraphRenderer.edges(graphics, graph, camera, nodeStates::of, routePreview(graph, state), hoverId, fade);
         GraphRenderer.portalLinks(graphics, graph, camera, focusId, fade, time);
         Set<String> activePortals = activePortals(graph);
         int budget = state.availablePoints() - nodeStates.pendingCost();
@@ -1042,7 +1072,8 @@ public final class SkillTreeScreen extends Screen {
 
     private Set<String> routePreview(SkillGraphSnapshot graph, PlayerSkillState state) {
         NodeState hovered = hoverId == null ? null : nodeStates.of(hoverId);
-        if (hovered != NodeState.LOCKED && hovered != NodeState.CONFLICTING && hovered != NodeState.SEALED) {
+        if (hovered != NodeState.AVAILABLE && hovered != NodeState.LOCKED && hovered != NodeState.CONFLICTING
+                && hovered != NodeState.SEALED) {
             return Set.of();
         }
         if (!hoverId.equals(routeFor)) {

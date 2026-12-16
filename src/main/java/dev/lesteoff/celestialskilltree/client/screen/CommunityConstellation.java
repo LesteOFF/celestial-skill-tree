@@ -137,7 +137,7 @@ final class CommunityConstellation {
         graphics.setColor(shade, shade, shade, 1f);
         GraphRenderer.drawNodeFrame(graphics, GraphRenderer.frameTex(isTip(star) ? "keystone" : "notable"), point.x(), point.y(), radius,
                 status == StarStatus.LIT);
-        GraphRenderer.draw(graphics, GraphRenderer.iconTex(star.icon()), point.x(), point.y(), radius * ICON_SCALE);
+        GraphRenderer.drawIcon(graphics, star.icon(), point.x(), point.y(), radius * ICON_SCALE);
         graphics.setColor(1f, 1f, 1f, 1f);
         switch (status) {
             case LIT -> Shapes.ring(rings, point.x(), point.y(), radius * (1.15 + 0.1 * pulse), 2f * widthScale,

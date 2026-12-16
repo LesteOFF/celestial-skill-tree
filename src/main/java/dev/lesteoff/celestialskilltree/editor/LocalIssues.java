@@ -1,16 +1,18 @@
 package dev.lesteoff.celestialskilltree.editor;
 
-import dev.lesteoff.celestialskilltree.editor.EditorDocument.Folder;
-import dev.lesteoff.celestialskilltree.generation.CatalogParser;
-import dev.lesteoff.celestialskilltree.generation.LayoutParser;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 
 import java.util.List;
 import java.util.Optional;
 
 public final class LocalIssues {
-    private static final String RULES_SOURCE = "skill_rules/main";
+    private static final String NODE_PREFIX = "skill_nodes/";
+    private static final String TREE_PREFIX = "skill_trees/";
 
     public record Located(String path, String pointer, ValidationReport.Issue issue) {
         public boolean isError() {
@@ -22,34 +24,43 @@ public final class LocalIssues {
     }
 
     public static ValidationReport validate(EditorDocument document) {
-        ValidationReport report = new CatalogParser(KnownIds.PERMISSIVE).parse(document.toSources()).report();
-        document.file(EditorDocument.LAYOUT).filter(layout -> !EditorDocument.isDisabled(layout))
-                .ifPresent(layout -> LayoutParser.parse(layout, KnownIds.PERMISSIVE, EditorDocument.NAMESPACE + ":main", report));
+        ValidationReport report = new ValidationReport();
+        Optional<HandTree> tree = HandTreeJson.parse(document.files(), report);
+        if (tree.isPresent()) {
+            HandTreeAssembler.assemble(tree.get(), KnownIds.PERMISSIVE, report);
+        } else if (!report.hasErrors()) {
+            report.error(HandTreeJson.TREE_FILE, "", "missing " + HandTreeJson.TREE_FILE);
+        }
         return report;
     }
 
     public static List<Located> locate(ValidationReport report) {
-        return report.issues().stream().flatMap(issue -> locate(issue).stream()).toList();
+        return locate(null, report);
     }
 
-    public static Optional<Located> locate(ValidationReport.Issue issue) {
-        return path(issue.source()).map(path -> new Located(path, pointer(issue.field()), issue));
+    public static List<Located> locate(EditorDocument document, ValidationReport report) {
+        return report.issues().stream().map(issue -> locate(document, issue)).toList();
     }
 
-    public static Optional<String> path(String source) {
-        if (source.equals(RULES_SOURCE)) {
-            return Optional.of(EditorDocument.RULES);
+    public static Located locate(EditorDocument document, ValidationReport.Issue issue) {
+        String source = issue.source();
+        if (source.equals(HandTreeJson.TREE_FILE) || source.startsWith(HandTreeJson.CLASSES_DIR)) {
+            return new Located(source, pointer(issue.field()), issue);
         }
-        if (source.equals(LayoutParser.SOURCE)) {
-            return Optional.of(EditorDocument.LAYOUT);
+        if (source.startsWith(NODE_PREFIX)) {
+            String nodeId = source.substring(NODE_PREFIX.length());
+            if (document != null) {
+                Optional<HandTreeOperations.Location> location = HandTreeOperations.locateNode(document.files(), nodeId);
+                if (location.isPresent()) {
+                    return new Located(location.get().path(), "/nodes/" + location.get().index() + pointer(issue.field()), issue);
+                }
+            }
+            return new Located(HandTreeJson.TREE_FILE, "", issue);
         }
-        int slash = source.indexOf('/');
-        if (slash < 0 || source.indexOf(':') < 0) {
-            return Optional.empty();
+        if (source.startsWith(TREE_PREFIX)) {
+            return new Located(HandTreeJson.TREE_FILE, "", issue);
         }
-        String directory = source.substring(0, slash);
-        String id = source.substring(slash + 1);
-        return Folder.CATALOG.stream().filter(folder -> folder.directory().equals(directory)).findFirst().map(folder -> folder.path(id));
+        return new Located(HandTreeJson.TREE_FILE, "", issue);
     }
 
     public static String pointer(String field) {

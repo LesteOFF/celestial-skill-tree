@@ -93,6 +93,22 @@ public final class TreeScreenQa {
         screen.panel = SkillTreeScreen.Panel.HELP;
     }
 
+    public static void openClassList(SkillTreeScreen screen) {
+        if (!screen.hud.classList().isOpen()) {
+            screen.hud.classList().toggle();
+        }
+        hoverNothing(screen);
+    }
+
+    public static boolean pickSecondClass(SkillTreeScreen screen) {
+        ClassList list = screen.hud.classList();
+        double x = list.centerX();
+        double y = list.rowCenterY(1);
+        screen.simulatedMouseX = x;
+        screen.simulatedMouseY = y;
+        return screen.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+    }
+
     public static void showStats(SkillTreeScreen screen) {
         screen.panel = SkillTreeScreen.Panel.STATS;
     }

@@ -14,6 +14,8 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Stream;
 
@@ -27,6 +29,10 @@ public final class FrameRecorder {
     private static int every;
     private static int tick;
     private static int written;
+    private static final List<String> cursorLines = new ArrayList<>();
+    private static double cursorX = -1;
+    private static double cursorY = -1;
+    private static boolean cursorDown;
 
     private FrameRecorder() {
     }
@@ -38,6 +44,15 @@ public final class FrameRecorder {
         every = captureEvery;
         tick = 0;
         written = 0;
+        cursorLines.clear();
+        cursorX = -1;
+        cursorY = -1;
+    }
+
+    public static void cursor(double windowX, double windowY, boolean down) {
+        cursorX = windowX;
+        cursorY = windowY;
+        cursorDown = down;
     }
 
     static boolean done() {
@@ -59,8 +74,14 @@ public final class FrameRecorder {
             return;
         }
         NativeImage image = Screenshot.takeScreenshot(Minecraft.getInstance().getMainRenderTarget());
+        if (cursorX >= 0) {
+            cursorLines.add(written + "," + Math.round(cursorX) + "," + Math.round(cursorY) + "," + cursorDown);
+        }
         Path file = folder.resolve(String.format("frame_%04d.png", written++));
         remaining--;
+        if (remaining == 0 && !cursorLines.isEmpty()) {
+            writeCursor();
+        }
         PENDING_WRITES.incrementAndGet();
         Util.ioPool().execute(() -> {
             try (image) {
@@ -71,6 +92,14 @@ public final class FrameRecorder {
                 PENDING_WRITES.decrementAndGet();
             }
         });
+    }
+
+    private static void writeCursor() {
+        try {
+            Files.write(folder.resolveSibling(folder.getFileName() + "_cursor.csv"), cursorLines);
+        } catch (IOException unwritable) {
+            throw new UncheckedIOException(unwritable);
+        }
     }
 
     private static void clear(Path directory) {

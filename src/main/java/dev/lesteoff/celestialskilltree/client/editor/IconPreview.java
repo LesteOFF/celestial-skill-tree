@@ -4,6 +4,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Kind;
 import dev.lesteoff.celestialskilltree.editor.JsonPointer;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -31,11 +33,24 @@ final class IconPreview {
             case ICON -> (graphics, raw, x, y) -> draw(graphics, raw, x, y, EditorIcons.SIZE);
             case MOB_EFFECT -> IconPreview::mobEffect;
             case ENTITY -> IconPreview::spawnEgg;
-            case CLASS -> (graphics, raw, x, y) -> document.entry(EditorDocument.Folder.CLASSES, raw).flatMap(json -> JsonPointer.string(json, "icon"))
+            case CLASS -> (graphics, raw, x, y) -> classIcon(document, raw)
                     .map(icon -> draw(graphics, icon, x, y, EditorIcons.SIZE)).orElse(false);
             case CHOICE, TEXT, ACTION, CONDITION -> IconPreview::value;
+            case COLOR -> HexColor::swatch;
+            case ATTRIBUTE -> AttributeIcons.painter(document);
             default -> Painter.NONE;
         };
+    }
+
+    private static java.util.Optional<String> classIcon(EditorDocument document, String classId) {
+        java.util.Optional<String> fromTree = HandTreeOperations.tree(document)
+                .flatMap(tree -> tree.classes().stream().filter(c -> c.id().equals(classId)).findFirst())
+                .map(HandTree.HandClass::icon);
+        if (fromTree.isPresent()) {
+            return fromTree;
+        }
+        return HandTreeOperations.locateClass(document.files(), classId)
+                .flatMap(loc -> document.file(loc.path()).flatMap(file -> JsonPointer.string(file, "/classes/" + loc.index() + "/icon")));
     }
 
     static boolean value(GuiGraphics graphics, String raw, int x, int y) {

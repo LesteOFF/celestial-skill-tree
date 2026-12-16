@@ -1,12 +1,14 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
 import dev.lesteoff.celestialskilltree.client.render.Palette;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
 import java.util.List;
+import java.util.Optional;
 
 final class ContextMenu {
     private static final int PAD = 4;
@@ -42,7 +44,7 @@ final class ContextMenu {
     }
 
     void render(GuiGraphics graphics, Font font, int mouseX, int mouseY) {
-        EditorGui.panel(graphics, x, y, width, height());
+        EditorGui.popup(graphics, x, y, width, height());
         for (int index = 0; index < items.size(); index++) {
             Item item = items.get(index);
             int rowY = y + PAD + index * ITEM;
@@ -55,6 +57,15 @@ final class ContextMenu {
             }
             graphics.drawString(font, item.label(), iconX + EditorIcons.SIZE + ICON_GAP, rowY + (ITEM - font.lineHeight) / 2 + 1, Palette.TEXT, false);
         }
+    }
+
+    Optional<Vec2> centerOf(Component label) {
+        for (int index = 0; index < items.size(); index++) {
+            if (items.get(index).label().getString().equals(label.getString())) {
+                return Optional.of(new Vec2(x + width / 2.0, y + PAD + index * ITEM + ITEM / 2.0));
+            }
+        }
+        return Optional.empty();
     }
 
     boolean click(double mouseX, double mouseY) {

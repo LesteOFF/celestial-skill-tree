@@ -2,6 +2,11 @@ package dev.lesteoff.celestialskilltree.client.editor;
 
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema;
+import dev.lesteoff.celestialskilltree.editor.JsonPointer;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,6 +25,7 @@ import java.util.stream.Stream;
 
 final class Choices {
     static final String ICON_FOLDER = "textures/skill_icons";
+    static final List<String> PALETTE = HandTreeConversion.CLASS_COLORS.stream().map(HexColor::format).toList();
     private static final Map<EffectSchema.Kind, List<String>> CACHE = new EnumMap<>(EffectSchema.Kind.class);
 
     private Choices() {
@@ -28,9 +34,24 @@ final class Choices {
     static List<String> of(EffectSchema.Field field, EditorDocument document) {
         return switch (field.kind()) {
             case CHOICE, TEXT -> field.choices();
-            case CLASS -> sorted(document.ids(EditorDocument.Folder.CLASSES).stream());
+            case CLASS -> sorted(classIds(document));
+            case COLOR -> PALETTE;
             default -> CACHE.computeIfAbsent(field.kind(), Choices::listed);
         };
+    }
+
+    private static Stream<String> classIds(EditorDocument document) {
+        return HandTreeOperations.tree(document)
+                .map(tree -> tree.classes().stream().map(HandTree.HandClass::id))
+                .orElseGet(() -> document.file(HandTreeJson.TREE_FILE)
+                        .flatMap(tree -> JsonPointer.get(tree, "/classes"))
+                        .filter(element -> element.isJsonArray())
+                        .map(element -> {
+                            List<String> ids = new ArrayList<>();
+                            element.getAsJsonArray().forEach(entry -> JsonPointer.string(entry, "id").ifPresent(ids::add));
+                            return ids.stream();
+                        })
+                        .orElseGet(Stream::empty));
     }
 
     static void forget() {
@@ -54,7 +75,7 @@ final class Choices {
 
     static boolean isPicked(EffectSchema.Field field) {
         return switch (field.kind()) {
-            case CHOICE, ATTRIBUTE, MOB_EFFECT, ENTITY, ITEM_TAG, ENTITY_TAG, BIOME_TAG, DIMENSION, CLASS, MOD, ICON -> true;
+            case CHOICE, ATTRIBUTE, MOB_EFFECT, ENTITY, ITEM_TAG, ENTITY_TAG, BIOME_TAG, DIMENSION, CLASS, MOD, ICON, COLOR -> true;
             case TEXT -> !field.choices().isEmpty();
             default -> false;
         };

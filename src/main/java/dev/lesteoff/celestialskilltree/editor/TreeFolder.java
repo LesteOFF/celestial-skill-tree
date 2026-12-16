@@ -7,15 +7,17 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
+import dev.lesteoff.celestialskilltree.data.McKnownIds;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
-import dev.lesteoff.celestialskilltree.data.SkillTreeReloadListener;
-import dev.lesteoff.celestialskilltree.data.TreeFile;
-import dev.lesteoff.celestialskilltree.editor.EditorDocument.Folder;
-import dev.lesteoff.celestialskilltree.generation.CatalogParser;
-import dev.lesteoff.celestialskilltree.generation.LayoutOverrides;
-import dev.lesteoff.celestialskilltree.graph.GraphParser;
+import dev.lesteoff.celestialskilltree.data.TreeOrigin;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.packs.resources.Resource;
@@ -25,18 +27,27 @@ import net.neoforged.fml.loading.FMLPaths;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class TreeFolder {
+    private static final int KEPT_BACKUPS = 10;
+    private static final DateTimeFormatter BACKUP_NAME = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
     private static final String SOURCE = "editor";
     private static final Pattern SAFE_PATH = Pattern.compile("[a-z0-9_./-]+");
     private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -54,55 +65,80 @@ public final class TreeFolder {
         return FMLPaths.CONFIGDIR.get().resolve(CelestialSkillTree.MODID).resolve("tree");
     }
 
-    public static Map<String, JsonElement> configFiles(String directory, List<String> errors) {
-        Map<String, JsonElement> files = new TreeMap<>();
+    public static Path backups() {
+        return folder().resolveSibling("tree_backups");
+    }
+
+    public static Optional<EditorDocument> currentDocument(MinecraftServer server) {
         Path root = folder();
-        if (!Files.isDirectory(root)) {
-            return files;
+        Path treePath = root.resolve(HandTreeJson.TREE_FILE);
+        if (!Files.isRegularFile(treePath)) {
+            return Optional.empty();
         }
-        try (Stream<Path> namespaces = Files.list(root)) {
-            for (Path folder : namespaces.map(namespace -> namespace.resolve(directory)).filter(Files::isDirectory).toList()) {
-                readJsonFiles(root, folder, files, errors);
-            }
+        Map<String, JsonObject> files = new TreeMap<>();
+        List<Path> paths = new ArrayList<>(List.of(treePath));
+        try {
+            paths.addAll(classFiles(root));
         } catch (IOException failure) {
-            errors.add("could not list " + root + ": " + failure.getMessage());
+            CelestialSkillTree.LOGGER.warn("[skill editor] could not list {}: {}", root, failure.getMessage());
+            return Optional.empty();
+        }
+        for (Path file : paths) {
+            String relative = root.relativize(file).toString().replace('\\', '/');
+            Optional<JsonObject> json = readJsonObject(file, relative);
+            if (json.isEmpty()) {
+                return Optional.empty();
+            }
+            files.put(relative, json.get());
+        }
+        return Optional.of(new EditorDocument(files));
+    }
+
+    private static List<Path> classFiles(Path root) throws IOException {
+        Path classesDir = root.resolve("classes");
+        if (!Files.isDirectory(classesDir)) {
+            return List.of();
+        }
+        try (Stream<Path> walk = Files.walk(classesDir)) {
+            return walk.filter(path -> Files.isRegularFile(path) && path.getFileName().toString().endsWith(EditorDocument.JSON)).toList();
+        }
+    }
+
+    public static Map<String, JsonObject> catalogFiles(ResourceManager resources) {
+        Map<String, JsonObject> files = new TreeMap<>();
+        for (String directory : List.of("skill_classes", "skill_themes", "skill_keystones", "skill_layout")) {
+            resources.listResources(directory, location -> location.getPath().endsWith(EditorDocument.JSON))
+                    .forEach((location, resource) -> read(location, resource).ifPresent(json -> files.put(key(location), json)));
         }
         return files;
     }
 
-    public static EditorDocument currentDocument(MinecraftServer server) {
-        ResourceManager resources = server.getResourceManager();
-        Map<String, JsonObject> files = new TreeMap<>();
-        List<String> errors = new ArrayList<>();
-        for (Folder folder : Folder.values()) {
-            resources.listResources(folder.directory(), location -> location.getPath().endsWith(EditorDocument.JSON))
-                    .forEach((location, resource) -> read(location, resource).ifPresent(json -> files.put(key(location), json)));
-            configFiles(folder.directory(), errors).forEach((path, json) -> {
-                if (json.isJsonObject()) {
-                    files.put(path, json.getAsJsonObject());
-                }
-            });
-        }
-        errors.forEach(error -> CelestialSkillTree.LOGGER.warn("[skill editor] {}", error));
-        return new EditorDocument(files);
+    public static EditorDocument startDocument(MinecraftServer server, boolean fromScratch, String language) {
+        Optional<SkillGraphSnapshot> graph = SkillTreeManager.graph();
+        HandTree tree = fromScratch || graph.isEmpty()
+                ? HandTreeConversion.fromScratch(HandTreeConversion.scratchClassName(language))
+                : HandTreeConversion.fromGraph(graph.get(), catalogFiles(server.getResourceManager()));
+        return EditorDocument.unsaved(HandTreeJson.files(tree));
     }
 
     public static Check check(MinecraftServer server, EditorDocument document) {
         ValidationReport report = new ValidationReport();
-        document.changedFiles().keySet().stream().filter(path -> safePath(folder(), path).isEmpty())
+        Path root = folder();
+        document.files().keySet().stream()
+                .filter(path -> safePath(root, path).isEmpty())
                 .forEach(path -> report.error(SOURCE, path, "this file cannot be written by the editor"));
-        CatalogParser.Outcome catalog = SkillTreeReloadListener.parseCatalog(document.toSources());
-        ValidationReport layoutReport = new ValidationReport();
-        LayoutOverrides layout = SkillTreeReloadListener.layout(document.file(EditorDocument.LAYOUT).map(JsonElement.class::cast),
-                SkillTreeManager.TREE_ID, layoutReport);
-        if (catalog.catalog().isEmpty()) {
-            report.addAll(catalog.report());
-            report.addAll(layoutReport);
+        Optional<HandTree> tree = HandTreeOperations.tree(document, report);
+        if (tree.isEmpty()) {
+            if (!report.hasErrors()) {
+                report.error(SOURCE, HandTreeJson.TREE_FILE, "missing " + HandTreeJson.TREE_FILE);
+            }
             return new Check(Optional.empty(), report);
         }
-        GraphParser.Outcome outcome = GeneratedTree.trial(server, catalog.catalog().get(), catalog.report(), layout, layoutReport);
-        report.addAll(outcome.report());
-        return new Check(outcome.snapshot(), report);
+        if (report.hasErrors()) {
+            return new Check(Optional.empty(), report);
+        }
+        Optional<SkillGraphSnapshot> graph = HandTreeAssembler.assemble(tree.get(), McKnownIds.INSTANCE, report);
+        return new Check(report.hasErrors() ? Optional.empty() : graph, report);
     }
 
     public static Result write(MinecraftServer server, EditorDocument document) {
@@ -110,25 +146,98 @@ public final class TreeFolder {
         if (check.report().hasErrors() || check.graph().isEmpty()) {
             return refused(check.report());
         }
+        Path root = folder();
+        boolean firstWrite = !GeneratedTree.defaultTreeExists();
+        Map<String, JsonObject> filesToWrite = firstWrite ? document.files() : document.changedFiles();
+        Map<String, String> texts = new TreeMap<>();
+        filesToWrite.forEach((path, json) -> texts.put(path, PRETTY.toJson(json)));
+        List<Path> toDelete = firstWrite ? staleClassFiles(root, document.files().keySet()) : removedClassFiles(root, document);
+
+        Map<Path, Path> staged = new LinkedHashMap<>();
+        Map<Path, String> targetRelative = new LinkedHashMap<>();
+        Map<Path, byte[]> backups = new LinkedHashMap<>();
+        List<Path> createdTargets = new ArrayList<>();
+        List<Path> modifiedTargets = new ArrayList<>();
         List<String> written = new ArrayList<>();
+
         try {
-            Map<String, String> texts = new TreeMap<>();
-            document.changedFiles().forEach((path, json) -> texts.put(path, PRETTY.toJson(json)));
-            if (!TreeFile.exists()) {
-                GeneratedTree.freeze(server);
-            }
-            for (Map.Entry<String, String> file : texts.entrySet()) {
-                Path target = safePath(folder(), file.getKey()).orElseThrow();
+            backUp(root);
+            for (Map.Entry<String, String> entry : texts.entrySet()) {
+                Path target = safePath(root, entry.getKey()).orElseThrow();
                 Files.createDirectories(target.getParent());
-                Files.writeString(target, file.getValue(), StandardCharsets.UTF_8);
-                written.add(file.getKey());
+                Path tmp = target.resolveSibling(target.getFileName() + ".tmp");
+                Files.writeString(tmp, entry.getValue(), StandardCharsets.UTF_8);
+                staged.put(target, tmp);
+                targetRelative.put(target, entry.getKey());
+            }
+            for (Path target : staged.keySet()) {
+                if (Files.exists(target)) {
+                    backups.put(target, Files.readAllBytes(target));
+                }
+            }
+            for (Path deleteTarget : toDelete) {
+                if (Files.exists(deleteTarget)) {
+                    backups.put(deleteTarget, Files.readAllBytes(deleteTarget));
+                }
+            }
+            for (Map.Entry<Path, Path> entry : staged.entrySet()) {
+                Path target = entry.getKey();
+                Path tmp = entry.getValue();
+                boolean existed = Files.exists(target);
+                moveReplacing(tmp, target);
+                if (existed) {
+                    modifiedTargets.add(target);
+                } else {
+                    createdTargets.add(target);
+                }
+                written.add(targetRelative.get(target));
+            }
+            for (Path deleteTarget : toDelete) {
+                if (Files.deleteIfExists(deleteTarget)) {
+                    modifiedTargets.add(deleteTarget);
+                }
             }
         } catch (IOException | RuntimeException failure) {
-            CelestialSkillTree.LOGGER.error("[skill editor] could not write the tree to {}", folder(), failure);
+            rollback(staged.values(), createdTargets, modifiedTargets, backups);
+            CelestialSkillTree.LOGGER.error("[skill editor] could not write the tree to {}", root, failure);
             check.report().error(SOURCE, "", "could not write the tree files: " + failure.getMessage());
-            return new Result(List.copyOf(written), check.report(), CompletableFuture.completedFuture(null));
+            return new Result(List.of(), check.report(), CompletableFuture.completedFuture(null));
         }
+
+        WorldSkillData.of(server).setTreeOrigin(TreeOrigin.DEFAULT);
         return new Result(List.copyOf(written), check.report(), reload(server));
+    }
+
+    private static void backUp(Path root) throws IOException {
+        if (!Files.isRegularFile(root.resolve(HandTreeJson.TREE_FILE))) {
+            return;
+        }
+        Path copy = backups().resolve(LocalDateTime.now().format(BACKUP_NAME));
+        try (Stream<Path> walk = Files.walk(root)) {
+            for (Path source : walk.filter(path -> !path.getFileName().toString().endsWith(".tmp")).toList()) {
+                Path target = copy.resolve(root.relativize(source).toString());
+                if (Files.isDirectory(source)) {
+                    Files.createDirectories(target);
+                } else {
+                    Files.write(target, Files.readAllBytes(source));
+                }
+            }
+        }
+        pruneBackups();
+    }
+
+    private static void pruneBackups() throws IOException {
+        List<Path> old;
+        try (Stream<Path> list = Files.list(backups())) {
+            old = list.filter(Files::isDirectory).sorted(Comparator.reverseOrder()).skip(KEPT_BACKUPS).toList();
+        }
+        for (Path folder : old) {
+            try (Stream<Path> walk = Files.walk(folder)) {
+                for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+                    Files.delete(path);
+                }
+            }
+        }
     }
 
     public static CompletableFuture<Void> reload(MinecraftServer server) {
@@ -136,8 +245,16 @@ public final class TreeFolder {
     }
 
     public static Optional<Path> safePath(Path root, String path) {
-        boolean wellFormed = SAFE_PATH.matcher(path).matches() && !path.contains("..") && !path.startsWith("/") && !path.contains("//")
-                && Folder.of(path).isPresent();
+        boolean isTreeOrClassFile = path.equals(HandTreeJson.TREE_FILE)
+                || (path.startsWith(HandTreeJson.CLASSES_DIR)
+                && path.endsWith(EditorDocument.JSON)
+                && !path.endsWith("/" + EditorDocument.JSON)
+                && path.length() > HandTreeJson.CLASSES_DIR.length() + EditorDocument.JSON.length());
+        boolean wellFormed = SAFE_PATH.matcher(path).matches()
+                && !path.contains("..")
+                && !path.startsWith("/")
+                && !path.contains("//")
+                && isTreeOrClassFile;
         if (!wellFormed) {
             return Optional.empty();
         }
@@ -146,16 +263,69 @@ public final class TreeFolder {
         return resolved.startsWith(base) && !resolved.equals(base) ? Optional.of(resolved) : Optional.empty();
     }
 
-    private static void readJsonFiles(Path root, Path folder, Map<String, JsonElement> files, List<String> errors) throws IOException {
-        try (Stream<Path> walk = Files.walk(folder)) {
-            for (Path file : walk.filter(path -> Files.isRegularFile(path) && path.toString().endsWith(EditorDocument.JSON)).toList()) {
-                String path = root.relativize(file).toString().replace('\\', '/');
-                try {
-                    files.put(path, JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8)));
-                } catch (IOException | RuntimeException unreadable) {
-                    errors.add("config tree file " + path + ": unreadable JSON: " + unreadable.getMessage());
-                }
+    private static List<Path> removedClassFiles(Path root, EditorDocument document) {
+        return document.removedFiles().stream()
+                .flatMap(path -> safePath(root, path).stream())
+                .toList();
+    }
+
+    private static List<Path> staleClassFiles(Path root, Set<String> keepRelativePaths) {
+        try {
+            return classFiles(root).stream()
+                    .filter(file -> !keepRelativePaths.contains(root.relativize(file).toString().replace('\\', '/')))
+                    .toList();
+        } catch (IOException failure) {
+            CelestialSkillTree.LOGGER.warn("[skill editor] could not scan {} for stale files: {}", root, failure.getMessage());
+            return List.of();
+        }
+    }
+
+    private static void moveReplacing(Path source, Path target) throws IOException {
+        try {
+            Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (AtomicMoveNotSupportedException unsupported) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
+    }
+
+    private static void rollback(Iterable<Path> temps, List<Path> createdTargets, List<Path> modifiedTargets, Map<Path, byte[]> backups) {
+        for (Path tmp : temps) {
+            try {
+                Files.deleteIfExists(tmp);
+            } catch (IOException ignored) {
             }
+        }
+        for (Path created : createdTargets) {
+            try {
+                Files.deleteIfExists(created);
+            } catch (IOException ignored) {
+            }
+        }
+        for (Path modified : modifiedTargets) {
+            byte[] original = backups.get(modified);
+            if (original == null) {
+                continue;
+            }
+            try {
+                Files.createDirectories(modified.getParent());
+                Files.write(modified, original);
+            } catch (IOException rollbackFailure) {
+                CelestialSkillTree.LOGGER.error("[skill editor] rollback failed for {}", modified, rollbackFailure);
+            }
+        }
+    }
+
+    private static Optional<JsonObject> readJsonObject(Path file, String relative) {
+        try {
+            JsonElement json = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+            if (json.isJsonObject()) {
+                return Optional.of(json.getAsJsonObject());
+            }
+            CelestialSkillTree.LOGGER.warn("[skill editor] skipping non-object {}", relative);
+            return Optional.empty();
+        } catch (IOException | RuntimeException unreadable) {
+            CelestialSkillTree.LOGGER.warn("[skill editor] skipping unreadable {}: {}", relative, unreadable.getMessage());
+            return Optional.empty();
         }
     }
 
