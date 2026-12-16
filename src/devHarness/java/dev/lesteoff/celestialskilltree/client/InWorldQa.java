@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeRegion;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
+import dev.lesteoff.celestialskilltree.compat.tetra.TetraCompat;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
@@ -96,6 +97,19 @@ final class InWorldQa {
     private static final String COLONIST = "celestialskilltree:colonist";
     private static final String COLONIST_HUB = COLONIST + "/hub";
     private static final String QUALITY_FOOD = "quality_food";
+    private static final double TETRA_BONUS = 0.21;
+    private static final List<String> TETRA_BONUSES = List.of("mining_speed", "tool_preservation", "light_weapon_damage",
+            "heavy_weapon_damage", "projectile_damage", "crossbow_damage");
+    private static final Map<String, TetraItem> TETRA_ITEMS = Map.of(
+            "pickaxe", new TetraItem("modular_double{\"double/head_left\":\"double/basic_pickaxe_left\","
+                    + "\"double/basic_pickaxe_left_material\":\"basic_pickaxe/iron\",\"double/head_right\":\"double/butt_right\","
+                    + "\"double/butt_right_material\":\"butt/iron\",\"double/handle\":\"double/basic_handle\","
+                    + "\"double/basic_handle_material\":\"basic_handle/stick\"}", List.of("mining_speed", "tool_preservation")),
+            "heavy_blade", new TetraItem("modular_sword{\"sword/blade\":\"sword/heavy_blade\","
+                    + "\"sword/heavy_blade_material\":\"heavy_blade/iron\",\"sword/hilt\":\"sword/basic_hilt\","
+                    + "\"sword/basic_hilt_material\":\"basic_hilt/stick\"}", List.of("heavy_weapon_damage")),
+            "bow", new TetraItem("modular_bow", List.of("projectile_damage")),
+            "crossbow", new TetraItem("modular_crossbow", List.of("projectile_damage", "crossbow_damage")));
     private static final String BREAD_SEASONINGS = "[{id:\"smoked\",effect:\"minecraft:resistance\",duration_ticks:400,amplifier:0},"
             + "{id:\"spicy\",effect:\"minecraft:strength\",duration_ticks:400,amplifier:1}]";
     private static final int MASTERWORK = 3;
@@ -158,6 +172,9 @@ final class InWorldQa {
             "celestialskilltree:forge 8000");
     private static final String CLOSED_RIVAL = "celestialskilltree:hunt";
     private static final float SKY_PITCH = -70f;
+
+    private record TetraItem(String item, List<String> bonuses) {
+    }
 
     record Snapshot(int allocations, int available, int spent, int purchased, double maxHealth, long xp, long communityXp,
                             int graphRevision, boolean orbRequired) {
@@ -386,6 +403,7 @@ final class InWorldQa {
         QaCategory.SKY.include(this::addSkySteps);
         QaCategory.SHOWCASE.include(this::addShowcaseSteps);
         QaCategory.COLONIST.include(this::addColonistSteps);
+        QaCategory.TETRA.include(this::addTetraSteps);
         QaCategory.LAYOUT.include(this::addLayoutSteps);
         QaCategory.EDITOR.include(this::addEditorSteps);
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
@@ -717,6 +735,38 @@ final class InWorldQa {
                     screenWidth(), screenHeight(), minecraft().font).stream()
                     .anyMatch(component -> component.getClass().getSimpleName().equals("ClientCookedFoodTooltip")));
         });
+    }
+
+    private void addTetraSteps() {
+        if (!ModList.get().isLoaded(TetraCompat.MOD_ID)) {
+            return;
+        }
+        script.then("raise the bonuses shown on tools and weapons", () -> TETRA_BONUSES.forEach(
+                name -> command("attribute @s celestialskilltree:" + name + " base set " + TETRA_BONUS)));
+        TETRA_ITEMS.forEach((name, expected) -> addTetraTooltipSteps(name, expected.item(), expected.bonuses()));
+    }
+
+    private void addTetraTooltipSteps(String name, String item, List<String> bonuses) {
+        script.step("receive the Tetra " + name, () -> {
+            minecraft().setScreen(null);
+            command("clear @s");
+            command("give @s tetra:" + item);
+        }, () -> player().getInventory().items.stream().anyMatch(stack -> isTetraItem(stack, item)), COMMAND_TICKS);
+        show("tetra_" + name, () -> hoverSlot(stack -> isTetraItem(stack, item)));
+        script.then("check the Tetra " + name + " tooltip", () -> {
+            ItemStack held = player().getInventory().items.stream().filter(stack -> isTetraItem(stack, item)).findFirst().orElseThrow();
+            List<String> lines = held.getTooltipLines(player(), TooltipFlag.NORMAL).stream().map(Component::getString).toList();
+            script.note(name + " tooltip text: " + lines);
+            for (String bonus : TETRA_BONUSES) {
+                String title = I18n.get("attribute.name.celestialskilltree." + bonus);
+                script.expect(name + " shows " + bonus, bonuses.contains(bonus),
+                        lines.stream().anyMatch(line -> line.startsWith("Skill tree") && line.endsWith(title)));
+            }
+        });
+    }
+
+    private static boolean isTetraItem(ItemStack stack, String item) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString().equals("tetra:" + item.split("\\{")[0]);
     }
 
     private static boolean qualityFood() {
