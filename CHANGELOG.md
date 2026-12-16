@@ -12,6 +12,7 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - Cooked food with 1 to 3 stars and up to 3 seasonings, shown in a new food tooltip.
 - 11 seasonings, each with a stronger second rank, and two skills that make seasonings last longer.
 - A new shape for the tree: each sector climbs through 3 to 5 arcs, and a black hole is the gate to the next arc.
+- Strong minor skills, a new kind of skill between a minor and a notable, with a gold square frame.
 - An in-game tree editor: `/celestialskilltree editor` lets the server owner move, add, delete, link and edit every
   skill without touching JSON, starting from the current tree or from scratch.
 - On the tree screen, hovering a skill lights the way to it and what it unlocks, and a class list on the left shows
@@ -149,11 +150,22 @@ in-game editor for the whole tree, and the tree screen is easier to read.
     Grand Chef becomes Lucky Chef, and seasonings still go on the food.
 - A `colonist` section in the server config: `qualityStep`, and `heal`, `food` and `seasoningDuration` for each number
   of stars.
-- Strong minor skills. Notables that only raise a stat are now strong minors: a gold square with the same numbers and
-  price, placed along the arcs. The purple notable is kept for skills that change how you play.
+- Strong minors are a new kind of skill, between a minor and a notable. They have a gold square frame, and the tooltip
+  calls them Strong Minor.
+  - Notables that only raise stats are now strong minors. That covers 49 skills without counting the ones other mods
+    add: 44 from 2.1.6 and 5 of the new Farmer.
+  - The 44 from 2.1.6 keep their numbers, ranks and price. Gatekeeper still gives 2 hearts plus 4% max health, and
+    Crossbow Drill 10% Crossbow Damage.
+  - The round purple frame is now for notables that do more than raise a stat, such as giving an effect when you
+    block.
+  - They sit along the arcs, so you pass through them on the way to a notable or a black hole.
+  - The `notable` cost in the server config also sets the price of strong minors.
+  - For datapacks: a notable with only attribute effects becomes a strong minor by itself, unless it is a black hole,
+    stays hidden until something reveals it or can be switched on and off. `"kind": "notable"` keeps the old frame,
+    and `"kind": "major"` forces the new one.
 - A chat message when a new tree gives points back: "The skill tree changed: N point(s) came back to you".
-- For datapacks: `"tier"` (1 to 3) on a notable chooses its arc, `"kind"` (`notable` or `major`) overrides the strong
-  minor detection, and a class may add a `"gate"` block (name, icon, effects) for the gates the tree adds.
+- For datapacks: `"tier"` (1 to 3) on a notable chooses its arc, and a class may add a `"gate"` block (name, icon,
+  effects) for the gates the tree adds.
 - For datapacks: the `seasoning` effect, the `on_harvest`, `on_fish`, `on_breed` and `on_cook` triggers, the
   `grow_area` and `grant_experience` actions, the `food_level_at_least` condition, and `unless_mod`, which removes a
   theme, skill or entry when any of the listed mods is installed.
