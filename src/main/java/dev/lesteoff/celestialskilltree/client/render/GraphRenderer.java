@@ -33,7 +33,10 @@ public final class GraphRenderer {
     private static final double EDGE_OPEN_ALPHA_HC = 0.75;
     private static final double CULLING_REACH = 1.6;
     private static final double DENSE_NODE_SPACING = 60;
-    private static final double DENSE_NODE_SHARE = 0.8;
+    private static final double DENSE_NODE_SHARE = 0.95;
+    private static final float LEARNED_EDGE_EXTRA = 1.0f;
+    private static final float MARKED_EDGE_EXTRA = 0.5f;
+    private static final double FULL_EDGE_EXTRA_ZOOM = 0.5;
     private static final double MIN_LOCK_MARK_RADIUS = 5;
     private static final double MIN_DETAIL_RADIUS = 5;
     private static final double MIN_ICON_RADIUS = 1.5;
@@ -184,6 +187,9 @@ public final class GraphRenderer {
     public static void edges(GuiGraphics graphics, SkillGraphSnapshot graph, Camera camera, StateLookup states,
                              Set<String> routePreview, String hoveredId, Fade fade, boolean showHidden) {
         float baseWidth = edgeWidth(camera);
+        float extraShare = (float) Math.min(1.0, camera.zoomValue() / FULL_EDGE_EXTRA_ZOOM);
+        float learnedWidth = baseWidth + LEARNED_EDGE_EXTRA * extraShare;
+        float markedWidth = baseWidth + MARKED_EDGE_EXTRA * extraShare;
         boolean highContrast = ClientConfig.HIGH_CONTRAST.get();
         int inactiveColor = highContrast ? Palette.EDGE_INACTIVE_HC : Palette.EDGE_INACTIVE;
         int openColor = Shapes.withAlpha(Palette.GOLD, highContrast ? EDGE_OPEN_ALPHA_HC : EDGE_OPEN_ALPHA);
@@ -202,15 +208,15 @@ public final class GraphRenderer {
             if (connection.hidden()) {
                 dashedPolyline(inactive, graph, connection, camera, baseWidth, Shapes.withAlpha(Palette.TEXT_DIM, 0.75));
             } else if (a == NodeState.ALLOCATED && b == NodeState.ALLOCATED) {
-                polyline(active, graph, connection, camera, baseWidth + 1.0f, Palette.ALLOCATED);
+                polyline(active, graph, connection, camera, learnedWidth, Palette.ALLOCATED);
             } else if (held(a) && held(b)) {
-                polyline(active, graph, connection, camera, baseWidth + 0.5f, Palette.PENDING);
+                polyline(active, graph, connection, camera, markedWidth, Palette.PENDING);
             } else {
                 polyline(inactive, graph, connection, camera, baseWidth, leadsOn(connection, a, b) ? openColor : inactiveColor);
                 if (routePreview.contains(connection.a()) && routePreview.contains(connection.b())) {
-                    polyline(active, graph, connection, camera, baseWidth + 0.5f, Palette.GOLD);
+                    polyline(active, graph, connection, camera, markedWidth, Palette.GOLD);
                 } else if (unlocks(connection, hoveredId, a, b)) {
-                    polyline(active, graph, connection, camera, baseWidth + 0.5f, UNLOCKS_COLOR);
+                    polyline(active, graph, connection, camera, markedWidth, UNLOCKS_COLOR);
                 }
             }
         }
