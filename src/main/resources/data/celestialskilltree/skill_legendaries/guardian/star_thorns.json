@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "skill.celestialskilltree.legendary.guardian.star_thorns.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_guardian_star_thorns.png",
+  "frame": "legendary_guardian_star_thorns",
+  "effects": [
+    {
+      "type": "reflect_damage",
+      "amount": 1.0,
+      "cap": 1.0
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.guardian.star_thorns.text"
+}
