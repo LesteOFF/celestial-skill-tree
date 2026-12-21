@@ -1,0 +1,17 @@
+{
+  "class": "celestialskilltree:mage",
+  "requires_any_mod": [
+    "irons_spellbooks",
+    "ars_nouveau"
+  ],
+  "name": "skill.celestialskilltree.legendary.mage.twin_cast.name",
+  "text": "skill.celestialskilltree.legendary.mage.twin_cast.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_mage_twin_cast.png",
+  "frame": "legendary_mage_twin_cast",
+  "effects": [
+    {
+      "type": "recast_spell",
+      "amount": 0.2
+    }
+  ]
+}

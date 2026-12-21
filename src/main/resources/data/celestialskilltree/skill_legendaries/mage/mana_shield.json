@@ -1,0 +1,18 @@
+{
+  "class": "celestialskilltree:mage",
+  "requires_any_mod": [
+    "irons_spellbooks",
+    "ars_nouveau"
+  ],
+  "name": "skill.celestialskilltree.legendary.mage.mana_shield.name",
+  "text": "skill.celestialskilltree.legendary.mage.mana_shield.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_mage_mana_shield.png",
+  "frame": "legendary_mage_mana_shield",
+  "effects": [
+    {
+      "type": "mana_shield",
+      "amount": 0.5,
+      "cap": 1.0
+    }
+  ]
+}
