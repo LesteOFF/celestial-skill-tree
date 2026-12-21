@@ -2,7 +2,7 @@ package dev.lesteoff.celestialskilltree.generation;
 
 import java.util.List;
 
-public record ShapeRequest(List<ClassBudget> classes, boolean portals, int arcLevels, int skillCap) {
+public record ShapeRequest(List<ClassBudget> classes, boolean portals, int arcLevels, int skillCap, TreeLayout layout) {
     public static final int AUTOMATIC_LEVELS = 0;
     public static final int NO_CAP = 0;
 
@@ -12,6 +12,10 @@ public record ShapeRequest(List<ClassBudget> classes, boolean portals, int arcLe
 
     public ShapeRequest(List<ClassBudget> classes, boolean portals, int arcLevels) {
         this(classes, portals, arcLevels, NO_CAP);
+    }
+
+    public ShapeRequest(List<ClassBudget> classes, boolean portals, int arcLevels, int skillCap) {
+        this(classes, portals, arcLevels, skillCap, TreeLayout.SEEDED);
     }
 
     boolean capped() {

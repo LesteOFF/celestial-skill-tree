@@ -7,6 +7,7 @@ import dev.lesteoff.celestialskilltree.graph.Vec2;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
@@ -19,13 +20,16 @@ public final class TreeShapeGenerator {
     public static final int MOON_LENGTH = 3;
     private static final String INNER = "inner";
     private static final double LEVEL_SHARE_OF_BUDGET = 0.6;
-    private static final int STAIR_SLOTS = 2;
+    public static final int STAIR_SLOTS = 2;
     public static final int MIN_ARC_SLOTS = 12;
     public static final int GATE_SPAN = TreeDrawer.MINORS_BETWEEN_NOTABLES + 1;
     private static final int NOTABLE_STRIDE = GATE_SPAN;
     private static final double MOON_STEP = 65;
     private static final int MIN_MOON_GAP = 3;
     private static final int MIN_GATE_GAP = 2;
+    private static final int GATE_DRAW_ATTEMPTS = 16;
+    private static final double MIN_CLIMB_RATIO = 0.85;
+    private static final double MAX_CLIMB_RATIO = 1.15;
     private static final double GATE_LIFT = 60;
     private static final double PORTAL_STEM = 90;
     private static final double PORTAL_DISTANCE = 170;
@@ -38,6 +42,9 @@ public final class TreeShapeGenerator {
         boolean joins(int classIndex) {
             return first == classIndex || second == classIndex;
         }
+    }
+
+    private record GatePlan(int[] edges, int walkDistance) {
     }
 
     private static final class Builder {
@@ -53,6 +60,7 @@ public final class TreeShapeGenerator {
         final List<Slot> keystones = new ArrayList<>();
         final List<Slot> portals = new ArrayList<>();
         final List<Integer> portalAnchors = new ArrayList<>();
+        int portalLevel = -1;
         List<List<Slot>> arcs = new ArrayList<>();
         List<Slot> inner = new ArrayList<>();
         int[] lengths;
@@ -137,7 +145,7 @@ public final class TreeShapeGenerator {
         List<Builder> builders = new ArrayList<>();
         for (int index = 0; index < request.classes().size(); index++) {
             Builder builder = new Builder(index, seed, wheel);
-            buildStructure(wheel, builder, request.classes().get(index), portalCounts[index], lengths, canvas);
+            buildStructure(wheel, builder, request.classes().get(index), portalCounts[index], lengths, request.layout(), canvas);
             builders.add(builder);
         }
         for (int index = 0; index < builders.size(); index++) {
@@ -242,7 +250,7 @@ public final class TreeShapeGenerator {
     }
 
     private static void buildStructure(Wheel wheel, Builder builder, ShapeRequest.ClassBudget budget, int portalCount, int[] lengths,
-                                       Canvas canvas) {
+                                       TreeLayout layout, Canvas canvas) {
         int levels = lengths.length;
         builder.hub = new Slot(builder.index + "/hub", SlotKind.HUB, wheel.at(builder.index, wheel.hubRadius(), 0));
         builder.inner = buildInnerRing(wheel, builder.index);
@@ -252,14 +260,12 @@ public final class TreeShapeGenerator {
         double innerAngle = wheel.angleAt(wheel.innerRadius(), builder.inner.indexOf(innerArrival), builder.inner.size());
         Slot arrival = climb(wheel, builder, innerArrival, wheel.innerRadius(), innerAngle, builder.arcs.get(0), wheel.arcRadius(0), "0");
         builder.arrivals.add(arrival);
-        int side = builder.random.nextBoolean() ? 1 : -1;
         linkArcs(builder);
+        int[] chosenEdges = chooseGateEdges(wheel, builder, arrival, layout);
         for (int level = 0; level < levels - 1; level++) {
             List<Slot> arc = builder.arcs.get(level);
-            int arrivalIndex = arc.indexOf(arrival);
-            int edge = gateEdge(arc, arrivalIndex, side);
-            side = edge > arrivalIndex ? -1 : 1;
-            double angle = (builder.angle(level, edge) + builder.angle(level, edge + GATE_SPAN)) / 2;
+            int edge = chosenEdges[level];
+            double angle = gateAngle(builder, level, edge);
             double radius = wheel.arcRadius(level) + GATE_LIFT;
             Slot gate = new Slot(builder.index + "/gate_" + level, SlotKind.GATE, wheel.at(builder.index, radius, angle));
             builder.links.add(new Link(arc.get(edge).key(), gate.key(), LinkKind.RING));
@@ -270,8 +276,84 @@ public final class TreeShapeGenerator {
             builder.arrivals.add(arrival);
         }
         addToCanvas(builder, canvas);
-        buildPortals(wheel, builder, portalCount, canvas);
+        buildPortals(wheel, builder, portalCount, layout, canvas);
         buildCrown(wheel, builder, keystoneCount(budget), canvas);
+    }
+
+    private static int[] chooseGateEdges(Wheel wheel, Builder builder, Slot firstArrival, TreeLayout layout) {
+        int initialSide = builder.random.nextBoolean() ? 1 : -1;
+        GatePlan legacy = planLegacyGates(wheel, builder, firstArrival, initialSide);
+        if (!layout.seededPaths()) {
+            return legacy.edges();
+        }
+        int fixed = fixedClimbCost(builder.arcs.size());
+        int legacyCost = fixed + legacy.walkDistance();
+        for (int attempt = 0; attempt < GATE_DRAW_ATTEMPTS; attempt++) {
+            GatePlan candidate = planSeededGates(wheel, builder, firstArrival);
+            double ratio = (double) (fixed + candidate.walkDistance()) / legacyCost;
+            if (ratio >= MIN_CLIMB_RATIO && ratio <= MAX_CLIMB_RATIO) {
+                return candidate.edges();
+            }
+        }
+        return legacy.edges();
+    }
+
+    private static GatePlan planLegacyGates(Wheel wheel, Builder builder, Slot firstArrival, int initialSide) {
+        int levels = builder.arcs.size();
+        int[] edges = new int[levels - 1];
+        int walk = 0;
+        int side = initialSide;
+        Slot arrival = firstArrival;
+        for (int level = 0; level < levels - 1; level++) {
+            List<Slot> arc = builder.arcs.get(level);
+            int arrivalIndex = arc.indexOf(arrival);
+            int edge = gateEdge(arc, arrivalIndex, side);
+            side = edge > arrivalIndex ? -1 : 1;
+            edges[level] = edge;
+            walk += gateDistance(arrivalIndex, edge);
+            arrival = nextArrival(wheel, builder, level, edge);
+        }
+        return new GatePlan(edges, walk);
+    }
+
+    private static GatePlan planSeededGates(Wheel wheel, Builder builder, Slot firstArrival) {
+        int levels = builder.arcs.size();
+        int[] edges = new int[levels - 1];
+        int walk = 0;
+        Slot arrival = firstArrival;
+        for (int level = 0; level < levels - 1; level++) {
+            List<Slot> arc = builder.arcs.get(level);
+            int arrivalIndex = arc.indexOf(arrival);
+            int edge = seededGateEdge(arc, arrivalIndex, builder.random);
+            edges[level] = edge;
+            walk += gateDistance(arrivalIndex, edge);
+            arrival = nextArrival(wheel, builder, level, edge);
+        }
+        return new GatePlan(edges, walk);
+    }
+
+    private static double gateAngle(Builder builder, int level, int edge) {
+        return (builder.angle(level, edge) + builder.angle(level, edge + GATE_SPAN)) / 2;
+    }
+
+    private static int gateDistance(int arrival, int edge) {
+        return Math.min(Math.abs(edge - arrival), Math.abs(edge + GATE_SPAN - arrival));
+    }
+
+    private static int fixedClimbCost(int levels) {
+        return 1 + (levels + 1) * (STAIR_SLOTS + 1) + (levels - 1);
+    }
+
+    private static Slot nextArrival(Wheel wheel, Builder builder, int level, int edge) {
+        double angle = gateAngle(builder, level, edge);
+        double radius = wheel.arcRadius(level) + GATE_LIFT;
+        return arrivalOn(wheel, builder.index, radius, angle, builder.arcs.get(level + 1), wheel.arcRadius(level + 1));
+    }
+
+    private static Slot arrivalOn(Wheel wheel, int classIndex, double fromRadius, double angle, List<Slot> ring, double ringRadius) {
+        double step = (ringRadius - fromRadius) / (STAIR_SLOTS + 1);
+        Vec2 top = wheel.at(classIndex, fromRadius + STAIR_SLOTS * step, angle);
+        return ring.stream().min(Comparator.comparingDouble(slot -> slot.position().distanceTo(top))).orElseThrow();
     }
 
     private static List<Slot> buildInnerRing(Wheel wheel, int index) {
@@ -314,13 +396,34 @@ public final class TreeShapeGenerator {
         return arrival;
     }
 
-    private static int gateEdge(List<Slot> arc, int arrival, int side) {
-        int ideal = arrival + side * Math.max(MIN_GATE_GAP, arc.size() / 4);
+    private static List<Integer> validGateEdges(List<Slot> arc, int arrival) {
         return IntStream.range(1, arc.size() - 1 - GATE_SPAN).boxed()
                 .filter(edge -> arrival < edge - MIN_GATE_GAP + 1 || arrival > edge + GATE_SPAN + MIN_GATE_GAP - 1)
+                .toList();
+    }
+
+    private static int gateEdge(List<Slot> arc, int arrival, int side) {
+        int ideal = arrival + side * Math.max(MIN_GATE_GAP, arc.size() / 4);
+        return validGateEdges(arc, arrival).stream()
                 .min(Comparator.comparingInt((Integer edge) -> Integer.signum(edge - arrival) == side ? 0 : 1)
                         .thenComparingInt(edge -> Math.abs(edge - ideal)))
                 .orElseThrow(() -> new IllegalStateException("an arc of " + arc.size() + " slots has no room for a gate"));
+    }
+
+    private static int seededGateEdge(List<Slot> arc, int arrival, Random random) {
+        List<Integer> valid = validGateEdges(arc, arrival);
+        if (valid.isEmpty()) {
+            throw new IllegalStateException("an arc of " + arc.size() + " slots has no room for a gate");
+        }
+        List<Integer> left = valid.stream().filter(edge -> edge < arrival).toList();
+        List<Integer> right = valid.stream().filter(edge -> edge > arrival).toList();
+        List<Integer> candidates;
+        if (!left.isEmpty() && !right.isEmpty()) {
+            candidates = random.nextBoolean() ? right : left;
+        } else {
+            candidates = !left.isEmpty() ? left : right;
+        }
+        return candidates.get(random.nextInt(candidates.size()));
     }
 
     private static void linkArcs(Builder builder) {
@@ -362,12 +465,14 @@ public final class TreeShapeGenerator {
         return taken;
     }
 
-    private static void buildPortals(Wheel wheel, Builder builder, int portalCount, Canvas canvas) {
-        int level = (builder.arcs.size() - 1) / 2;
+    private static void buildPortals(Wheel wheel, Builder builder, int portalCount, TreeLayout layout, Canvas canvas) {
+        int levels = builder.arcs.size();
+        int level = layout.seededPaths() && levels >= MIN_LEVELS
+                ? 1 + builder.random.nextInt(levels - 2)
+                : (levels - 1) / 2;
+        builder.portalLevel = level;
         List<Slot> arc = builder.arcs.get(level);
-        double gateAngle = builder.angle(level, builder.gateEdges.get(level));
-        List<Integer> candidates = IntStream.range(0, arc.size()).boxed().filter(position -> !reserved(builder, level).contains(position))
-                .sorted(Comparator.comparingDouble(position -> Math.abs(builder.angle(level, position) + gateAngle / 2))).toList();
+        List<Integer> candidates = portalCandidates(builder, level, layout);
         for (int number = 0; number < portalCount; number++) {
             for (int position : candidates) {
                 if (builder.portalAnchors.contains(position)) {
@@ -392,6 +497,20 @@ public final class TreeShapeGenerator {
                 }
             }
         }
+    }
+
+    private static List<Integer> portalCandidates(Builder builder, int level, TreeLayout layout) {
+        List<Slot> arc = builder.arcs.get(level);
+        List<Integer> reserved = reserved(builder, level);
+        List<Integer> free = new ArrayList<>(IntStream.range(0, arc.size()).boxed()
+                .filter(position -> !reserved.contains(position)).toList());
+        if (layout.seededPaths()) {
+            Collections.shuffle(free, builder.random);
+            return free;
+        }
+        double gateAngle = builder.angle(level, builder.gateEdges.get(level));
+        free.sort(Comparator.comparingDouble(position -> Math.abs(builder.angle(level, position) + gateAngle / 2)));
+        return free;
     }
 
     private static void buildCrown(Wheel wheel, Builder builder, int count, Canvas canvas) {
@@ -446,7 +565,7 @@ public final class TreeShapeGenerator {
     private static int placeMoonsOn(Wheel wheel, Builder builder, int level, int count, List<Integer> anchors, Canvas canvas) {
         List<Slot> arc = builder.arcs.get(level);
         List<Integer> blocked = new ArrayList<>(reserved(builder, level));
-        if (level == (builder.arcs.size() - 1) / 2) {
+        if (level == builder.portalLevel) {
             blocked.addAll(builder.portalAnchors);
         }
         List<Integer> candidates = new ArrayList<>(IntStream.range(1, arc.size() - 1).boxed().filter(position -> !blocked.contains(position)).toList());
