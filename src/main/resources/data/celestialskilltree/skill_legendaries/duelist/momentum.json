@@ -1,0 +1,15 @@
+{
+  "class": "celestialskilltree:duelist",
+  "name": "skill.celestialskilltree.legendary.duelist.momentum.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_duelist_momentum.png",
+  "frame": "legendary_duelist_momentum",
+  "effects": [
+    {
+      "type": "target_streak",
+      "amount": 0.1,
+      "cap": 1.0,
+      "duration_ticks": 60
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.duelist.momentum.text"
+}
