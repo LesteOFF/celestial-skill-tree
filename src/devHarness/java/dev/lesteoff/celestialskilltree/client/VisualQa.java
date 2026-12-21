@@ -134,7 +134,7 @@ public final class VisualQa {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED && !GALLERY && !MEDIA) {
+        if (!ENABLED && !GALLERY && !MEDIA && !ShortQa.ENABLED) {
             return;
         }
         if (script == null) {
@@ -142,7 +142,7 @@ public final class VisualQa {
             if (minecraft.getOverlay() != null || minecraft.screen == null) {
                 return;
             }
-            script = MEDIA ? MediaQa.plan() : GALLERY ? galleryPlan() : plan();
+            script = ShortQa.ENABLED ? ShortQa.plan() : MEDIA ? MediaQa.plan() : GALLERY ? galleryPlan() : plan();
         }
         script.tick();
     }
@@ -152,7 +152,7 @@ public final class VisualQa {
         QaCategory.checkRequested(qa);
         InWorldQa world = new InWorldQa(qa);
         world.enterWorld();
-        QaCategory.TREE.include(() -> {
+        QaCategory.TREE.includeInOwnFolder(qa, () -> {
             qa.then("check the fixture builds", () -> checkFixtures(qa));
             shots().forEach(shot -> addShot(qa, SHOT_PREFIX, shot));
             addClasslessTooltipShot(qa);
@@ -160,6 +160,8 @@ public final class VisualQa {
             addStartViewShot(qa);
             addScrolledStatsShot(qa);
             addPendingStatsShot(qa);
+            qa.saveInto("legendary");
+            LegendaryQa.addShots(qa);
             qa.step("return to the live build", VisualQa::leaveFixtures, InWorldQa::joined, SYNC_TICKS);
         });
         world.addScenario();
@@ -170,6 +172,7 @@ public final class VisualQa {
         QaScript qa = new QaScript("Gallery", GALLERY_REPORT_FILE, InWorldQa::situation);
         QaCategory.checkRequested(qa);
         InWorldQa world = new InWorldQa(qa, GALLERY_PREFIX, PNG);
+        qa.saveInto("gallery");
         world.enterWorld();
         QaCategory.TREE.include(() -> addGalleryTreeShots(qa));
         qa.step("return to the live build without the HUD", VisualQa::enterGalleryWorld, InWorldQa::joined, SYNC_TICKS);
@@ -362,7 +365,7 @@ public final class VisualQa {
         Minecraft.getInstance().setScreen(new SkillTreeScreen());
     }
 
-    private static void hideTutorial() {
+    static void hideTutorial() {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.getTutorial().setStep(TutorialSteps.NONE);
         minecraft.getToasts().clear();

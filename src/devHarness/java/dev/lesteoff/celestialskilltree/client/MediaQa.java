@@ -40,7 +40,7 @@ final class MediaQa {
     private static final String REPORT_FILE = "celestialskilltree_media.txt";
     private static final String STILL_PREFIX = "media_";
     private static final String PNG = ".png";
-    private static final long MEDIA_SEED = 20261205L;
+    static final long MEDIA_SEED = 20261205L;
     private static final int RENDER_DISTANCE = 12;
     private static final int FIELD_OF_VIEW = 85;
     private static final int SEARCH_RADIUS = 4000;
@@ -93,6 +93,7 @@ final class MediaQa {
     static QaScript plan() {
         QaScript qa = new QaScript("Media", REPORT_FILE, InWorldQa::situation);
         QaCategory.checkRequested(qa);
+        qa.saveInto("media");
         new InWorldQa(qa).enterWorld(WorldPresets.NORMAL, MEDIA_SEED);
         MediaQa media = new MediaQa(qa);
         qa.then("set up the camera", MediaQa::setUpCamera);
@@ -105,7 +106,7 @@ final class MediaQa {
         return qa;
     }
 
-    private static void setUpCamera() {
+    static void setUpCamera() {
         VisualQa.resize(VisualQa.GALLERY_RESOLUTION);
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(null);
@@ -250,7 +251,7 @@ final class MediaQa {
         script.step("move the cursor off the stars", MediaQa::parkCursor, () -> script.ticks() >= CURSOR_SETTLE_TICKS, 2 * CURSOR_SETTLE_TICKS);
     }
 
-    private static void parkCursor() {
+    static void parkCursor() {
         Window window = Minecraft.getInstance().getWindow();
         GLFW.glfwSetCursorPos(window.getWindow(), window.getScreenWidth() - 1, window.getScreenHeight() / 2.0);
     }
@@ -266,7 +267,7 @@ final class MediaQa {
         return (SkillTreeScreen) Minecraft.getInstance().screen;
     }
 
-    private static List<String> keystoneRoute() {
+    static List<String> keystoneRoute() {
         SkillGraphSnapshot graph = ClientSkillState.graph().orElseThrow();
         PlayerSkillState state = ClientSkillState.state().orElseThrow();
         return graph.nodes().values().stream()
@@ -301,7 +302,7 @@ final class MediaQa {
                 FrameRecorder.frameCount(name)));
     }
 
-    private static void teleportToBiome(ResourceKey<Biome> biome, double above, float yaw, float pitch) {
+    static void teleportToBiome(ResourceKey<Biome> biome, double above, float yaw, float pitch) {
         InWorldQa.onServerPlayer(player -> {
             ServerLevel level = player.serverLevel();
             Pair<BlockPos, Holder<Biome>> found = level.findClosestBiome3d(holder -> holder.is(biome), player.blockPosition(),
