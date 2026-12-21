@@ -32,6 +32,7 @@ public final class ModTags {
     public static final TagKey<EntityType<?>> FIRST_KILL_FRAGMENT = entityType("first_kill_fragment");
     public static final TagKey<EntityType<?>> RITUAL_CONSTELLATED = entityType("ritual_constellated");
     public static final TagKey<EntityType<?>> INHERITS_TREE = entityType("inherits_tree");
+    public static final TagKey<EntityType<?>> EXECUTE_IMMUNE = entityType("execute_immune");
 
     private ModTags() {
     }

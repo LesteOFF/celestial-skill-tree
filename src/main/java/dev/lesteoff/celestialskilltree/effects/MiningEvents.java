@@ -57,6 +57,7 @@ public final class MiningEvents {
             return;
         }
         Triggers.fire(player, "on_block_break", null);
+        LegendaryEffects.onBlockBroken(player);
         PendingWear previousBlock = PENDING_WEAR.remove(player.getUUID());
         if (previousBlock != null && !previousBlock.stack().isEmpty() && previousBlock.stack().getDamageValue() > previousBlock.damageBefore()) {
             settleWear(player, previousBlock);

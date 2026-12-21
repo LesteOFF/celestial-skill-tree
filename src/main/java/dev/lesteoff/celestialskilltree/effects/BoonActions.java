@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
+import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -32,6 +33,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Comparator;
 import java.util.List;
@@ -68,10 +70,12 @@ final class BoonActions {
         }
     }
 
-    static void areaEffect(ServerPlayer player, SkillEffect.Action action) {
+    static void areaEffect(ServerPlayer player, LivingEntity target, SkillEffect.Action action) {
+        Entity center = target != null ? target : player;
         BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect ->
-                enemiesAround(player, action.amount()).forEach(near ->
-                        near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
+                player.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(action.amount()),
+                                other -> isFoe(other, player))
+                        .forEach(near -> near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
     }
 
     static void cheatDeath(ServerPlayer player, double health) {
@@ -106,7 +110,7 @@ final class BoonActions {
             case 0 -> smite(player, target, damage);
             case 1 -> launch(target, CHAOS_LAUNCH_SPEED);
             case 2 -> target.igniteForTicks(CHAOS_BURN_TICKS);
-            default -> burst(player, target, damage);
+            default -> burst(player, target, damage, false);
         }
     }
 
@@ -146,14 +150,21 @@ final class BoonActions {
                 other -> isFoe(other, player));
     }
 
-    static void burst(ServerPlayer player, LivingEntity fallen, double damage) {
+    static void burst(ServerPlayer player, LivingEntity fallen, double damage, boolean rage) {
         Entity center = fallen != null ? fallen : player;
         DamageSource blast = player.damageSources().explosion(player, player);
         for (LivingEntity near : player.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(BURST_RADIUS),
                 other -> other != fallen && isFoe(other, player))) {
-            near.hurt(blast, (float) damage);
+            if (near.hurt(blast, (float) damage) && rage) {
+                player.serverLevel().sendParticles(ParticleTypes.FLAME, near.getX(), near.getY(0.5), near.getZ(),
+                        12, 0.25, 0.35, 0.25, 0.06);
+            }
         }
-        player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, center.getX(), center.getY(0.5), center.getZ(), 1, 0, 0, 0, 0);
+        if (rage) {
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Payloads.RageBurst(center.position()));
+        } else {
+            player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, center.getX(), center.getY(0.5), center.getZ(), 1, 0, 0, 0, 0);
+        }
         player.level().playSound(null, center.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1f, 1f);
     }
 
@@ -197,7 +208,7 @@ final class BoonActions {
         raised.stream().limit(Math.max(0, raised.size() - MAX_RAISED_ALLIES + 1)).forEach(Entity::discard);
     }
 
-    private static boolean isFoe(LivingEntity other, ServerPlayer player) {
+    static boolean isFoe(LivingEntity other, ServerPlayer player) {
         boolean bystander = other == player || !other.isAlive() || other instanceof ArmorStand || other instanceof Npc
                 || other instanceof OwnableEntity owned && owned.getOwnerUUID() != null;
         return !bystander && (!(other instanceof Player victim) || player.canHarmPlayer(victim));
