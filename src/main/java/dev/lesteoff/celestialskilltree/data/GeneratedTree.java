@@ -9,7 +9,9 @@ import dev.lesteoff.celestialskilltree.generation.DrawJson;
 import dev.lesteoff.celestialskilltree.generation.LayoutApplier;
 import dev.lesteoff.celestialskilltree.generation.LayoutOverrides;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
+import dev.lesteoff.celestialskilltree.generation.TreeExtras;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
+import dev.lesteoff.celestialskilltree.generation.TreeLayout;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
@@ -102,8 +104,24 @@ public final class GeneratedTree {
     }
 
     public static void regenerateFor(MinecraftServer server) {
-        WorldSkillData.of(server).setTreeDraw(TreeDraw.EMPTY);
+        WorldSkillData data = WorldSkillData.of(server);
+        data.setTreeLayout(WorldSkillData.SEEDED_LAYOUT);
+        data.setTreeExtras(true);
+        data.setTreeDraw(TreeDraw.EMPTY);
         generateFor(server);
+    }
+
+    public static TreeExtras extrasFor(WorldSkillData data) {
+        boolean legendaries = data.treeExtras() && (!ServerConfig.SPEC.isLoaded() || ServerConfig.LEGENDARIES_ENABLED.get());
+        boolean star = data.treeExtras() && (!ServerConfig.SPEC.isLoaded() || ServerConfig.STAR_ENABLED.get());
+        return new TreeExtras(legendaries, star);
+    }
+
+    public static TreeLayout layoutFor(int worldLayout, LayoutOverrides overrides) {
+        if (worldLayout <= WorldSkillData.LEGACY_LAYOUT) {
+            return TreeLayout.LEGACY;
+        }
+        return overrides.pins().isEmpty() ? TreeLayout.SEEDED : TreeLayout.PINNED;
     }
 
     public static TreeLimits limits(MinecraftServer server) {
@@ -136,7 +154,8 @@ public final class GeneratedTree {
         if (saved.discarded() && keepDraw) {
             CelestialSkillTree.LOGGER.info("[skill tree] saved tree draw is from an older layout, drawing again");
         }
-        TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, saved.draw(), limits);
+        TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, saved.draw(), limits,
+                layoutFor(data.treeLayout(), layout), extrasFor(data));
         ValidationReport report = new ValidationReport();
         report.addAll(catalogReport);
         report.addAll(layoutReport);
