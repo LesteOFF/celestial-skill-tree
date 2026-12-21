@@ -98,7 +98,8 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
         Predicate<String> anyMod = mod -> true;
         Optional<JsonElement> rules = Optional.ofNullable(read(resourceManager, "skill_rules", errors, anyMod).get(MAIN_FILE_ID));
         return new CatalogSources(read(resourceManager, "skill_classes", errors, anyMod),
-                read(resourceManager, "skill_themes", errors, anyMod), read(resourceManager, "skill_keystones", errors, anyMod), rules);
+                read(resourceManager, "skill_themes", errors, anyMod), read(resourceManager, "skill_keystones", errors, anyMod),
+                read(resourceManager, "skill_legendaries", errors, anyMod), rules);
     }
 
     private static Map<String, JsonElement> read(ResourceManager resourceManager, String directory, List<String> errors) {

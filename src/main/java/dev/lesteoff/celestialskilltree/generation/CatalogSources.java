@@ -13,13 +13,19 @@ import java.util.TreeSet;
 import java.util.function.Predicate;
 
 public record CatalogSources(Map<String, JsonElement> classes, Map<String, JsonElement> themes,
-                             Map<String, JsonElement> keystones, Optional<JsonElement> rules,
-                             Set<String> classesWithoutTheirMods) {
+                             Map<String, JsonElement> keystones, Map<String, JsonElement> legendaries,
+                             Optional<JsonElement> rules, Set<String> classesWithoutTheirMods) {
     private static final String NOTABLES = "notables";
 
     public CatalogSources(Map<String, JsonElement> classes, Map<String, JsonElement> themes,
                           Map<String, JsonElement> keystones, Optional<JsonElement> rules) {
-        this(classes, themes, keystones, rules, Set.of());
+        this(classes, themes, keystones, Map.of(), rules, Set.of());
+    }
+
+    public CatalogSources(Map<String, JsonElement> classes, Map<String, JsonElement> themes,
+                          Map<String, JsonElement> keystones, Map<String, JsonElement> legendaries,
+                          Optional<JsonElement> rules) {
+        this(classes, themes, keystones, legendaries, rules, Set.of());
     }
 
     public CatalogSources availableWith(Predicate<String> isModLoaded) {
@@ -27,7 +33,8 @@ public record CatalogSources(Map<String, JsonElement> classes, Map<String, JsonE
         Set<String> missing = new TreeSet<>(classes.keySet());
         missing.removeAll(availableClasses.keySet());
         missing.addAll(classesWithoutTheirMods);
-        return new CatalogSources(availableClasses, availableThemes(isModLoaded), available(keystones, isModLoaded), rules, missing);
+        return new CatalogSources(availableClasses, availableThemes(isModLoaded), available(keystones, isModLoaded),
+                available(legendaries, isModLoaded), rules, missing);
     }
 
     private Map<String, JsonElement> availableThemes(Predicate<String> isModLoaded) {
