@@ -154,7 +154,7 @@ public final class SkillTreeScreen extends Screen {
     private final ConfirmSparks sparks = new ConfirmSparks();
     private final SkyTransition transition = new SkyTransition();
     private boolean openingSoundPlayed;
-    private List<String> confirming = List.of();
+    List<String> confirming = List.of();
     NodeStates nodeStates = NodeStates.EMPTY;
     boolean statesDirty = true;
     boolean cameraPlaced;
@@ -454,7 +454,7 @@ public final class SkillTreeScreen extends Screen {
         statesDirty = true;
     }
 
-    private void celebrateAllocation() {
+    void celebrateAllocation() {
         if (!ClientSkillState.ready() || confirming.isEmpty()) {
             return;
         }
@@ -1015,7 +1015,7 @@ public final class SkillTreeScreen extends Screen {
         PlayerSkillState state = playerState();
         hoverId = panel.isModal() ? null : nodeAt(effectiveMouseX(mouseX), effectiveMouseY(mouseY));
         Vec2 origin = revealOrigin(graph, state);
-        GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y());
+        GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y(), revealMaxDistance(graph, origin));
         graphics.enableScissor((int) camera.left(), (int) camera.top(), (int) camera.right(), (int) camera.bottom());
         TreeImageRenderer.render(graphics, font, graph.images(), camera);
         GraphRenderer.edges(graphics, graph, camera, nodeStates::of, routePreview(graph, state), hoverId, fade);
@@ -1061,6 +1061,14 @@ public final class SkillTreeScreen extends Screen {
         return state.startingRoot().flatMap(graph::node)
                 .map(hub -> new Vec2(camera.toScreenX(hub.position().x()), camera.toScreenY(hub.position().y())))
                 .orElse(new Vec2(camera.vcx(), camera.vcy()));
+    }
+
+    double revealMaxDistance(SkillGraphSnapshot graph, Vec2 origin) {
+        return graph.nodes().values().stream()
+                .filter(node -> !TreeRegion.isHidden(node))
+                .mapToDouble(node -> Math.hypot(camera.toScreenX(node.position().x()) - origin.x(),
+                        camera.toScreenY(node.position().y()) - origin.y()))
+                .max().orElse(0);
     }
 
     private Set<String> activePortals(SkillGraphSnapshot graph) {
