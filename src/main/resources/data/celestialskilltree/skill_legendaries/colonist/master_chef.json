@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "skill.celestialskilltree.legendary.colonist.master_chef.name",
+  "text": "skill.celestialskilltree.legendary.colonist.master_chef.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_colonist_master_chef.png",
+  "frame": "legendary_colonist_master_chef",
+  "effects": [
+    {
+      "type": "double_cook",
+      "amount": 2,
+      "cap": 2.0
+    }
+  ]
+}
