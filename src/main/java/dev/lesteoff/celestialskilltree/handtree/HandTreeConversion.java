@@ -164,7 +164,7 @@ public final class HandTreeConversion {
     }
 
     private static Optional<String> customFrame(SkillNodeDefinition node) {
-        boolean custom = !node.frame().equals(HandTreeAssembler.defaultFrame(node.type())) && HandTreeJson.SHAPES.contains(node.frame());
+        boolean custom = !node.frame().equals(HandTreeAssembler.defaultFrame(node.type())) && HandTreeJson.isShape(node.frame());
         return custom ? Optional.of(node.frame()) : Optional.empty();
     }
 

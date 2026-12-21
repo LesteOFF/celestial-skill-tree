@@ -31,14 +31,16 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class HandTreeJson {
     public static final String TREE_FILE = "tree.json";
     public static final String CLASSES_DIR = "classes/";
     public static final String NO_CLASS_FILE = "classes/_none.json";
-    public static final Set<String> KINDS = Set.of("root", "minor", "notable", "major", "keystone", "portal");
+    public static final Set<String> KINDS = Set.of("root", "minor", "notable", "major", "keystone", "legendary", "star", "portal");
     public static final List<String> SHAPES = List.of("lesser", "notable", "major", "keystone", "class", "gateway");
+    private static final Pattern LEGENDARY_SHAPE = Pattern.compile("legendary_[a-z0-9_]+");
     public static final int MAX_COLOR = 0xFFFFFF;
     private static final String FRAGMENT_SOURCE = "clipboard";
     public static final Set<String> LINK_STYLES = Set.of("path", SkillConnection.RING_STYLE, SkillConnection.PORTAL_STYLE);
@@ -53,6 +55,10 @@ public final class HandTreeJson {
         return namespace.equals(CelestialSkillTree.MODID)
                 ? CLASSES_DIR + path + ".json"
                 : CLASSES_DIR + namespace + "/" + path + ".json";
+    }
+
+    public static boolean isShape(String shape) {
+        return SHAPES.contains(shape) || LEGENDARY_SHAPE.matcher(shape).matches();
     }
 
     public static Optional<HandTree> read(Path folder, ValidationReport report) {
@@ -368,7 +374,7 @@ public final class HandTreeJson {
         }
 
         Optional<String> shape = optionalString(entry, "shape", GraphParser.MAX_TEXT);
-        if (shape.isPresent() && !SHAPES.contains(shape.get())) {
+        if (shape.isPresent() && !isShape(shape.get())) {
             entry.error("shape", "use one of " + SHAPES);
         }
         Optional<Integer> color = entry.has("color") ? requireInt(entry, "color") : Optional.empty();
