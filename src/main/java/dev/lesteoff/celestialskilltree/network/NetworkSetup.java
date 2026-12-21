@@ -7,7 +7,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "17";
+    public static final String VERSION = "19";
 
     private NetworkSetup() {
     }
@@ -34,6 +34,8 @@ public final class NetworkSetup {
         payloadRegistrar.playToClient(Payloads.EditorConfirmSwitch.TYPE, Payloads.EditorConfirmSwitch.CODEC, (msg, ctx) -> ClientHandlers.editorConfirmSwitch());
         payloadRegistrar.playToClient(Payloads.EditorResult.TYPE, Payloads.EditorResult.CODEC, (msg, ctx) -> ClientHandlers.editorResult(msg));
         payloadRegistrar.playToClient(Payloads.TreeViewer.TYPE, Payloads.TreeViewer.CODEC, (msg, ctx) -> ClientHandlers.viewer(msg));
+        payloadRegistrar.playToClient(Payloads.RageBurst.TYPE, Payloads.RageBurst.CODEC, (msg, ctx) -> ClientHandlers.rageBurst(msg));
+        payloadRegistrar.playToClient(Payloads.RicochetTrail.TYPE, Payloads.RicochetTrail.CODEC, (msg, ctx) -> ClientHandlers.ricochet(msg));
         payloadRegistrar.playToClient(Payloads.Gesture.TYPE, Payloads.Gesture.CODEC, (msg, ctx) -> ClientHandlers.gesture(msg));
         payloadRegistrar.playToClient(Payloads.Stargaze.TYPE, Payloads.Stargaze.CODEC, (msg, ctx) -> ClientHandlers.stargaze());
         payloadRegistrar.playToClient(Payloads.GraphSync.TYPE, Payloads.GraphSync.CODEC, (msg, ctx) -> ClientHandlers.graph(msg));

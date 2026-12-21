@@ -119,6 +119,11 @@ public final class ClientSkillState {
         changeListener.run();
     }
 
+    public static void loadFixtureRules(Payloads.WorldRules fixtureRules) {
+        worldRules = fixtureRules;
+        changeListener.run();
+    }
+
     public static boolean isFixture() {
         return fixture;
     }

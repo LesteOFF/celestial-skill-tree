@@ -5,6 +5,8 @@ import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.ClientViewers;
 import dev.lesteoff.celestialskilltree.client.PlayerGestures;
 import dev.lesteoff.celestialskilltree.client.editor.EditorState;
+import dev.lesteoff.celestialskilltree.client.render.RageBurst;
+import dev.lesteoff.celestialskilltree.client.render.RicochetTrail;
 
 final class ClientHandlers {
     private ClientHandlers() {
@@ -24,6 +26,14 @@ final class ClientHandlers {
 
     static void result(Payloads.TransactionResult transactionResult) {
         ClientSkillState.onResult(transactionResult);
+    }
+
+    static void rageBurst(Payloads.RageBurst burst) {
+        RageBurst.draw(burst.center());
+    }
+
+    static void ricochet(Payloads.RicochetTrail trail) {
+        RicochetTrail.draw(trail.start(), trail.end());
     }
 
     static void gesture(Payloads.Gesture gesture) {
