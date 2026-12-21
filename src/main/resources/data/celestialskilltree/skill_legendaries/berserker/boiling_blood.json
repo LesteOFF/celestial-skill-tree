@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:berserker",
+  "name": "skill.celestialskilltree.legendary.berserker.boiling_blood.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_berserker_boiling_blood.png",
+  "frame": "legendary_berserker_boiling_blood",
+  "effects": [
+    {
+      "type": "store_damage",
+      "cap": 1.0
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.berserker.boiling_blood.text"
+}

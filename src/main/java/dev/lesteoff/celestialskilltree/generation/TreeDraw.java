@@ -4,9 +4,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public record TreeDraw(List<ClassDraw> classes) {
+public record TreeDraw(List<ClassDraw> classes, Optional<String> shortcutClass, Optional<StarDraw> star) {
     public static final TreeDraw EMPTY = new TreeDraw(List.of());
     public static final String TRUNK_SKILL = "trunk";
+
+    public TreeDraw(List<ClassDraw> classes) {
+        this(classes, Optional.empty(), Optional.empty());
+    }
 
     public enum Role {
         NOTABLE("notable"),
@@ -65,7 +69,10 @@ public record TreeDraw(List<ClassDraw> classes) {
         }
     }
 
-    public record ClassDraw(String classId, Map<String, Placement> placements, List<String> keystones) {
+    public record ClassDraw(String classId, Map<String, Placement> placements, List<String> keystones, List<String> legendaries) {
+        public ClassDraw(String classId, Map<String, Placement> placements, List<String> keystones) {
+            this(classId, placements, keystones, List.of());
+        }
     }
 
     public Optional<ClassDraw> of(String classId) {

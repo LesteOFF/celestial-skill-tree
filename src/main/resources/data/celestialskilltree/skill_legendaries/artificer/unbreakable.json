@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:artificer",
+  "name": "skill.celestialskilltree.legendary.artificer.unbreakable.name",
+  "text": "skill.celestialskilltree.legendary.artificer.unbreakable.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_artificer_unbreakable.png",
+  "frame": "legendary_artificer_unbreakable",
+  "effects": [
+    {
+      "type": "no_durability_loss"
+    }
+  ]
+}

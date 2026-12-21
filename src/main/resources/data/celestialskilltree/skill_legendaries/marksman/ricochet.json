@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "skill.celestialskilltree.legendary.marksman.ricochet.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_marksman_ricochet.png",
+  "frame": "legendary_marksman_ricochet",
+  "effects": [
+    {
+      "type": "ricochet",
+      "amount": 10.0,
+      "cap": 3.0
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.marksman.ricochet.text"
+}

@@ -1838,6 +1838,7 @@
   "gui.celestialskilltree.editor.frame.keystone": "Keystone",
   "gui.celestialskilltree.editor.frame.class": "Centro da classe",
   "gui.celestialskilltree.editor.frame.gateway": "Portal",
+  "gui.celestialskilltree.editor.frame.legendary": "Lendário",
   "gui.celestialskilltree.editor.menu.edit_curve": "Editar curva",
   "gui.celestialskilltree.editor.menu.clear_curve": "Limpar curva",
   "gui.celestialskilltree.editor.menu.hide_link": "Esconder este caminho",

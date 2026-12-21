@@ -1027,7 +1027,7 @@ final class PropertyPanel {
         return switch (rule) {
             case "toggleable" -> EditorGui.text(raw.isJsonPrimitive() && raw.getAsBoolean() ? "rule.toggleable" : "rule.toggleable.off");
             case "all_of", "any_of", "exclusive_with" -> EditorGui.text("rule." + rule, skillNames(raw));
-            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + plain));
+            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + (HandTreeJson.SHAPES.contains(plain) ? plain : "legendary")));
             case "hidden_until" -> EditorGui.text("rule.hidden_until", ReadableIds.of(plain));
             default -> EditorGui.text("rule." + rule, plain);
         };

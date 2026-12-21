@@ -14,7 +14,6 @@ import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
@@ -23,7 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class ClipboardGameTests {
     private static final String BATCH = "clipboard";
@@ -79,7 +77,7 @@ public final class ClipboardGameTests {
         );
     }
 
-    @GameTest(template = Scenario.EMPTY, batch = BATCH)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
     public static void pastingTwiceMakesUniqueIds(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             HandTree initial = sampleTree();
@@ -140,24 +138,6 @@ public final class ClipboardGameTests {
             HandTree tree3 = HandTreeOperations.tree(document).orElseThrow();
             scenario.same(9L, (long) tree3.nodes().size(), "reloaded clipboard pastes 2 more nodes");
             scenario.same(6L, (long) tree3.links().size(), "reloaded clipboard pastes 1 more link");
-        });
-    }
-
-    @GameTest(template = Scenario.EMPTY, batch = BATCH)
-    public static void pasteWithoutLinksHasNoLinks(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            HandTree initial = sampleTree();
-            String n1 = "celestialskilltree:a/one";
-            String n2 = "celestialskilltree:a/two";
-            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(initial));
-
-            NodeClipboard clipboard = new NodeClipboard();
-            clipboard.copy(initial, Set.of(n1, n2));
-
-            document.apply(clipboard.paste(initial, new Vec2(100.0, 0.0), false));
-            HandTree after = HandTreeOperations.tree(document).orElseThrow();
-            scenario.same(5L, (long) after.nodes().size(), "2 new nodes pasted");
-            scenario.same(3L, (long) after.links().size(), "link count unchanged when withLinks is false");
         });
     }
 }

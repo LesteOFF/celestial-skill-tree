@@ -405,7 +405,7 @@ public final class CommunityScreen extends Screen {
         HudSprites.fillPanelBackdrop(graphics, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
-        graphics.blitSprite(HudSprites.POINT, badge.x() + TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
+        graphics.blitSprite(HudSprites.COMMUNITY_STAR, badge.x()+ TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
                 HudSprites.ICON_SIZE);
         RenderSystem.disableBlend();
     }

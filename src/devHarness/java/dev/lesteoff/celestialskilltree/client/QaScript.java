@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -29,6 +30,7 @@ final class QaScript {
     private final List<String> report = new ArrayList<>();
     private final List<String> screenshots = new ArrayList<>();
     private final List<Runnable> cleanups = new ArrayList<>();
+    private String folder = "";
     private int index;
     private int ticks;
     private int checks;
@@ -97,10 +99,24 @@ final class QaScript {
         note("FAIL " + what + difference);
     }
 
+    void saveInto(String folderName) {
+        then("save the screenshots in " + folderName, () -> folder = folderName);
+    }
+
     void capture(String fileName) {
         Minecraft minecraft = Minecraft.getInstance();
-        screenshots.add(fileName);
-        Screenshot.grab(minecraft.gameDirectory, fileName, minecraft.getMainRenderTarget(), message -> { });
+        createScreenshotFolder();
+        String path = folder.isEmpty() ? fileName : folder + "/" + fileName;
+        screenshots.add(path);
+        Screenshot.grab(minecraft.gameDirectory, path, minecraft.getMainRenderTarget(), message -> { });
+    }
+
+    private void createScreenshotFolder() {
+        try {
+            Files.createDirectories(gameDirectory().resolve(SCREENSHOT_DIRECTORY).resolve(folder));
+        } catch (IOException unwritable) {
+            throw new UncheckedIOException(unwritable);
+        }
     }
 
     void tick() {

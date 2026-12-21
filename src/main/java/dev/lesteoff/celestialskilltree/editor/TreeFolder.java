@@ -106,7 +106,7 @@ public final class TreeFolder {
 
     public static Map<String, JsonObject> catalogFiles(ResourceManager resources) {
         Map<String, JsonObject> files = new TreeMap<>();
-        for (String directory : List.of("skill_classes", "skill_themes", "skill_keystones", "skill_layout")) {
+        for (String directory : List.of("skill_classes", "skill_themes", "skill_keystones", "skill_legendaries", "skill_layout")) {
             resources.listResources(directory, location -> location.getPath().endsWith(EditorDocument.JSON))
                     .forEach((location, resource) -> read(location, resource).ifPresent(json -> files.put(key(location), json)));
         }

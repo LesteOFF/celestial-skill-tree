@@ -21,7 +21,9 @@ public final class GraphValidator {
             case MAJOR -> 7.5;
             case NOTABLE -> 8.5;
             case KEYSTONE -> 12.0;
+            case LEGENDARY -> 14.0;
             case ROOT -> 15.0;
+            case STAR -> 15.0;
             case PORTAL -> 30.0;
         };
     }
@@ -219,7 +221,7 @@ public final class GraphValidator {
         }
         Set<String> seen = reachAll(graph, graph.roots(), hidden);
         for (String id : graph.ids()) {
-            if (!hidden.contains(id) && !seen.contains(id)) {
+            if (!hidden.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
                 report.error("skill_nodes/" + id, "", "only reachable through a hidden skill");
                 return;
             }
@@ -227,7 +229,11 @@ public final class GraphValidator {
     }
 
     private static boolean standsAlone(SkillGraphSnapshot graph, String id) {
-        return graph.nodes().get(id).traits().standsAlone();
+        return standsAlone(graph.nodes().get(id));
+    }
+
+    private static boolean standsAlone(SkillNodeDefinition node) {
+        return node.traits().standsAlone() || node.type() == NodeType.STAR;
     }
 
     static Set<String> reach(SkillGraphSnapshot graph, String start, Set<String> blocked) {
@@ -284,7 +290,7 @@ public final class GraphValidator {
                 if (obtainable.contains(node.id())) {
                     continue;
                 }
-                boolean adjacent = node.traits().standsAlone() || graph.accessFrom(node.id()).stream().anyMatch(obtainable::contains);
+                boolean adjacent = standsAlone(node) || graph.accessFrom(node.id()).stream().anyMatch(obtainable::contains);
                 int sectorPoints = sectorCost.getOrDefault(node.sector(), 0);
                 if (adjacent && RequirementCheck.satisfied(graph, node, obtainable, sectorPoints)) {
                     obtainable.add(node.id());

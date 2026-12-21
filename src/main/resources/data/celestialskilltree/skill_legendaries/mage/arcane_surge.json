@@ -1,0 +1,46 @@
+{
+  "class": "celestialskilltree:mage",
+  "requires_any_mod": [
+    "irons_spellbooks",
+    "ars_nouveau"
+  ],
+  "name": "skill.celestialskilltree.legendary.mage.arcane_surge.name",
+  "text": "skill.celestialskilltree.legendary.mage.arcane_surge.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_mage_arcane_surge.png",
+  "frame": "legendary_mage_arcane_surge",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_mana_empty",
+      "cooldown_ticks": 600,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:regeneration",
+        "duration_ticks": 100,
+        "amplifier": 2
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_mana_empty",
+      "cooldown_ticks": 600,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:speed",
+        "duration_ticks": 100,
+        "amplifier": 1
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_mana_empty",
+      "cooldown_ticks": 600,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:resistance",
+        "duration_ticks": 100,
+        "amplifier": 1
+      }
+    }
+  ]
+}

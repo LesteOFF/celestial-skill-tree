@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "skill.celestialskilltree.legendary.arcanist.perpetual_brew.name",
+  "text": "skill.celestialskilltree.legendary.arcanist.perpetual_brew.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_arcanist_perpetual_brew.png",
+  "frame": "legendary_arcanist_perpetual_brew",
+  "effects": [
+    {
+      "type": "perpetual_potion"
+    }
+  ]
+}

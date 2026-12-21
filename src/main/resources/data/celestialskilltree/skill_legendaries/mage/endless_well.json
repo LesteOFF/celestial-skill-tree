@@ -1,0 +1,17 @@
+{
+  "class": "celestialskilltree:mage",
+  "requires_any_mod": [
+    "irons_spellbooks",
+    "ars_nouveau"
+  ],
+  "name": "skill.celestialskilltree.legendary.mage.endless_well.name",
+  "text": "skill.celestialskilltree.legendary.mage.endless_well.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_mage_endless_well.png",
+  "frame": "legendary_mage_endless_well",
+  "effects": [
+    {
+      "type": "refund_mana",
+      "amount": 4
+    }
+  ]
+}

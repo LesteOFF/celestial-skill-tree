@@ -13,6 +13,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
@@ -46,12 +47,13 @@ public final class GraphRenderer {
     private static final int ICON_SNAP_STEP = ICON_PIXELS / 2;
     private static final double ICON_SNAP_TOLERANCE = 1.15;
     private static final double SMALL_NODE_RADIUS = 8;
-    private static final double SMALL_NODE_ICON_SCALE = 0.8;
+    private static final double SMALL_NODE_ICON_BOOST = 1.25;
     private static final int PORTAL_LINK_TILE_WIDTH = 16;
     private static final int PORTAL_LINK_LANE_HEIGHT = 8;
     private static final int PORTAL_LINK_LANE_GAP = 1;
     private static final double PORTAL_LINK_SPEED = 24;
     private static final float DISABLED_SHADE = 0.42f;
+    private static final float STAR_LOCKED_SHADE = 0.48f;
     private static final float DORMANT_DISK_ALPHA = 0.75f;
     private static final double DISK_PER_RADIUS = 2.4;
     private static final double DISK_SPIN_SPEED = 0.4;
@@ -67,6 +69,8 @@ public final class GraphRenderer {
     private static final float[] PORTAL_TINT = {0.5f, 0.84f, 0.91f};
     private static final float[] PENDING_TINT = PORTAL_TINT;
     private static final float[] AVAILABLE_TINT = {0.95f, 0.82f, 0.36f};
+    private static final float[] LEGENDARY_TINT = {1f, 0.84f, 0.34f};
+    private static final float[] STAR_TINT = {0.45f, 0.78f, 1f};
     private static final float[] EMPTY_PIP_TINT = {0.4f, 0.4f, 0.46f};
     private static final int STRIP_FRAMES = 3;
     private static final int DIM_FRAME = 0;
@@ -77,6 +81,7 @@ public final class GraphRenderer {
     private static final double DASH_LENGTH = 6.0;
     private static final double GAP_LENGTH = 5.0;
     private static final String TINTABLE_FRAMES = "tinted/";
+    private static final String PLAIN_FRAME = "keystone";
     private static final float COLORED_DIM_SHADE = 0.6f;
     private static final Map<String, ResourceLocation> FRAME_CACHE = new HashMap<>();
     private static final Map<String, ResourceLocation> ICON_CACHE = new HashMap<>();
@@ -188,8 +193,10 @@ public final class GraphRenderer {
             case MAJOR -> 33;
             case NOTABLE -> 34;
             case KEYSTONE -> 48;
+            case LEGENDARY -> 56;
             case ROOT -> 60;
-            case PORTAL -> 90;
+            case STAR -> 64;
+            case PORTAL -> 60;
         };
     }
 
@@ -392,8 +399,10 @@ public final class GraphRenderer {
             case MAJOR -> 3.3;
             case NOTABLE -> 3.4;
             case KEYSTONE -> 4.4;
+            case LEGENDARY -> 4.8;
             case ROOT -> 5.2;
-            case PORTAL -> 8.0;
+            case STAR -> 5.5;
+            case PORTAL -> 5.2;
         };
         return Math.max(scaled, Math.min(minimum * Math.min(1.0, node.size()), roomBetweenNeighbours(node.type(), camera)));
     }
@@ -434,17 +443,19 @@ public final class GraphRenderer {
             drawPortalSwirl(batch, x, y, radius, portalActive, time);
         }
         if (!disabled) {
-            drawGlow(batch, state, affordable, x, y, radius, time);
+            drawGlow(batch, node, state, affordable, x, y, radius, time);
         }
-        float[] tint = inHiddenRegion ? HIDDEN_TINT : HandTreeAssembler.NO_CLASS.equals(node.sector()) ? NO_CLASS_TINT : NO_TINT;
-        float frameShade = disabled ? DISABLED_SHADE : 1f;
-        float iconShade = disabled ? DISABLED_SHADE : shade(state, affordable);
-        drawFrame(batch, node, state, x, y, radius, tint, frameShade);
+        float[] tint = nodeTint(node, state, inHiddenRegion);
+        float[] frameTint = node.type() == NodeType.LEGENDARY && node.frame().equals(PLAIN_FRAME) ? LEGENDARY_TINT : tint;
+        boolean lockedStar = node.type() == NodeType.STAR && state == NodeState.LOCKED;
+        float frameShade = disabled ? DISABLED_SHADE : lockedStar ? STAR_LOCKED_SHADE : 1f;
+        float iconShade = disabled ? DISABLED_SHADE : lockedStar ? STAR_LOCKED_SHADE : shade(state, affordable);
+        drawFrame(batch, node, state, x, y, radius, frameTint, frameShade);
         if (radius >= MIN_ICON_RADIUS) {
             icon(batch, node.icon(), x, y, radius * iconScale(node, radius), iconShade * tint[0], iconShade * tint[1],
                     iconShade * tint[2]);
         }
-        drawStateMark(batch, state, x, y, radius, time);
+        drawStateMark(batch, node, state, x, y, radius, time);
         if (detailed && ranks.shown()) {
             drawRankPips(batch, ranks, x, y, radius);
         }
@@ -454,6 +465,14 @@ public final class GraphRenderer {
         if (focused) {
             batch.add(SpriteBatch.Layer.FRONT, frameTex("focus"), x, y, radius * 1.2 + 2);
         }
+    }
+
+    private static float[] nodeTint(SkillNodeDefinition node, NodeState state, boolean inHiddenRegion) {
+        if (inHiddenRegion) {
+            return HIDDEN_TINT;
+        }
+        boolean litStar = node.type() == NodeType.STAR && state != NodeState.LOCKED;
+        return !litStar && HandTreeAssembler.NO_CLASS.equals(node.sector()) ? NO_CLASS_TINT : NO_TINT;
     }
 
     private static void drawFrame(SpriteBatch batch, SkillNodeDefinition node, NodeState state, double x, double y, double radius,
@@ -473,7 +492,8 @@ public final class GraphRenderer {
         }
         int color = node.color().get();
         float rimShade = shade * (state == NodeState.ALLOCATED ? 1f : COLORED_DIM_SHADE);
-        batch.add(SpriteBatch.Layer.FRAME, frameTex(TINTABLE_FRAMES + node.frame()), frame, STRIP_FRAMES, x, y, radius, 0,
+        String tintable = HandTreeJson.SHAPES.contains(node.frame()) ? node.frame() : PLAIN_FRAME;
+        batch.add(SpriteBatch.Layer.FRAME, frameTex(TINTABLE_FRAMES + tintable), frame, STRIP_FRAMES, x, y, radius, 0,
                 rimShade * tint[0] * channel(color, 16), rimShade * tint[1] * channel(color, 8), rimShade * tint[2] * channel(color, 0), 1f);
     }
 
@@ -513,11 +533,27 @@ public final class GraphRenderer {
         return index < ranks.owned() + ranks.pending() ? PENDING_TINT : EMPTY_PIP_TINT;
     }
 
-    private static void drawGlow(SpriteBatch batch, NodeState state, boolean affordable, double x, double y,
+    private static void drawGlow(SpriteBatch batch, SkillNodeDefinition node, NodeState state, boolean affordable, double x, double y,
                                  double radius, double time) {
         float glow = ClientConfig.GLOW_INTENSITY.get().floatValue();
-        if (state == NodeState.AVAILABLE && affordable && glow > 0) {
-            float pulse = ClientConfig.REDUCED_MOTION.get() ? 0.8f : (float) (0.65 + 0.25 * Math.sin(time * 2.4));
+        if (glow <= 0) {
+            return;
+        }
+        boolean still = ClientConfig.REDUCED_MOTION.get();
+        if (node.type() == NodeType.LEGENDARY) {
+            float pulse = still ? 0.85f : (float) (0.7 + 0.25 * Math.sin(time * 2.2));
+            batch.add(SpriteBatch.Layer.GLOW, frameTex("ring"), x, y, radius * 1.18, still ? 0 : time * 0.4,
+                    LEGENDARY_TINT[0], LEGENDARY_TINT[1], LEGENDARY_TINT[2], Math.min(1f, pulse * glow));
+            return;
+        }
+        if (node.type() == NodeType.STAR && state != NodeState.LOCKED) {
+            float pulse = still ? 0.9f : (float) (0.75 + 0.25 * Math.sin(time * 2.6));
+            batch.add(SpriteBatch.Layer.GLOW, frameTex("ring"), x, y, radius * 1.24, still ? 0 : -time * 0.5,
+                    STAR_TINT[0], STAR_TINT[1], STAR_TINT[2], Math.min(1f, pulse * glow));
+            return;
+        }
+        if (state == NodeState.AVAILABLE && affordable) {
+            float pulse = still ? 0.8f : (float) (0.65 + 0.25 * Math.sin(time * 2.4));
             batch.add(SpriteBatch.Layer.GLOW, frameTex("ring"), x, y, radius * 1.12, 0, AVAILABLE_TINT[0], AVAILABLE_TINT[1],
                     AVAILABLE_TINT[2], Math.min(1f, pulse * glow));
         }
@@ -541,17 +577,15 @@ public final class GraphRenderer {
     }
 
     private static double iconScale(SkillNodeDefinition node, double radius) {
-        if (radius < SMALL_NODE_RADIUS) {
-            return SMALL_NODE_ICON_SCALE;
-        }
-        return switch (node.type()) {
+        double scale = switch (node.type()) {
             case MINOR -> 0.56;
             case MAJOR -> 0.55;
             case NOTABLE -> 0.53;
-            case KEYSTONE -> 0.41;
+            case KEYSTONE, LEGENDARY, STAR -> 0.41;
             case ROOT -> 0.47;
             case PORTAL -> 0.51;
         };
+        return radius < SMALL_NODE_RADIUS ? scale * SMALL_NODE_ICON_BOOST : scale;
     }
 
     private static float shade(NodeState state, boolean affordable) {
@@ -564,14 +598,16 @@ public final class GraphRenderer {
         };
     }
 
-    private static void drawStateMark(SpriteBatch batch, NodeState state, double x, double y, double radius, double time) {
+    private static void drawStateMark(SpriteBatch batch, SkillNodeDefinition node, NodeState state, double x, double y, double radius, double time) {
         switch (state) {
             case PENDING -> batch.add(SpriteBatch.Layer.FRONT, frameTex("ring"), x, y, radius * 1.12,
                     ClientConfig.REDUCED_MOTION.get() ? 0 : time * 0.8, PENDING_TINT[0], PENDING_TINT[1], PENDING_TINT[2], 1f);
             case CONFLICTING -> mark(batch, Mark.CONFLICT, x, y, radius * 0.9);
             case SEALED -> mark(batch, Mark.SEALED, x, y, radius * 0.9);
             case LOCKED -> {
-                if (radius > MIN_LOCK_MARK_RADIUS) {
+                if (node.type() == NodeType.STAR && radius > MIN_LOCK_MARK_RADIUS) {
+                    mark(batch, Mark.LOCK, x, y, Math.max(2.5, radius * 0.48));
+                } else if (radius > MIN_LOCK_MARK_RADIUS) {
                     mark(batch, Mark.LOCK, x + radius * 0.62, y + radius * 0.62, Math.max(3, radius * 0.42));
                 }
             }
@@ -592,7 +628,7 @@ public final class GraphRenderer {
         draw(graphics, texture, 0, 1, centerX, centerY, radius);
     }
 
-    private static void draw(GuiGraphics graphics, ResourceLocation texture, int frame, int frames, double centerX, double centerY,
+    public static void draw(GuiGraphics graphics, ResourceLocation texture, int frame, int frames, double centerX, double centerY,
                              double radius) {
         graphics.pose().pushPose();
         graphics.pose().translate(centerX - radius, centerY - radius, 0);

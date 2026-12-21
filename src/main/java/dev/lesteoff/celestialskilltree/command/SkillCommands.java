@@ -129,7 +129,9 @@ public final class SkillCommands {
                                 .then(Commands.literal("confirm").executes(TreeCommands::reset))))
                 .then(owner("editor").executes(EditorCommands::toggle))
                 .then(owner("regenerate").executes(TreeCommands::regenerateWarning)
-                        .then(Commands.literal("confirm").executes(TreeCommands::regenerate))));
+                        .then(Commands.literal("confirm").executes(TreeCommands::regenerate)))
+                .then(owner("legendaries").executes(TreeCommands::legendariesWarning)
+                        .then(Commands.literal("confirm").executes(TreeCommands::addLegendaries))));
         event.getDispatcher().register(Commands.literal(SHORT_ALIAS).redirect(root));
     }
 

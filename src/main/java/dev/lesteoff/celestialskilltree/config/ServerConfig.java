@@ -97,6 +97,11 @@ public final class ServerConfig {
     public static final List<ModConfigSpec.DoubleValue> COOKED_HEAL;
     public static final List<ModConfigSpec.DoubleValue> COOKED_FOOD;
     public static final List<ModConfigSpec.DoubleValue> SEASONING_DURATION;
+    public static final ModConfigSpec.BooleanValue LEGENDARIES_ENABLED;
+    public static final ModConfigSpec.BooleanValue STAR_ENABLED;
+    public static final ModConfigSpec.DoubleValue STAR_SECTOR_SHARE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STAR_BLOCKED_ATTRIBUTES;
+    public static final ModConfigSpec.ConfigValue<String> STAR_SERVER_NAME;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
@@ -268,6 +273,18 @@ public final class ServerConfig {
         COOKED_HEAL = perStar(builder, "heal", "Health restored when eating food of each quality", 20.0, 1.0, 2.0, 4.0);
         COOKED_FOOD = perStar(builder, "food", "Extra hunger points from food of each quality", 20.0, 0.0, 1.0, 2.0);
         SEASONING_DURATION = perStar(builder, "seasoningDuration", "Multiplier on a seasoning's duration for each quality", 10.0, 1.0, 1.5, 2.0);
+        builder.pop();
+        builder.comment("Seed-drawn legendary nodes at the outer tip of each sector").push("legendaries");
+        LEGENDARIES_ENABLED = builder.comment("Enable legendary nodes drawn by the world seed").define("enabled", true);
+        builder.pop();
+        builder.comment("Central Star of World node").push("star_of_world");
+        STAR_ENABLED = builder.comment("Enable the Star of World node at the center of the tree").define("enabled", true);
+        STAR_SECTOR_SHARE = builder.comment("Fraction of each sector's purchased attribute bonuses copied once the player holds at least one ordinary keystone in that sector")
+                .defineInRange("sectorShare", 0.025, 0.0, 1.0);
+        STAR_BLOCKED_ATTRIBUTES = builder.comment("Attribute ids that can never be rolled as initial bonuses on the Star of World")
+                .defineListAllowEmpty("blockedAttributes", List.of("neoforge:creative_flight"), () -> "", ServerConfig::isResourceId);
+        STAR_SERVER_NAME = builder.comment("Name shown as 'Star of <name>' on dedicated servers; empty uses 'World'")
+                .define("serverName", "");
         builder.pop();
         SPEC = builder.build();
     }

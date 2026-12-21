@@ -41,6 +41,8 @@ public final class EffectPhrases {
             case SkillEffect.DamageModifier modifier -> signed(modifier.dealt() ? modifier.amount() : -modifier.amount());
             case SkillEffect.Trigger trigger -> Tone.NEUTRAL;
             case SkillEffect.Seasoning seasoning -> Tone.GAIN;
+            case SkillEffect.ConditionalEffect conditionalEffect -> Tone.GAIN;
+            case SkillEffect.Special special -> Tone.NEUTRAL;
         };
     }
 
@@ -59,6 +61,11 @@ public final class EffectPhrases {
             case SkillEffect.Seasoning seasoning -> Phrase.of("effect.seasoning", new Named(Named.Kind.SEASONING, seasoning.id()),
                     new Named(Named.Kind.MOB_EFFECT, seasoning.effect()), new Literal(Numbers.roman(seasoning.amplifier() + 1)),
                     seconds(seasoning.durationTicks()));
+            case SkillEffect.ConditionalEffect conditionalEffect -> Phrase.of("effect.conditional",
+                    Phrase.of("effect.conditional_effect", new Named(Named.Kind.MOB_EFFECT, conditionalEffect.effect()),
+                            new Literal(Numbers.roman(conditionalEffect.amplifier() + 1))),
+                    condition(conditionalEffect.condition()));
+            case SkillEffect.Special special -> Phrase.of("effect.special." + special.kind());
         };
     }
 
@@ -99,6 +106,7 @@ public final class EffectPhrases {
         return switch (action.type()) {
             case "heal" -> Phrase.of(countedHearts("effect.action.heal", action.amount()), plain(action.amount()),
                     plain(action.amount() / HEALTH_PER_HEART));
+            case "heal_percent" -> Phrase.of("effect.action.heal_percent", new Amount(action.amount(), Amount.Style.PERCENT));
             case "restore_mana" -> Phrase.of("effect.action.restore_mana", plain(action.amount()));
             case "blood_for_mana" -> Phrase.of("effect.action.blood_for_mana", plain(action.amount()),
                     plain(action.amount() / MANA_PER_HEALTH / HEALTH_PER_HEART));
