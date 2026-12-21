@@ -10,7 +10,12 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 
-public record TooltipCard(Icon icon, Component title, Component subtitle, Component badge, List<List<Row>> sections) {
+public record TooltipCard(Icon icon, Component title, Component subtitle, Component badge, List<List<Row>> sections,
+                          boolean legendary) {
+    public TooltipCard(Icon icon, Component title, Component subtitle, Component badge, List<List<Row>> sections) {
+        this(icon, title, subtitle, badge, sections, false);
+    }
+
     @FunctionalInterface
     public interface Icon {
         void draw(GuiGraphics graphics, double centerX, double centerY, double radius);
