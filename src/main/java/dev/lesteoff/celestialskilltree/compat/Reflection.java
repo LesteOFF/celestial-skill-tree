@@ -47,6 +47,14 @@ public final class Reflection {
         return readField(target.getClass(), target, name);
     }
 
+    public static void setField(Object target, String name, Object value) {
+        try {
+            target.getClass().getField(name).set(target, value);
+        } catch (ReflectiveOperationException failure) {
+            throw new Failure("cannot write " + target.getClass().getName() + "." + name, failure);
+        }
+    }
+
     public static Object staticField(String className, String name) {
         return readField(type(className), null, name);
     }
