@@ -5,16 +5,14 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class EditorCommandGameTests {
     private EditorCommandGameTests() {
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theEditorCommandNeedsTheOwnerLevel(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             CommandSourceStack visitor = scenario.player().createCommandSourceStack().withPermission(0);
