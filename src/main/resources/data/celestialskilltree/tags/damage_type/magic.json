@@ -1,3 +1,12 @@
 {
-  "values": ["minecraft:magic", "minecraft:indirect_magic", "minecraft:dragon_breath", "minecraft:sonic_boom"]
+  "values": [
+    "minecraft:magic",
+    "minecraft:indirect_magic",
+    "minecraft:dragon_breath",
+    "minecraft:sonic_boom",
+    {
+      "id": "astralsorcery:stellar",
+      "required": false
+    }
+  ]
 }

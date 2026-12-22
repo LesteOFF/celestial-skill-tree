@@ -84,6 +84,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue REDIRECT_TO_APOTHIC_ATTRIBUTES;
     public static final ModConfigSpec.BooleanValue REDIRECT_TO_PUFFISH_ATTRIBUTES;
     public static final ModConfigSpec.BooleanValue REDIRECT_TO_L2_DAMAGE_TRACKER;
+    public static final ModConfigSpec.BooleanValue REDIRECT_CRIT_AND_DODGE;
     public static final ModConfigSpec.EnumValue<EliteMobs.Stacking> ELITE_STACKING;
     public static final ModConfigSpec.BooleanValue ECLIPSE_MONSTERS_SPAWN;
     public static final ModConfigSpec.BooleanValue ECLIPSE_FOLLOWS_ASTRAL_SORCERY;
@@ -127,7 +128,7 @@ public final class ServerConfig {
                         "strong minors first, then notables of themes that have more than one; black holes, keystones and the",
                         "last notable of each theme always stay. A world can change it with /celestialskilltree tree size")
                 .defineInRange("sizePerSector", 0, 0, TreeRules.MAX_NODES_PER_CLASS);
-        TREE_RINGS = builder.comment("Orbits per sector, counting the inner ring; 0 means as many as the skills need.",
+        TREE_RINGS = builder.comment("Orbits per sector, counting the inner ring; 0 means as many as the skills need. 1 to 3 count as 4, the smallest tree.",
                         "Fewer orbits leave skills out the same way as sizePerSector. A world can change it with /celestialskilltree tree rings")
                 .defineInRange("rings", 0, 0, TreeLimits.MAX_RINGS);
         builder.pop();
@@ -249,16 +250,18 @@ public final class ServerConfig {
                 .define("communityEnabled", true);
         builder.pop();
         builder.comment("Optional mod integrations").push("integrations");
-        REDIRECT_TO_APOTHIC_ATTRIBUTES = builder.comment("With Apothic Attributes installed, skills that grant critical chance, critical damage, dodge,",
-                        "lifesteal, mining speed and healing received raise the Apothic attribute instead of this mod's own,",
-                        "so each stat is rolled once and shown as one number")
+        REDIRECT_TO_APOTHIC_ATTRIBUTES = builder.comment("With Apothic Attributes installed, skills that grant lifesteal, mining speed and healing",
+                        "received raise the Apothic attribute instead of this mod's own. For critical hits and dodge, see redirectCritAndDodge")
                 .define("redirectToApothicAttributes", true);
         REDIRECT_TO_PUFFISH_ATTRIBUTES = builder.comment("With Pufferfish's Attributes installed, skills that grant lifesteal, mining speed, healing received and",
                         "projectile damage raise the Pufferfish attribute instead of this mod's own; Apothic Attributes wins where both overlap")
                 .define("redirectToPuffishAttributes", true);
         REDIRECT_TO_L2_DAMAGE_TRACKER = builder.comment("With L2DamageTracker installed and Apothic Attributes absent, skills that grant critical chance and",
-                        "critical damage raise its Weapon Crit Rate and Weapon Crit Damage instead of this mod's own")
+                        "critical damage raise its Weapon Crit Rate and Weapon Crit Damage instead of this mod's own. Needs redirectCritAndDodge")
                 .define("redirectToL2DamageTracker", true);
+        REDIRECT_CRIT_AND_DODGE = builder.comment("Also send critical chance, critical damage and dodge to Apothic Attributes or L2DamageTracker.",
+                        "Off by default: when the other mod rolls them, skills that react to a critical hit or a dodge never activate")
+                .define("redirectCritAndDodge", false);
         ELITE_STACKING = builder.comment("EXCLUSIVE: a monster that Champions or L2Hostility already made special is never Constellated too.",
                         "STACK: the rolls are independent and one monster may be all of them")
                 .defineEnum("eliteStacking", EliteMobs.Stacking.EXCLUSIVE);

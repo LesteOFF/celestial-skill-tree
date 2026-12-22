@@ -62,6 +62,7 @@ public final class LifecycleEvents {
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             reconcileAndSync(player);
+            SavedHealth.restore(player);
             SkyEvents.greet(player);
             TreeViewers.announceTo(player);
         }
@@ -85,12 +86,19 @@ public final class LifecycleEvents {
         if (event.isWasDeath() && ServerConfig.KEEP_ON_DEATH.get()) {
             ModAttachments.setState(event.getEntity(), ModAttachments.state(event.getOriginal()).copy());
         }
+        if (!event.isWasDeath()) {
+            SavedHealth.remember(event.getEntity().getUUID(), event.getOriginal().getHealth());
+        }
     }
 
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            boolean fullHealth = player.getHealth() >= player.getMaxHealth();
             reconcileAndSync(player);
+            if (!SavedHealth.restore(player) && fullHealth) {
+                player.setHealth(player.getMaxHealth());
+            }
         }
     }
 

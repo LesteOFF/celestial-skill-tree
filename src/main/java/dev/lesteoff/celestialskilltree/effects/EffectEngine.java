@@ -58,6 +58,8 @@ public final class EffectEngine {
             "celestialskilltree:damage_reduction", ServerConfig.CAP_DAMAGE_REDUCTION,
             "celestialskilltree:magic_resistance", ServerConfig.CAP_MAGIC_RESISTANCE);
 
+    private static final int CONDITIONAL_EFFECT_TICKS = 260;
+    private static final int CONDITIONAL_EFFECT_RENEWAL_TICKS = 210;
     private static final Map<String, AttributeTarget> ATTRIBUTE_TARGETS = new ConcurrentHashMap<>();
     private static final Map<String, BiPredicate<Player, Condition>> EXTRA_CONDITIONS = new ConcurrentHashMap<>();
 
@@ -197,10 +199,16 @@ public final class EffectEngine {
         for (CompiledBuild.Keyed<SkillEffect.ConditionalEffect> keyed : build.conditionalEffects()) {
             SkillEffect.ConditionalEffect effect = keyed.effect();
             if (holds(player, effect.condition(), null)) {
-                BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effect.effect())).ifPresent(mobEffect ->
-                        player.addEffect(new MobEffectInstance(mobEffect, 260, effect.amplifier(), true, false, true)));
+                BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effect.effect()))
+                        .filter(mobEffect -> !stillLasts(player.getEffect(mobEffect), effect.amplifier()))
+                        .ifPresent(mobEffect -> player.addEffect(
+                                new MobEffectInstance(mobEffect, CONDITIONAL_EFFECT_TICKS, effect.amplifier(), true, false, true)));
             }
         }
+    }
+
+    private static boolean stillLasts(MobEffectInstance active, int amplifier) {
+        return active != null && active.getAmplifier() >= amplifier && !active.endsWithin(CONDITIONAL_EFFECT_RENEWAL_TICKS);
     }
 
     private static void toggleConditional(ServerPlayer player, Holder<Attribute> attribute,

@@ -30,6 +30,8 @@ public final class Triggers {
     public static final String ON_FISH = "celestialskilltree:on_fish";
     public static final String ON_BREED = "celestialskilltree:on_breed";
     public static final String ON_COOK = "celestialskilltree:on_cook";
+    private static final String BLINK = "blink_behind_target";
+    private static final String CHEAT_DEATH = "cheat_death";
     private static final Set<String> NEEDING_A_LIVING_TARGET = Set.of("target_effect", "ignite_target", "blink_behind_target", "web_target",
             "launch_target", "smite_target", "chaos_target");
 
@@ -60,19 +62,37 @@ public final class Triggers {
             return;
         }
         long now = player.serverLevel().getGameTime();
+        String rescuer = null;
         for (CompiledBuild.Keyed<SkillEffect.Trigger> keyed : build.triggers()) {
             SkillEffect.Trigger candidate = keyed.effect();
             if (!candidate.trigger().equals(trigger)) {
                 continue;
             }
+            String source = sourceOf(keyed);
+            if (rescuer != null && !source.equals(rescuer) && rescues(build, source, trigger)) {
+                continue;
+            }
             boolean targetMissing = NEEDING_A_LIVING_TARGET.contains(candidate.action().type()) && (target == null || !target.isAlive());
+            boolean nowhereToLand = !targetMissing && candidate.action().type().equals(BLINK) && !BoonActions.canBlinkBehind(player, target);
             boolean conditionHolds = candidate.condition().map(condition -> EffectEngine.holds(player, condition, context)).orElse(true);
-            boolean fires = !targetMissing && conditionHolds
+            boolean fires = !targetMissing && !nowhereToLand && conditionHolds
                     && ModAttachments.cooldowns(player).tryUse(keyed.key(), now, candidate.cooldownTicks());
             if (fires && SkillEvents.allows(new SkillEvents.TriggerFiring(player, trigger, candidate.action().type(), target))) {
                 run(player, candidate.action(), target, keyed.key());
+                if (candidate.action().type().equals(CHEAT_DEATH)) {
+                    rescuer = source;
+                }
             }
         }
+    }
+
+    private static String sourceOf(CompiledBuild.Keyed<SkillEffect.Trigger> keyed) {
+        return keyed.key().substring(0, keyed.key().lastIndexOf('#'));
+    }
+
+    private static boolean rescues(CompiledBuild build, String source, String trigger) {
+        return build.triggers().stream().anyMatch(other -> other.effect().trigger().equals(trigger)
+                && other.effect().action().type().equals(CHEAT_DEATH) && sourceOf(other).equals(source));
     }
 
     private static void run(ServerPlayer player, SkillEffect.Action action, LivingEntity target, String sourceKey) {
@@ -86,7 +106,7 @@ public final class Triggers {
             case "pull" -> BoonActions.pull(player, action.amount());
             case "burst" -> BoonActions.burst(player, target, action.amount(),
                     sourceKey.startsWith("celestialskilltree:legendary/berserker/rage_burst#"));
-            case "blink_behind_target" -> BoonActions.blinkBehind(player, target);
+            case BLINK -> BoonActions.blinkBehind(player, target);
             case "stacking_self_effect" -> BoonActions.stackEffect(player, action);
             case "area_effect" -> BoonActions.areaEffect(player, target, action);
             case "web_target" -> BoonActions.web(player, target);
@@ -94,7 +114,7 @@ public final class Triggers {
             case "chaos_target" -> BoonActions.chaos(player, target, action.amount());
             case "launch_target" -> BoonActions.launch(target, action.amount());
             case "smite_target" -> BoonActions.smite(player, target, action.amount());
-            case "cheat_death" -> BoonActions.cheatDeath(player, action.amount());
+            case CHEAT_DEATH -> BoonActions.cheatDeath(player, action.amount());
             case "raise_ally" -> BoonActions.raiseAlly(player, action, target);
             case "grow_area" -> BoonActions.growArea(player, action.amount());
             case "grant_experience" -> player.giveExperiencePoints((int) action.amount());
