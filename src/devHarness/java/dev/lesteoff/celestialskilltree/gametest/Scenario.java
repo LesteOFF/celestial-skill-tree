@@ -180,7 +180,15 @@ public final class Scenario {
     }
 
     ServerPlayer respawn(ServerPlayer player) {
-        ServerPlayer respawned = server().getPlayerList().respawn(player, false);
+        return respawn(player, false);
+    }
+
+    ServerPlayer returnFromEnd(ServerPlayer player) {
+        return respawn(player, true);
+    }
+
+    private ServerPlayer respawn(ServerPlayer player, boolean keepEverything) {
+        ServerPlayer respawned = server().getPlayerList().respawn(player, keepEverything);
         players.remove(player);
         players.add(respawned);
         return respawned;
