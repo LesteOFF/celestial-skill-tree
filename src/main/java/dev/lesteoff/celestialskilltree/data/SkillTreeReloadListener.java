@@ -97,8 +97,13 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
     public static CatalogSources readCatalog(ResourceManager resourceManager, List<String> errors) {
         Predicate<String> anyMod = mod -> true;
         Optional<JsonElement> rules = Optional.ofNullable(read(resourceManager, "skill_rules", errors, anyMod).get(MAIN_FILE_ID));
+        List<String> profileErrors = new ArrayList<>();
+        var profiles = read(resourceManager, "skill_specializations", profileErrors, anyMod);
+        profileErrors.forEach(error -> CelestialSkillTree.LOGGER.warn("[skill tree] {}", error));
         return new CatalogSources(read(resourceManager, "skill_classes", errors, anyMod),
-                read(resourceManager, "skill_themes", errors, anyMod), read(resourceManager, "skill_keystones", errors, anyMod), rules);
+                read(resourceManager, "skill_themes", errors, anyMod), read(resourceManager, "skill_keystones", errors, anyMod),
+                read(resourceManager, "skill_legendaries", errors, anyMod), rules, java.util.Set.of(),
+                profiles);
     }
 
     private static Map<String, JsonElement> read(ResourceManager resourceManager, String directory, List<String> errors) {

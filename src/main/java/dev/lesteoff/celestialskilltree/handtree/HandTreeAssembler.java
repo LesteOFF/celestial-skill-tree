@@ -45,6 +45,8 @@ public final class HandTreeAssembler {
             NodeType.MINOR, "lesser",
             NodeType.NOTABLE, "notable",
             NodeType.KEYSTONE, "keystone",
+            NodeType.LEGENDARY, "keystone",
+            NodeType.STAR, "star",
             NodeType.PORTAL, "gateway",
             NodeType.MAJOR, "major"
     );
@@ -87,7 +89,7 @@ public final class HandTreeAssembler {
             if (!(node.size() > 0 && Double.isFinite(node.size()))) {
                 report.error(source, "size", "size must be positive");
             }
-            if (node.shape().isPresent() && !HandTreeJson.SHAPES.contains(node.shape().get())) {
+            if (node.shape().isPresent() && !HandTreeJson.isShape(node.shape().get())) {
                 report.error(source, "shape", "unknown shape '" + node.shape().get() + "'");
             }
 
@@ -201,7 +203,7 @@ public final class HandTreeAssembler {
         if (!allRoots.isEmpty()) {
             Set<String> reachable = reachableFromRoots(allRoots, adjacency);
             for (HandTree.HandNode node : handNodesById.values()) {
-                if (!reachable.contains(node.id())) {
+                if (!reachable.contains(node.id()) && !NodeType.STAR.serializedName().equals(node.kind())) {
                     if (node.hiddenUntil().isPresent()) {
                         report.warn("skill_nodes/" + node.id(), "", "not reachable from any root");
                     } else {

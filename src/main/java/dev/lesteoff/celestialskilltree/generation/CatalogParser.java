@@ -19,6 +19,7 @@ public final class CatalogParser {
     private static final String CLASSES = "skill_classes/";
     private static final String THEMES = "skill_themes/";
     private static final String KEYSTONES = "skill_keystones/";
+    private static final String LEGENDARIES = "skill_legendaries/";
     public static final String DISABLED = "disabled";
 
     public record Outcome(Optional<Catalog> catalog, ValidationReport report) {
@@ -42,15 +43,19 @@ public final class CatalogParser {
                 entries::theme);
         Map<String, KeystoneDefinition> keystones = readAll(ofUsableClasses(sources.keystones(), unusableClasses), KEYSTONES,
                 report, (id, file) -> entries.keystone(id, file, classes));
+        Map<String, LegendaryDefinition> legendaries = readAll(ofUsableClasses(sources.legendaries(), unusableClasses), LEGENDARIES,
+                report, (id, file) -> entries.legendary(id, file, classes));
         TreeRules rules = sources.rules().map(file -> RulesParser.parse(file, report)).orElse(TreeRules.DEFAULT);
         requireClasses(classes, report);
         requireKnownClass(themes, THEMES, ThemeDefinition::classId, classes, report);
         requireKnownClass(keystones, KEYSTONES, KeystoneDefinition::classId, classes, report);
+        requireKnownClass(legendaries, LEGENDARIES, LegendaryDefinition::classId, classes, report);
         Map<String, ClassDefinition> resolved = withUsableFallbacks(classes, unusableClasses, report);
         if (report.hasErrors()) {
             return new Outcome(Optional.empty(), report);
         }
-        return new Outcome(Optional.of(new Catalog(resolved, themes, keystones, rules)), report);
+        var profiles = SpecializationParser.parse(sources.specializations(), report);
+        return new Outcome(Optional.of(new Catalog(resolved, themes, keystones, legendaries, rules, profiles)), report);
     }
 
     private static <T> Map<String, T> readAll(Map<String, JsonElement> files, String directory, ValidationReport report,

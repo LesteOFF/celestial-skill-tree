@@ -1,6 +1,12 @@
 package dev.lesteoff.celestialskilltree.graph;
 
-public record Sector(String id, String root, String nameKey) {
+import java.util.Optional;
+
+public record Sector(String id, String root, String nameKey, Optional<SectorSpecialization> specialization) {
+    public Sector(String id, String root, String nameKey) {
+        this(id, root, nameKey, Optional.empty());
+    }
+
     public static Sector rootless(String id, String nameKey) {
         return new Sector(id, "", nameKey);
     }

@@ -24,9 +24,11 @@ public final class CatalogEntryParser {
     static final String PORTAL_SUFFIX = "/portal";
     static final String TRUNK_INFIX = "/trunk_";
     static final String MINOR_INFIX = "_";
+    static final String LEGENDARY_PREFIX = "legendary/";
     private static final int LARGEST_INDEX_DIGITS = 3;
     private static final int MAX_CLASS_ID = GraphParser.MAX_NODE_ID - TRUNK_INFIX.length() - LARGEST_INDEX_DIGITS;
     private static final int MAX_THEME_ID = GraphParser.MAX_NODE_ID - MINOR_INFIX.length() - LARGEST_INDEX_DIGITS;
+    private static final int MAX_LEGENDARY_ID = GraphParser.MAX_NODE_ID - LEGENDARY_PREFIX.length();
     private static final int MAX_NOTABLES = 32;
     public static final int MAX_PRIORITY = 1_000;
     private static final int DEFAULT_WEIGHT = 10;
@@ -73,6 +75,26 @@ public final class CatalogEntryParser {
         String classIcon = Optional.ofNullable(classes.get(classId)).map(found -> found.hub().icon()).orElse(null);
         SkillTemplate skill = skill(file, file.text("name"), classIcon);
         return new KeystoneDefinition(id, classId, weight(file), skill, TraitsParser.parse(file), file.optionalId("exclusive_with"));
+    }
+
+    LegendaryDefinition legendary(String id, JsonFields file, Map<String, ClassDefinition> classes) {
+        requireIdWithin(file, id, MAX_LEGENDARY_ID);
+        String classId = file.id("class");
+        if (!file.has("text")) {
+            file.error("text", "a legendary must describe itself in plain words");
+        }
+        String classIcon = Optional.ofNullable(classes.get(classId)).map(found -> found.hub().icon()).orElse(null);
+        SkillTemplate skill = skill(file, file.text("name"), classIcon);
+        int cost = file.integerWithin("cost", LegendaryDefinition.DEFAULT_COST, 0, GraphParser.MAX_COST);
+        return new LegendaryDefinition(id, classId, weight(file), cost, skill, TraitsParser.parse(file), legendaryFrame(file));
+    }
+
+    private static String legendaryFrame(JsonFields file) {
+        String frame = file.rawText("frame", TreeAssembler.FRAMES.get(NodeType.LEGENDARY));
+        if (!LOCAL_ID.matcher(frame).matches()) {
+            file.error("frame", "a frame name uses only lowercase letters, digits and _");
+        }
+        return frame;
     }
 
     private List<NotableDefinition> notables(JsonFields theme, String themeId, String themeIcon) {
