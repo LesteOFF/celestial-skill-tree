@@ -45,6 +45,8 @@ public final class SignParser {
         sign.checkSchemaVersion();
         if (!Ids.isValid(id)) {
             sign.error("id", "invalid id derived from path: '" + id + "'");
+        } else if (!Ids.fitsTheNetwork(id)) {
+            sign.error("id", "longer than " + GraphParser.MAX_NODE_ID + " characters: '" + id + "'");
         }
         JsonFields active = loadedEntries(sign, PARTNER_EFFECTS).stream().findFirst().orElse(sign);
         String descriptionKey = active.optionalText("description").orElse(SkillSign.defaultDescriptionKey(id));

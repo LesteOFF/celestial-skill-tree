@@ -21,6 +21,10 @@ public final class Ids {
         return NAMESPACE.matcher(id.substring(0, colon)).matches() && PATH.matcher(id.substring(colon + 1)).matches();
     }
 
+    public static boolean fitsTheNetwork(String id) {
+        return id.length() <= GraphParser.MAX_NODE_ID;
+    }
+
     public static String namespace(String id) {
         return id.substring(0, id.indexOf(':'));
     }

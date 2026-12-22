@@ -30,8 +30,12 @@ public final class ModRequirement {
             return List.of();
         }
         if (required.isJsonArray()) {
-            return required.getAsJsonArray().asList().stream().map(JsonElement::getAsString).toList();
+            return required.getAsJsonArray().asList().stream().map(ModRequirement::modId).toList();
         }
-        return List.of(required.getAsString());
+        return List.of(modId(required));
+    }
+
+    private static String modId(JsonElement element) {
+        return element.isJsonPrimitive() ? element.getAsString() : element.toString();
     }
 }

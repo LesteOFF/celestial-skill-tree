@@ -59,6 +59,8 @@ public final class CommunityParser {
         tier.checkSchemaVersion();
         if (!Ids.isValid(id)) {
             tier.error("id", "invalid id derived from path: '" + id + "'");
+        } else if (!Ids.fitsTheNetwork(id)) {
+            tier.error("id", "longer than " + GraphParser.MAX_NODE_ID + " characters: '" + id + "'");
         }
         int xpRequired = tier.integerWithin("xp_required", 0, 1, MAX_XP_REQUIRED);
         Optional<String> parent = tier.optionalId("parent");
@@ -66,6 +68,8 @@ public final class CommunityParser {
             tier.error("parent", "a star cannot be its own parent");
         }
         Optional<String> exclusive = tier.optionalId("exclusive");
+        exclusive.filter(group -> !Ids.fitsTheNetwork(group))
+                .ifPresent(group -> tier.error("exclusive", "longer than " + GraphParser.MAX_NODE_ID + " characters: '" + group + "'"));
         String icon = tier.optionalId("icon").orElse(CommunityTier.DEFAULT_ICON);
         Vec2 position = tier.object("position").map(CommunityParser::position).orElse(new Vec2(0, 0));
         List<SkillEffect> effects = effects(tier);

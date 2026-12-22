@@ -9,6 +9,7 @@ import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -91,10 +92,15 @@ public final class TreeGenerator {
             long seed = trimmed.rules().varyBySeed() ? worldSeed : SHARED_SEED;
             TreeDraw draw = SpecializationPass.apply(treeId, trimmed, built.pools(), built.shape(), result.draw(), seed, result.report(), price);
             if (!draw.equals(result.draw())) {
-                return assemble(treeId, trimmed, built.pools(), built.shape(), draw, previous, result.report());
+                result = assemble(treeId, trimmed, built.pools(), built.shape(), draw, previous, result.report());
             }
         }
-        return result;
+        return withNumberedCopies(built.shape(), result);
+    }
+
+    private static Result withNumberedCopies(TreeShape shape, Result result) {
+        return result.graph().isEmpty() ? result
+                : new Result(result.graph(), MinorCopies.numbered(shape, result.draw()), result.report());
     }
 
     private static Optional<TreeTrimmer.Trim> nextTrim(Catalog catalog, List<String> missing) {
@@ -128,7 +134,7 @@ public final class TreeGenerator {
             return new Build(new Result(Optional.empty(), previous, report), selected, new TreeShape(List.of(), List.of()));
         }
         long seed = catalog.rules().varyBySeed() ? worldSeed : SHARED_SEED;
-        List<ClassPool> pools = orderPools(selected, catalog.rules(), seed, layout);
+        List<ClassPool> pools = knownSectorsFirst(orderPools(selected, catalog.rules(), seed, layout), previous);
         int[] roomForLeftOut = new int[pools.size()];
         TreeShape shape = shapeThatFitsTheThemes(pools, catalog.rules(), seed, roomForLeftOut, limits, layout);
         List<ClassDraw> fresh = drawAll(pools, shape, catalog.rules(), seed, TreeDraw.EMPTY);
@@ -226,6 +232,14 @@ public final class TreeGenerator {
         List<ClassPool> shuffled = new ArrayList<>(pools);
         Collections.shuffle(shuffled, new Random(seed * CLASS_SHUFFLE_SPREAD + CLASS_SHUFFLE_OFFSET));
         return List.copyOf(shuffled);
+    }
+
+    private static List<ClassPool> knownSectorsFirst(List<ClassPool> pools, TreeDraw previous) {
+        List<String> known = previous.classes().stream().map(ClassDraw::classId).toList();
+        return pools.stream().sorted(Comparator.comparingInt(pool -> {
+            int position = known.indexOf(pool.definition().id());
+            return position < 0 ? known.size() : position;
+        })).toList();
     }
 
     private static TreeShape shapeThatFitsTheThemes(List<ClassPool> pools, TreeRules rules, long seed, int[] roomForLeftOut,

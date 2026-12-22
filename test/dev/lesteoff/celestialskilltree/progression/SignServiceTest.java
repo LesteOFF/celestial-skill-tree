@@ -134,4 +134,14 @@ class SignServiceTest {
     private static boolean isBuiltIn(String attribute) {
         return attribute.startsWith("minecraft:") || attribute.startsWith("celestialskilltree:");
     }
+
+    @Test
+    void aSignIdTooLongForTheNetworkIsReported() {
+        for (int length : List.of(64, 65)) {
+            String id = "celestialskilltree:" + "s".repeat(length - "celestialskilltree:".length());
+            ValidationReport report = new ValidationReport();
+            new SignParser(EVERYTHING_KNOWN, EVERY_MOD).parse(Map.of(id, JsonParser.parseString("{}")), report);
+            assertEquals(length > 64, report.errors().toString().contains("longer than 64"), report.errors().toString());
+        }
+    }
 }
