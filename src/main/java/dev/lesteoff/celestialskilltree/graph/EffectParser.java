@@ -15,7 +15,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 public final class EffectParser {
-    public static final List<String> EFFECT_TYPES = List.of("attribute", "conditional_attribute", "damage_modifier", "trigger", "seasoning");
+    public static final List<String> EFFECT_TYPES = List.of("attribute", "conditional_attribute", "conditional_effect", "damage_modifier",
+            "trigger", "seasoning");
     public static final double MIN_DAMAGE_MODIFIER = -0.95;
     public static final double MAX_DAMAGE_MODIFIER = 10;
     public static final int MAX_COOLDOWN_TICKS = 72_000;
