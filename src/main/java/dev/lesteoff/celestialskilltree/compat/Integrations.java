@@ -24,6 +24,7 @@ import dev.lesteoff.celestialskilltree.compat.parcool.ParCoolCompat;
 import dev.lesteoff.celestialskilltree.compat.relics.RelicsCompat;
 import dev.lesteoff.celestialskilltree.compat.reliquary.ReliquaryCompat;
 import dev.lesteoff.celestialskilltree.compat.scguns.ScorchedGunsCompat;
+import dev.lesteoff.celestialskilltree.compat.simplyswords.SimplySwordsCompat;
 import dev.lesteoff.celestialskilltree.compat.tetra.TetraCompat;
 import net.minecraftforge.fml.ModList;
 
@@ -56,6 +57,7 @@ public final class Integrations {
             Map.entry(AstralSorceryCompat.MOD_ID, AstralSorceryCompat::register),
             Map.entry(NoMansLandCompat.MOD_ID, NoMansLandCompat::register),
             Map.entry(TetraCompat.MOD_ID, TetraCompat::register),
+            Map.entry(SimplySwordsCompat.MOD_ID, SimplySwordsCompat::register),
             Map.entry(AppleSkinCompat.MOD_ID, AppleSkinCompat::register),
             Map.entry(CirrusSun.MOD_ID, CirrusSun::register));
 
