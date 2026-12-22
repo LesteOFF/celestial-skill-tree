@@ -6,11 +6,11 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.animal.Animal;
+import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
+import net.minecraftforge.event.entity.player.ItemFishedEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
-import net.minecraftforge.event.entity.player.ItemFishedEvent;
 
 @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class HusbandryEvents {
@@ -32,6 +32,9 @@ public final class HusbandryEvents {
         ServerPlayer breeder = (ServerPlayer) event.getCausedByPlayer();
         Triggers.fire(breeder, Triggers.ON_BREED, event.getChild());
         if (breeder.getRandom().nextDouble() < EffectEngine.attributeValue(breeder, ModAttributes.OFFSPRING_BONUS)) {
+            addTwin(event);
+        }
+        if (LegendaryEffects.rollsTwinBirth(breeder)) {
             addTwin(event);
         }
     }

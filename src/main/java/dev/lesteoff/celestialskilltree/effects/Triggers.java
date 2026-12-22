@@ -48,6 +48,13 @@ public final class Triggers {
     }
 
     public static void fire(ServerPlayer player, String trigger, LivingEntity target) {
+        fire(player, trigger, target, null);
+    }
+
+    public static void fire(ServerPlayer player, String trigger, LivingEntity target, EffectEngine.DamageContext context) {
+        if (ON_HEADSHOT.equals(trigger) && target != null) {
+            LegendaryEffects.applyHeadshotMark(player, target);
+        }
         CompiledBuild build = EffectEngine.build(player);
         if (build.triggers().isEmpty()) {
             return;
@@ -59,27 +66,29 @@ public final class Triggers {
                 continue;
             }
             boolean targetMissing = NEEDING_A_LIVING_TARGET.contains(candidate.action().type()) && (target == null || !target.isAlive());
-            boolean conditionHolds = candidate.condition().map(condition -> EffectEngine.holds(player, condition, null)).orElse(true);
+            boolean conditionHolds = candidate.condition().map(condition -> EffectEngine.holds(player, condition, context)).orElse(true);
             boolean fires = !targetMissing && conditionHolds
                     && ModAttachments.cooldowns(player).tryUse(keyed.key(), now, candidate.cooldownTicks());
             if (fires && SkillEvents.allows(new SkillEvents.TriggerFiring(player, trigger, candidate.action().type(), target))) {
-                run(player, candidate.action(), target);
+                run(player, candidate.action(), target, keyed.key());
             }
         }
     }
 
-    private static void run(ServerPlayer player, SkillEffect.Action action, LivingEntity target) {
+    private static void run(ServerPlayer player, SkillEffect.Action action, LivingEntity target, String sourceKey) {
         switch (action.type()) {
             case "heal" -> player.heal((float) action.amount());
+            case "heal_percent" -> player.heal((float) (player.getMaxHealth() * action.amount()));
             case "self_effect" -> applyMobEffect(player, action, player);
             case "target_effect" -> applyMobEffect(player, action, target);
             case "ignite_target" -> BoonActions.ignite(target, action.durationTicks());
             case "gust" -> BoonActions.gust(player, action.amount());
             case "pull" -> BoonActions.pull(player, action.amount());
-            case "burst" -> BoonActions.burst(player, target, action.amount());
+            case "burst" -> BoonActions.burst(player, target, action.amount(),
+                    sourceKey.startsWith("celestialskilltree:legendary/berserker/rage_burst#"));
             case "blink_behind_target" -> BoonActions.blinkBehind(player, target);
             case "stacking_self_effect" -> BoonActions.stackEffect(player, action);
-            case "area_effect" -> BoonActions.areaEffect(player, action);
+            case "area_effect" -> BoonActions.areaEffect(player, target, action);
             case "web_target" -> BoonActions.web(player, target);
             case "lunge" -> BoonActions.lunge(player, action.amount());
             case "chaos_target" -> BoonActions.chaos(player, target, action.amount());

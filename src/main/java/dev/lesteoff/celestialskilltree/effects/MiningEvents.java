@@ -7,11 +7,11 @@ import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.level.BlockEvent;
-import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -59,6 +59,7 @@ public final class MiningEvents {
             return;
         }
         Triggers.fire(player, "on_block_break", null);
+        LegendaryEffects.onBlockBroken(player);
         PendingWear previousBlock = PENDING_WEAR.remove(player.getUUID());
         if (previousBlock != null && !previousBlock.stack().isEmpty() && previousBlock.stack().getDamageValue() > previousBlock.damageBefore()) {
             settleWear(player, previousBlock);
