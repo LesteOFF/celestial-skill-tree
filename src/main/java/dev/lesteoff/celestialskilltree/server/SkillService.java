@@ -5,6 +5,7 @@ import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
+import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.CommunityTier;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
@@ -17,6 +18,7 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
 import dev.lesteoff.celestialskilltree.progression.Reconciler;
 import dev.lesteoff.celestialskilltree.progression.SignService;
+import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
 import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.network.chat.Component;
@@ -51,7 +53,11 @@ public final class SkillService {
         List<Payloads.SignInfo> signs = SkillTreeManager.sortedSignIds().stream().limit(Payloads.WorldRules.MAX_SIGNS)
                 .flatMap(signId -> SkillTreeManager.sign(signId).stream())
                 .map(sign -> signInfo(player, sign)).toList();
-        return new Payloads.WorldRules(SkyEvents.current(), tiers, community(player), signs);
+        List<StarDraw.StarBonus> bonuses = WorldSkillData.of(player.server).treeDraw().draw().star()
+                .map(StarDraw::bonuses).orElse(List.of());
+        Payloads.StarInfo star = new Payloads.StarInfo(bonuses, ServerConfig.STAR_SECTOR_SHARE.get(),
+                StarOfWorld.name(player.server).getString());
+        return new Payloads.WorldRules(SkyEvents.current(), tiers, community(player), signs, star);
     }
 
     private static Payloads.TierInfo tierInfo(CommunityTier star) {

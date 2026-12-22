@@ -68,14 +68,37 @@ public final class EffectParser {
         return switch (type) {
             case "attribute" -> attribute(effect, false);
             case "conditional_attribute" -> attribute(effect, true);
+            case "conditional_effect" -> conditionalEffect(effect);
             case "damage_modifier" -> Optional.of(damageModifier(effect));
             case "trigger" -> trigger(effect);
             case "seasoning" -> Optional.of(seasoning(effect));
-            default -> {
-                effect.error("type", "unknown effect type '" + type + "'");
-                yield Optional.empty();
-            }
+            default -> SkillEffect.Special.KINDS.contains(type)
+                    ? Optional.of(special(type, effect))
+                    : unknownType(effect, type);
         };
+    }
+
+    private Optional<SkillEffect> unknownType(JsonFields effect, String type) {
+        effect.error("type", "unknown effect type '" + type + "'");
+        return Optional.empty();
+    }
+
+    private Optional<SkillEffect> conditionalEffect(JsonFields effect) {
+        String mobEffect = effect.id("effect");
+        if (mobEffect != null) {
+            requireRegistered(effect, "effect", "mob effect", mobEffect, known.isMobEffect(mobEffect));
+        }
+        int amplifier = effect.integerWithin("amplifier", 0, 0, MAX_AMPLIFIER);
+        return condition(effect).map(condition -> new SkillEffect.ConditionalEffect(mobEffect, amplifier, condition));
+    }
+
+    private SkillEffect special(String kind, JsonFields effect) {
+        double amount = effect.has("amount") ? effect.number("amount") : 0.0;
+        double cap = effect.has("cap") ? effect.number("cap") : 0.0;
+        int duration = effect.has("duration_ticks") ? duration(effect) : 0;
+        effect.requireBounded("amount", amount);
+        effect.requireBounded("cap", cap);
+        return new SkillEffect.Special(kind, amount, cap, duration);
     }
 
     private Optional<SkillEffect> attribute(JsonFields effect, boolean conditional) {
@@ -146,6 +169,7 @@ public final class EffectParser {
         }
         return Optional.of(switch (type) {
             case "heal" -> amountAction(action, type, MAX_HEAL);
+            case "heal_percent" -> amountAction(action, type, 1.0);
             case "restore_mana", "blood_for_mana" -> amountAction(action, type, MAX_MANA_RESTORE);
             case "gust", "pull" -> amountAction(action, type, MAX_GUST_RADIUS);
             case "cheat_death", "burst", "smite_target", "chaos_target" -> amountAction(action, type, MAX_HEAL);

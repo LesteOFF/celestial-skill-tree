@@ -56,6 +56,7 @@ public final class LegendaryTabsQa {
 
     private static QaScript plan() {
         QaScript qa = new QaScript("Legendary Tabs QA", REPORT_FILE, InWorldQa::situation);
+        qa.saveInto("legendary_tabs");
         new InWorldQa(qa).enterWorld();
         qa.then("check Legendary Tabs is loaded", () -> qa.expect("Legendary Tabs is loaded", Reflection.exists(TAB_BUTTON)));
         qa.step("open the inventory at the gallery resolution", () -> {

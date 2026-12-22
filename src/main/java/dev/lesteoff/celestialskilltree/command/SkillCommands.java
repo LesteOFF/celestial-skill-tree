@@ -11,10 +11,10 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
-import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
 import dev.lesteoff.celestialskilltree.generation.TreeRules;
+import dev.lesteoff.celestialskilltree.network.NetworkSetup;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.DiscoveryService;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
@@ -25,9 +25,9 @@ import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.commands.arguments.ResourceLocationArgument;
 import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.RegisterCommandsEvent;
 
 import java.util.List;
 
@@ -129,7 +129,9 @@ public final class SkillCommands {
                                 .then(Commands.literal("confirm").executes(TreeCommands::reset))))
                 .then(owner("editor").executes(EditorCommands::toggle))
                 .then(owner("regenerate").executes(TreeCommands::regenerateWarning)
-                        .then(Commands.literal("confirm").executes(TreeCommands::regenerate))));
+                        .then(Commands.literal("confirm").executes(TreeCommands::regenerate)))
+                .then(owner("legendaries").executes(TreeCommands::legendariesWarning)
+                        .then(Commands.literal("confirm").executes(TreeCommands::addLegendaries))));
         event.getDispatcher().register(Commands.literal(SHORT_ALIAS).redirect(root));
     }
 

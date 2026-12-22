@@ -1,0 +1,33 @@
+{
+  "class": "celestialskilltree:mage",
+  "requires_any_mod": [
+    "irons_spellbooks",
+    "ars_nouveau"
+  ],
+  "name": "skill.celestialskilltree.legendary.mage.spell_siphon.name",
+  "text": "skill.celestialskilltree.legendary.mage.spell_siphon.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_mage_spell_siphon.png",
+  "frame": "legendary_mage_spell_siphon",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_spell_resolve",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "heal",
+        "amount": 4
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_spell_resolve",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:absorption",
+        "duration_ticks": 200,
+        "amplifier": 1
+      }
+    }
+  ]
+}

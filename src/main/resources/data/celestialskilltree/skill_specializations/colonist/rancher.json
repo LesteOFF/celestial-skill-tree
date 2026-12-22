@@ -1,0 +1,16 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "specialization.celestialskilltree.colonist.rancher",
+  "description": "specialization.celestialskilltree.colonist.rancher.description",
+  "themes": [
+    "celestialskilltree:colonist/animal_bond",
+    "celestialskilltree:colonist/herd_keeper",
+    "celestialskilltree:colonist/shepherds_crook",
+    "celestialskilltree:colonist/stable_hand"
+  ],
+  "notables": [
+    "celestialskilltree:colonist/animal_bond/breeders_reward",
+    "celestialskilltree:colonist/shepherds_crook/calm_herd"
+  ],
+  "requires_notable": true
+}

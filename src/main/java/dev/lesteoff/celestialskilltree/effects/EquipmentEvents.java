@@ -3,10 +3,10 @@ package dev.lesteoff.celestialskilltree.effects;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.entity.living.LivingEquipmentChangeEvent;
-import net.minecraftforge.event.TickEvent;
 
 @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class EquipmentEvents {
@@ -34,8 +34,14 @@ public final class EquipmentEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
-        if (event.phase == TickEvent.Phase.END && event.player instanceof ServerPlayer player && player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
             EffectEngine.updateConditionals(player);
+            LegendaryEffects.syncPlayer(player);
+        } else if (EffectEngine.build(player).hasSpecial("leyline")) {
+            LegendaryEffects.tickLeyline(player);
         }
     }
 }

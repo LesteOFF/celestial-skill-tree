@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:duelist",
+  "name": "skill.celestialskilltree.legendary.duelist.first_blood.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_duelist_first_blood.png",
+  "frame": "legendary_duelist_first_blood",
+  "effects": [
+    {
+      "type": "first_hit_crit",
+      "amount": 3.0
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.duelist.first_blood.text"
+}

@@ -61,7 +61,7 @@ public final class ServerBenchGameTests {
     @SubscribeEvent
     public static void register(RegisterGameTestsEvent event) {
         if (ENABLED) {
-            event.register(ServerBenchGameTests.class);
+            GameTestSelection.register(event, ServerBenchGameTests.class);
         }
     }
 

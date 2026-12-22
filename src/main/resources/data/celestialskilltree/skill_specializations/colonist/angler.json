@@ -1,0 +1,16 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "specialization.celestialskilltree.colonist.angler",
+  "description": "specialization.celestialskilltree.colonist.angler.description",
+  "themes": [
+    "celestialskilltree:colonist/deep_waters",
+    "celestialskilltree:colonist/patient_line",
+    "celestialskilltree:colonist/rod_and_reel",
+    "celestialskilltree:colonist/sea_bounty"
+  ],
+  "notables": [
+    "celestialskilltree:colonist/rod_and_reel/quick_reel",
+    "celestialskilltree:colonist/patient_line/patient_wait"
+  ],
+  "requires_notable": true
+}

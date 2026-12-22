@@ -10,7 +10,7 @@ import java.util.Set;
 import java.util.TreeMap;
 
 public record ClassPool(ClassDefinition definition, List<ThemeDefinition> themes, List<KeystoneDefinition> keystones,
-                        List<KeystoneDefinition> hidden) {
+                        List<KeystoneDefinition> hidden, List<LegendaryDefinition> legendaries) {
     public static List<ClassPool> select(Catalog catalog) {
         Set<String> entering = enteringClasses(catalog);
         Map<String, List<ThemeDefinition>> themes = new TreeMap<>();
@@ -21,7 +21,7 @@ public record ClassPool(ClassDefinition definition, List<ThemeDefinition> themes
                 .ifPresent(home -> keystones.computeIfAbsent(home, id -> new ArrayList<>()).add(keystone)));
         return entering.stream().sorted().map(id -> new ClassPool(catalog.classes().get(id),
                 List.copyOf(themes.getOrDefault(id, List.of())), keystonesOf(keystones, id, false),
-                keystonesOf(keystones, id, true))).toList();
+                keystonesOf(keystones, id, true), catalog.legendariesOf(id))).toList();
     }
 
     private static List<KeystoneDefinition> keystonesOf(Map<String, List<KeystoneDefinition>> byClass, String classId,
@@ -40,6 +40,10 @@ public record ClassPool(ClassDefinition definition, List<ThemeDefinition> themes
 
     public Optional<KeystoneDefinition> keystone(String id) {
         return keystones.stream().filter(keystone -> keystone.id().equals(id)).findFirst();
+    }
+
+    public Optional<LegendaryDefinition> legendary(String id) {
+        return legendaries.stream().filter(legendary -> legendary.id().equals(id)).findFirst();
     }
 
     private static Set<String> enteringClasses(Catalog catalog) {

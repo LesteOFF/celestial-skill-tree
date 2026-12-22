@@ -1,19 +1,19 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
-import dev.lesteoff.celestialskilltree.client.screen.GuiSprites;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
+import dev.lesteoff.celestialskilltree.client.screen.GuiSprites;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTexts;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
 import dev.lesteoff.celestialskilltree.editor.EffectRecipes;
-import dev.lesteoff.celestialskilltree.editor.EffectSchema;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Field;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Kind;
+import dev.lesteoff.celestialskilltree.editor.EffectSchema;
 import dev.lesteoff.celestialskilltree.editor.EntrySchema;
 import dev.lesteoff.celestialskilltree.editor.JsonPointer;
 import dev.lesteoff.celestialskilltree.editor.LocalIssues;
@@ -23,7 +23,6 @@ import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
-import dev.lesteoff.celestialskilltree.text.EffectPhrases;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -40,12 +39,12 @@ import org.lwjgl.glfw.GLFW;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -1028,7 +1027,7 @@ final class PropertyPanel {
         return switch (rule) {
             case "toggleable" -> EditorGui.text(raw.isJsonPrimitive() && raw.getAsBoolean() ? "rule.toggleable" : "rule.toggleable.off");
             case "all_of", "any_of", "exclusive_with" -> EditorGui.text("rule." + rule, skillNames(raw));
-            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + plain));
+            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + (HandTreeJson.SHAPES.contains(plain) ? plain : "legendary")));
             case "hidden_until" -> EditorGui.text("rule.hidden_until", ReadableIds.of(plain));
             default -> EditorGui.text("rule." + rule, plain);
         };

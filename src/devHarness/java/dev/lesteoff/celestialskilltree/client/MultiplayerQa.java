@@ -80,6 +80,14 @@ public final class MultiplayerQa {
 
     private static QaScript plan() {
         script = new QaScript("Multiplayer QA [" + ROLE + "]", "celestialskilltree_mpqa_" + ROLE + ".txt", InWorldQa::situation);
+        if ("bridges_host".equals(ROLE)) {
+            BridgeQa.addHostSteps(script);
+            return script;
+        }
+        if ("bridges_guest".equals(ROLE)) {
+            BridgeQa.addGuestSteps(script, MultiplayerQa::addConnectStep);
+            return script;
+        }
         addConnectStep();
         switch (ROLE) {
             case "alpha" -> addAlphaSteps();

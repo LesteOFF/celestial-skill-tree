@@ -27,7 +27,7 @@ public final class TetraGameTests {
     @SubscribeEvent
     public static void register(RegisterGameTestsEvent event) {
         if (ModList.get().isLoaded(TetraCompat.MOD_ID)) {
-            event.register(TetraGameTests.class);
+            GameTestSelection.register(event, TetraGameTests.class);
         }
     }
 

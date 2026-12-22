@@ -9,6 +9,7 @@
     "EntityMixin",
     "ExplosionMixin",
     "ItemStackCraftedMixin",
+    "ItemStackDurabilityMixin",
     "LevelMixin",
     "LivingEntityMixin",
     "MerchantResultSlotMixin",

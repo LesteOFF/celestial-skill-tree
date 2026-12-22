@@ -1,0 +1,18 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "skill.celestialskilltree.legendary.colonist.gaias_step.name",
+  "text": "skill.celestialskilltree.legendary.colonist.gaias_step.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_colonist_gaias_step.png",
+  "frame": "legendary_colonist_gaias_step",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_harvest",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "grow_area",
+        "amount": 8
+      }
+    }
+  ]
+}

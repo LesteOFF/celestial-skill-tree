@@ -31,8 +31,8 @@ import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
@@ -154,7 +154,7 @@ public final class SkillTreeScreen extends Screen {
     private final ConfirmSparks sparks = new ConfirmSparks();
     private final SkyTransition transition = new SkyTransition();
     private boolean openingSoundPlayed;
-    private List<String> confirming = List.of();
+    List<String> confirming = List.of();
     NodeStates nodeStates = NodeStates.EMPTY;
     boolean statesDirty = true;
     boolean cameraPlaced;
@@ -454,7 +454,7 @@ public final class SkillTreeScreen extends Screen {
         statesDirty = true;
     }
 
-    private void celebrateAllocation() {
+    void celebrateAllocation() {
         if (!ClientSkillState.ready() || confirming.isEmpty()) {
             return;
         }
@@ -538,7 +538,7 @@ public final class SkillTreeScreen extends Screen {
                 ClientSkillState.graphRevision(), nodeId));
     }
 
-    private void toggle(String nodeId, boolean addRoute) {
+    void toggle(String nodeId, boolean addRoute) {
         if (!ClientSkillState.ready()) {
             return;
         }
@@ -1014,12 +1014,15 @@ public final class SkillTreeScreen extends Screen {
         PlayerSkillState state = playerState();
         hoverId = panel.isModal() ? null : nodeAt(effectiveMouseX(mouseX), effectiveMouseY(mouseY));
         Vec2 origin = revealOrigin(graph, state);
-        GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y());
+        GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y(), revealMaxDistance(graph, origin));
         graphics.enableScissor((int) camera.left(), (int) camera.top(), (int) camera.right(), (int) camera.bottom());
         TreeImageRenderer.render(graphics, font, graph.images(), camera);
         GraphRenderer.edges(graphics, graph, camera, nodeStates::of, routePreview(graph, state), hoverId, fade);
         GraphRenderer.portalLinks(graphics, graph, camera, focusId, fade, time);
         Set<String> activePortals = activePortals(graph);
+        Set<String> favored = graph.sectors().stream().filter(sector -> sector.root().equals(hoverId))
+                .flatMap(sector -> sector.specialization().stream()).findFirst()
+                .map(profile -> Set.copyOf(profile.nodeIds())).orElse(Set.of());
         int budget = state.availablePoints() - nodeStates.pendingCost();
         boolean freeStart = AllocationService.freeStartOpen(graph, state, pending.nodes());
         for (SkillNodeDefinition node : graph.nodes().values()) {
@@ -1027,7 +1030,7 @@ public final class SkillTreeScreen extends Screen {
             boolean affordable = budget >= (freeStart && node.isRoot() ? 0 : AllocationService.priceOf(graph, node, state::isAllocated));
             GraphRenderer.node(sprites, node, camera, nodeStates.of(node.id()), affordable, highlighted,
                     searchHits.contains(node.id()), activePortals.contains(node.id()), state.isDisabled(node.id()), ranksOf(node, state),
-                    fade, time);
+                    fade, time, favored.contains(node.id()));
         }
         sprites.draw(graphics);
         RenderSystem.enableBlend();
@@ -1060,6 +1063,14 @@ public final class SkillTreeScreen extends Screen {
         return state.startingRoot().flatMap(graph::node)
                 .map(hub -> new Vec2(camera.toScreenX(hub.position().x()), camera.toScreenY(hub.position().y())))
                 .orElse(new Vec2(camera.vcx(), camera.vcy()));
+    }
+
+    double revealMaxDistance(SkillGraphSnapshot graph, Vec2 origin) {
+        return graph.nodes().values().stream()
+                .filter(node -> !TreeRegion.isHidden(node))
+                .mapToDouble(node -> Math.hypot(camera.toScreenX(node.position().x()) - origin.x(),
+                        camera.toScreenY(node.position().y()) - origin.y()))
+                .max().orElse(0);
     }
 
     private Set<String> activePortals(SkillGraphSnapshot graph) {
@@ -1115,7 +1126,7 @@ public final class SkillTreeScreen extends Screen {
     private void renderNodeTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         PlayerSkillState state = playerState();
         boolean detailed = ClientConfig.DETAILED_TOOLTIPS.get() || hasShiftDown();
-        List<Object> key = List.of(hoverId, state.stateRevision(), detailed, lentNodes());
+        List<Object> key = List.of(graph(), hoverId, state.stateRevision(), detailed, lentNodes());
         if (tooltipCache == null || !key.equals(tooltipKey)) {
             tooltipKey = key;
             Optional<PathFinder.Route> hoveredRoute = hoverId.equals(routeFor) ? route : Optional.empty();

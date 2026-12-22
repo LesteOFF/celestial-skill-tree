@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "skill.celestialskilltree.legendary.marksman.deadeye_mark.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_marksman_deadeye_mark.png",
+  "frame": "legendary_marksman_deadeye_mark",
+  "effects": [
+    {
+      "type": "mark_target",
+      "amount": 0.5,
+      "duration_ticks": 200
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.marksman.deadeye_mark.text"
+}

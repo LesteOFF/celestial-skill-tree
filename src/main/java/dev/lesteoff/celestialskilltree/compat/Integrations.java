@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.compat;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.compat.apotheosis.ApotheosisCompat;
+import dev.lesteoff.celestialskilltree.compat.appleskin.AppleSkinCompat;
 import dev.lesteoff.celestialskilltree.compat.arsnouveau.ArsNouveauCompat;
 import dev.lesteoff.celestialskilltree.compat.astralsorcery.AstralSorceryCompat;
 import dev.lesteoff.celestialskilltree.compat.bettercombat.BetterCombatCompat;
@@ -55,6 +56,7 @@ public final class Integrations {
             Map.entry(AstralSorceryCompat.MOD_ID, AstralSorceryCompat::register),
             Map.entry(NoMansLandCompat.MOD_ID, NoMansLandCompat::register),
             Map.entry(TetraCompat.MOD_ID, TetraCompat::register),
+            Map.entry(AppleSkinCompat.MOD_ID, AppleSkinCompat::register),
             Map.entry(CirrusSun.MOD_ID, CirrusSun::register));
 
     private Integrations() {

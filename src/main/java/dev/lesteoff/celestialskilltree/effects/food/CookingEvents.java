@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.effects.BossRewards;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
+import dev.lesteoff.celestialskilltree.effects.LegendaryEffects;
 import dev.lesteoff.celestialskilltree.effects.Triggers;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
@@ -60,6 +61,7 @@ public final class CookingEvents {
             if (!seasonings.isEmpty()) {
                 CookedFoodTag.write(stack, CookedFood.of(0, seasonings));
             }
+            LegendaryEffects.applyDoubleCook(cook, stack);
             return;
         }
         int quality = FoodQuality.roll(cook.getRandom()::nextDouble, EffectEngine.attributeValue(cook, ModAttributes.COOKING_QUALITY),
@@ -67,6 +69,7 @@ public final class CookingEvents {
         if (quality > 0) {
             CookedFoodTag.write(stack, CookedFood.of(quality, seasonings));
         }
+        LegendaryEffects.applyDoubleCook(cook, stack);
     }
 
     private static List<CookedFood.Seasoning> seasoningsFor(ItemStack stack, ServerPlayer cook) {

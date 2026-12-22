@@ -1,6 +1,6 @@
 # Architecture — Celestial Skill Tree
 
-NeoForge 21.1.256 for Minecraft 1.21.1, Java 21, ModDevGradle 2.0.148. Package root `dev.lesteoff.celestialskilltree`.
+Forge 47.4.29 for Minecraft 1.20.1, Java 17, ForgeGradle 6 with MixinGradle. Package root `dev.lesteoff.celestialskilltree`.
 
 ```text
 generation/   pure Java: catalog model and CatalogParser, TreeShapeGenerator (the web layout), TreeDrawer
@@ -21,8 +21,8 @@ effects/      CompiledBuild, EffectEngine (attribute modifiers), CombatEvents, C
               BoonActions, EliteMobs, PetInheritance, BorrowedNodes, StolenNodes, Attunement
 block/        Telescope, Stellar Condenser and Community Basin (XpBasinBlockEntity)
 entity/       FallingStar
-api/          SkillEvents: NeoForge events other mods and scripts may listen to (cancellable "pre" events and "post" events)
-compat/       one package per optional mod (apotheosis, arsnouveau, bettercombat, curios, ironsspellbooks, jade,
+api/          SkillEvents: Forge events other mods and scripts may listen to (cancellable "pre" events and "post" events)
+compat/       one package per optional mod (apotheosis, appleskin, arsnouveau, bettercombat, curios, ironsspellbooks, jade,
               occultism, …), registered by Integrations and guarded by OptionalEvents; most reach the other mod by
               reflection (Reflection). kubejs/ is the KubeJS plugin (script events + CelestialSkillTree binding), loaded
               by KubeJS itself through kubejs.plugins.txt
@@ -81,20 +81,21 @@ bounded values and supported operations, registry checks for attributes and mob 
 
 ## Persistence
 
-`ModAttachments.SKILLS` (`AttachmentType<PlayerSkillState>`, Codec `StateCodecs.STATE`, schema version stored) holds:
+`ModAttachments.SKILL_DATA` (a `Capability<PlayerSkillData>` on the player) holds the skill state, read with
+`ModAttachments.state(player)` and saved with the Codec `StateCodecs.STATE` (schema version stored). The state has:
 tree id, starting root, allocations (node, rank, **paid cost**, acquisition order), next acquisition index,
 purchased points, net granted points, available points, lifetime spent/refunded, state revision, the graph
 fingerprint last reconciled, migration markers and a bounded audit log. Ledger invariant:
 `available + activeSpent = purchased + netGranted`; a state that violates it on load is repaired by booking the
 difference as an administrative adjustment (never by touching purchases).
 
-`ModAttachments.COOLDOWNS` stores trigger cooldowns as absolute game-time expiries; it is `copyOnDeath` and saved
+The same capability stores trigger cooldowns as absolute game-time expiries; they are copied on death and saved
 with the player, so logging out, dying or reconnecting cannot reset a running cooldown. A reset (orb or command)
 does not clear cooldowns.
 
-Death: the skills attachment is **not** `copyOnDeath`; `LifecycleEvents.onClone` copies it once when
-`keepOnDeath=true`. Non-death clones (leaving the End) are copied by NeoForge automatically. The two mechanisms never
-both run. Pending selections live only on the client and are never persisted.
+Death: `ModAttachments.copyOnClone` leaves the skill state out; `LifecycleEvents.onClone` copies it once when
+`keepOnDeath=true`. On non-death clones (leaving the End) `copyOnClone` copies everything. The two mechanisms never
+both copy the skill state. Pending selections live only on the client and are never persisted.
 
 ## Server authority and transactions
 
@@ -210,8 +211,8 @@ window pixels converted through the GUI scale. Draw order: backdrop layers → m
 node frames/icons → state marks and focus → controls and progress bar → panels → tooltips; the graph is scissored to
 its viewport and rendering state (blend, shader colour) is restored. Every HUD texture is a GUI sprite under `textures/gui/sprites/hud/` (nine-slice glass panels and buttons, the XP track, 9×9 icons,
 the animated point star), named in `HudSprites` and drawn by `SkillButton`, `TreeHud` and `PanelRenderer`.
-`TreeBonusTooltip` adds the tree's weapon, ranged and tool bonuses to item tooltips. `CelestialSkillTreeClient`
-registers NeoForge's configuration screen. Client-only classes are referenced from common
+`TreeBonusTooltip` adds the tree's weapon, ranged and tool bonuses to item tooltips. `ConfiguredNotice`
+fills the mod's config button with a notice while the Configured mod is missing. Client-only classes are referenced from common
 code only through `ClientHandlers` (invoked solely for client-bound payloads) and `@EventBusSubscriber(value =
 Dist.CLIENT)` classes, which is why the dedicated server starts without loading graphical classes (verified).
 
@@ -295,15 +296,21 @@ each wait for a condition or time out, with `expect` checks that are counted as 
 recreates a flat singleplayer world (the tree only exists once a world has generated it), `VisualQa` then renders the
 real screen with fixture builds (fresh, focused, hybrid, pending, conflict, insufficient points; nothing is purchased)
 at 1000×563, 1280×720, 1920×1080 and 2560×1080 with GUI scales 2 and 3, and `InWorldQa` goes back to the live state
-and drives the real network path (XP → points, pending + cancel, confirm, death and respawn, dimension change, request
-burst, world restart, catalog change + `/reload`, orb reset, single and chained refunds, bulk purchase, eclipse,
-donation). The report is `run/celestialskilltree_qa_ingame.txt`; its first line is `RESULT: PASSED` or `RESULT: FAILED`
+for the sky, editor and legendary scenes. Purchases, refunds, economy and persistence are covered by the game tests.
+The report is `run/celestialskilltree_qa_ingame.txt`; its first line is `RESULT: PASSED` or `RESULT: FAILED`
 with the number of checks, and every screenshot taken is checked to exist. `MultiplayerQa` uses the same script for
 two clients on a dedicated server.
 
-`-Pqa=<categories>` (comma separated, for example `-Pqa=tabs,community`) adds `-Dcelestialskilltree.qa` and keeps only
-those groups of steps: `QaCategory` lists them (`tree`, `economy`, `progression`, `sign`, `eclipse`, `community`, `tabs`,
-`sky`, `showcase`, `astral`), and each group sets up what it needs, so any of them runs alone after the world is
-created. An unknown name is a FAIL check in the report. Without `-Pqa` every group runs.
+`-Pqa=<categories>` (comma separated, for example `-Pqa=tree,sky`) adds `-Dcelestialskilltree.qa` and keeps only
+those groups of steps: `QaCategory` lists them (`tree`, `sky`, `editor`, `legendary`, plus `eclipse`, `showcase` and
+`astral` for the media and gallery runs), and each group sets up what it needs, so any of them runs alone after the
+world is created. An unknown name is a FAIL check in the report. Without `-Pqa` every group runs.
 
-`-Pgallery` runs a shorter script for the mod page: the same fixture builds and in-world scenes at 1920×1080 with GUI scale 3, the HUD hidden outside the tree, saved as `run/screenshots/gallery_*.png`.
+`runGameTestServer -Ptests=<names>` (comma separated) runs only those game tests. A name is a group (`skill`, `combat`,
+`api`, `integration`, `colonist`, `editor`, `handtree`, `layout`, `shape`, `seed`, `world`, `lang`, `bench`,
+`legendary`) or one test method. `GameTestSelection` holds the groups; a new test class has to be added there.
+`integration` needs the pack mods (`runPackGameTestServer`) and `bench` needs `-Pbench`. The per-legendary suite keeps
+its own run, `runLegendaryGameTestServer`.
+
+`-Pgallery` runs a shorter script for the mod page: the same fixture builds and in-world scenes at 1920×1080 with GUI scale 3, the HUD hidden outside the tree, saved as `run/screenshots/gallery/gallery_*.png`. Every run saves into a subfolder of `run/screenshots`: `tree`,
+`legendary`, `sky` and `editor` for the visual QA, `gallery`, `media` and `legendary_tabs` for the other runs.

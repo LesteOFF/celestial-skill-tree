@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.gametest;
 
+import com.electronwill.nightconfig.core.file.FileWatcher;
 import com.mojang.authlib.GameProfile;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
@@ -39,11 +40,14 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.fml.ModList;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -56,7 +60,8 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
-final class Scenario {
+public final class Scenario {
+    private static final LevelResource SERVER_CONFIG = new LevelResource("serverconfig/celestialskilltree-server.toml");
     static final String EMPTY = "empty";
     static final BlockPos CENTER = new BlockPos(1, 2, 1);
     private static final String NS = CelestialSkillTree.MODID + ":";
@@ -82,9 +87,18 @@ final class Scenario {
     }
 
     static void run(GameTestHelper helper, Consumer<Scenario> body) {
+        ignoreConfigFileChanges(helper.getLevel().getServer());
         ServerConfig.ATTUNEMENT_ENABLED.set(false);
         Scenario scenario = new Scenario(helper);
         scenario.step(() -> body.accept(scenario));
+    }
+
+    public static void ignoreConfigFileChanges(MinecraftServer server) {
+        try {
+            FileWatcher.defaultInstance().setWatch(server.getWorldPath(SERVER_CONFIG), () -> { });
+        } catch (IOException unwatchable) {
+            throw new UncheckedIOException(unwatchable);
+        }
     }
 
     void afterSpawnProtection(Runnable next) {

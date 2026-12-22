@@ -21,7 +21,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 public final class GraphCodec {
-    public static final int FORMAT = 6;
+    public static final int FORMAT = 7;
     public static final int MAX_BYTES = 900 * 1024;
     private static final int MAX_INFLATED = 16 * 1024 * 1024;
     private static final int NO_COLOR = -1;
@@ -114,10 +114,21 @@ public final class GraphCodec {
         out.writeUTF(sector.id());
         out.writeUTF(sector.root());
         out.writeUTF(sector.nameKey());
+        out.writeBoolean(sector.specialization().isPresent());
+        if (sector.specialization().isPresent()) {
+            var profile = sector.specialization().get();
+            out.writeUTF(profile.nameKey());
+            out.writeUTF(profile.descriptionKey());
+            writeStrings(out, profile.nodeIds());
+        }
     }
 
     private static Sector readSector(DataInputStream in) throws IOException {
-        return new Sector(in.readUTF(), in.readUTF(), in.readUTF());
+        String id = in.readUTF();
+        String root = in.readUTF();
+        String name = in.readUTF();
+        if (!in.readBoolean()) return new Sector(id, root, name);
+        return new Sector(id, root, name, Optional.of(new SectorSpecialization(in.readUTF(), in.readUTF(), readStrings(in))));
     }
 
     private static void writeGroup(DataOutputStream out, ExclusiveGroup group) throws IOException {
@@ -275,6 +286,15 @@ public final class GraphCodec {
             out.writeInt(seasoning.durationTicks());
             out.writeInt(seasoning.amplifier());
             out.writeUTF(seasoning.itemTag().orElse(""));
+        } else if (effect instanceof SkillEffect.ConditionalEffect conditionalEffect) {
+            out.writeUTF(conditionalEffect.effect());
+            out.writeInt(conditionalEffect.amplifier());
+            writeCondition(out, conditionalEffect.condition());
+        } else if (effect instanceof SkillEffect.Special special) {
+            out.writeUTF(special.kind());
+            out.writeDouble(special.amount());
+            out.writeDouble(special.cap());
+            out.writeInt(special.durationTicks());
         }
     }
 
@@ -284,9 +304,11 @@ public final class GraphCodec {
             case "attribute" -> new SkillEffect.Attribute(in.readUTF(), in.readUTF(), in.readDouble());
             case "conditional_attribute" -> new SkillEffect.ConditionalAttribute(in.readUTF(), in.readUTF(),
                     in.readDouble(), readCondition(in));
+            case "conditional_effect" -> new SkillEffect.ConditionalEffect(in.readUTF(), in.readInt(), readCondition(in));
             case "damage_modifier" -> readDamageModifier(in);
             case "trigger" -> readTrigger(in);
             case "seasoning" -> new SkillEffect.Seasoning(in.readUTF(), in.readUTF(), in.readInt(), in.readInt(), optional(in.readUTF()));
+            case "special" -> new SkillEffect.Special(in.readUTF(), in.readDouble(), in.readDouble(), in.readInt());
             default -> throw new IOException("unknown effect type " + type);
         };
     }

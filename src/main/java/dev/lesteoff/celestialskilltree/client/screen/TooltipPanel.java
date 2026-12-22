@@ -21,9 +21,6 @@ public final class TooltipPanel {
     private static final int CURSOR_OFFSET = 12;
     private static final int TEXT_COLOR = 0xFFFFFFFF;
     private static final float IN_FRONT = 400f;
-    private static final int HEADER_ICON = 18;
-    private static final int HEADER_TEXT_LEFT = HEADER_ICON + 5;
-    private static final int HEADER_HEIGHT = 19;
     private static final int BADGE_GAP = 10;
     private static final int SECTION_GAP = 4;
     private static final int DIVIDER_HEIGHT = 3;
@@ -34,6 +31,19 @@ public final class TooltipPanel {
     }
 
     private record Corner(int x, int y) {
+    }
+
+    private record Layout(ResourceLocation background, ResourceLocation divider, int iconX, int iconY, int iconRadius,
+                          int textLeft, int textTop, int headerHeight, int decorationWidth, boolean dividesFirstSection) {
+        static final Layout PLAIN = new Layout(BACKGROUND, DIVIDER, 9, 9, 9, 23, 0, 19, 0, true);
+        static final Layout LEGENDARY = new Layout(
+                new ResourceLocation(CelestialSkillTree.MODID, "tooltip_legendary"),
+                new ResourceLocation(CelestialSkillTree.MODID, "tooltip/divider_legendary"),
+                14, 12, 16, 33, 3, 36, LegendaryHeader.CONSTELLATION_WIDTH, false);
+
+        boolean divides(int section) {
+            return section > 0 || dividesFirstSection;
+        }
     }
 
     private static TooltipCard wrappedCard;
@@ -57,7 +67,7 @@ public final class TooltipPanel {
         if (rightLimit < graphics.guiWidth()) {
             HudSprites.fillPanelBackdrop(graphics, corner.x(), corner.y(), width, height);
         }
-        begin(graphics, corner, width, height);
+        begin(graphics, BACKGROUND, corner, width, height);
         int lineY = corner.y() + PADDING;
         for (int index = 0; index < lines.size(); index++) {
             graphics.drawString(font, lines.get(index), corner.x() + PADDING, lineY, TEXT_COLOR, true);
@@ -67,23 +77,34 @@ public final class TooltipPanel {
     }
 
     public static void render(GuiGraphics graphics, Font font, TooltipCard card, int maxWidth, int mouseX, int mouseY) {
+        Layout layout = card.legendary() ? Layout.LEGENDARY : Layout.PLAIN;
         List<List<Line>> sections = sections(font, card, maxWidth);
-        int headerWidth = HEADER_TEXT_LEFT + Math.max(font.width(card.title()) + BADGE_GAP + font.width(card.badge()), font.width(card.subtitle()));
+        int titleRowWidth = font.width(card.title()) + BADGE_GAP + font.width(card.badge());
+        int headerWidth = layout.textLeft() + Math.max(titleRowWidth, font.width(card.subtitle()) + layout.decorationWidth());
         int bodyWidth = sections.stream().flatMap(List::stream).mapToInt(line -> MARKER_SPACE + font.width(line.text())).max().orElse(0);
         int innerWidth = Math.max(headerWidth, bodyWidth);
-        int height = HEADER_HEIGHT + sections.stream().mapToInt(lines -> sectionHeight(lines.size())).sum() + 2 * PADDING;
+        int height = layout.headerHeight() + 2 * PADDING;
+        for (int section = 0; section < sections.size(); section++) {
+            int lineCount = sections.get(section).size();
+            height += layout.divides(section) ? sectionHeight(lineCount) : lineCount * LINE_HEIGHT - 1;
+        }
         int width = innerWidth + 2 * PADDING;
         Corner corner = place(graphics, mouseX, mouseY, width, height, graphics.guiWidth());
-        begin(graphics, corner, width, height);
+        begin(graphics, layout.background(), corner, width, height);
+        if (card.legendary()) {
+            LegendaryHeader.draw(graphics, corner.x(), corner.y(), width);
+        }
         int left = corner.x() + PADDING;
         int top = corner.y() + PADDING;
-        drawHeader(graphics, font, card, left, top, innerWidth);
-        int lineY = top + HEADER_HEIGHT;
-        for (List<Line> lines : sections) {
-            lineY += SECTION_GAP;
-            GuiSprites.blit(graphics, DIVIDER, left, lineY, innerWidth, DIVIDER_HEIGHT);
-            lineY += DIVIDER_HEIGHT + SECTION_GAP;
-            for (Line line : lines) {
+        drawHeader(graphics, font, card, layout, left, top, innerWidth);
+        int lineY = top + layout.headerHeight();
+        for (int section = 0; section < sections.size(); section++) {
+            if (layout.divides(section)) {
+                lineY += SECTION_GAP;
+                GuiSprites.blit(graphics, layout.divider(), left, lineY, innerWidth, DIVIDER_HEIGHT);
+                lineY += DIVIDER_HEIGHT + SECTION_GAP;
+            }
+            for (Line line : sections.get(section)) {
                 drawLine(graphics, font, line, left, lineY);
                 lineY += LINE_HEIGHT;
             }
@@ -91,12 +112,13 @@ public final class TooltipPanel {
         end(graphics);
     }
 
-    private static void drawHeader(GuiGraphics graphics, Font font, TooltipCard card, int left, int top, int innerWidth) {
-        double center = HEADER_ICON / 2.0;
-        card.icon().draw(graphics, left + center, top + center, center);
-        graphics.drawString(font, card.title(), left + HEADER_TEXT_LEFT, top, TEXT_COLOR, true);
-        graphics.drawString(font, card.subtitle(), left + HEADER_TEXT_LEFT, top + LINE_HEIGHT, TEXT_COLOR, true);
-        graphics.drawString(font, card.badge(), left + innerWidth - font.width(card.badge()), top, TEXT_COLOR, true);
+    private static void drawHeader(GuiGraphics graphics, Font font, TooltipCard card, Layout layout, int left, int top, int innerWidth) {
+        card.icon().draw(graphics, left + layout.iconX(), top + layout.iconY(), layout.iconRadius());
+        int textLeft = left + layout.textLeft();
+        int textTop = top + layout.textTop();
+        graphics.drawString(font, card.title(), textLeft, textTop, TEXT_COLOR, true);
+        graphics.drawString(font, card.subtitle(), textLeft, textTop + LINE_HEIGHT, TEXT_COLOR, true);
+        graphics.drawString(font, card.badge(), left + innerWidth - font.width(card.badge()), textTop, TEXT_COLOR, true);
     }
 
     private static void drawLine(GuiGraphics graphics, Font font, Line line, int left, int top) {
@@ -140,10 +162,10 @@ public final class TooltipPanel {
         graphics.pose().popPose();
     }
 
-    private static void begin(GuiGraphics graphics, Corner corner, int width, int height) {
+    private static void begin(GuiGraphics graphics, ResourceLocation background, Corner corner, int width, int height) {
         graphics.pose().pushPose();
         graphics.pose().translate(0f, 0f, IN_FRONT);
         RenderSystem.enableBlend();
-        GuiSprites.blit(graphics, BACKGROUND, corner.x(), corner.y(), width, height);
+        GuiSprites.blit(graphics, background, corner.x(), corner.y(), width, height);
     }
 }

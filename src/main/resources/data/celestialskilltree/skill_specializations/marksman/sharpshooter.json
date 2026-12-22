@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "specialization.celestialskilltree.marksman.sharpshooter",
+  "description": "specialization.celestialskilltree.marksman.sharpshooter.description",
+  "themes": [
+    "celestialskilltree:marksman/steady_draw",
+    "celestialskilltree:marksman/draw_weight",
+    "celestialskilltree:marksman/stalkers_aim",
+    "celestialskilltree:marksman/first_strike"
+  ]
+}

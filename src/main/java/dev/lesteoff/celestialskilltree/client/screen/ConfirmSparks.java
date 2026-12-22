@@ -34,6 +34,16 @@ final class ConfirmSparks {
     private static final double SPARKLE_PER_RADIUS = 0.2;
     private static final double MIN_SPARKLE_RADIUS = 0.8;
     private static final int OPAQUE = 255;
+    private static final double BURST_FRAME_SECONDS = 0.07;
+    private static final Burst LEGENDARY_BURST = new Burst("legendary_purchase", 12);
+    private static final Burst STAR_BURST = new Burst("star_purchase", 16);
+    private static final double LONGEST_ARRIVAL_SECONDS = Math.max(FLASH_SECONDS, STAR_BURST.seconds());
+
+    private record Burst(String strip, int frames) {
+        double seconds() {
+            return frames * BURST_FRAME_SECONDS;
+        }
+    }
 
     private List<SparkRoutes.Spark> sparks = List.of();
     private long startedAt;
@@ -51,7 +61,7 @@ final class ConfirmSparks {
             return;
         }
         double elapsed = (Util.getMillis() - startedAt) / 1000.0;
-        if (elapsed > sparks.size() * TRAVEL_SECONDS + FLASH_SECONDS) {
+        if (elapsed > sparks.size() * TRAVEL_SECONDS + LONGEST_ARRIVAL_SECONDS) {
             sparks = List.of();
             return;
         }
@@ -73,8 +83,8 @@ final class ConfirmSparks {
                 drawHead(graphics, camera, SparkRoutes.along(spark.path(), progress), width);
             }
             double sinceArrival = elapsed - (i + 1) * TRAVEL_SECONDS;
-            if (sinceArrival >= 0 && sinceArrival < FLASH_SECONDS) {
-                drawFlash(graphics, camera, spark.target(), sinceArrival / FLASH_SECONDS);
+            if (sinceArrival >= 0) {
+                drawArrival(graphics, camera, spark.target(), sinceArrival);
             }
         }
         RenderSystem.defaultBlendFunc();
@@ -97,6 +107,30 @@ final class ConfirmSparks {
     private static void drawHead(GuiGraphics graphics, Camera camera, Vec2 point, float width) {
         tint(graphics, WARM_WHITE, 1f);
         GraphRenderer.draw(graphics, pip(), camera.toScreenX(point.x()), camera.toScreenY(point.y()), width * HEAD_PER_WIDTH);
+    }
+
+    private static void drawArrival(GuiGraphics graphics, Camera camera, SkillNodeDefinition target, double seconds) {
+        Burst burst = switch (target.type()) {
+            case LEGENDARY -> LEGENDARY_BURST;
+            case STAR -> STAR_BURST;
+            default -> null;
+        };
+        if (burst != null) {
+            drawBurst(graphics, camera, target, burst, seconds);
+        } else if (seconds < FLASH_SECONDS) {
+            drawFlash(graphics, camera, target, seconds / FLASH_SECONDS);
+        }
+    }
+
+    private static void drawBurst(GuiGraphics graphics, Camera camera, SkillNodeDefinition target, Burst burst, double seconds) {
+        int frame = (int) (seconds / BURST_FRAME_SECONDS);
+        if (frame >= burst.frames()) {
+            return;
+        }
+        graphics.setColor(1f, 1f, 1f, 1f);
+        GraphRenderer.draw(graphics, GraphRenderer.frameTex(burst.strip()), frame, burst.frames(),
+                camera.toScreenX(target.position().x()), camera.toScreenY(target.position().y()),
+                GraphRenderer.screenRadius(target, camera));
     }
 
     private static void drawFlash(GuiGraphics graphics, Camera camera, SkillNodeDefinition target, double fraction) {

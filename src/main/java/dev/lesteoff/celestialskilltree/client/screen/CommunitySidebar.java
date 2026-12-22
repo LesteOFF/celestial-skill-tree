@@ -99,7 +99,7 @@ final class CommunitySidebar {
         this.font = font;
         int dockX = onLeft() ? TreeHud.EDGE : screenWidth - TreeHud.EDGE - TreeHud.TOP_HEIGHT;
         panelsX = onLeft() ? dockX + TreeHud.TOP_HEIGHT + TreeHud.ISLAND_GAP : dockX - TreeHud.ISLAND_GAP - PANEL_WIDTH;
-        starButton = dockButton(HudSprites.POINT, "community.star_panel", CommunitySidebar::toggleStar, add);
+        starButton = dockButton(HudSprites.COMMUNITY_STAR,"community.star_panel", CommunitySidebar::toggleStar, add);
         rankingButton = dockButton(HudSprites.RANKING, "community.ranking_panel", CommunitySidebar::toggleRanking, add);
         List<SkillButton> tools = List.of(starButton, rankingButton, dockButton(HudSprites.FIT, "fit", fit, add),
                 dockButton(HudSprites.HELP, "community.help", openHelp, add));

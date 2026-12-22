@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:duelist",
+  "name": "skill.celestialskilltree.legendary.duelist.dance_of_blades.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_duelist_dance_of_blades.png",
+  "frame": "legendary_duelist_dance_of_blades",
+  "effects": [
+    {
+      "type": "dodge_stacks",
+      "amount": 0.15,
+      "cap": 5.0
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.duelist.dance_of_blades.text"
+}

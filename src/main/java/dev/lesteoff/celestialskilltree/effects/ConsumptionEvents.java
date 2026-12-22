@@ -1,25 +1,29 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
-import dev.lesteoff.celestialskilltree.effects.food.CookedMeals;
-import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.effects.food.CookedFoodTag;
+import dev.lesteoff.celestialskilltree.effects.food.CookedMeals;
+import dev.lesteoff.celestialskilltree.effects.food.EnrichedFoodTag;
+import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.PotionItem;
+import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.alchemy.PotionUtils;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
+import net.minecraftforge.event.entity.living.MobEffectEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
-import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.TickEvent;
 
 import java.util.HashMap;
 import java.util.List;
@@ -89,6 +93,7 @@ public final class ConsumptionEvents {
 
     private static void finishMeal(ServerPlayer player, ItemStack meal, Map<MobEffect, Integer> before) {
         CookedFoodTag.read(meal).ifPresent(cooked -> CookedMeals.apply(player, cooked));
+        EnrichedFoodTag.feed(player, meal);
         double bonus = EffectEngine.attributeValue(player, ModAttributes.POTION_DURATION);
         if (bonus != 0) {
             for (MobEffectInstance active : List.copyOf(player.getActiveEffects())) {
@@ -116,15 +121,45 @@ public final class ConsumptionEvents {
         }
         boolean anyBeneficial = false;
         double bonus = EffectEngine.attributeValue(player, ModAttributes.POTION_DURATION);
+        boolean perpetual = LegendaryEffects.hasPerpetualPotion(player);
+        int extraLevel = LegendaryEffects.potionAmplifyBonus(player);
         for (MobEffectInstance drunk : PotionUtils.getMobEffects(event.getItem())) {
-            if (drunk.getEffect().isBeneficial() && !drunk.getEffect().isInstantenous()) {
+            if (drunk.getEffect().isBeneficial()) {
                 anyBeneficial = true;
-                extendDuration(player, drunk, bonus);
+                if (drunk.getEffect().isInstantenous()) {
+                    if (extraLevel > 0) {
+                        drunk.getEffect().applyInstantenousEffect(player, player, player, drunk.getAmplifier(), 1.0);
+                    }
+                } else {
+                    enhanceDrunkEffect(player, drunk, bonus, perpetual, extraLevel);
+                }
             }
         }
+        LegendaryEffects.onPotionDrunk(player);
         if (anyBeneficial) {
             Triggers.fire(player, "on_potion", null);
         }
+    }
+
+    @SubscribeEvent
+    public static void onEffectApplicable(MobEffectEvent.Applicable event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && event.getEffectInstance().getEffect().getCategory() == MobEffectCategory.HARMFUL
+                && LegendaryEffects.isCleanseImmune(player)) {
+            event.setResult(Event.Result.DENY);
+        }
+    }
+
+    private static void enhanceDrunkEffect(ServerPlayer player, MobEffectInstance drunk, double bonus,
+                                           boolean perpetual, int extraLevel) {
+        if (perpetual || extraLevel > 0) {
+            int duration = perpetual ? MobEffectInstance.INFINITE_DURATION
+                    : (int) Math.max(1, Math.round(drunk.getDuration() * (1.0 + bonus)));
+            player.addEffect(new MobEffectInstance(drunk.getEffect(), duration, drunk.getAmplifier() + extraLevel,
+                    drunk.isAmbient(), drunk.isVisible(), drunk.showIcon()));
+            return;
+        }
+        extendDuration(player, drunk, bonus);
     }
 
     private static void extendDuration(ServerPlayer player, MobEffectInstance drunk, double bonus) {

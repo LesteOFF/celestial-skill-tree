@@ -61,6 +61,9 @@ minecraft {
             if (project.hasProperty('qa')) {
                 property 'celestialskilltree.qa', project.property('qa').toString()
             }
+            if (project.hasProperty('legendary')) {
+                property 'celestialskilltree.legendary', project.property('legendary').toString()
+            }
         }
 
         server {
@@ -92,6 +95,21 @@ minecraft {
             if (project.hasProperty('bench')) {
                 property 'celestialskilltree.bench', 'true'
             }
+            if (project.hasProperty('tests')) {
+                property 'celestialskilltree.tests', project.property('tests').toString()
+            }
+        }
+
+        legendaryGameTestServer {
+            parent runs.gameTestServer
+            property 'forge.enabledGameTestNamespaces', "${mod_id}_legendaries"
+        }
+
+        legendaryMagicGameTestServer {
+            parent runs.gameTestServer
+            workingDirectory project.file('extras/run-magic-1.20.1')
+            property 'forge.enabledGameTestNamespaces', "${mod_id}_legendaries"
+            property 'celestialskilltree.legendaries.magic', 'true'
         }
     }
 }
@@ -103,6 +121,9 @@ mixin {
 
 repositories {
     mavenCentral()
+    if (project.hasProperty('magic')) {
+        flatDir { dirs 'extras/magic-mods-1.20.1' }
+    }
     maven {
         url = 'https://maven.latvian.dev/releases'
         content {
@@ -147,6 +168,12 @@ dependencies {
     }
     compileOnly(fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")) {
         transitive = false
+    }
+    if (project.hasProperty('magic')) {
+        fileTree('extras/magic-mods-1.20.1').matching { include '*.jar' }.each { jar ->
+            def (all, artifact, version) = (jar.name =~ /^(.+?)-(\d.*)\.jar$/)[0]
+            runtimeOnly fg.deobf("magic:${artifact}:${version}")
+        }
     }
     testImplementation "org.junit.jupiter:junit-jupiter:${junit_version}"
     testImplementation 'com.google.code.gson:gson:2.10.1'
@@ -193,6 +220,10 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     into 'build/generated/sources/modMetadata'
 }
 sourceSets.main.resources.srcDir generateModMetadata
+
+tasks.named('compileJava') {
+    outputs.cacheIf { false }
+}
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'

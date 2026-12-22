@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "skill.celestialskilltree.legendary.arcanist.cleansing_draught.name",
+  "text": "skill.celestialskilltree.legendary.arcanist.cleansing_draught.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_arcanist_cleansing_draught.png",
+  "frame": "legendary_arcanist_cleansing_draught",
+  "effects": [
+    {
+      "type": "cleanse",
+      "duration_ticks": 200
+    }
+  ]
+}

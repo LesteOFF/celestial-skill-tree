@@ -1,0 +1,21 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "skill.celestialskilltree.legendary.marksman.frost_arrow.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_marksman_frost_arrow.png",
+  "frame": "legendary_marksman_frost_arrow",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "on_full_charge_hit",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "area_effect",
+        "amount": 4.0,
+        "effect": "minecraft:slowness",
+        "duration_ticks": 60,
+        "amplifier": 3
+      }
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.marksman.frost_arrow.text"
+}

@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:duelist",
+  "name": "specialization.celestialskilltree.duelist.assassin",
+  "description": "specialization.celestialskilltree.duelist.assassin.description",
+  "themes": [
+    "celestialskilltree:duelist/keen_edge",
+    "celestialskilltree:duelist/cutting_remark",
+    "celestialskilltree:duelist/feint",
+    "celestialskilltree:duelist/shadow_step"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:duelist",
+  "name": "specialization.celestialskilltree.duelist.bladedancer",
+  "description": "specialization.celestialskilltree.duelist.bladedancer.description",
+  "themes": [
+    "celestialskilltree:duelist/quick_hands",
+    "celestialskilltree:duelist/light_grip",
+    "celestialskilltree:duelist/fencers_poise",
+    "celestialskilltree:duelist/twin_blades"
+  ]
+}

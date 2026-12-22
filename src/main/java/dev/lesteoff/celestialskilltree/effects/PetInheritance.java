@@ -9,9 +9,9 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.event.entity.living.LivingEvent;
 
 import java.util.Collection;
 import java.util.HashMap;
@@ -55,7 +55,7 @@ public final class PetInheritance {
     }
 
     private static Map<AttributeModifier, AttributeInstance> wantedModifiers(LivingEntity pet, ServerPlayer owner) {
-        double share = ServerConfig.PET_TREE_SHARE.get();
+        double share = LegendaryEffects.petInheritanceShare(owner, ServerConfig.PET_TREE_SHARE.get());
         Map<AttributeModifier, AttributeInstance> wanted = new HashMap<>();
         EffectEngine.build(owner).attributeSums().forEach((key, sum) -> {
             AttributeInstance instance = INHERITED.contains(key.attribute()) ? instanceOf(pet, key.attribute()) : null;

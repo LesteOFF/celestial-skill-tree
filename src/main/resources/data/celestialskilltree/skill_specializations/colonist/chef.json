@@ -1,0 +1,16 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "specialization.celestialskilltree.colonist.chef",
+  "description": "specialization.celestialskilltree.colonist.chef.description",
+  "themes": [
+    "celestialskilltree:colonist/home_cook",
+    "celestialskilltree:colonist/bakers_oven",
+    "celestialskilltree:colonist/spice_rack",
+    "celestialskilltree:colonist/well_fed"
+  ],
+  "notables": [
+    "celestialskilltree:colonist/home_cook/kitchen_lore",
+    "celestialskilltree:colonist/well_fed/varied_palate"
+  ],
+  "requires_notable": true
+}
