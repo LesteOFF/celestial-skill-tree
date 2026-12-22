@@ -38,7 +38,7 @@ final class CommunitySidebar {
     private static final int GLASS_RULE = 0x663F7480;
     private static final int RULE_SPACE = 2 * SECTION_GAP + 1;
     private static final int RANKING_ICON = 8;
-    private static final int RANKING_LINES = 5;
+    private static final int RANKING_LINES = Payloads.Community.SHORT_RANKING;
     private static final String OPEN_MARK = "▼";
     private static final String CLOSED_MARK = "▶";
 
