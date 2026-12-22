@@ -8,16 +8,14 @@ import dev.lesteoff.celestialskilltree.graph.JsonFields;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class EffectRecipeGameTests {
     private EffectRecipeGameTests() {
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void everyEffectRecipeIsAValidEffect(GameTestHelper helper) {
         EffectParser parser = new EffectParser(McKnownIds.INSTANCE);
         for (String id : EffectRecipes.ids()) {

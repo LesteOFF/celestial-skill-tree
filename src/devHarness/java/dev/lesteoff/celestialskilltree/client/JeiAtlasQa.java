@@ -40,6 +40,7 @@ public final class JeiAtlasQa {
 
     private static QaScript plan() {
         QaScript qa = new QaScript("JEI Atlas QA", REPORT_FILE, InWorldQa::situation);
+        qa.saveInto("gallery");
         new InWorldQa(qa).enterWorld();
         qa.waitFor("wait for JEI", JeiAtlasPages::ready, RUNTIME_TICKS);
         qa.then("check every item has a page", () -> ModItems.ITEMS.getEntries().forEach(item ->

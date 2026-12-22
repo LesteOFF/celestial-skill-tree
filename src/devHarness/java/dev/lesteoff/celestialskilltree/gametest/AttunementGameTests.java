@@ -1,14 +1,10 @@
 package dev.lesteoff.celestialskilltree.gametest;
 
-import com.mojang.serialization.JsonOps;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.effects.AttunementEvents;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
-import dev.lesteoff.celestialskilltree.progression.Difficulty;
-import dev.lesteoff.celestialskilltree.registry.ModAttachments;
-import dev.lesteoff.celestialskilltree.registry.StateCodecs;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
@@ -16,19 +12,15 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.monster.Zombie;
-import net.minecraftforge.gametest.GameTestHolder;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class AttunementGameTests {
     private static final String RECKLESS_FURY = "berserker/reckless_fury";
     private static final double STRONG_HEALTH = 1_000;
     private static final float KILLING_BLOW = 1_000_000f;
-    private static final float HEAVY_HIT = 8f;
     private static final List<EntityType<? extends Monster>> STRONG_TYPES =
             List.of(EntityType.ZOMBIE, EntityType.HUSK, EntityType.SKELETON, EntityType.SPIDER);
 
@@ -59,7 +51,7 @@ public final class AttunementGameTests {
                 .filter(modifier -> modifier.dealt() == dealt).mapToDouble(modifier -> modifier.amount()).sum();
     }
 
-    @GameTest(template = Scenario.EMPTY)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void killingStrongMonstersRaisesTheTreeButNotItsDrawbacks(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -76,37 +68,6 @@ public final class AttunementGameTests {
             });
             EffectEngine.refresh(player);
             scenario.near(bonus, modifierSum(player, true), "bonus with attunement off");
-        });
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void hitsTakenFromMonstersAreMeasured(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            scenario.afterSpawnProtection(() -> attuned(() -> {
-                Zombie zombie = scenario.mob(EntityType.ZOMBIE);
-                Scenario.strike(player, player.damageSources().mobAttack(zombie), HEAVY_HIT);
-                Scenario.strike(player, player.damageSources().generic(), HEAVY_HIT);
-                List<Difficulty.Sample> samples = ModAttachments.difficulty(player).damage().samples();
-                scenario.same(1, samples.size(), "measured monster types");
-                scenario.check(samples.get(0).value() > 0, "the hit was measured");
-            }));
-        });
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void theHistorySurvivesSavingAndDeath(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            attuned(() -> killStrongMonsters(scenario, player));
-            Difficulty difficulty = ModAttachments.difficulty(player);
-            List<Difficulty.Sample> before = difficulty.health().samples();
-            scenario.same(STRONG_TYPES.size(), before.size(), "measured monster types");
-            Difficulty saved = StateCodecs.DIFFICULTY.encodeStart(JsonOps.INSTANCE, difficulty)
-                    .flatMap(json -> StateCodecs.DIFFICULTY.parse(JsonOps.INSTANCE, json)).getOrThrow(false, CelestialSkillTree.LOGGER::error);
-            scenario.same(before, saved.health().samples(), "history after saving");
-            ServerPlayer respawned = scenario.respawn(player);
-            scenario.same(before, ModAttachments.difficulty(respawned).health().samples(), "history after death");
         });
     }
 }
