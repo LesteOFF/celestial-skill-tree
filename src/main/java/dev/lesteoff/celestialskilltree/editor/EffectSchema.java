@@ -108,6 +108,7 @@ public final class EffectSchema {
         String raw = switch (typeId == null ? "" : typeId) {
             case "attribute" -> "{\"type\":\"attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1}";
             case "conditional_attribute" -> "{\"type\":\"conditional_attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1,\"condition\":{\"type\":\"sneaking\"}}";
+            case "conditional_effect" -> "{\"type\":\"conditional_effect\",\"effect\":\"minecraft:regeneration\",\"amplifier\":0,\"condition\":{\"type\":\"sneaking\"}}";
             case "damage_modifier" -> "{\"type\":\"damage_modifier\",\"direction\":\"dealt\",\"scope\":\"all\",\"amount\":0.1}";
             case "trigger" -> "{\"type\":\"trigger\",\"trigger\":\"on_kill\",\"action\":{\"type\":\"heal\",\"amount\":2}}";
             case "seasoning" -> "{\"type\":\"seasoning\",\"id\":\"custom_seasoning\",\"effect\":\"minecraft:regeneration\",\"duration_ticks\":200,\"amplifier\":0}";
@@ -122,6 +123,7 @@ public final class EffectSchema {
                 number("amount", -MAX_MAGNITUDE, MAX_MAGNITUDE));
         effects.put("attribute", attribute);
         effects.put("conditional_attribute", with(attribute, of("condition", Kind.CONDITION)));
+        effects.put("conditional_effect", List.of(of("effect", Kind.MOB_EFFECT), amplifier(), of("condition", Kind.CONDITION)));
         effects.put("damage_modifier", List.of(choice("direction", List.of("dealt", "taken")),
                 suggested("scope", SkillEffect.DAMAGE_SCOPES), number("amount", MIN_DAMAGE_MODIFIER, MAX_DAMAGE_MODIFIER),
                 of("condition", Kind.CONDITION).asOptional()));
@@ -184,7 +186,11 @@ public final class EffectSchema {
     }
 
     private static List<Field> mobEffect() {
-        return List.of(of("effect", Kind.MOB_EFFECT), duration(), integer("amplifier", 0, MAX_AMPLIFIER).asOptional());
+        return List.of(of("effect", Kind.MOB_EFFECT), duration(), amplifier());
+    }
+
+    private static Field amplifier() {
+        return integer("amplifier", 0, MAX_AMPLIFIER).asOptional();
     }
 
     private static Field duration() {

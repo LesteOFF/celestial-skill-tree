@@ -183,20 +183,21 @@ public final class TreeGenerator {
 
     private static TreeDraw withExtras(Catalog catalog, List<ClassPool> pools, List<ClassDraw> drawn, long seed, TreeDraw previous,
                                        TreeExtras extras) {
-        if (!extras.legendaries() && !extras.star()) {
-            return new TreeDraw(List.copyOf(drawn), Optional.empty(), Optional.empty(), previous.specializations());
-        }
         List<String> classIds = pools.stream().map(pool -> pool.definition().id()).toList();
+        Optional<String> shortcut = previous.shortcutClass().filter(classIds::contains);
+        if (!extras.legendaries() && !extras.star()) {
+            return new TreeDraw(List.copyOf(drawn), shortcut, Optional.empty(), previous.specializations());
+        }
         List<ClassDraw> classes = drawn;
-        Optional<String> shortcut = Optional.empty();
         if (extras.legendaries()) {
             Map<String, List<String>> legendaries = LegendaryDrawer.draw(catalog, classIds, seed, previous);
             classes = drawn.stream()
                     .map(entry -> new ClassDraw(entry.classId(), entry.placements(), entry.keystones(),
                             legendaries.getOrDefault(entry.classId(), List.of())))
                     .toList();
-            shortcut = previous.shortcutClass().filter(classIds::contains)
-                    .or(() -> LegendaryDrawer.shortcutClass(classIds, seed));
+            if (previous.classes().isEmpty()) {
+                shortcut = LegendaryDrawer.shortcutClass(classIds, seed);
+            }
         }
         Optional<StarDraw> star = extras.star() ? LegendaryDrawer.drawStar(seed, previous.star()) : Optional.empty();
         return new TreeDraw(List.copyOf(classes), shortcut, star, previous.specializations());
