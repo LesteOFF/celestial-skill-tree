@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.editor;
 
+import com.google.gson.JsonObject;
 import dev.lesteoff.celestialskilltree.graph.Condition;
 import dev.lesteoff.celestialskilltree.graph.EffectParser;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
@@ -50,6 +51,16 @@ class EffectSchemaTest {
         assertEquals(EffectParser.EFFECT_TYPES, List.copyOf(EffectSchema.EFFECTS.keySet()));
         assertEquals(new TreeSet<>(SkillEffect.Action.TYPES), new TreeSet<>(EffectSchema.ACTIONS.keySet()));
         assertEquals(new TreeSet<>(Condition.TYPES), new TreeSet<>(EffectSchema.CONDITIONS.keySet()));
+    }
+
+    @Test
+    void everyEffectTypeStartsWithItsRequiredFields() {
+        EffectSchema.EFFECTS.forEach((type, fields) -> {
+            JsonObject effect = EffectSchema.defaultEffect(type);
+            assertEquals(type, effect.get("type").getAsString());
+            fields.stream().filter(field -> !field.optional())
+                    .forEach(field -> assertTrue(effect.has(field.name()), () -> type + " starts without " + field.name()));
+        });
     }
 
     @Test
