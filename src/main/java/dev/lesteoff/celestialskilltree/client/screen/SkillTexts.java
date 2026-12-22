@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import dev.lesteoff.celestialskilltree.effects.AttributeBenefit;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -65,7 +66,7 @@ public final class SkillTexts {
     }
 
     public static List<EffectLine> effectLines(SkillNodeDefinition node) {
-        List<EffectLine> lines = node.effects().stream().map(effect -> new EffectLine(EffectPhrases.tone(effect),
+        List<EffectLine> lines = node.effects().stream().map(effect -> new EffectLine(tone(effect),
                 Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))))).toList();
         if (!node.ranked()) {
             return lines;
@@ -77,8 +78,22 @@ public final class SkillTexts {
         return Stream.concat(lines.stream(), topRank.stream()).toList();
     }
 
+    private static EffectPhrases.Tone tone(SkillEffect effect) {
+        if (effect instanceof SkillEffect.Attribute attribute) {
+            return signed(AttributeBenefit.benefit(attribute.attribute(), attribute.amount()));
+        }
+        if (effect instanceof SkillEffect.ConditionalAttribute conditional) {
+            return signed(AttributeBenefit.benefit(conditional.attribute(), conditional.amount()));
+        }
+        return EffectPhrases.tone(effect);
+    }
+
+    private static EffectPhrases.Tone signed(double benefit) {
+        return benefit < 0 ? EffectPhrases.Tone.COST : EffectPhrases.Tone.GAIN;
+    }
+
     public static EffectLine effectLine(SkillEffect effect) {
-        return new EffectLine(EffectPhrases.tone(effect), Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))));
+        return new EffectLine(tone(effect), Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))));
     }
 
     private static MutableComponent exactEffects(SkillNodeDefinition node) {

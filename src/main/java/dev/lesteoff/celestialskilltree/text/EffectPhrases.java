@@ -44,10 +44,10 @@ public final class EffectPhrases {
         if (effect instanceof SkillEffect.DamageModifier modifier) {
             return signed(modifier.dealt() ? modifier.amount() : -modifier.amount());
         }
-        if (effect instanceof SkillEffect.Trigger) {
+        if (effect instanceof SkillEffect.Trigger || effect instanceof SkillEffect.Special) {
             return Tone.NEUTRAL;
         }
-        if (effect instanceof SkillEffect.Seasoning) {
+        if (effect instanceof SkillEffect.Seasoning || effect instanceof SkillEffect.ConditionalEffect) {
             return Tone.GAIN;
         }
         throw new IllegalStateException("Unexpected effect " + effect);
@@ -76,6 +76,15 @@ public final class EffectPhrases {
             return Phrase.of("effect.seasoning", new Named(Named.Kind.SEASONING, seasoning.id()),
                     new Named(Named.Kind.MOB_EFFECT, seasoning.effect()), new Literal(Numbers.roman(seasoning.amplifier() + 1)),
                     seconds(seasoning.durationTicks()));
+        }
+        if (effect instanceof SkillEffect.ConditionalEffect conditionalEffect) {
+            return Phrase.of("effect.conditional",
+                    Phrase.of("effect.conditional_effect", new Named(Named.Kind.MOB_EFFECT, conditionalEffect.effect()),
+                            new Literal(Numbers.roman(conditionalEffect.amplifier() + 1))),
+                    condition(conditionalEffect.condition()));
+        }
+        if (effect instanceof SkillEffect.Special special) {
+            return Phrase.of("effect.special." + special.kind());
         }
         throw new IllegalStateException("Unexpected effect " + effect);
     }
@@ -117,6 +126,7 @@ public final class EffectPhrases {
         return switch (action.type()) {
             case "heal" -> Phrase.of(countedHearts("effect.action.heal", action.amount()), plain(action.amount()),
                     plain(action.amount() / HEALTH_PER_HEART));
+            case "heal_percent" -> Phrase.of("effect.action.heal_percent", new Amount(action.amount(), Amount.Style.PERCENT));
             case "restore_mana" -> Phrase.of("effect.action.restore_mana", plain(action.amount()));
             case "blood_for_mana" -> Phrase.of("effect.action.blood_for_mana", plain(action.amount()),
                     plain(action.amount() / MANA_PER_HEALTH / HEALTH_PER_HEART));

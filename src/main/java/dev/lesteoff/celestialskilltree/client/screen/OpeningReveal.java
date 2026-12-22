@@ -5,26 +5,33 @@ import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import net.minecraft.Util;
 import net.minecraft.util.Mth;
 
+import java.util.function.DoubleSupplier;
+
 final class OpeningReveal {
-    private static final double WAVE_PIXELS_PER_SECOND = 700;
-    private static final double GROW_SECONDS = 0.3;
-    private static final double LAST_SECONDS = 2.5;
+    static final double GROW_SECONDS = 0.3;
+    static final Pace GAME = new Pace(700, () -> Util.getMillis() / 1000.0);
+    static Pace pace = GAME;
 
-    private long startedAt = -1;
+    record Pace(double pixelsPerSecond, DoubleSupplier seconds) {
+    }
 
-    GraphRenderer.Fade fade(double originX, double originY) {
+    private double startedAt = Double.NaN;
+
+    GraphRenderer.Fade fade(double originX, double originY, double maxDistance) {
         if (ClientConfig.REDUCED_MOTION.get()) {
             return GraphRenderer.Fade.NONE;
         }
-        long now = Util.getMillis();
-        if (startedAt < 0) {
+        Pace active = pace;
+        double now = active.seconds().getAsDouble();
+        if (Double.isNaN(startedAt)) {
             startedAt = now;
         }
-        double elapsed = (now - startedAt) / 1000.0;
-        if (elapsed > LAST_SECONDS) {
+        double elapsed = now - startedAt;
+        double lastSeconds = maxDistance / active.pixelsPerSecond() + GROW_SECONDS;
+        if (elapsed > lastSeconds) {
             return GraphRenderer.Fade.NONE;
         }
-        return (x, y) -> grown(elapsed - Math.hypot(x - originX, y - originY) / WAVE_PIXELS_PER_SECOND);
+        return (x, y) -> grown(elapsed - Math.hypot(x - originX, y - originY) / active.pixelsPerSecond());
     }
 
     static float grown(double secondsSinceWave) {
