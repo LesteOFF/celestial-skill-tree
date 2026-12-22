@@ -2,40 +2,93 @@ package dev.lesteoff.celestialskilltree.compat.ironsspellbooks;
 
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
+import dev.lesteoff.celestialskilltree.effects.LegendaryEffects;
 import dev.lesteoff.celestialskilltree.effects.Triggers;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.server.Discoveries;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraftforge.eventbus.api.Event;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.Event;
 
 public final class IronsSpellbooksCompat {
     public static final String MOD_ID = "irons_spellbooks";
     private static final String EVENTS = "io.redspace.ironsspellbooks.api.events.";
     private static final String SPELL_DISCOVERY = "celestialskilltree:spell/";
     private static final String MAGIC_DATA = "io.redspace.ironsspellbooks.api.magic.MagicData";
+    private static final String SPELL_REGISTRY = "io.redspace.ironsspellbooks.api.registry.SpellRegistry";
+    private static final String SYNC_MANA_PACKET = "io.redspace.ironsspellbooks.network.SyncManaPacket";
+    private static final String PACKETS = "io.redspace.ironsspellbooks.setup.PacketDistributor";
 
     private IronsSpellbooksCompat() {
     }
 
     public static void register() {
-        Reflection.requireTypes(MAGIC_DATA);
+        Reflection.requireTypes(MAGIC_DATA, SPELL_REGISTRY, SYNC_MANA_PACKET, PACKETS);
         OptionalEvents.listen(MOD_ID, EVENTS + "SpellOnCastEvent", IronsSpellbooksCompat::onSpellCast);
+        OptionalEvents.listen(MOD_ID, EVENTS + "SpellDamageEvent", IronsSpellbooksCompat::onSpellDamage);
         OptionalEvents.listen(MOD_ID, EVENTS + "ChangeManaEvent", IronsSpellbooksCompat::onManaChange);
         OptionalEvents.listen(MOD_ID, EVENTS + "SpellCooldownAddedEvent$Pre", IronsSpellbooksCompat::onCooldownAdded);
         Triggers.registerAction("restore_mana", (player, action) ->
                 OptionalEvents.guard(MOD_ID, () -> restoreMana(player, action)));
         Triggers.registerAction("blood_for_mana", (player, action) ->
                 OptionalEvents.guard(MOD_ID, () -> payManaWithBlood(player, action)));
+        LegendaryEffects.registerManaProvider(MOD_ID, new LegendaryEffects.ManaProvider() {
+            @Override
+            public double getMana(ServerPlayer player) {
+                return OptionalEvents.guarded(MOD_ID, 0.0, () -> currentMana(player));
+            }
+
+            @Override
+            public double consumeMana(ServerPlayer player, double amount) {
+                return OptionalEvents.guarded(MOD_ID, 0.0, () -> drainMana(player, amount));
+            }
+        });
     }
 
     private static void onSpellCast(PlayerEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            Triggers.fire(player, Triggers.ON_SPELL_CAST, null);
-            String spell = (String) Reflection.call(event, "getSpellId");
-            Discoveries.reveal(player, SPELL_DISCOVERY + spell.replace(':', '/'));
+        if (!(event.getEntity() instanceof ServerPlayer player) || LegendaryEffects.isRecasting(player)) {
+            return;
+        }
+        if ((int) Reflection.call(event, "getManaCost") > 0 && LegendaryEffects.shouldRefundMana(player)) {
+            Reflection.call(event, "setManaCost", 0);
+        }
+        Triggers.fire(player, Triggers.ON_SPELL_CAST, null);
+        String spellId = (String) Reflection.call(event, "getSpellId");
+        Discoveries.reveal(player, SPELL_DISCOVERY + spellId.replace(':', '/'));
+        recastIfTriggered(player, event, spellId);
+    }
+
+    private static void onSpellDamage(LivingEvent event) {
+        if (event.isCanceled()) {
+            return;
+        }
+        Object source = Reflection.call(event, "getSpellDamageSource");
+        if (source instanceof DamageSource damageSource
+                && damageSource.getEntity() instanceof ServerPlayer player
+                && event.getEntity() != player) {
+            Triggers.fire(player, Triggers.ON_SPELL_RESOLVE, event.getEntity());
+        }
+    }
+
+    private static void recastIfTriggered(ServerPlayer player, PlayerEvent event, String spellId) {
+        if (!LegendaryEffects.tryStartRecast(player)) {
+            return;
+        }
+        try {
+            Object spell = Reflection.callStatic(SPELL_REGISTRY, "getSpell", spellId);
+            if (spell == null) {
+                return;
+            }
+            Object magicData = Reflection.callStatic(MAGIC_DATA, "getPlayerMagicData", player);
+            int level = (int) Reflection.call(event, "getSpellLevel");
+            Object castSource = Reflection.call(event, "getCastSource");
+            Reflection.call(spell, "onCast", player.level(), level, player, castSource, magicData);
+        } finally {
+            LegendaryEffects.endRecast(player);
         }
     }
 
@@ -52,6 +105,25 @@ public final class IronsSpellbooksCompat {
         if (echoes) {
             event.setCanceled(true);
         }
+    }
+
+    private static double currentMana(ServerPlayer player) {
+        Object magicData = Reflection.callStatic(MAGIC_DATA, "getPlayerMagicData", player);
+        return (float) Reflection.call(magicData, "getMana");
+    }
+
+    private static double drainMana(ServerPlayer player, double amount) {
+        Object magicData = Reflection.callStatic(MAGIC_DATA, "getPlayerMagicData", player);
+        float current = (float) Reflection.call(magicData, "getMana");
+        float used = (float) Math.min(current, amount);
+        if (used <= 0f) {
+            return 0.0;
+        }
+        Reflection.call(magicData, "setMana", Math.max(0f, current - used));
+        if (player.connection != null) {
+            Reflection.callStatic(PACKETS, "sendToPlayer", player, Reflection.construct(SYNC_MANA_PACKET, magicData));
+        }
+        return used;
     }
 
     private static void payManaWithBlood(ServerPlayer player, SkillEffect.Action action) {
