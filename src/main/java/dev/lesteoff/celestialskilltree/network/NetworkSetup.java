@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class NetworkSetup {
-    public static final String VERSION = "17";
+    public static final String VERSION = "20";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CelestialSkillTree.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static int nextId;
@@ -55,6 +55,9 @@ public final class NetworkSetup {
         toClient(Payloads.EditorResult.class, Payloads.EditorResult::encode, Payloads.EditorResult::decode,
                 msg -> ClientHandlers.editorResult(msg));
         toClient(Payloads.TreeViewer.class, Payloads.TreeViewer::encode, Payloads.TreeViewer::decode, msg -> ClientHandlers.viewer(msg));
+        toClient(Payloads.RageBurst.class, Payloads.RageBurst::encode, Payloads.RageBurst::decode, msg -> ClientHandlers.rageBurst(msg));
+        toClient(Payloads.RicochetTrail.class, Payloads.RicochetTrail::encode, Payloads.RicochetTrail::decode,
+                msg -> ClientHandlers.ricochet(msg));
         toClient(Payloads.Gesture.class, Payloads.Gesture::encode, Payloads.Gesture::decode, msg -> ClientHandlers.gesture(msg));
         toClient(Payloads.Stargaze.class, Payloads.Stargaze::encode, Payloads.Stargaze::decode, msg -> ClientHandlers.stargaze());
         toClient(Payloads.GraphSync.class, Payloads.GraphSync::encode, Payloads.GraphSync::decode, msg -> ClientHandlers.graph(msg));

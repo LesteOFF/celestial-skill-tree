@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.network;
 
 import dev.lesteoff.celestialskilltree.editor.EditorCodec;
+import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
@@ -10,13 +11,16 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
 import dev.lesteoff.celestialskilltree.registry.StateCodecs;
+import io.netty.buffer.ByteBuf;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.EncoderException;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -507,9 +511,33 @@ public final class Payloads {
         }
     }
 
-    public record WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs) {
+    public record StarInfo(List<StarDraw.StarBonus> bonuses, double sectorShare, String displayName) {
+        public static final int MAX_BONUSES = 8;
+        public static final StarInfo NONE = new StarInfo(List.of(), 0.0, "");
+
+        public void encode(FriendlyByteBuf buf) {
+            writeList(buf, bonuses, MAX_BONUSES, (out, bonus) -> {
+                out.writeUtf(bonus.attribute());
+                out.writeDouble(bonus.percent());
+            });
+            buf.writeDouble(sectorShare);
+            buf.writeUtf(displayName);
+        }
+
+        public static StarInfo decode(FriendlyByteBuf buf) {
+            return new StarInfo(readList(buf, MAX_BONUSES, in -> new StarDraw.StarBonus(in.readUtf(), in.readDouble())),
+                    buf.readDouble(), buf.readUtf());
+        }
+    }
+
+    public record WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs,
+                             StarInfo star) {
         public static final int MAX_SIGNS = 64;
-        public static final WorldRules NONE = new WorldRules(SkyEvent.NONE, List.of(), Community.NONE, List.of());
+        public static final WorldRules NONE = new WorldRules(SkyEvent.NONE, List.of(), Community.NONE, List.of(), StarInfo.NONE);
+
+        public WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs) {
+            this(skyEvent, communityTiers, community, signs, StarInfo.NONE);
+        }
 
         public List<String> signIds() {
             return signs.stream().map(SignInfo::id).toList();
@@ -528,7 +556,7 @@ public final class Payloads {
         }
 
         public WorldRules withCommunity(Community updated) {
-            return new WorldRules(skyEvent, communityTiers, updated, signs);
+            return new WorldRules(skyEvent, communityTiers, updated, signs, star);
         }
 
         public void encode(FriendlyByteBuf buf) {
@@ -536,11 +564,12 @@ public final class Payloads {
             writeList(buf, communityTiers, CommunityParser.MAX_STARS, (out, tier) -> tier.encode(out));
             community.encode(buf);
             writeList(buf, signs, MAX_SIGNS, (out, sign) -> sign.encode(out));
+            star.encode(buf);
         }
 
         public static WorldRules decode(FriendlyByteBuf buf) {
             return new WorldRules(SkyEvent.byId(buf.readVarInt()), readList(buf, CommunityParser.MAX_STARS, TierInfo::decode),
-                    Community.decode(buf), readList(buf, MAX_SIGNS, SignInfo::decode));
+                    Community.decode(buf), readList(buf, MAX_SIGNS, SignInfo::decode), StarInfo.decode(buf));
         }
     }
 
@@ -620,6 +649,37 @@ public final class Payloads {
 
         public static TreeViewer decode(FriendlyByteBuf buf) {
             return new TreeViewer(buf.readUUID(), buf.readBoolean(), buf.readUtf());
+        }
+    }
+
+    private static void writePoint(FriendlyByteBuf buf, Vec3 point) {
+        buf.writeDouble(point.x);
+        buf.writeDouble(point.y);
+        buf.writeDouble(point.z);
+    }
+
+    private static Vec3 readPoint(FriendlyByteBuf buf) {
+        return new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble());
+    }
+
+    public record RageBurst(Vec3 center) {
+        public void encode(FriendlyByteBuf buf) {
+            writePoint(buf, center);
+        }
+
+        public static RageBurst decode(FriendlyByteBuf buf) {
+            return new RageBurst(readPoint(buf));
+        }
+    }
+
+    public record RicochetTrail(Vec3 start, Vec3 end) {
+        public void encode(FriendlyByteBuf buf) {
+            writePoint(buf, start);
+            writePoint(buf, end);
+        }
+
+        public static RicochetTrail decode(FriendlyByteBuf buf) {
+            return new RicochetTrail(readPoint(buf), readPoint(buf));
         }
     }
 

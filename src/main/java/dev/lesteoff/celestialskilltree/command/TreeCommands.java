@@ -12,10 +12,10 @@ import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.server.SkillService;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -47,6 +47,24 @@ final class TreeCommands {
         source.getServer().getPlayerList().getPlayers().forEach(SkillService::resync);
         int nodes = SkillTreeManager.graph().map(graph -> graph.nodes().size()).orElse(0);
         source.sendSuccess(() -> Component.translatable("command.celestialskilltree.regenerated", nodes), true);
+        return SkillTreeManager.graph().isPresent() ? 1 : 0;
+    }
+
+    static int legendariesWarning(CommandContext<CommandSourceStack> context) {
+        context.getSource().sendFailure(Component.translatable("command.celestialskilltree.legendaries_warning"));
+        return 0;
+    }
+
+    static int addLegendaries(CommandContext<CommandSourceStack> context) {
+        CommandSourceStack source = context.getSource();
+        if (refusedByDefaultTree(source)) {
+            return 0;
+        }
+        WorldSkillData.of(source.getServer()).setTreeExtras(true);
+        GeneratedTree.generateFor(source.getServer());
+        source.getServer().getPlayerList().getPlayers().forEach(SkillService::resync);
+        int nodes = SkillTreeManager.graph().map(graph -> graph.nodes().size()).orElse(0);
+        source.sendSuccess(() -> Component.translatable("command.celestialskilltree.legendaries_added", nodes), true);
         return SkillTreeManager.graph().isPresent() ? 1 : 0;
     }
 
