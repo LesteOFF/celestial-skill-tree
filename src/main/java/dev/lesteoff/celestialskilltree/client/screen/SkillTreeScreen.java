@@ -38,6 +38,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -145,6 +146,8 @@ public final class SkillTreeScreen extends Screen {
     private StatsSheet statsCache;
     private List<Object> statsKey = List.of();
     private long statsAt;
+    private List<Component> panelLines = List.of();
+    private List<Object> panelKey = List.of();
     final PendingSelection pending = new PendingSelection();
     private final Set<String> searchHits = new LinkedHashSet<>();
     private final PanelRenderer panelRenderer = new PanelRenderer();
@@ -268,6 +271,10 @@ public final class SkillTreeScreen extends Screen {
             camera.centerOn(centerX, centerY);
         }
         hud.update(pending, nodeStates);
+    }
+
+    @Override
+    protected void setInitialFocus() {
     }
 
     private void requestSyncOnce() {
@@ -1149,7 +1156,7 @@ public final class SkillTreeScreen extends Screen {
             statsRenderer.resetScroll();
             return;
         }
-        if (panel == Panel.REFUND && !refundStillValid()) {
+        if (panel == Panel.REFUND && !refundStillValid() || panel == Panel.DEPENDENTS && !dependentsStillValid()) {
             panel = Panel.NONE;
             return;
         }
@@ -1165,6 +1172,10 @@ public final class SkillTreeScreen extends Screen {
                 && graph().contains(refundOf);
     }
 
+    private boolean dependentsStillValid() {
+        return pending.contains(dependentsOf) && graph().contains(dependentsOf) && dependents.stream().allMatch(graph()::contains);
+    }
+
     StatsSheet statsSheet() {
         List<Object> key = List.of(playerState().stateRevision(), pending.request(), nodeStates);
         long now = Util.getMillis();
@@ -1177,20 +1188,38 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private PanelRenderer.View panelView() {
-        Payloads.Economy economy = ClientSkillState.economy();
+        List<Component> lines = panelLines();
         return switch (panel) {
-            case RESET -> modal(PanelContents.reset(graph(), playerState(), economy),
-                    new PanelRenderer.Action(text("reset.confirm"), this::sendResetIfIdle, true));
-            case REFUND -> modal(PanelContents.refund(graph(), playerState(), refundPlan, economy),
-                    new PanelRenderer.Action(text("refund.confirm"), this::sendRefund, true));
-            case DISCARD -> new PanelRenderer.View(PanelContents.discard(pending.request().size(), nodeStates.pendingCost()), List.of(
+            case RESET -> modal(lines, new PanelRenderer.Action(text("reset.confirm"), this::sendResetIfIdle, true));
+            case REFUND -> modal(lines, new PanelRenderer.Action(text("refund.confirm"), this::sendRefund, true));
+            case DISCARD -> new PanelRenderer.View(lines, List.of(
                     new PanelRenderer.Action(text("discard.discard"), this::discardAndClose, true),
                     new PanelRenderer.Action(text("discard.keep"), this::closePanel, false)));
-            case DEPENDENTS -> modal(PanelContents.dependents(graph(), dependentsOf, dependents),
-                    new PanelRenderer.Action(text("dependents.remove"), this::removeDependentChain, true));
-            case HELP -> new PanelRenderer.View(PanelContents.help(),
-                    List.of(new PanelRenderer.Action(text("close"), this::closePanel, false)));
+            case DEPENDENTS -> modal(lines, new PanelRenderer.Action(text("dependents.remove"), this::removeDependentChain, true));
+            case HELP -> new PanelRenderer.View(lines, List.of(new PanelRenderer.Action(text("close"), this::closePanel, false)));
             case STATS, NONE -> throw new IllegalStateException("no text panel is open");
+        };
+    }
+
+    List<Component> panelLines() {
+        List<Object> key = Arrays.asList(panel, refundOf, dependentsOf, pending.request(), nodeStates, playerState().stateRevision(),
+                ClientSkillState.graphRevision(), ClientSkillState.economy(), ClientSkillState.worldRules().skyEvent());
+        if (!key.equals(panelKey)) {
+            panelLines = writePanelLines();
+            panelKey = key;
+        }
+        return panelLines;
+    }
+
+    private List<Component> writePanelLines() {
+        Payloads.Economy economy = ClientSkillState.economy();
+        return switch (panel) {
+            case RESET -> PanelContents.reset(graph(), playerState(), economy);
+            case REFUND -> PanelContents.refund(graph(), playerState(), refundPlan, economy);
+            case DISCARD -> PanelContents.discard(pending.request().size(), nodeStates.pendingCost());
+            case DEPENDENTS -> PanelContents.dependents(graph(), dependentsOf, dependents);
+            case HELP -> PanelContents.help();
+            case STATS, NONE -> List.of();
         };
     }
 
