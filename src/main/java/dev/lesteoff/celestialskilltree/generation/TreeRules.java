@@ -1,7 +1,16 @@
 package dev.lesteoff.celestialskilltree.generation;
 
 public record TreeRules(int nodesPerClass, int maxClasses, int minThemesForOwnClass, int maxCopiesPerSkill, boolean varyBySeed,
-                        boolean portals) {
+                        boolean portals, int maxSpecializedCopies) {
+    public TreeRules(int nodesPerClass, int maxClasses, int minThemesForOwnClass, int maxCopiesPerSkill, boolean varyBySeed,
+                     boolean portals) {
+        this(nodesPerClass, maxClasses, minThemesForOwnClass, maxCopiesPerSkill, varyBySeed, portals, specializedLimit(maxCopiesPerSkill));
+    }
+
+    static int specializedLimit(int common) {
+        return common == 5 ? 7 : common;
+    }
+
     public static final int MIN_NODES_PER_CLASS = 12;
     public static final int MAX_NODES_PER_CLASS = 170;
     public static final int DEFAULT_NODES_PER_CLASS = 100;

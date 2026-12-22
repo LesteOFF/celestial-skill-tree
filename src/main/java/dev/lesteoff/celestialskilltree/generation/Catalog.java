@@ -6,7 +6,13 @@ import java.util.Map;
 
 public record Catalog(Map<String, ClassDefinition> classes, Map<String, ThemeDefinition> themes,
                       Map<String, KeystoneDefinition> keystones, Map<String, LegendaryDefinition> legendaries,
-                      TreeRules rules) {
+                      TreeRules rules, Map<String, SpecializationProfile> specializations) {
+    public Catalog(Map<String, ClassDefinition> classes, Map<String, ThemeDefinition> themes,
+                   Map<String, KeystoneDefinition> keystones, Map<String, LegendaryDefinition> legendaries,
+                   TreeRules rules) {
+        this(classes, themes, keystones, legendaries, rules, Map.of());
+    }
+
     public List<ThemeDefinition> themesOf(String classId) {
         return themes.values().stream().filter(theme -> theme.classId().equals(classId)).toList();
     }

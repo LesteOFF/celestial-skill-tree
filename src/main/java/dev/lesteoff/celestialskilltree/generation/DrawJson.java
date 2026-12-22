@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.generation.StarDraw.StarBonus;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw.ClassDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw.Placement;
@@ -24,6 +25,7 @@ public final class DrawJson {
     private static final String LEGENDARIES = "legendaries";
     private static final String SHORTCUT_CLASS = "shortcut_class";
     private static final String STAR = "star";
+    private static final String SPECIALIZATIONS = "specializations";
     private static final String ATTRIBUTE = "attribute";
     private static final String PERCENT = "percent";
 
@@ -41,6 +43,17 @@ public final class DrawJson {
         json.add(CLASSES, classes);
         draw.shortcutClass().ifPresent(shortcut -> json.addProperty(SHORTCUT_CLASS, shortcut));
         draw.star().ifPresent(star -> json.add(STAR, writeStar(star)));
+        if (!draw.specializations().isEmpty()) {
+            JsonObject profiles = new JsonObject();
+            new java.util.TreeMap<>(draw.specializations()).forEach((id, profile) -> {
+                JsonObject entry = new JsonObject();
+                entry.addProperty("profile", profile.profileId());
+                entry.add("themes", ids(profile.themes()));
+                entry.add("notables", ids(profile.notables()));
+                profiles.add(id, entry);
+            });
+            json.add(SPECIALIZATIONS, profiles);
+        }
         return json.toString();
     }
 
@@ -59,10 +72,35 @@ public final class DrawJson {
                     ? Optional.of(json.get(SHORTCUT_CLASS).getAsString()) : Optional.empty();
             Optional<StarDraw> star = json.has(STAR) && json.get(STAR).isJsonArray()
                     ? Optional.of(readStar(json.getAsJsonArray(STAR))) : Optional.empty();
-            return new Read(new TreeDraw(List.copyOf(classes), shortcut, star), false);
+            return new Read(new TreeDraw(List.copyOf(classes), shortcut, star, profiles(json)), false);
         } catch (RuntimeException unreadable) {
             return new Read(TreeDraw.EMPTY, true);
         }
+    }
+
+    private static JsonArray ids(List<String> ids) {
+        JsonArray array = new JsonArray();
+        ids.forEach(array::add);
+        return array;
+    }
+
+    private static Map<String, SpecializationDraw> profiles(JsonObject json) {
+        if (!json.has(SPECIALIZATIONS) || !json.get(SPECIALIZATIONS).isJsonObject()) return Map.of();
+        Map<String, SpecializationDraw> result = new LinkedHashMap<>();
+        json.getAsJsonObject(SPECIALIZATIONS).entrySet().forEach(entry -> {
+            try {
+                JsonObject value = entry.getValue().getAsJsonObject();
+                String id = value.get("profile").getAsString();
+                var themes = SpecializationParser.ids(value.get("themes"));
+                var notables = SpecializationParser.ids(value.get("notables"));
+                if (Ids.isValid(entry.getKey()) && Ids.isValid(id) && themes.stream().distinct().count() >= 3) {
+                    result.put(entry.getKey(), new SpecializationDraw(id, themes, notables));
+                }
+            } catch (RuntimeException invalid) {
+                return;
+            }
+        });
+        return Map.copyOf(result);
     }
 
     private static JsonObject write(ClassDraw drawn) {

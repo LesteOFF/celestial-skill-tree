@@ -44,6 +44,12 @@ final class RealTree {
         return TreeGenerator.generate(TREE, catalog, seed, previous, TreeLimits.NONE, layout);
     }
 
+    static TreeGenerator.Result reference(Catalog catalog, long seed, boolean specialized,
+                                          java.util.function.UnaryOperator<SkillGraphSnapshot> price) {
+        return TreeGenerator.generate(TREE, catalog, seed, TreeDraw.EMPTY, TreeLimits.NONE, TreeLayout.SEEDED,
+                new dev.lesteoff.celestialskilltree.generation.TreeExtras(true, true, specialized), price);
+    }
+
     static SkillGraphSnapshot graph(Catalog catalog, long seed) {
         TreeGenerator.Result result = generate(catalog, seed, TreeDraw.EMPTY);
         return result.graph().orElseThrow(() -> new IllegalStateException("generation failed: " + result.report().errors()));

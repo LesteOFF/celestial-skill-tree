@@ -20,6 +20,7 @@ public final class GameTestSelection {
     private static final Map<String, List<Class<?>>> GROUPS = Map.ofEntries(
             Map.entry("skill", List.of(SkillGameTests.class, MirrorGameTests.class)),
             Map.entry("combat", List.of(AttributeGameTests.class, AttunementGameTests.class)),
+            Map.entry("specialization", List.of(SpecializationWorldGameTests.class, SpecializationCatalogGameTests.class, SpecializationDrawGameTests.class)),
             Map.entry("api", List.of(ApiEventGameTests.class)),
             Map.entry("integration", List.of(IntegrationGameTests.class, ModularGearGameTests.class)),
             Map.entry("colonist", List.of(ColonistGameTests.class)),
@@ -30,6 +31,7 @@ public final class GameTestSelection {
             Map.entry("layout", List.of(LayoutGameTests.class, LayoutOverrideGameTests.class,
                     LegacyLayoutGameTests.class, TreeSizeGameTests.class)),
             Map.entry("shape", List.of(RealLayoutGameTests.class, ShapeGameTests.class, TreeDrawGameTests.class)),
+            Map.entry("bridges", List.of(BridgeGameTests.class, BridgeRouteGameTests.class)),
             Map.entry("seed", List.of(SeedLayoutGameTests.class, SeedHighlightsGameTests.class)),
             Map.entry("world", List.of(WorldGameTests.class, SkyCompatGameTests.class)),
             Map.entry("lang", List.of(LangGameTests.class)),

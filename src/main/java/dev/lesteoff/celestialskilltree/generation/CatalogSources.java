@@ -14,7 +14,13 @@ import java.util.function.Predicate;
 
 public record CatalogSources(Map<String, JsonElement> classes, Map<String, JsonElement> themes,
                              Map<String, JsonElement> keystones, Map<String, JsonElement> legendaries,
-                             Optional<JsonElement> rules, Set<String> classesWithoutTheirMods) {
+                             Optional<JsonElement> rules, Set<String> classesWithoutTheirMods, Map<String, JsonElement> specializations) {
+    public CatalogSources(Map<String, JsonElement> classes, Map<String, JsonElement> themes,
+                          Map<String, JsonElement> keystones, Map<String, JsonElement> legendaries,
+                          Optional<JsonElement> rules, Set<String> classesWithoutTheirMods) {
+        this(classes, themes, keystones, legendaries, rules, classesWithoutTheirMods, Map.of());
+    }
+
     private static final String NOTABLES = "notables";
 
     public CatalogSources(Map<String, JsonElement> classes, Map<String, JsonElement> themes,
@@ -34,7 +40,7 @@ public record CatalogSources(Map<String, JsonElement> classes, Map<String, JsonE
         missing.removeAll(availableClasses.keySet());
         missing.addAll(classesWithoutTheirMods);
         return new CatalogSources(availableClasses, availableThemes(isModLoaded), available(keystones, isModLoaded),
-                available(legendaries, isModLoaded), rules, missing);
+                available(legendaries, isModLoaded), rules, missing, available(specializations, isModLoaded));
     }
 
     private Map<String, JsonElement> availableThemes(Predicate<String> isModLoaded) {

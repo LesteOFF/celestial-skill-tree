@@ -2,11 +2,16 @@
 
 ## [2.2.0]
 
-Each world now draws its own legendary skills, and there is a Star of World at the center of the tree. The icons on
-the tree and community screens have new art, and most of them now move.
+Your world's seed now picks legendary skills and can give each sector a specialization. The Star of World sits
+at the center of the tree. We also redrew the icons on the tree and community screens and animated most of them.
 
 ### Highlights
 
+- In one world, Farmer might specialize in cooking and put a notable like Kitchen Lore within reach early on.
+  In another, you might find more fishing skills along the way. Hover over a sector's starting node to see
+  its specialization, if it has one. The matching skills light up while you hover.
+- Everyone in the same world sees the same specializations. You can still follow other paths, and each skill
+  gives the same bonus as before.
 - There are 48 legendary skills, 6 per sector. Your world's seed picks one for each sector and puts it at the outer tip
   of that sector. A legendary costs 5 points and does something no other skill does. It links to every keystone in its
   sector and unlocks once you own them all. Where two keystones exclude each other, owning either one is enough.
@@ -21,6 +26,11 @@ the tree and community screens have new art, and most of them now move.
 
 ### New
 
+- The 26 specializations are defined in `data/<namespace>/skill_specializations/<sector>/<profile>.json`.
+  Pack authors can choose which themes and notables belong to each profile. Farmer uses `colonist` in file paths
+  and IDs.
+- The default limits are 5 copies per common skill and 7 for skills in the sector's specialization. If you change
+  `max_copies_per_skill`, that limit applies to both unless you also set `max_specialized_copies`.
 - The server owner can use `/celestialskilltree legendaries` to add legendaries and the Star of World to a world made
   before this version. The rest of its tree stays as it was. Add `confirm` to apply it.
 - In the server config, `enabled` under `[legendaries]` can turn legendary skills off. Players get back the ones they
@@ -37,8 +47,11 @@ the tree and community screens have new art, and most of them now move.
 - Icons now stay inside their frames when you zoom far out. Portals are drawn smaller, the same size as a sector's
   starting node.
 - Legendary skills have their own cyan tooltip, with a larger medallion and a small constellation across the top.
-- New worlds now use the seed to shuffle the sector order, black hole positions and portals. Existing worlds keep their
-  tree unless you run `/celestialskilltree regenerate confirm`.
+- New worlds use the seed to shuffle the sector order, black hole positions and portals. Existing worlds keep their
+  trees and purchases. To generate a new tree with specializations, run `/celestialskilltree regenerate confirm`.
+- The tree makes room for each available skill before adding extra copies of favored skills. If there are more
+  slots than the copy limits allow, the tree spreads the extras as evenly as it can, giving favored skills first pick.
+  Reloading a data pack keeps the saved layout. Hand-built trees and layouts with pinned nodes stay as you made them.
 - We redrew 17 icons: the three sky tabs and their lock, the side buttons, the four filters, search and the skill point.
 - Community stars have a new icon, a five-point gold star. It replaces the skill point icon on the community screen's
   star button, star counter and donation bar.
@@ -369,7 +382,7 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - Relic experience from Relics 0.12 shares XP with the player again. Relics moved its experience event, so the
   integration switched itself off at startup. Older Relics versions still work.
 
-### Development
+### Local testing
 
 - `./gradlew runClient -Pmedia` records the pictures and GIFs of the mod page: a star shower, an eclipse over a
   village, a Constellated monster, the chart zooming out and a route being confirmed. `-Pshaders` adds Iris and

@@ -45,6 +45,25 @@ public final class PathFinder {
         Set<String> blocked = blockedByExclusiveChoices(graph, held);
         blocked.addAll(sealedOrUndiscovered(graph, state, pending));
         Map<String, String> previous = cheapestPaths(graph, held, blocked, target, costs);
+        return resolve(graph, state, pending, held, costs, previous, target);
+    }
+
+    public static Map<String, Integer> validCosts(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> targets) {
+        Set<String> held = state.allocations().keySet();
+        Map<String, Integer> costs = new HashMap<>();
+        Set<String> blocked = blockedByExclusiveChoices(graph, held);
+        blocked.addAll(sealedOrUndiscovered(graph, state, List.of()));
+        Map<String, String> previous = cheapestPaths(graph, held, blocked, null, costs);
+        Map<String, Integer> valid = new HashMap<>();
+        for (String target : graph.canonical(targets)) {
+            resolve(graph, state, List.of(), held, costs, previous, target).filter(Route::valid)
+                    .ifPresent(route -> valid.put(target, route.cost()));
+        }
+        return valid;
+    }
+
+    private static Optional<Route> resolve(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
+                                           Set<String> held, Map<String, Integer> costs, Map<String, String> previous, String target) {
         if (!costs.containsKey(target)) {
             return Optional.empty();
         }

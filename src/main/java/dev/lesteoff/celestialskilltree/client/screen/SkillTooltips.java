@@ -137,6 +137,14 @@ public final class SkillTooltips {
         SkillNodeDefinition node = subject.node();
         List<Row> rows = new ArrayList<>();
         boolean written = !node.descriptionKey().isEmpty();
+        if (node.isRoot()) {
+            subject.graph().sectors().stream().filter(sector -> sector.root().equals(node.id()))
+                    .flatMap(sector -> sector.specialization().stream()).findFirst().ifPresent(profile -> {
+                        rows.add(Row.plain(GuiText.of("specialization", Component.translatable(profile.nameKey()))
+                                .withStyle(ChatFormatting.AQUA)));
+                        rows.add(Row.plain(Component.translatable(profile.descriptionKey()).withStyle(ChatFormatting.GRAY)));
+                    });
+        }
         if (written) {
             rows.add(Row.plain(Component.translatable(node.descriptionKey()).withStyle(ChatFormatting.WHITE)));
         }

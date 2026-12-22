@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:duelist",
+  "name": "specialization.celestialskilltree.duelist.acrobat",
+  "description": "specialization.celestialskilltree.duelist.acrobat.description",
+  "themes": [
+    "celestialskilltree:duelist/nimble",
+    "celestialskilltree:duelist/acrobat",
+    "celestialskilltree:duelist/light_step",
+    "celestialskilltree:duelist/cats_landing",
+    "celestialskilltree:duelist/running_strike"
+  ]
+}

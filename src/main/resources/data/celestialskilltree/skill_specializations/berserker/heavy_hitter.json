@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:berserker",
+  "name": "specialization.celestialskilltree.berserker.heavy_hitter",
+  "description": "specialization.celestialskilltree.berserker.heavy_hitter.description",
+  "themes": [
+    "celestialskilltree:berserker/heavy_swing",
+    "celestialskilltree:berserker/heavy_grip",
+    "celestialskilltree:berserker/brute_force",
+    "celestialskilltree:berserker/momentum"
+  ]
+}

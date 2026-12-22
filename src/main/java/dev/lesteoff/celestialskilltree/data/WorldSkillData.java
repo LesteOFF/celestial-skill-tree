@@ -32,12 +32,18 @@ public final class WorldSkillData extends SavedData {
     private static final String TREE_DRAW = "tree_draw";
     private static final String TREE_LAYOUT = "tree_layout";
     private static final String TREE_EXTRAS = "tree_extras";
+    private static final String TREE_SPECIALIZATIONS = "tree_specializations";
+    private static final String TREE_BRIDGE_VERSION = "tree_bridge_version";
     private static final String TREE_ORIGIN = "tree_origin";
     private static final String TREE_SIZE = "tree_size";
     private static final String TREE_RINGS = "tree_rings";
     public static final int NO_LIMIT = 0;
     public static final int LEGACY_LAYOUT = 1;
     public static final int SEEDED_LAYOUT = 2;
+    public static final int BRIDGES_PENDING = -1;
+    public static final int FULL_BRIDGES = 0;
+    public static final int PAIRED_BRIDGES = 1;
+    public static final int OPEN_INNER_BRIDGES = 2;
     private static final String SKY_DAY = "sky_day";
     private static final String SKY_TIME_OF_DAY = "sky_time_of_day";
 
@@ -50,6 +56,8 @@ public final class WorldSkillData extends SavedData {
     private String treeDraw = "";
     private int treeLayout = SEEDED_LAYOUT;
     private boolean treeExtras = true;
+    private boolean treeSpecializations = true;
+    private int treeBridgeVersion = BRIDGES_PENDING;
     private TreeOrigin treeOrigin = TreeOrigin.UNDECIDED;
     private int treeSize = NO_LIMIT;
     private int treeRings = NO_LIMIT;
@@ -84,6 +92,12 @@ public final class WorldSkillData extends SavedData {
         data.treeOrigin = tag.contains(TREE_ORIGIN)
                 ? TreeOrigin.byName(tag.getString(TREE_ORIGIN)).orElseGet(() -> legacyOrigin(data.treeDraw))
                 : legacyOrigin(data.treeDraw);
+        data.treeSpecializations = tag.contains(TREE_SPECIALIZATIONS) ? tag.getBoolean(TREE_SPECIALIZATIONS)
+                : data.treeLayout == SEEDED_LAYOUT && data.treeDraw.isEmpty() && data.treeOrigin == TreeOrigin.UNDECIDED;
+        data.treeBridgeVersion = tag.contains(TREE_BRIDGE_VERSION)
+                ? tag.getInt(TREE_BRIDGE_VERSION)
+                : (data.treeOrigin == TreeOrigin.UNDECIDED && data.treeLayout == SEEDED_LAYOUT && data.treeDraw.isEmpty()
+                        ? BRIDGES_PENDING : FULL_BRIDGES);
         data.treeSize = tag.getInt(TREE_SIZE);
         data.treeRings = tag.getInt(TREE_RINGS);
         data.skyDay = scheduledDay(tag, SKY_DAY);
@@ -132,6 +146,8 @@ public final class WorldSkillData extends SavedData {
         tag.putString(TREE_DRAW, treeDraw);
         tag.putInt(TREE_LAYOUT, treeLayout);
         tag.putBoolean(TREE_EXTRAS, treeExtras);
+        tag.putBoolean(TREE_SPECIALIZATIONS, treeSpecializations);
+        tag.putInt(TREE_BRIDGE_VERSION, treeBridgeVersion);
         tag.putString(TREE_ORIGIN, treeOrigin.serializedName());
         tag.putInt(TREE_SIZE, treeSize);
         tag.putInt(TREE_RINGS, treeRings);
@@ -215,12 +231,30 @@ public final class WorldSkillData extends SavedData {
         setDirty();
     }
 
+    public boolean treeSpecializations() {
+        return treeSpecializations;
+    }
+
+    public void setTreeSpecializations(boolean enabled) {
+        treeSpecializations = enabled;
+        setDirty();
+    }
+
     public boolean treeExtras() {
         return treeExtras;
     }
 
     public void setTreeExtras(boolean enabled) {
         treeExtras = enabled;
+        setDirty();
+    }
+
+    public int bridgeVersion() {
+        return treeBridgeVersion;
+    }
+
+    public void setBridgeVersion(int version) {
+        treeBridgeVersion = version;
         setDirty();
     }
 

@@ -103,6 +103,9 @@ public final class ShortQa {
 
     static QaScript plan() {
         String scene = System.getProperty("celestialskilltree.short");
+        if (WikiClips.SCENE.equals(scene)) {
+            return WikiClips.plan();
+        }
         if ("constellations".equals(scene)) {
             return ConstellationQa.plan();
         }

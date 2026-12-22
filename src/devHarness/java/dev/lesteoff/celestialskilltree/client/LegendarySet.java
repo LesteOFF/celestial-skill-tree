@@ -46,6 +46,10 @@ record LegendarySet(ServerLevel level, BlockPos origin, Random random) {
         fill(-1, 6, 7, 1, 6, 7, "stone_bricks");
     }
 
+    void openCameraSide() {
+        fill(-8, 0, -8, -3, 8, 8, "air");
+    }
+
     void grove() {
         for (int z = -6; z <= 20; z++) {
             for (int x = -10; x <= 10; x++) {
@@ -102,6 +106,72 @@ record LegendarySet(ServerLevel level, BlockPos origin, Random random) {
         }
         fill(-3, 1, 12, -2, 2, 12, "glass");
         fill(2, 1, 12, 3, 2, 12, "glass");
+    }
+
+    void meadow() {
+        for (int x = -10; x <= 10; x++) {
+            for (int z = -10; z <= 14; z++) {
+                if (random.nextInt(5) == 0) {
+                    block(x, 0, z, random.nextInt(4) == 0 ? "dandelion" : "short_grass");
+                }
+            }
+        }
+        fill(-2, 0, -2, 2, 0, 4, "air");
+        for (int side : new int[]{-1, 1}) {
+            fill(side*9, 0, -10, side*9, 0, 14, "oak_fence");
+            fill(6*side, 0, 11, 7*side, 1, 12, "hay_block");
+        }
+        tree(12, 6);
+        tree(12, -6);
+        fill(-9, 0, 14, 9, 0, 14, "oak_fence");
+    }
+
+    void archeryRange() {
+        for (int z = -13; z <= 23; z++) {
+            for (int x = -10; x <= 8; x++) {
+                if (Math.abs(x) < 1.6 + random.nextDouble()) {
+                    block(x, -1, z, random.nextBoolean() ? "dirt_path" : "coarse_dirt");
+                } else if (random.nextInt(5) == 0) {
+                    block(x, 0, z, random.nextInt(3) == 0 ? "pink_petals[flower_amount=4]" : "short_grass");
+                }
+            }
+        }
+        fill(8, 0, -13, 8, 0, 23, "oak_fence");
+        for (int z = -8; z <= 22; z += 6) {
+            tree(12 + random.nextInt(2), z);
+        }
+        fill(4, 0, 22, 6, 1, 23, "hay_block");
+        fill(-6, 0, 22, -4, 1, 23, "hay_block");
+    }
+
+    static void field(ServerLevel level, BlockPos origin) {
+        LegendarySet set = new LegendarySet(level, origin);
+        set.fill(-7, 0, -7, 7, 0, 7, "air");
+        set.fill(-7, -1, -7, 7, -1, 7, "farmland[moisture=7]");
+        set.fill(-7, 0, -7, 7, 0, 7, "wheat[age=4]");
+        set.block(0, 0, 0, "air");
+        set.block(0, 0, 1, "wheat[age=7]");
+    }
+
+    void mine(boolean lit) {
+        fill(-9, -3, -9, 9, 8, 9, "deepslate");
+        for (int ore = 0; ore < 260; ore++) {
+            block(random.nextInt(19) - 9, random.nextInt(9) - 2, random.nextInt(19) - 9, switch (random.nextInt(4)) {
+                case 0 -> "deepslate_gold_ore";
+                case 1 -> "deepslate_diamond_ore";
+                case 2 -> "deepslate_iron_ore";
+                default -> "tuff";
+            });
+        }
+        fill(-7, 0, -7, 7, 5, 1, "air");
+        fill(-2, 0, 2, 2, 2, 5, "stone");
+        fill(-7, -1, -7, 7, -1, 1, "cobbled_deepslate");
+        fill(3, 0, 1, 3, 4, 1, "stripped_spruce_log[axis=y]");
+        block(4, 0, 0, "lantern");
+        block(5, 0, -3, "lantern");
+        if (lit) {
+            fill(-5, 3, -4, 5, 3, 1, "light[level=15]");
+        }
     }
 
     private void block(int x, int y, int z, String state) {

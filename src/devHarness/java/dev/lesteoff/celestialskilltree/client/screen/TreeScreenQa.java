@@ -121,6 +121,48 @@ public final class TreeScreenQa {
         return screen.pending.nodes().size() + " node(s), " + screen.nodeStates.pendingCost() + " point(s)";
     }
 
+    public static List<String> pendingNodes(SkillTreeScreen screen) {
+        screen.refreshStatesIfDirty();
+        return List.copyOf(screen.pending.nodes());
+    }
+
+    public static String nodeState(SkillTreeScreen screen, String nodeId) {
+        screen.refreshStatesIfDirty();
+        return screen.nodeStates.of(nodeId).name();
+    }
+
+    public static void clickNode(SkillTreeScreen screen, String nodeId) {
+        zoom(screen, 1.2, nodeId);
+        screen.refreshStatesIfDirty();
+        ClientSkillState.graph().flatMap(graph -> graph.node(nodeId)).ifPresent(node -> {
+            double x = screen.camera.toScreenX(node.position().x());
+            double y = screen.camera.toScreenY(node.position().y());
+            screen.simulatedMouseX = x;
+            screen.simulatedMouseY = y;
+            screen.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+            screen.mouseReleased(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        });
+    }
+
+    public static void addSuggestedRoute(SkillTreeScreen screen, String nodeId) {
+        screen.refreshStatesIfDirty();
+        screen.toggle(nodeId, true);
+        screen.refreshStatesIfDirty();
+    }
+
+    public static void framePair(SkillTreeScreen screen, String firstId, String secondId, double zoom) {
+        screen.cameraPlaced = true;
+        screen.camera.zoom = zoom;
+        ClientSkillState.graph().ifPresent(graph -> {
+            var a = graph.nodes().get(firstId);
+            var b = graph.nodes().get(secondId);
+            if (a != null && b != null) {
+                screen.camera.centerOn((a.position().x() + b.position().x()) / 2.0,
+                        (a.position().y() + b.position().y()) / 2.0);
+            }
+        });
+    }
+
     public static List<String> statsText(SkillTreeScreen screen) {
         screen.refreshStatesIfDirty();
         StatsSheet sheet = screen.statsSheet();

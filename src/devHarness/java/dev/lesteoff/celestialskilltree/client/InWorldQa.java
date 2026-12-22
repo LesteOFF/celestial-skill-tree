@@ -43,7 +43,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 final class InWorldQa {
-    private static final String WORLD = "celestialskilltree_qa";
+    static final String WORLD = "celestialskilltree_qa";
     private static final long WORLD_SEED = 20261006L;
     private static final String SHOT_PREFIX = "celestialskilltree_qa_ingame_";
     private static final String SHOT_SUFFIX = "_1280x720.png";
@@ -258,6 +258,7 @@ final class InWorldQa {
         QaCategory.SKY.includeInOwnFolder(script, this::addSkySteps);
         QaCategory.EDITOR.includeInOwnFolder(script, this::addEditorSteps);
         QaCategory.LEGENDARY.includeInOwnFolder(script, this::addLegendarySteps);
+        QaCategory.BRIDGES.includeInOwnFolder(script, () -> BridgeQa.addInWorldSteps(script));
         script.pause("let the screenshots reach the disk", 2 * SETTLE_TICKS);
     }
 

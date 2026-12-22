@@ -415,6 +415,12 @@ public final class GraphRenderer {
     public static void node(SpriteBatch batch, SkillNodeDefinition node, Camera camera, NodeState state,
                             boolean affordable, boolean focused, boolean searchHit, boolean portalActive, boolean disabled,
                             Ranks ranks, Fade fade, double time) {
+        node(batch, node, camera, state, affordable, focused, searchHit, portalActive, disabled, ranks, fade, time, false);
+    }
+
+    public static void node(SpriteBatch batch, SkillNodeDefinition node, Camera camera, NodeState state,
+                            boolean affordable, boolean focused, boolean searchHit, boolean portalActive, boolean disabled,
+                            Ranks ranks, Fade fade, double time, boolean favored) {
         double x = camera.toScreenX(node.position().x());
         double y = camera.toScreenY(node.position().y());
         double radius = screenRadius(node, camera) * fade.at(x, y);
@@ -458,6 +464,10 @@ public final class GraphRenderer {
         drawStateMark(batch, node, state, x, y, radius, time);
         if (detailed && ranks.shown()) {
             drawRankPips(batch, ranks, x, y, radius);
+        }
+        if (favored) {
+            batch.add(SpriteBatch.Layer.FRONT, frameTex("ring"), x, y, Math.max(2.5, radius * 1.38), 0,
+                    0.34f, 1f, 1f, 1f);
         }
         if (searchHit) {
             batch.add(SpriteBatch.Layer.FRONT, frameTex("ring"), x, y, radius * 1.25);

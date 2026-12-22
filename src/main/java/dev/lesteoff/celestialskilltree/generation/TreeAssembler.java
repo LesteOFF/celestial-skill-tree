@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.graph.NodeTraits;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.Requirements;
 import dev.lesteoff.celestialskilltree.graph.Sector;
+import dev.lesteoff.celestialskilltree.graph.SectorSpecialization;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
@@ -72,6 +73,10 @@ public final class TreeAssembler {
     }
 
     static Assembled assemble(String treeId, List<ClassPool> pools, TreeShape shape, TreeDraw draw, ValidationReport report) {
+        return assemble(treeId, pools, shape, draw, report, null);
+    }
+
+    static Assembled assemble(String treeId, List<ClassPool> pools, TreeShape shape, TreeDraw draw, ValidationReport report, Catalog catalog) {
         TreeAssembler assembler = new TreeAssembler(treeId, report);
         List<Sector> sectors = new ArrayList<>();
         for (ClassShape classShape : shape.classes()) {
@@ -79,7 +84,8 @@ public final class TreeAssembler {
             String classId = pool.definition().id();
             boolean shortcut = draw.shortcutClass().filter(classId::equals).isPresent();
             assembler.addClass(pool, classShape, draw.of(classId).orElseThrow(), shortcut);
-            sectors.add(new Sector(classId, classId + CatalogEntryParser.HUB_SUFFIX, pool.definition().name()));
+            sectors.add(new Sector(classId, classId + CatalogEntryParser.HUB_SUFFIX, pool.definition().name(),
+                    assembler.specialization(pool, draw.specializations().get(classId), catalog)));
         }
         List<HiddenSection.Placement> hidden = HiddenSection.place(pools, shape);
         hidden.forEach(placement -> assembler.addHidden(pools.get(placement.owner().index()).definition().id(), placement));
@@ -93,6 +99,25 @@ public final class TreeAssembler {
         List<SkillConnection> connections = new ArrayList<>(shape.links().stream().map(assembler::connection).toList());
         connections.addAll(assembler.extraConnections);
         return new Assembled(List.copyOf(assembler.nodes), List.copyOf(connections), List.copyOf(sectors), assembler.groups());
+    }
+
+    private Optional<SectorSpecialization> specialization(ClassPool pool, SpecializationDraw saved, Catalog catalog) {
+        if (saved == null || catalog == null) return Optional.empty();
+        return SpecializationPicker.eligible(pool, catalog).stream()
+                .filter(profile -> profile.id().equals(saved.profileId()) && profile.themes().containsAll(saved.themes())
+                        && profile.notables().orElseThrow().containsAll(saved.notables())
+                        && (!profile.requiresNotable() || !saved.notables().isEmpty()))
+                .findFirst().flatMap(profile -> {
+                    var notables = SpecializationMetrics.notableIds(saved.notables());
+                    var selected = nodes.stream().filter(node -> node.sector().equals(profile.classId()))
+                            .filter(node -> node.type() == NodeType.MINOR && saved.themes().contains(node.cluster())
+                                    || node.type() == NodeType.NOTABLE && notables.contains(node.id())).toList();
+                    if (selected.stream().filter(node -> node.type() == NodeType.MINOR).map(SkillNodeDefinition::cluster)
+                            .distinct().count() != saved.themes().size()) return Optional.empty();
+                    var ids = selected.stream().map(SkillNodeDefinition::id).sorted().toList();
+                    return ids.containsAll(notables)
+                            ? Optional.of(new SectorSpecialization(profile.nameKey(), profile.descriptionKey(), ids)) : Optional.empty();
+                });
     }
 
     private void addClass(ClassPool pool, ClassShape shape, ClassDraw draw, boolean shortcut) {
@@ -159,7 +184,7 @@ public final class TreeAssembler {
         return best;
     }
 
-    private static Slot shortcutInnerSlot(ClassShape shape, ClassDraw draw) {
+    static Slot shortcutInnerSlot(ClassShape shape, ClassDraw draw) {
         List<Slot> inner = shape.inner();
         if (inner.isEmpty()) {
             return null;
