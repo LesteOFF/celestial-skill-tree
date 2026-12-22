@@ -62,6 +62,16 @@ at the center of the tree. We also redrew the icons on the tree and community sc
   that uses one of them as a skill icon needs a different path, and a resource pack that replaces them can drop those
   files.
 
+### Fixed
+
+- Your skills, skill points and birth sign now stay after you die in modpacks where they were being reset. The reset
+  depended on which mods were installed and the order they loaded in. Progress already lost does not come back.
+- Simply Swords weapons get the right weapon bonuses on versions older than 1.70. Greataxes, greathammers, claymores,
+  glaives, halberds and scythes count as heavy, and the other types count as light. Before, greataxes and greathammers
+  got no heavy weapon bonus, even with Better Combat installed. Twinblades and spears, which counted as heavy with Better
+  Combat, now count as light, the same as on 1.70.
+- 16 unique Simply Swords weapons, such as Thunderbrand and Ribboncleaver, now count as heavy as well as light.
+
 ## [2.1.7]
 
 The tree has a seventh sector, the Farmer, for players who farm, breed animals, fish and cook. Food a Farmer cooks
