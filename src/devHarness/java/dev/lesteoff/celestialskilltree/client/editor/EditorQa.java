@@ -54,6 +54,10 @@ public final class EditorQa {
         return screen().graph();
     }
 
+    public static SkillGraphSnapshot currentGraph() {
+        return graph();
+    }
+
     public static String notable() {
         SkillGraphSnapshot graph = graph();
         return graph.nodes().values().stream().filter(node -> node.type() == NodeType.NOTABLE && !node.traits().amplifiesNeighbours())
