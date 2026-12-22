@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:mage",
+  "name": "specialization.celestialskilltree.mage.mystic_guardian",
+  "description": "specialization.celestialskilltree.mage.mystic_guardian.description",
+  "themes": [
+    "celestialskilltree:mage/spell_ward",
+    "celestialskilltree:mage/ritual_warding",
+    "celestialskilltree:mage/soul_ward",
+    "celestialskilltree:mage/soul_ward_integrity"
+  ]
+}

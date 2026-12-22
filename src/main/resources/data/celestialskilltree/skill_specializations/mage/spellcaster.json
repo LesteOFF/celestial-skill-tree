@@ -1,0 +1,10 @@
+{
+  "class": "celestialskilltree:mage",
+  "name": "specialization.celestialskilltree.mage.spellcaster",
+  "description": "specialization.celestialskilltree.mage.spellcaster.description",
+  "themes": [
+    "celestialskilltree:mage/quick_casting",
+    "celestialskilltree:mage/swift_recovery",
+    "celestialskilltree:mage/battle_caster"
+  ]
+}

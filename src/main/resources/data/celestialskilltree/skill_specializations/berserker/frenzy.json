@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:berserker",
+  "name": "specialization.celestialskilltree.berserker.frenzy",
+  "description": "specialization.celestialskilltree.berserker.frenzy.description",
+  "themes": [
+    "celestialskilltree:berserker/fury",
+    "celestialskilltree:berserker/bloodlust",
+    "celestialskilltree:berserker/cornered",
+    "celestialskilltree:berserker/second_blood"
+  ]
+}
