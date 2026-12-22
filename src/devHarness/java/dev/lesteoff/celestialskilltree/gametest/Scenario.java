@@ -97,7 +97,7 @@ final class Scenario {
         after(1, next);
     }
 
-    private void after(int ticks, Runnable next) {
+    void after(int ticks, Runnable next) {
         pendingSteps++;
         helper.runAfterDelay(ticks, () -> {
             pendingSteps--;

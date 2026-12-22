@@ -62,7 +62,7 @@ final class TreeDrawer {
 
     static List<String> leftOutNotables(ClassPool pool, ClassDraw draw) {
         Set<String> placed = new HashSet<>();
-        draw.placements().values().forEach(placement -> placement.notable()
+        draw.placements().values().stream().filter(placement -> placement.role() != Role.MINOR).forEach(placement -> placement.notable()
                 .ifPresent(notable -> placed.add(placement.theme().orElse("") + "/" + notable)));
         return pool.themes().stream().flatMap(theme -> theme.notables().stream().map(notable -> theme.id() + "/" + notable.id()))
                 .filter(key -> !placed.contains(key)).sorted().toList();
@@ -110,18 +110,24 @@ final class TreeDrawer {
     }
 
     private Optional<Candidate> candidate(Placement placement) {
-        return placement.theme().flatMap(pool::theme).flatMap(theme -> placement.notable()
+        return placement.theme().filter(theme -> placement.role() != Role.MINOR).flatMap(pool::theme).flatMap(theme -> placement.notable()
                 .flatMap(id -> theme.notables().stream().filter(notable -> notable.id().equals(id)).findFirst())
                 .map(notable -> new Candidate(theme, notable, 0)));
     }
 
     private void keep(ClassDraw previous) {
-        previous.placements().forEach((key, placement) -> {
-            Slot slot = slotsByKey.get(key);
+        boolean everySlotRemains = slotsByKey.keySet().containsAll(previous.placements().keySet().stream().map(this::keyHere).toList());
+        ClassDraw saved = everySlotRemains ? previous : MinorCopies.numberedAsSaved(previous);
+        saved.placements().forEach((key, placement) -> {
+            Slot slot = slotsByKey.get(keyHere(key));
             if (slot != null && fitsSlot(slot, placement)) {
                 put(slot, placement);
             }
         });
+    }
+
+    private String keyHere(String savedKey) {
+        return shape.index() + savedKey.substring(Math.max(0, savedKey.indexOf('/')));
     }
 
     private boolean fitsSlot(Slot slot, Placement placement) {

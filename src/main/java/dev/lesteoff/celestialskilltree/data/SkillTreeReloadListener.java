@@ -138,10 +138,14 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
     }
 
     public static CatalogParser.Outcome parseCatalog(CatalogSources sources) {
+        return new CatalogParser(McKnownIds.INSTANCE).parse(withChangesFromOtherMods(sources));
+    }
+
+    public static CatalogSources withChangesFromOtherMods(CatalogSources sources) {
         Predicate<String> isModLoaded = ModList.get()::isLoaded;
         CatalogEditor editor = new CatalogEditor(sources.availableWith(isModLoaded), isModLoaded);
         SkillEvents.post(new SkillEvents.CatalogLoading(editor));
-        return new CatalogParser(McKnownIds.INSTANCE).parse(editor.sources());
+        return editor.sources();
     }
 
     private static void applyCatalog(Prepared prepared) {

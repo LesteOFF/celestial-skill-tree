@@ -3,7 +3,6 @@ package dev.lesteoff.celestialskilltree.client.editor;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Kind;
-import dev.lesteoff.celestialskilltree.editor.JsonPointer;
 import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.client.Minecraft;
@@ -15,6 +14,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.SpawnEggItem;
+
+import java.util.Optional;
 
 final class IconPreview {
     private static final int ITEM_SIZE = 16;
@@ -42,15 +43,10 @@ final class IconPreview {
         };
     }
 
-    private static java.util.Optional<String> classIcon(EditorDocument document, String classId) {
-        java.util.Optional<String> fromTree = HandTreeOperations.tree(document)
+    private static Optional<String> classIcon(EditorDocument document, String classId) {
+        return HandTreeOperations.tree(document)
                 .flatMap(tree -> tree.classes().stream().filter(c -> c.id().equals(classId)).findFirst())
                 .map(HandTree.HandClass::icon);
-        if (fromTree.isPresent()) {
-            return fromTree;
-        }
-        return HandTreeOperations.locateClass(document.files(), classId)
-                .flatMap(loc -> document.file(loc.path()).flatMap(file -> JsonPointer.string(file, "/classes/" + loc.index() + "/icon")));
     }
 
     static boolean value(GuiGraphics graphics, String raw, int x, int y) {

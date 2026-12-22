@@ -7,7 +7,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "20";
+    public static final String VERSION = "21";
 
     private NetworkSetup() {
     }
@@ -22,6 +22,7 @@ public final class NetworkSetup {
         payloadRegistrar.playToServer(Payloads.ToggleNode.TYPE, Payloads.ToggleNode.CODEC, SkillRequests::onToggle);
         payloadRegistrar.playToServer(Payloads.DonateXp.TYPE, Payloads.DonateXp.CODEC, SkillRequests::onDonate);
         payloadRegistrar.playToServer(Payloads.TreeViewing.TYPE, Payloads.TreeViewing.CODEC, TreeViewers::onViewing);
+        payloadRegistrar.playToServer(Payloads.CommunityViewing.TYPE, Payloads.CommunityViewing.CODEC, TreeViewers::onCommunityViewing);
         payloadRegistrar.playToServer(Payloads.UseBoon.TYPE, Payloads.UseBoon.CODEC, SkillRequests::onUseBoon);
         payloadRegistrar.playToServer(Payloads.EditorApply.TYPE, Payloads.EditorApply.CODEC, EditorSessions::onApply);
         payloadRegistrar.playToServer(Payloads.EditorStart.TYPE, Payloads.EditorStart.CODEC, EditorSessions::onStart);

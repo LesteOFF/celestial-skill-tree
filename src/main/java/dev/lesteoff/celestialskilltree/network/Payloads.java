@@ -5,6 +5,7 @@ import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.editor.EditorCodec;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
+import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
@@ -35,7 +36,7 @@ public final class Payloads {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, name));
     }
 
-    static final StreamCodec<ByteBuf, String> NODE_ID = ByteBufCodecs.stringUtf8(64);
+    static final StreamCodec<ByteBuf, String> NODE_ID = ByteBufCodecs.stringUtf8(GraphParser.MAX_NODE_ID);
 
     public record RequestSync(String knownFingerprint) implements CustomPacketPayload {
         public static final Type<RequestSync> TYPE = typeOf("request_sync");
@@ -232,6 +233,7 @@ public final class Payloads {
     }
 
     public record EditorReload() implements CustomPacketPayload {
+        public static final UUID REQUEST_ID = new UUID(0, 0);
         public static final Type<EditorReload> TYPE = typeOf("editor_reload");
         public static final StreamCodec<ByteBuf, EditorReload> CODEC = StreamCodec.unit(new EditorReload());
 
@@ -320,6 +322,7 @@ public final class Payloads {
     public record Community(List<StarProgress> stars, List<Patron> ranking, int ownRank, long ownTotal, long anonymousXp,
                             int patronCount) {
         public static final int MAX_RANKING = 256;
+        public static final int SHORT_RANKING = 5;
         public static final Community NONE = new Community(List.of(), List.of(), 0, 0, 0, 0);
         public static final StreamCodec<ByteBuf, Community> CODEC = StreamCodec.composite(
                 StarProgress.CODEC.apply(ByteBufCodecs.list(CommunityParser.MAX_STARS)), Community::stars,
@@ -464,6 +467,15 @@ public final class Payloads {
                 ByteBufCodecs.BOOL, TreeViewing::open, ByteBufCodecs.stringUtf8(MAX_SECTOR_KEY_LENGTH), TreeViewing::sectorKey, TreeViewing::new);
 
         public Type<TreeViewing> type() {
+            return TYPE;
+        }
+    }
+
+    public record CommunityViewing(boolean open) implements CustomPacketPayload {
+        public static final Type<CommunityViewing> TYPE = typeOf("community_viewing");
+        public static final StreamCodec<ByteBuf, CommunityViewing> CODEC = ByteBufCodecs.BOOL.map(CommunityViewing::new, CommunityViewing::open);
+
+        public Type<CommunityViewing> type() {
             return TYPE;
         }
     }

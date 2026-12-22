@@ -131,4 +131,12 @@ class CommunityProgressTest {
         assertEquals(List.of("", "Alex", "Steve"),
                 CommunityProgress.topDonors(patrons.values(), KINDLING, 3).stream().map(CommunityProgress.Patron::name).toList());
     }
+
+    @Test
+    void idsTooLongForTheNetworkAreReported() {
+        String longest = "s".repeat(64 - NS.length());
+        assertFalse(parse(longest, star(null, longest)).hasErrors());
+        assertTrue(parse(longest + "s", star(null, null)).errors().toString().contains("longer than 64"));
+        assertTrue(parse("short", star(null, longest + "s")).errors().toString().contains("longer than 64"));
+    }
 }

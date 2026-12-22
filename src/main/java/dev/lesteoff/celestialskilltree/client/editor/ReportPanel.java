@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.editor;
 
 import dev.lesteoff.celestialskilltree.client.render.Palette;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
@@ -158,7 +159,7 @@ final class ReportPanel {
     }
 
     private int fixLeft(ReportFixes.Fix fix) {
-        return left + width - PAD - 2 - EditorFonts.font().width(fix.label());
+        return left + width - PAD - 2 - Minecraft.getInstance().font.width(fix.label());
     }
 
     void scroll(double amount) {

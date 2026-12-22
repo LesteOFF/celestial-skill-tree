@@ -28,7 +28,7 @@
     {
       "type": "trigger",
       "trigger": "on_block_break",
-      "cooldown_ticks": 0,
+      "cooldown_ticks": 40,
       "action": {
         "type": "grant_experience",
         "amount": 4

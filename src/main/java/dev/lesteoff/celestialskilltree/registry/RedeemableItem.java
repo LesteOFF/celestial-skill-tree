@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.registry;
 
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
+import dev.lesteoff.celestialskilltree.effects.BossRewards;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.server.SkillService;
 import net.minecraft.ChatFormatting;
@@ -27,7 +28,7 @@ abstract class RedeemableItem extends Item {
     @Override
     public final InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        if (player instanceof ServerPlayer serverPlayer && !redeemBy(serverPlayer, stack)) {
+        if (player instanceof ServerPlayer serverPlayer && !(BossRewards.isRealPlayer(player) && redeemBy(serverPlayer, stack))) {
             return InteractionResultHolder.fail(stack);
         }
         return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());

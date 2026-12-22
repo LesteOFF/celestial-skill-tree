@@ -268,10 +268,7 @@ public final class PlayerSkillState {
 
     public void revokeForEditor(String id) {
         if (allocations.containsKey(id)) {
-            forfeit(id);
-            if (id.equals(startingRoot)) {
-                startingRoot = null;
-            }
+            refund(id);
             bumpRevision();
         }
     }

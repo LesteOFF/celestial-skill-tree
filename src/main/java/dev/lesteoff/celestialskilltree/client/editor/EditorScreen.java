@@ -2,7 +2,6 @@ package dev.lesteoff.celestialskilltree.client.editor;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
-import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.BackgroundRenderer;
@@ -65,7 +64,6 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
-import java.util.stream.Collectors;
 
 public final class EditorScreen extends Screen implements PropertyPanel.Host, ClassListPanel.Host {
     enum Tool { MOVE, LINK }
@@ -94,7 +92,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     private static final int TITLE_GAP = 6;
     private static final int COMPACT_BAR = 560;
     private static final int MIN_ZOOM_STEPS = 1;
-    private static final long APPLY_WAIT_MILLIS = 15000;
+    private static final int DRAFT_SAVE_TICKS = 60 * 20;
     private static final int SHORT_SCREEN = 300;
     private static final int NARROW_SCREEN = 600;
     private static final int ACTION_SIZE = 18;
@@ -140,9 +138,6 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     private ReportKey reportKey;
     private IconButton linkAction;
     private IconButton deleteAction;
-    private SkillGraphSnapshot editedGraph;
-    private int editedVersion = -1;
-    private Set<String> editedIds = Set.of();
     private SkillGraphSnapshot dragBase;
     private Vec2 dragShownAt;
     private SkillGraphSnapshot dragShown;
@@ -171,8 +166,8 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     private EditorPopup picker;
     private String iconPreview;
     private ContextMenu menu;
-    private UUID pendingApply;
-    private long busyUntil;
+    private UUID awaitedResult;
+    private int ticksSinceDraft;
     private Component message;
     private long messageUntil;
     boolean cameraPlaced;
@@ -205,8 +200,8 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
 
     @Override
     protected void init() {
-        font = EditorFonts.font();
         EditorState.listen(this::onStateChanged);
+        EditorState.pendingApply().ifPresent(pending -> awaitedResult = pending);
         camera.setViewport(0, 0, width, height);
         layoutTools();
         classList.init();
@@ -354,7 +349,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     void reloaded() {
-        pendingApply = null;
+        awaitedResult = null;
         classList.cancelRename();
         properties.cancelInlineNameEdit();
         cancelCurveEdit();
@@ -366,18 +361,26 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     private void onStateChanged() {
-        EditorState.lastResult().filter(result -> result.requestId().equals(pendingApply)).ifPresent(result -> {
-            flash(result.ok() ? EditorGui.text("applied") : EditorGui.text("apply_failed", result.errors().size()));
+        EditorState.lastResult().filter(result -> result.requestId().equals(awaitedResult)).ifPresent(result -> {
+            flash(resultText(result));
             if (!result.ok()) {
-                pendingApply = null;
+                awaitedResult = null;
                 report.show();
                 layoutPanels();
             }
         });
     }
 
+    private static Component resultText(Payloads.EditorResult result) {
+        if (result.ok()) {
+            return EditorGui.text("applied");
+        }
+        return result.requestId().equals(Payloads.EditorReload.REQUEST_ID) ? Component.translatable(EditorSessions.BROKEN_FILES)
+                : EditorGui.text("apply_failed", result.errors().size());
+    }
+
     private boolean busy() {
-        return pendingApply != null && Util.getMillis() < busyUntil;
+        return EditorState.pendingApply().isPresent();
     }
 
     SkillGraphSnapshot graph() {
@@ -417,6 +420,10 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         if (EditorState.document().isEmpty()) {
             onClose();
             return;
+        }
+        if (++ticksSinceDraft >= DRAFT_SAVE_TICKS) {
+            ticksSinceDraft = 0;
+            EditorState.saveDraft();
         }
         if (structuralChange) {
             structuralChange = false;
@@ -545,7 +552,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     private void renderEdited(GuiGraphics graphics, SkillGraphSnapshot graph) {
-        for (String id : editedNodes(graph)) {
+        for (String id : document().editedNodes()) {
             graph.node(id).ifPresent(node -> {
                 double radius = GraphRenderer.screenRadius(node, camera);
                 int x = (int) (camera.toScreenX(node.position().x()) - radius * 0.75) - EDITED_MARK / 2;
@@ -554,21 +561,6 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 graphics.fill(x, y, x + EDITED_MARK, y + EDITED_MARK, EditorGui.ACCENT);
             });
         }
-    }
-
-    private Set<String> editedNodes(SkillGraphSnapshot graph) {
-        if (graph != editedGraph || document().version() != editedVersion) {
-            editedGraph = graph;
-            editedVersion = document().version();
-            EditorDocument document = document();
-            Map<String, JsonObject> files = document.files();
-            editedIds = graph.nodes().values().stream().filter(node ->
-                    HandTreeOperations.locateNode(files, node.id())
-                            .map(loc -> document.changed(loc.path(), "/nodes/" + loc.index()))
-                            .orElse(false))
-                    .map(SkillNodeDefinition::id).collect(Collectors.toUnmodifiableSet());
-        }
-        return editedIds;
     }
 
     private void renderLinkBand(GuiGraphics graphics, SkillGraphSnapshot graph, int mouseX, int mouseY) {
@@ -860,7 +852,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             List<FormattedCharSequence> lines = new ArrayList<>();
             lines.add(EditorGui.readable(node.nameKey()).getVisualOrderText());
             lines.add(Component.literal(kindOf(node)).withStyle(style -> style.withColor(Palette.HEADING)).getVisualOrderText());
-            if (editedIds.contains(node.id())) {
+            if (document().editedNodes().contains(node.id())) {
                 lines.add(EditorGui.text("edited").withStyle(style -> style.withColor(Palette.GOLD)).getVisualOrderText());
             }
             lines.add(EditorGui.text("tooltip.actions").withStyle(style -> style.withColor(Palette.textDim())).getVisualOrderText());
@@ -1098,6 +1090,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         pressed = false;
         if (dragCurveHandle >= 0) {
             dragCurveHandle = -1;
+            if (moved) {
+                saveCurve();
+            }
             return true;
         }
         if (imageHandles.isDragging()) {
@@ -1282,7 +1277,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         if (nodeId == null) {
             properties.hide();
         } else {
-            HandTreeOperations.locateNode(document().files(), nodeId)
+            document().locateNode(nodeId)
                     .ifPresentOrElse(
                             loc -> properties.show(List.of(new PropertyPanel.Target(EntrySchema.NODE, loc.path(), "/nodes/" + loc.index(), nodeId))),
                             properties::hide);
@@ -1323,6 +1318,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     @Override
     public boolean keyPressed(int key, int scanCode, int modifiers) {
         if (busy()) {
+            if (key == GLFW.GLFW_KEY_ESCAPE) {
+                onClose();
+            }
             return true;
         }
         if (tour != null && key == GLFW.GLFW_KEY_ESCAPE) {
@@ -1346,11 +1344,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             return true;
         }
         if (editingCurveEdge != null) {
-            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
-                commitCurveEdit();
-                return true;
-            }
-            if (key == GLFW.GLFW_KEY_ESCAPE) {
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER || key == GLFW.GLFW_KEY_ESCAPE) {
                 cancelCurveEdit();
                 return true;
             }
@@ -1482,13 +1476,13 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         double step = hasShiftDown() ? GRID : 1;
         double dx = key == GLFW.GLFW_KEY_LEFT ? -step : key == GLFW.GLFW_KEY_RIGHT ? step : 0;
         double dy = key == GLFW.GLFW_KEY_UP ? -step : key == GLFW.GLFW_KEY_DOWN ? step : 0;
-        List<EditorOperation> moves = new ArrayList<>();
+        List<EditorOperation.MoveNode> moves = new ArrayList<>();
         for (String id : selection.ids()) {
             graph.node(id).ifPresent(node -> moves.add(new EditorOperation.MoveNode(
                     id, new Vec2(node.position().x() + dx, node.position().y() + dy))));
         }
         if (!moves.isEmpty()) {
-            apply(new EditorOperation.Batch(moves), false);
+            document().nudge(moves);
             if (inspectedNode != null) {
                 inspect(inspectedNode);
             }
@@ -1681,15 +1675,11 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         }
     }
 
-    private void commitCurveEdit() {
-        if (editingCurveEdge == null) {
-            return;
-        }
+    private void saveCurve() {
         JsonArray curve = new JsonArray();
         curve.add(HandTreeJson.serializeVec2(curveHandle1));
         curve.add(HandTreeJson.serializeVec2(curveHandle2));
         apply(new EditorOperation.SetLinkField(editingCurveEdge.a(), editingCurveEdge.b(), "curve", curve), true);
-        cancelCurveEdit();
     }
 
     private void cancelCurveEdit() {
@@ -1961,18 +1951,12 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         openMenu(items, mouseX, mouseY);
     }
 
-    private void pickAndAddImage(HandTree tree, Vec2 at, int anchorX, int anchorY) {
-        EditorDocument doc = document();
-        EffectSchema.Field iconField = new EffectSchema.Field("icon", EffectSchema.Kind.ICON, 0, 0, false, List.of(), false);
-        pick(EditorGui.text("menu.add_image"), Choices.of(iconField, doc), false,
-                IconPreview.of(EffectSchema.Kind.ICON, doc),
-                raw -> Labels.of(EffectSchema.Kind.ICON, raw, doc),
-                anchorX, anchorY,
-                picked -> {
-                    HandTree.HandImage created = EntryTemplates.newImage(tree, picked, at);
-                    apply(new EditorOperation.AddImage(created), true);
-                    selectImage(created.id());
-                });
+    void pickAndAddImage(HandTree tree, Vec2 at, int anchorX, int anchorY) {
+        pickIcon("", Optional.empty(), false, anchorX, anchorY, picked -> {
+            HandTree.HandImage created = EntryTemplates.newImage(tree, picked, at);
+            apply(new EditorOperation.AddImage(created), true);
+            selectImage(created.id());
+        });
     }
 
     private void addTextImage(HandTree tree, Vec2 at) {
@@ -2074,9 +2058,8 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             flash(Component.translatable(EditorSessions.TOO_BIG));
             return;
         }
-        pendingApply = UUID.randomUUID();
-        busyUntil = Util.getMillis() + APPLY_WAIT_MILLIS;
-        PacketDistributor.sendToServer(new Payloads.EditorApply(pendingApply, EditorState.treeRevision(), changed));
+        awaitedResult = EditorState.beginApply();
+        PacketDistributor.sendToServer(new Payloads.EditorApply(awaitedResult, EditorState.treeRevision(), changed));
         flash(EditorGui.text("applying", document().changedCount()));
     }
 
@@ -2090,14 +2073,19 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             return;
         }
         if (!document().isDirty()) {
-            PacketDistributor.sendToServer(new Payloads.EditorReload());
+            sendReload();
             return;
         }
         menu = new ContextMenu(List.of(
                 new ContextMenu.Item(EditorIcons.RELOAD, EditorGui.text("confirm.reload"),
-                        () -> PacketDistributor.sendToServer(new Payloads.EditorReload())),
+                        this::sendReload),
                 new ContextMenu.Item(EditorIcons.CHECK, EditorGui.text("confirm.keep"), () -> { })));
         menu.place(font, reloadButton.getX(), reloadButton.getY() + reloadButton.getHeight() + 2, width, height);
+    }
+
+    private void sendReload() {
+        awaitedResult = Payloads.EditorReload.REQUEST_ID;
+        PacketDistributor.sendToServer(new Payloads.EditorReload());
     }
 
     private void confirmDiscard() {
@@ -2123,6 +2111,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         imageHandles.clear();
         cancelCurveEdit();
         EditorState.listen(() -> { });
+        EditorState.saveDraft();
     }
 
     @Override
@@ -2225,6 +2214,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
 
     @Override
     public void remove(AbstractWidget widget) {
+        if (getFocused() == widget) {
+            setFocused(null);
+        }
         removeWidget(widget);
     }
 }

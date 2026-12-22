@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
@@ -181,7 +182,9 @@ public final class LegendaryEffects {
         arrow.addAdditionalSaveData(data);
         data.putByte("PierceLevel", FULL_PIERCE_LEVEL);
         arrow.readAdditionalSaveData(data);
-        arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        if (arrow.getPickupItemStackOrigin().is(ItemTags.ARROWS)) {
+            arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        }
     }
 
     public static void onGetProjectile(LivingGetProjectileEvent event) {
@@ -507,7 +510,7 @@ public final class LegendaryEffects {
                 .filter(special -> breeder.getRandom().nextDouble() < special.amount()).isPresent();
     }
 
-    public static void applyDoubleCook(ServerPlayer cook, ItemStack stack) {
+    public static void applyMasterChef(ServerPlayer cook, ItemStack stack, boolean doublesPortion) {
         Optional<SkillEffect.Special> masterChef = EffectEngine.build(cook).special("double_cook");
         if (masterChef.isEmpty()) {
             return;
@@ -524,7 +527,9 @@ public final class LegendaryEffects {
         if (!stack.has(ModDataComponents.COOKED)) {
             stack.set(ModDataComponents.COOKED, CookedFood.of(0, List.of()));
         }
-        cook.getInventory().placeItemBackInInventory(stack.copy());
+        if (doublesPortion) {
+            cook.getInventory().placeItemBackInInventory(stack.copy());
+        }
     }
 
     public static void syncPlayer(ServerPlayer player) {

@@ -3,15 +3,18 @@ package dev.lesteoff.celestialskilltree.handtree;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
@@ -24,7 +27,23 @@ public final class HandTreeOperations {
     }
 
     public static Optional<HandTree> tree(EditorDocument document) {
-        return tree(document, new ValidationReport());
+        return Optional.ofNullable(document).flatMap(EditorDocument::tree);
+    }
+
+    public static Map<String, Location> nodeLocations(Map<String, JsonObject> files) {
+        Map<String, Location> locations = new HashMap<>();
+        for (String path : classPaths(files)) {
+            JsonArray nodes = arrayOrNull(files.get(path), "nodes");
+            for (int index = 0; nodes != null && index < nodes.size(); index++) {
+                if (nodes.get(index).isJsonObject()) {
+                    String id = text(nodes.get(index).getAsJsonObject(), "id");
+                    if (id != null) {
+                        locations.putIfAbsent(id, new Location(path, index));
+                    }
+                }
+            }
+        }
+        return locations;
     }
 
     public static Optional<HandTree> tree(EditorDocument document, ValidationReport report) {
@@ -122,7 +141,43 @@ public final class HandTreeOperations {
         if (tree != null && id.equals(text(tree, "start_view"))) {
             tree.remove("start_view");
         }
+        removeRequirementsOn(files, id);
+        mirrorsOf(files, id).forEach(mirror -> removeNode(files, mirror));
         pruneEmptyNoClassFile(files);
+    }
+
+    private static List<String> mirrorsOf(Map<String, JsonObject> files, String id) {
+        return nodeObjects(files).stream().filter(node -> id.equals(text(node, "mirror_of")))
+                .map(node -> text(node, "id")).filter(Objects::nonNull).toList();
+    }
+
+    private static void removeRequirementsOn(Map<String, JsonObject> files, String id) {
+        for (JsonObject node : nodeObjects(files)) {
+            if (!node.has("requires") || !node.get("requires").isJsonObject()) {
+                continue;
+            }
+            JsonObject requires = node.getAsJsonObject("requires");
+            for (String rule : HandTree.REQUIRED_SKILL_RULES) {
+                JsonArray required = arrayOrNull(requires, rule);
+                if (required != null && required.remove(new JsonPrimitive(id)) && required.isEmpty()) {
+                    requires.remove(rule);
+                }
+            }
+            if (requires.isEmpty()) {
+                node.remove("requires");
+            }
+        }
+    }
+
+    private static List<JsonObject> nodeObjects(Map<String, JsonObject> files) {
+        List<JsonObject> found = new ArrayList<>();
+        for (String path : classPaths(files)) {
+            JsonArray nodes = arrayOrNull(files.get(path), "nodes");
+            if (nodes != null) {
+                nodes.asList().stream().filter(JsonElement::isJsonObject).map(JsonElement::getAsJsonObject).forEach(found::add);
+            }
+        }
+        return found;
     }
 
     public static void moveNode(Map<String, JsonObject> files, String id, Vec2 to) {

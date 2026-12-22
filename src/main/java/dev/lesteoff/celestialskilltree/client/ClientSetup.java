@@ -5,6 +5,7 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.editor.EditorScreen;
 import dev.lesteoff.celestialskilltree.client.editor.EditorState;
 import dev.lesteoff.celestialskilltree.client.render.FallingStarRenderer;
+import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.compat.supplementaries.CelestialGlobe;
 import dev.lesteoff.celestialskilltree.network.Payloads;
@@ -54,6 +55,7 @@ public final class ClientSetup {
         private static final int INTEGRATION_CHECK_TICKS = 100;
         private static boolean viewingTree;
         private static String viewedSectorKey = "";
+        private static boolean viewingCommunity;
 
         private GameEvents() {
         }
@@ -62,6 +64,7 @@ public final class ClientSetup {
         public static void tick(ClientTickEvent.Post e) {
             Minecraft minecraft = Minecraft.getInstance();
             announceTreeView(minecraft.screen instanceof SkillTreeScreen, minecraft.screen instanceof SkillTreeScreen tree ? tree.viewedSectorKey() : "");
+            announceCommunityView(minecraft.screen instanceof CommunityScreen);
             if (minecraft.level != null && minecraft.level.getGameTime() % INTEGRATION_CHECK_TICKS == 0) {
                 CelestialGlobe.keepRegistered();
             }
@@ -93,10 +96,18 @@ public final class ClientSetup {
             }
         }
 
+        private static void announceCommunityView(boolean open) {
+            if (open != viewingCommunity) {
+                viewingCommunity = open;
+                ClientRequests.send(new Payloads.CommunityViewing(open));
+            }
+        }
+
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             viewingTree = false;
             viewedSectorKey = "";
+            viewingCommunity = false;
             ClientViewers.clear();
             ClientSkillState.reset();
             EditorState.close();

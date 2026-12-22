@@ -5,6 +5,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.entity.EntityAttributeModificationEvent;
@@ -12,6 +13,7 @@ import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 public final class ModAttributes {
@@ -43,6 +45,9 @@ public final class ModAttributes {
     public static final DeferredHolder<Attribute, Attribute> SEASONING_DURATION = reg("seasoning_duration", 0.0, 0.0, 5.0);
     public static final DeferredHolder<Attribute, Attribute> BORROWED_KEYSTONES = reg("borrowed_keystones", 0.0, 0.0, 16.0);
 
+    private static final List<Holder<Attribute>> SERVER_ONLY_STATS =
+            List.of(Attributes.ATTACK_DAMAGE, Attributes.ATTACK_KNOCKBACK, Attributes.KNOCKBACK_RESISTANCE);
+
     private ModAttributes() {
     }
 
@@ -56,6 +61,7 @@ public final class ModAttributes {
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
         modBus.addListener(ModAttributes::addToPlayers);
+        SERVER_ONLY_STATS.forEach(attribute -> attribute.value().setSyncable(true));
     }
 
     private static void addToPlayers(EntityAttributeModificationEvent event) {

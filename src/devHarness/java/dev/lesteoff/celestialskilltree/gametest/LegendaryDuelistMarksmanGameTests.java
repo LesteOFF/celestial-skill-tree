@@ -14,6 +14,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
@@ -83,7 +84,7 @@ public final class LegendaryDuelistMarksmanGameTests {
             ServerPlayer player = scenario.blankPlayer();
             equipLegendary(scenario, player, "celestialskilltree:duelist/dance_of_blades");
             double baseCritDamage = player.getAttributeValue(ModAttributes.CRIT_DAMAGE);
-            Zombie attacker = scenario.mob(EntityType.ZOMBIE);
+            Wolf attacker = scenario.mob(EntityType.WOLF);
 
             scenario.afterSpawnProtection(() -> {
                 equipLegendary(scenario, player, "celestialskilltree:duelist/dance_of_blades");

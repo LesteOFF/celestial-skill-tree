@@ -49,6 +49,14 @@ public record TreeDraw(List<ClassDraw> classes, Optional<String> shortcutClass, 
             return new Placement(Role.MINOR, Optional.of(skill), Optional.empty());
         }
 
+        public static Placement minor(String skill, int copy) {
+            return new Placement(Role.MINOR, Optional.of(skill), Optional.of(String.valueOf(copy)));
+        }
+
+        public Optional<String> copy() {
+            return role == Role.MINOR ? notable : Optional.empty();
+        }
+
         public boolean isGenerated() {
             return role == Role.GATE && theme.isEmpty();
         }

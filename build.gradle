@@ -24,6 +24,7 @@ tasks.named('jar') {
             'Implementation-Version': mod_version,
             'Implementation-Vendor': mod_authors
     )
+    from('LICENSE', 'CREDITS.md')
 }
 
 sourceSets {
