@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -130,7 +131,7 @@ final class IconButton extends Button {
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         renderFrame(graphics);
-        Font font = EditorFonts.font();
+        Font font = Minecraft.getInstance().font;
         boolean labelled = width > height + LABEL_GAP;
         String text = labelled ? getMessage().getString() : "";
         int textRoom = width - 2 * INSET - EditorIcons.SIZE - LABEL_GAP;

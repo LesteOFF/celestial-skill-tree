@@ -36,4 +36,21 @@ class LedgerAndRespecTest {
         assertTrue(state.allocations().isEmpty());
         assertTrue(state.startingRoot().isEmpty(), "a new free root may be chosen");
     }
+
+    @Test
+    void unmarkingASkillInTheEditorGivesItsPointsBack() {
+        PlayerSkillState state = new PlayerSkillState();
+        LedgerService.grant(state, 5, 120, false);
+        AllocationService.confirm(g, state, List.of(id("a/hub"), id("a/m1")));
+        int available = state.availablePoints();
+        int paid = state.allocations().get(id("a/m1")).paidCost();
+        long revision = state.stateRevision();
+
+        state.revokeForEditor(id("a/m1"));
+
+        assertEquals(1, paid);
+        assertEquals(available + paid, state.availablePoints());
+        assertTrue(state.stateRevision() > revision);
+        assertTrue(state.ledgerHolds());
+    }
 }

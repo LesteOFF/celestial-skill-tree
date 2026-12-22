@@ -72,7 +72,7 @@ final class ReportLines {
         if (source.startsWith(HandTreeJson.CLASSES_DIR)) {
             path = source;
         } else if (nodeId != null) {
-            Optional<HandTreeOperations.Location> location = HandTreeOperations.locateNode(document.files(), nodeId);
+            Optional<HandTreeOperations.Location> location = document.locateNode(nodeId);
             if (location.isPresent()) {
                 path = location.get().path();
                 pointer = "/nodes/" + location.get().index() + pointer;

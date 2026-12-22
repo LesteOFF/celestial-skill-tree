@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -81,6 +82,7 @@ public final class NodeClipboard {
         Map<String, String> idMap = new HashMap<>();
         List<EditorOperation> steps = new ArrayList<>();
         Set<String> mirrorable = tree == null ? Set.of() : mirrorable(tree);
+        Map<HandTree.HandNode, String> pastedIds = new LinkedHashMap<>();
         for (HandTree.HandNode copied : nodes) {
             String original = copied.mirrorOf().orElse(copied.id());
             if (asMirrors && !mirrorable.contains(original)) {
@@ -89,11 +91,15 @@ public final class NodeClipboard {
             String newId = HandTreeOperations.nextId(used, asMirrors ? original + MIRROR_SUFFIX : copied.id());
             used.add(newId);
             idMap.put(copied.id(), newId);
+            pastedIds.put(copied, newId);
+        }
+        Map<String, String> groupMap = asMirrors ? Map.of() : newNamesOfCopiedGroups(tree);
+        pastedIds.forEach((copied, newId) -> {
             Vec2 position = new Vec2(target.x() + copied.position().x(), target.y() + copied.position().y());
             Optional<String> classId = copied.classId().filter(validClasses::contains);
-            HandTree.HandNode pasted = asMirrors ? copied.mirrored(newId, classId, position) : copied.placed(newId, classId, position);
+            HandTree.HandNode pasted = asMirrors ? copied.mirrored(newId, classId, position) : copied.placed(newId, classId, position).relinked(idMap, groupMap);
             steps.add(new EditorOperation.AddNode(pasted));
-        }
+        });
         if (withLinks) {
             for (HandTree.HandLink link : links) {
                 String newA = idMap.get(link.a());
@@ -110,6 +116,23 @@ public final class NodeClipboard {
             }
         }
         return new EditorOperation.Batch(steps);
+    }
+
+    private Map<String, String> newNamesOfCopiedGroups(HandTree tree) {
+        Set<String> used = new HashSet<>();
+        if (tree != null) {
+            tree.nodes().forEach(node -> node.exclusiveWith().ifPresent(used::add));
+        }
+        Set<String> seen = new HashSet<>();
+        Map<String, String> names = new HashMap<>();
+        for (HandTree.HandNode node : nodes) {
+            node.exclusiveWith().filter(group -> !seen.add(group) && !names.containsKey(group)).ifPresent(group -> {
+                String name = HandTreeOperations.nextId(used, group);
+                used.add(name);
+                names.put(group, name);
+            });
+        }
+        return names;
     }
 
     public boolean isEmpty() {

@@ -3,11 +3,16 @@ package dev.lesteoff.celestialskilltree.editor;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -15,12 +20,18 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 public final class EditorDocument {
     public static final String NAMESPACE = "celestialskilltree";
     public static final String JSON = ".json";
 
+    static final int MAX_UNDO_STEPS = 200;
+
     private record Step(Map<String, Optional<JsonObject>> before, Map<String, Optional<JsonObject>> after) {
+    }
+
+    private record Index(int version, Optional<HandTree> tree, Map<String, HandTreeOperations.Location> nodeLocations, Set<String> editedNodes) {
     }
 
     private final Map<String, JsonObject> original;
@@ -28,7 +39,8 @@ public final class EditorDocument {
     private final boolean unsaved;
     private final Deque<Step> undo = new ArrayDeque<>();
     private final Deque<Step> redo = new ArrayDeque<>();
-    private EditorOperation.SetField typing;
+    private Object repeating;
+    private Index index;
     private int version;
     private int countedVersion = -1;
     private int changedCount;
@@ -75,6 +87,18 @@ public final class EditorDocument {
         return toText(current);
     }
 
+    public Map<String, String> originalText() {
+        return toText(original);
+    }
+
+    public boolean hasEdits() {
+        return !current.equals(original);
+    }
+
+    public EditorDocument resumedFrom(Map<String, String> draft) {
+        return new EditorDocument(original, parseText(draft), unsaved);
+    }
+
     public Map<String, JsonObject> files() {
         return Collections.unmodifiableMap(copy(current));
     }
@@ -83,19 +107,50 @@ public final class EditorDocument {
         return Optional.ofNullable(current.get(path));
     }
 
+    public Optional<HandTree> tree() {
+        return index().tree();
+    }
+
+    public Optional<HandTreeOperations.Location> locateNode(String nodeId) {
+        return Optional.ofNullable(index().nodeLocations().get(nodeId));
+    }
+
+    public Set<String> editedNodes() {
+        return index().editedNodes();
+    }
+
+    private Index index() {
+        if (index == null || index.version() != version) {
+            Map<String, HandTreeOperations.Location> locations = HandTreeOperations.nodeLocations(current);
+            Set<String> edited = locations.entrySet().stream()
+                    .filter(node -> changed(node.getValue().path(), "/nodes/" + node.getValue().index()))
+                    .map(Map.Entry::getKey).collect(Collectors.toUnmodifiableSet());
+            index = new Index(version, HandTreeJson.parseLenient(current, new ValidationReport()), locations, edited);
+        }
+        return index;
+    }
+
     public void apply(EditorOperation operation) {
         change(operation, snapshotAll());
-        typing = null;
+        repeating = null;
     }
 
     public void type(EditorOperation.SetField field) {
-        boolean sameField = typing != null && field.path().equals(typing.path()) && field.pointer().equals(typing.pointer());
+        applyRepeating(field, List.of(field.path(), field.pointer()));
+    }
+
+    public void nudge(List<EditorOperation.MoveNode> moves) {
+        Set<String> moved = moves.stream().map(EditorOperation.MoveNode::id).collect(Collectors.toUnmodifiableSet());
+        applyRepeating(new EditorOperation.Batch(List.copyOf(moves)), moved);
+    }
+
+    private void applyRepeating(EditorOperation operation, Object target) {
         Map<String, Optional<JsonObject>> before = snapshotAll();
-        if (sameField) {
+        if (target.equals(repeating)) {
             undo.pop().before().forEach(before::put);
         }
-        change(field, before);
-        typing = field;
+        change(operation, before);
+        repeating = target;
     }
 
     private void change(EditorOperation operation, Map<String, Optional<JsonObject>> beforeAll) {
@@ -113,12 +168,15 @@ public final class EditorDocument {
             }
         }
         undo.push(new Step(before, after));
+        if (undo.size() > MAX_UNDO_STEPS) {
+            undo.removeLast();
+        }
         redo.clear();
         version++;
     }
 
     public void endTyping() {
-        typing = null;
+        repeating = null;
     }
 
     public int version() {
@@ -130,7 +188,7 @@ public final class EditorDocument {
         current.putAll(copy(original));
         undo.clear();
         redo.clear();
-        typing = null;
+        repeating = null;
         version++;
     }
 
@@ -196,7 +254,7 @@ public final class EditorDocument {
         if (from.isEmpty()) {
             return false;
         }
-        typing = null;
+        repeating = null;
         Step step = from.pop();
         side.apply(step).forEach((path, file) -> file.ifPresentOrElse(json -> current.put(path, json.deepCopy()), () -> current.remove(path)));
         to.push(step);
