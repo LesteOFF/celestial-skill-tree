@@ -1,0 +1,16 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "specialization.celestialskilltree.colonist.cultivator",
+  "description": "specialization.celestialskilltree.colonist.cultivator.description",
+  "themes": [
+    "celestialskilltree:colonist/bountiful_fields",
+    "celestialskilltree:colonist/quickening_hands",
+    "celestialskilltree:colonist/orchard_keeper",
+    "celestialskilltree:colonist/sun_and_soil"
+  ],
+  "notables": [
+    "celestialskilltree:colonist/bountiful_fields/field_wisdom",
+    "celestialskilltree:colonist/quickening_hands/quickening"
+  ],
+  "requires_notable": true
+}

@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:artificer",
+  "name": "specialization.celestialskilltree.artificer.explorer",
+  "description": "specialization.celestialskilltree.artificer.explorer.description",
+  "themes": [
+    "celestialskilltree:artificer/pathfinder",
+    "celestialskilltree:artificer/strong_legs",
+    "celestialskilltree:artificer/steady_climb",
+    "celestialskilltree:artificer/rough_terrain"
+  ]
+}

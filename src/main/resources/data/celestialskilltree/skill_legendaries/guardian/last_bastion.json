@@ -1,0 +1,40 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "skill.celestialskilltree.legendary.guardian.last_bastion.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_guardian_last_bastion.png",
+  "frame": "legendary_guardian_last_bastion",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_fatal_blow",
+      "cooldown_ticks": 2400,
+      "action": {
+        "type": "cheat_death",
+        "amount": 1.0
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_fatal_blow",
+      "cooldown_ticks": 2400,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:resistance",
+        "duration_ticks": 100,
+        "amplifier": 3
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_fatal_blow",
+      "cooldown_ticks": 2400,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:absorption",
+        "duration_ticks": 100,
+        "amplifier": 1
+      }
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.guardian.last_bastion.text"
+}

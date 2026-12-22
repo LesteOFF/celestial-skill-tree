@@ -1,0 +1,29 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "skill.celestialskilltree.legendary.guardian.iron_will.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_guardian_iron_will.png",
+  "frame": "legendary_guardian_iron_will",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "on_block",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "heal",
+        "amount": 2.0
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "on_block",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:absorption",
+        "duration_ticks": 100,
+        "amplifier": 0
+      }
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.guardian.iron_will.text"
+}

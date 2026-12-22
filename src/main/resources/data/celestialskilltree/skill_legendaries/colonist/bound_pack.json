@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "skill.celestialskilltree.legendary.colonist.bound_pack.name",
+  "text": "skill.celestialskilltree.legendary.colonist.bound_pack.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_colonist_bound_pack.png",
+  "frame": "legendary_colonist_bound_pack",
+  "effects": [
+    {
+      "type": "pet_inheritance_full",
+      "amount": 1.0
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:artificer",
+  "name": "specialization.celestialskilltree.artificer.survivalist",
+  "description": "specialization.celestialskilltree.artificer.survivalist.description",
+  "themes": [
+    "celestialskilltree:artificer/diver",
+    "celestialskilltree:artificer/lung_capacity",
+    "celestialskilltree:artificer/swimmer",
+    "celestialskilltree:artificer/fire_drill",
+    "celestialskilltree:artificer/soft_landing"
+  ]
+}

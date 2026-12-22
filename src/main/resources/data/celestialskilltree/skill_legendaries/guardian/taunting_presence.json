@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "skill.celestialskilltree.legendary.guardian.taunting_presence.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_guardian_taunting_presence.png",
+  "frame": "legendary_guardian_taunting_presence",
+  "effects": [
+    {
+      "type": "taunt",
+      "amount": 10.0
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.guardian.taunting_presence.text"
+}

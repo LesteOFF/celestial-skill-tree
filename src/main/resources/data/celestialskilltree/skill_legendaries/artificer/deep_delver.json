@@ -1,0 +1,28 @@
+{
+  "class": "celestialskilltree:artificer",
+  "name": "skill.celestialskilltree.legendary.artificer.deep_delver.name",
+  "text": "skill.celestialskilltree.legendary.artificer.deep_delver.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_artificer_deep_delver.png",
+  "frame": "legendary_artificer_deep_delver",
+  "effects": [
+    {
+      "type": "conditional_attribute",
+      "attribute": "celestialskilltree:mining_speed",
+      "operation": "add_value",
+      "amount": 0.5,
+      "condition": {
+        "type": "below_y",
+        "y": 0
+      }
+    },
+    {
+      "type": "conditional_effect",
+      "effect": "minecraft:night_vision",
+      "amplifier": 0,
+      "condition": {
+        "type": "below_y",
+        "y": 0
+      }
+    }
+  ]
+}
