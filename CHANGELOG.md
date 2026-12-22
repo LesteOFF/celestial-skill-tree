@@ -1,5 +1,67 @@
 # Changelog
 
+## [2.2.0]
+
+Your world's seed now picks legendary skills and can give each sector a specialization. The Star of World sits
+at the center of the tree. We also redrew the icons on the tree and community screens and animated most of them.
+
+### Highlights
+
+- In one world, Farmer might specialize in cooking and put a notable like Kitchen Lore within reach early on.
+  In another, you might find more fishing skills along the way. Hover over a sector's starting node to see
+  its specialization, if it has one. The matching skills light up while you hover.
+- Everyone in the same world sees the same specializations. You can still follow other paths, and each skill
+  gives the same bonus as before.
+- There are 48 legendary skills, 6 per sector. Your world's seed picks one for each sector and puts it at the outer tip
+  of that sector. A legendary costs 5 points and does something no other skill does. It links to every keystone in its
+  sector and unlocks once you own them all. Where two keystones exclude each other, owning either one is enough.
+- Some worlds get lucky. About 1 in 10 draws a second legendary for one sector, and about 1 in 400 draws a third. About
+  1 world in 100 also moves a sector's most expensive keystone into its first ring.
+- The Star of World is a node at the center of the tree that everyone in the world sees. It starts with a few small
+  random bonuses, given as percentages, and unlocks once you own legendaries in 2 sectors (fewer if the tree has fewer
+  legendaries). From then on, each keystone you buy makes the star copy a small share of what that keystone's sector
+  gives you. On a dedicated server it can carry the server's name.
+- Legendary skills and the Star of World have their own icons, frames and purchase animations. Pack authors can pick a
+  legendary's frame with the optional `frame` field.
+
+### New
+
+- The 26 specializations are defined in `data/<namespace>/skill_specializations/<sector>/<profile>.json`.
+  Pack authors can choose which themes and notables belong to each profile. Farmer uses `colonist` in file paths
+  and IDs.
+- The default limits are 5 copies per common skill and 7 for skills in the sector's specialization. If you change
+  `max_copies_per_skill`, that limit applies to both unless you also set `max_specialized_copies`.
+- The server owner can use `/celestialskilltree legendaries` to add legendaries and the Star of World to a world made
+  before this version. The rest of its tree stays as it was. Add `confirm` to apply it.
+- In the server config, `enabled` under `[legendaries]` can turn legendary skills off. Players get back the ones they
+  already bought.
+- The server config also has `[star_of_world]`, with `enabled`, `sectorShare` (how much each keystone copies, default
+  `0.025`), `blockedAttributes` (attributes the star never draws, default `attributeslib:creative_flight`) and `serverName`.
+- Mage legendaries need Iron's Spells 'n Spellbooks or Ars Nouveau, like the rest of the Mage sector.
+- With AppleSkin installed, the food tooltip includes the extra hunger and saturation from Master Chef.
+
+### Changes
+
+- Rage Burst now sends a ring of amber sparks out from the player and marks enemies hit by the blast.
+- Ricochet arrows leave a brief violet trail between impacts so you can follow each bounce.
+- Every text in the game says "sector" where it used to say "class".
+- Icons now stay inside their frames when you zoom far out. Portals are drawn smaller, the same size as a sector's
+  starting node.
+- Legendary skills have their own cyan tooltip, with a larger medallion and a small constellation across the top.
+- New worlds use the seed to shuffle the sector order, black hole positions and portals. Existing worlds keep their
+  trees and purchases. To generate a new tree with specializations, run `/celestialskilltree regenerate confirm`.
+- The tree makes room for each available skill before adding extra copies of favored skills. If there are more
+  slots than the copy limits allow, the tree spreads the extras as evenly as it can, giving favored skills first pick.
+  Reloading a data pack keeps the saved layout. Hand-built trees and layouts with pinned nodes stay as you made them.
+- We redrew 17 icons: the three sky tabs and their lock, the side buttons, the four filters, search and the skill point.
+- Community stars have a new icon, a five-point gold star. It replaces the skill point icon on the community screen's
+  star button, star counter and donation bar.
+- All the new icons except search are animated. Each one holds still for a moment, plays a short movement and repeats
+  every 4 seconds.
+- Removed 15 unused textures, `textures/gui/sprites/hud/icon/editor_*.png`. The editor looks the same. A custom tree
+  that uses one of them as a skill icon needs a different path, and a resource pack that replaces them can drop those
+  files.
+
 ## [2.1.7]
 
 The tree has a seventh sector, the Farmer, for players who farm, breed animals, fish and cook. Food a Farmer cooks
