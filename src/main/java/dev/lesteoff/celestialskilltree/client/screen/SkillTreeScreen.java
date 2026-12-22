@@ -538,7 +538,7 @@ public final class SkillTreeScreen extends Screen {
                 ClientSkillState.graphRevision(), nodeId));
     }
 
-    private void toggle(String nodeId, boolean addRoute) {
+    void toggle(String nodeId, boolean addRoute) {
         if (!ClientSkillState.ready()) {
             return;
         }
@@ -1021,6 +1021,9 @@ public final class SkillTreeScreen extends Screen {
         GraphRenderer.edges(graphics, graph, camera, nodeStates::of, routePreview(graph, state), hoverId, fade);
         GraphRenderer.portalLinks(graphics, graph, camera, focusId, fade, time);
         Set<String> activePortals = activePortals(graph);
+        Set<String> favored = graph.sectors().stream().filter(sector -> sector.root().equals(hoverId))
+                .flatMap(sector -> sector.specialization().stream()).findFirst()
+                .map(profile -> Set.copyOf(profile.nodeIds())).orElse(Set.of());
         int budget = state.availablePoints() - nodeStates.pendingCost();
         boolean freeStart = AllocationService.freeStartOpen(graph, state, pending.nodes());
         for (SkillNodeDefinition node : graph.nodes().values()) {
@@ -1028,7 +1031,7 @@ public final class SkillTreeScreen extends Screen {
             boolean affordable = budget >= (freeStart && node.isRoot() ? 0 : AllocationService.priceOf(graph, node, state::isAllocated));
             GraphRenderer.node(sprites, node, camera, nodeStates.of(node.id()), affordable, highlighted,
                     searchHits.contains(node.id()), activePortals.contains(node.id()), state.isDisabled(node.id()), ranksOf(node, state),
-                    fade, time);
+                    fade, time, favored.contains(node.id()));
         }
         sprites.draw(graphics);
         RenderSystem.enableBlend();
@@ -1123,7 +1126,7 @@ public final class SkillTreeScreen extends Screen {
     private void renderNodeTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         PlayerSkillState state = playerState();
         boolean detailed = ClientConfig.DETAILED_TOOLTIPS.get() || hasShiftDown();
-        List<Object> key = List.of(hoverId, state.stateRevision(), detailed, lentNodes());
+        List<Object> key = List.of(graph(), hoverId, state.stateRevision(), detailed, lentNodes());
         if (tooltipCache == null || !key.equals(tooltipKey)) {
             tooltipKey = key;
             Optional<PathFinder.Route> hoveredRoute = hoverId.equals(routeFor) ? route : Optional.empty();
