@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID, bus = Mod.EventBusSubscriber.Bus.MOD)
 public final class GameTestSelection {
     private static final Map<String, List<Class<?>>> GROUPS = Map.ofEntries(
-            Map.entry("skill", List.of(SkillGameTests.class, MirrorGameTests.class)),
+            Map.entry("skill", List.of(SkillGameTests.class, MirrorGameTests.class, DeathGameTests.class)),
             Map.entry("combat", List.of(AttributeGameTests.class, AttunementGameTests.class)),
             Map.entry("specialization", List.of(SpecializationWorldGameTests.class, SpecializationCatalogGameTests.class, SpecializationDrawGameTests.class)),
             Map.entry("api", List.of(ApiEventGameTests.class)),

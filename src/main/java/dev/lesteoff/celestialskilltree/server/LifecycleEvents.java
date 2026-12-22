@@ -2,7 +2,6 @@ package dev.lesteoff.celestialskilltree.server;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.compat.Integrations;
-import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.SkillTreeReloadListener;
@@ -11,7 +10,6 @@ import dev.lesteoff.celestialskilltree.effects.ConsumptionEvents;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.effects.EliteBossBars;
 import dev.lesteoff.celestialskilltree.effects.MiningEvents;
-import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -81,13 +79,6 @@ public final class LifecycleEvents {
             CombatEvents.forget(player.getUUID());
             ConsumptionEvents.forget(player.getUUID());
             MiningEvents.forget(player.getUUID());
-        }
-    }
-
-    @SubscribeEvent
-    public static void onClone(PlayerEvent.Clone event) {
-        if (event.isWasDeath() && ServerConfig.KEEP_ON_DEATH.get()) {
-            ModAttachments.setState(event.getEntity(), ModAttachments.state(event.getOriginal()).copy());
         }
     }
 
