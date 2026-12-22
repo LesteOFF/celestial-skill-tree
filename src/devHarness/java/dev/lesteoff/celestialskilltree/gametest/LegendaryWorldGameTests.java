@@ -7,6 +7,7 @@ import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.generation.Catalog;
 import dev.lesteoff.celestialskilltree.generation.DrawJson;
+import dev.lesteoff.celestialskilltree.generation.LegendaryDrawer;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeExtras;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
@@ -34,6 +35,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 
 @PrefixGameTestTemplate(false)
 public final class LegendaryWorldGameTests {
@@ -61,6 +63,36 @@ public final class LegendaryWorldGameTests {
             scenario.check(graph.nodes().values().stream().noneMatch(node -> node.type() == NodeType.LEGENDARY || node.type() == NodeType.STAR),
                     "no legendary or star in old world");
         });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void extrasNeverMoveAnExistingTree(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            Catalog catalog = LegendaryLayoutGameTests.catalogWithLegendaries();
+            long luckySeed = luckySeed(catalog);
+            TreeGenerator.Result plain = generate(catalog, luckySeed, TreeDraw.EMPTY, TreeExtras.NONE);
+            TreeGenerator.Result upgraded = generate(catalog, luckySeed, plain.draw(), new TreeExtras(true, true));
+            scenario.same(nodePositions(plain.graph().orElseThrow()), basePositions(upgraded.graph().orElseThrow()),
+                    "adding legendaries keeps every skill in place");
+
+            TreeGenerator.Result lucky = generate(catalog, luckySeed, TreeDraw.EMPTY, new TreeExtras(true, true));
+            scenario.check(lucky.draw().shortcutClass().isPresent(), "new lucky world still gets the shortcut");
+            TreeGenerator.Result disabled = generate(catalog, luckySeed, lucky.draw(), TreeExtras.NONE);
+            TreeGenerator.Result enabledAgain = generate(catalog, luckySeed, disabled.draw(), new TreeExtras(true, true));
+            Map<String, Vec2> luckyPositions = basePositions(lucky.graph().orElseThrow());
+            scenario.same(luckyPositions, basePositions(disabled.graph().orElseThrow()), "turning legendaries off keeps the shortcut");
+            scenario.same(luckyPositions, basePositions(enabledAgain.graph().orElseThrow()), "turning them on again keeps the shortcut");
+        });
+    }
+
+    private static long luckySeed(Catalog catalog) {
+        List<String> sectors = List.copyOf(catalog.classes().keySet());
+        return LongStream.rangeClosed(1, 5_000).filter(seed -> LegendaryDrawer.shortcutClass(sectors, seed).isPresent())
+                .findFirst().orElseThrow();
+    }
+
+    private static TreeGenerator.Result generate(Catalog catalog, long seed, TreeDraw previous, TreeExtras extras) {
+        return TreeGenerator.generate(RealTree.TREE, catalog, seed, previous, TreeLimits.NONE, TreeLayout.SEEDED, extras);
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)

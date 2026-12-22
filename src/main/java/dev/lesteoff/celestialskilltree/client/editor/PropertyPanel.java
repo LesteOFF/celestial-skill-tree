@@ -101,7 +101,7 @@ final class PropertyPanel {
             "exclusive_with", "learn", "hidden_until", "map", "size", "map", "shape", "map", "color", "map", "toggleable", "behaviour",
             "neighbour_multiplier", "behaviour");
     private static final Map<String, String> EFFECT_GROUPS = orderedMap("attribute", "always", "damage_modifier", "always",
-            "conditional_attribute", "sometimes", "trigger", "sometimes", "seasoning", "colonist");
+            "conditional_attribute", "sometimes", "conditional_effect", "sometimes", "trigger", "sometimes", "seasoning", "colonist");
     private static final Map<String, String> RULE_ICONS = Map.of("all_of", "lock", "any_of", "lock", "class_points", "coins",
             "exclusive_with", "ban", "hidden_until", "eye", "size", "brush", "shape", "brush", "color", "brush", "toggleable", "power",
             "neighbour_multiplier", "star");
