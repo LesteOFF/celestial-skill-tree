@@ -21,7 +21,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.InflaterInputStream;
 
 public final class GraphCodec {
-    public static final int FORMAT = 6;
+    public static final int FORMAT = 7;
     public static final int MAX_BYTES = 900 * 1024;
     private static final int MAX_INFLATED = 16 * 1024 * 1024;
     private static final int NO_COLOR = -1;
@@ -114,10 +114,21 @@ public final class GraphCodec {
         out.writeUTF(sector.id());
         out.writeUTF(sector.root());
         out.writeUTF(sector.nameKey());
+        out.writeBoolean(sector.specialization().isPresent());
+        if (sector.specialization().isPresent()) {
+            var profile = sector.specialization().get();
+            out.writeUTF(profile.nameKey());
+            out.writeUTF(profile.descriptionKey());
+            writeStrings(out, profile.nodeIds());
+        }
     }
 
     private static Sector readSector(DataInputStream in) throws IOException {
-        return new Sector(in.readUTF(), in.readUTF(), in.readUTF());
+        String id = in.readUTF();
+        String root = in.readUTF();
+        String name = in.readUTF();
+        if (!in.readBoolean()) return new Sector(id, root, name);
+        return new Sector(id, root, name, Optional.of(new SectorSpecialization(in.readUTF(), in.readUTF(), readStrings(in))));
     }
 
     private static void writeGroup(DataOutputStream out, ExclusiveGroup group) throws IOException {

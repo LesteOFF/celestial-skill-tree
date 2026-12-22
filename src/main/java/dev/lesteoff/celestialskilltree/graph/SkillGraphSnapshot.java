@@ -126,6 +126,8 @@ public final class SkillGraphSnapshot {
         }
         connections.stream().map(SkillConnection::toString).sorted().forEach(text -> content.append('|').append(text));
         groups.values().forEach(group -> content.append('|').append(group));
+        sectors.forEach(sector -> sector.specialization().ifPresent(profile ->
+                content.append("|specialization:").append(sector.id()).append('|').append(profile)));
         startView.ifPresent(id -> content.append("|start:").append(id));
         images.forEach(image -> content.append('|').append(image));
         try {

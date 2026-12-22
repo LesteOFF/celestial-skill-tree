@@ -4,7 +4,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-public record TreeDraw(List<ClassDraw> classes, Optional<String> shortcutClass, Optional<StarDraw> star) {
+public record TreeDraw(List<ClassDraw> classes, Optional<String> shortcutClass, Optional<StarDraw> star,
+                       Map<String, SpecializationDraw> specializations) {
+    public TreeDraw(List<ClassDraw> classes, Optional<String> shortcutClass, Optional<StarDraw> star) {
+        this(classes, shortcutClass, star, Map.of());
+    }
+
     public static final TreeDraw EMPTY = new TreeDraw(List.of());
     public static final String TRUNK_SKILL = "trunk";
 

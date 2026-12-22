@@ -107,14 +107,25 @@ public final class GeneratedTree {
         WorldSkillData data = WorldSkillData.of(server);
         data.setTreeLayout(WorldSkillData.SEEDED_LAYOUT);
         data.setTreeExtras(true);
+        data.setTreeSpecializations(true);
         data.setTreeDraw(TreeDraw.EMPTY);
+        data.setBridgeVersion(WorldSkillData.BRIDGES_PENDING);
         generateFor(server);
     }
 
     public static TreeExtras extrasFor(WorldSkillData data) {
+        return extrasFor(data, data.bridgeVersion());
+    }
+
+    private static TreeExtras extrasFor(WorldSkillData data, int bridgeVersion) {
         boolean legendaries = data.treeExtras() && (!ServerConfig.SPEC.isLoaded() || ServerConfig.LEGENDARIES_ENABLED.get());
         boolean star = data.treeExtras() && (!ServerConfig.SPEC.isLoaded() || ServerConfig.STAR_ENABLED.get());
-        return new TreeExtras(legendaries, star);
+        TreeExtras.Bridges bridges = switch (bridgeVersion) {
+            case WorldSkillData.PAIRED_BRIDGES -> TreeExtras.Bridges.PAIRED;
+            case WorldSkillData.OPEN_INNER_BRIDGES -> TreeExtras.Bridges.OPEN_INNER;
+            default -> TreeExtras.Bridges.FULL;
+        };
+        return new TreeExtras(legendaries, star, data.treeSpecializations(), bridges);
     }
 
     public static TreeLayout layoutFor(int worldLayout, LayoutOverrides overrides) {
@@ -122,6 +133,15 @@ public final class GeneratedTree {
             return TreeLayout.LEGACY;
         }
         return overrides.pins().isEmpty() ? TreeLayout.SEEDED : TreeLayout.PINNED;
+    }
+
+    public static int bridgeVersionFor(WorldSkillData data, LayoutOverrides overrides) {
+        if (data.bridgeVersion() != WorldSkillData.BRIDGES_PENDING) {
+            return data.bridgeVersion();
+        }
+        return data.treeLayout() == WorldSkillData.SEEDED_LAYOUT && overrides.isEmpty()
+                ? WorldSkillData.OPEN_INNER_BRIDGES
+                : WorldSkillData.FULL_BRIDGES;
     }
 
     public static TreeLimits limits(MinecraftServer server) {
@@ -154,18 +174,23 @@ public final class GeneratedTree {
         if (saved.discarded() && keepDraw) {
             CelestialSkillTree.LOGGER.info("[skill tree] saved tree draw is from an older layout, drawing again");
         }
+        int bridgeVersion = bridgeVersionFor(data, layout);
         TreeGenerator.Result result = TreeGenerator.generate(SkillTreeManager.TREE_ID, catalog, seed, saved.draw(), limits,
-                layoutFor(data.treeLayout(), layout), extrasFor(data));
+                layoutFor(data.treeLayout(), layout), extrasFor(data, bridgeVersion),
+                graph -> SkillTreeManager.withCostOverrides(graph, SkillTreeReloadListener.costOverrides()));
         ValidationReport report = new ValidationReport();
         report.addAll(catalogReport);
         report.addAll(layoutReport);
         report.addAll(result.report());
-        if (keepDraw && result.graph().isPresent()) {
-            data.setTreeDraw(result.draw());
-        }
         Optional<SkillGraphSnapshot> priced = result.graph()
                 .map(graph -> LayoutApplier.apply(graph, layout, report))
                 .map(graph -> SkillTreeManager.withCostOverrides(graph, SkillTreeReloadListener.costOverrides()));
+        if (keepDraw && priced.isPresent() && !report.hasErrors()) {
+            data.setTreeDraw(result.draw());
+            if (data.bridgeVersion() != bridgeVersion) {
+                data.setBridgeVersion(bridgeVersion);
+            }
+        }
         return new GraphParser.Outcome(priced, report);
     }
 }

@@ -54,7 +54,8 @@ public final class CatalogParser {
         if (report.hasErrors()) {
             return new Outcome(Optional.empty(), report);
         }
-        return new Outcome(Optional.of(new Catalog(resolved, themes, keystones, legendaries, rules)), report);
+        var profiles = SpecializationParser.parse(sources.specializations(), report);
+        return new Outcome(Optional.of(new Catalog(resolved, themes, keystones, legendaries, rules, profiles)), report);
     }
 
     private static <T> Map<String, T> readAll(Map<String, JsonElement> files, String directory, ValidationReport report,
