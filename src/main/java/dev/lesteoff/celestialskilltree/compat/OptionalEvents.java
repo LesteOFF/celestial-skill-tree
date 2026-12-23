@@ -15,6 +15,7 @@ import java.util.function.Supplier;
 public final class OptionalEvents {
     private static final int UNEXPECTED_FAILURE_LIMIT = 20;
     private static final Set<String> DISABLED = ConcurrentHashMap.newKeySet();
+    private static final Set<String> OTHER_MOD_FAILURES = ConcurrentHashMap.newKeySet();
     private static final Map<String, AtomicInteger> UNEXPECTED_FAILURES = new ConcurrentHashMap<>();
 
     private OptionalEvents() {
@@ -53,6 +54,8 @@ public final class OptionalEvents {
             return query.get();
         } catch (LinkageError | Reflection.Failure versionMismatch) {
             disable(integration, step, versionMismatch);
+        } catch (Reflection.OtherModFailure otherMod) {
+            logOnce(integration, step, otherMod);
         } catch (RuntimeException unexpected) {
             countUnexpected(integration, step, unexpected);
         }
@@ -65,6 +68,12 @@ public final class OptionalEvents {
 
     public static Set<String> disabled() {
         return Set.copyOf(DISABLED);
+    }
+
+    private static void logOnce(String integration, String step, Reflection.OtherModFailure failure) {
+        if (OTHER_MOD_FAILURES.add(integration + "|" + failure.getMessage())) {
+            CelestialSkillTree.LOGGER.error("{} threw an error while {}; its integration stays on", integration, step, failure);
+        }
     }
 
     private static void countUnexpected(String integration, String step, RuntimeException failure) {

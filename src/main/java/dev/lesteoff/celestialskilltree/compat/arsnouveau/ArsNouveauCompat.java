@@ -56,9 +56,7 @@ public final class ArsNouveauCompat {
             return;
         }
         double mana = currentMana(player);
-        if (mana > 0.0 && mana <= cost) {
-            Triggers.fire(player, Triggers.ON_MANA_EMPTY, null);
-        }
+        Triggers.fireIfManaRanOut(player, mana, mana - cost, maxMana(player));
     }
 
     private static void onManaRegen(LivingEvent event) {
@@ -99,6 +97,11 @@ public final class ArsNouveauCompat {
         return manaCap == null ? 0.0 : (double) Reflection.call(manaCap, "getCurrentMana");
     }
 
+    private static double maxMana(ServerPlayer player) {
+        Object manaCap = Reflection.callStatic(CAPABILITIES, "getMana", player);
+        return manaCap == null ? 0.0 : (int) Reflection.call(manaCap, "getMaxMana");
+    }
+
     private static double drainMana(ServerPlayer player, double amount) {
         Object manaCap = Reflection.callStatic(CAPABILITIES, "getMana", player);
         if (manaCap == null) {
@@ -110,9 +113,7 @@ public final class ArsNouveauCompat {
             return 0.0;
         }
         Reflection.call(manaCap, "removeMana", used);
-        if (current > 0.0 && current - used <= 0.0) {
-            Triggers.fire(player, Triggers.ON_MANA_EMPTY, null);
-        }
+        Triggers.fireIfManaRanOut(player, current, current - used, maxMana(player));
         return used;
     }
 }
