@@ -8,7 +8,6 @@ import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
-import dev.lesteoff.celestialskilltree.editor.EffectSchema;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
@@ -103,19 +102,6 @@ public final class EditorQa {
         return false;
     }
 
-    public static void openMenuAtCenter() {
-        EditorScreen screen = screen();
-        screen.openContextMenu(graph(), screen.camera.vcx() - 60, screen.camera.vcy() - 40);
-    }
-
-    public static void openFirstClassMenu() {
-        EditorScreen screen = screen();
-        if (!screen.classList.isVisible()) {
-            screen.keyPressed(GLFW.GLFW_KEY_C, 0, 0);
-        }
-        screen.mouseClicked(screen.classList.rowCenterX(), screen.classList.firstRowCenterY(), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
-    }
-
     public static void closeMenus() {
         screen().keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
     }
@@ -132,11 +118,7 @@ public final class EditorQa {
         return pressPanelButton("add_rule");
     }
 
-    public static boolean openAddEffectMenu() {
-        return pressPanelButton("add_effect");
-    }
-
-    private static boolean pressPanelButton(String key) {
+    static boolean pressPanelButton(String key) {
         EditorScreen screen = screen();
         for (int step = 0; step < 60; step++) {
             screen.mouseScrolled(screen.width - 20, screen.height / 2.0, 0, -1);
@@ -161,23 +143,6 @@ public final class EditorQa {
         screen().layoutPanels();
     }
 
-    public static boolean hoverPlayerPreview(String nodeId) {
-        select(nodeId);
-        EditorScreen screen = screen();
-        for (int step = 0; step < 60; step++) {
-            screen.mouseScrolled(screen.width - 20, screen.height / 2.0, 0, -1);
-        }
-        String label = EditorGui.text("player_preview").getString();
-        Optional<IconButton> button = screen.children().stream().filter(IconButton.class::isInstance).map(IconButton.class::cast)
-                .filter(candidate -> candidate.getMessage().getString().equals(label)).findFirst();
-        button.ifPresent(found -> {
-            Minecraft minecraft = Minecraft.getInstance();
-            double scale = minecraft.getWindow().getGuiScale();
-            GLFW.glfwSetCursorPos(minecraft.getWindow().getWindow(), (found.getX() + 20) * scale, (found.getY() + 6) * scale);
-        });
-        return button.isPresent();
-    }
-
     public static void parkCursor() {
         Minecraft minecraft = Minecraft.getInstance();
         EditorScreen screen = screen();
@@ -188,10 +153,6 @@ public final class EditorQa {
     public static boolean showTour() {
         screen().startTour();
         return screen().hasTour();
-    }
-
-    public static void nextTourStop() {
-        screen().nextTourStop();
     }
 
     public static void endTour() {
@@ -321,30 +282,12 @@ public final class EditorQa {
         return nodeId.equals(Minecraft.getInstance().keyboardHandler.getClipboard());
     }
 
-    public static void openShortcuts() {
-        screen().openShortcuts();
-    }
-
-    public static boolean isShortcutsOpen() {
-        return Minecraft.getInstance().screen instanceof ShortcutsScreen;
-    }
-
-    public static void closeShortcuts() {
-        if (Minecraft.getInstance().screen instanceof ShortcutsScreen shortcuts) {
-            shortcuts.onClose();
-        }
-    }
-
     public static boolean createWithEffectOpensItsForm() {
         if (!createWithEffect("damage_modifier")) {
             return false;
         }
         PropertyPanel properties = screen().properties();
         return properties.isOpen() && properties.showsField("direction") && properties.showsField("scope");
-    }
-
-    public static void cancelStartChoice() {
-        Minecraft.getInstance().screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
     }
 
     public static void renameThenClickTheDescription(String nodeId) {
@@ -425,19 +368,7 @@ public final class EditorQa {
         screen().apply(new EditorOperation.SetNodeField(nodeId, "size", new JsonPrimitive("1,5")), true);
     }
 
-    public static boolean openAttributePicker() {
-        if (!createWithEffect("attribute")) {
-            return false;
-        }
-        EditorScreen screen = screen();
-        String armor = Labels.of(EffectSchema.Kind.ATTRIBUTE, "minecraft:generic.armor", EditorState.document().orElseThrow());
-        Optional<IconButton> field = screen.children().stream().filter(IconButton.class::isInstance).map(IconButton.class::cast)
-                .filter(candidate -> candidate.getMessage().getString().equals(armor)).findFirst();
-        field.ifPresent(IconButton::onPress);
-        return field.isPresent() && screen.hasPicker();
-    }
-
-    private static boolean createWithEffect(String effectType) {
+    static boolean createWithEffect(String effectType) {
         EditorScreen screen = screen();
         SkillGraphSnapshot graph = graph();
         if (graph == null) {
@@ -536,17 +467,6 @@ public final class EditorQa {
                 .filter(link -> link.curve().size() == 2).findFirst().orElseThrow().curve().getFirst();
     }
 
-    public static void applyHiddenLinkPreview(String anchorId) {
-        lookAt(anchorId);
-        SkillGraphSnapshot graph = graph();
-        SkillConnection connection = graph.connections().stream()
-                .filter(conn -> !conn.isPortal() && (conn.a().equals(anchorId) || conn.b().equals(anchorId)))
-                .findFirst()
-                .orElseThrow();
-        screen().apply(new EditorOperation.SetLinkField(connection.a(), connection.b(), "hidden", new JsonPrimitive(true)), true);
-        screen().select("");
-    }
-
     public static boolean openImagePicker(String anchorId) {
         lookAt(anchorId);
         EditorScreen screen = screen();
@@ -583,44 +503,5 @@ public final class EditorQa {
 
     private static String anotherSkill(String nodeId) {
         return graph().ids().stream().filter(id -> !id.equals(nodeId)).sorted().findFirst().orElseThrow();
-    }
-
-    public static void applyImagesPreview(String anchorId) {
-        lookAt(anchorId);
-        SkillNodeDefinition anchor = graph().nodes().get(anchorId);
-        Vec2 base = anchor.position();
-        HandTree.HandImage image = new HandTree.HandImage(
-                "qa_image",
-                "celestialskilltree:textures/skill_icons/hub_arcanist.png",
-                "",
-                new Vec2(base.x() - 48.0, base.y() - 36.0),
-                48.0,
-                48.0,
-                30.0,
-                "center"
-        );
-        HandTree.HandImage label = new HandTree.HandImage(
-                "qa_text",
-                "",
-                "Celestial Path",
-                new Vec2(base.x() + 6.0, base.y() + 44.0),
-                110.0,
-                18.0,
-                0.0,
-                "center"
-        );
-        screen().apply(new EditorOperation.Batch(List.of(
-                new EditorOperation.AddImage(image),
-                new EditorOperation.AddImage(label)
-        )), true);
-        screen().selectImage("qa_image");
-        screen().imageHandles().setMode(ImageHandles.Mode.ROTATE);
-    }
-
-    public static boolean imagesPreviewPresent() {
-        SkillGraphSnapshot graph = graph();
-        return graph != null
-                && graph.images().stream().anyMatch(img -> img.id().equals("qa_image") && img.rotation() == 30.0)
-                && graph.images().stream().anyMatch(img -> img.id().equals("qa_text") && "Celestial Path".equals(img.text()));
     }
 }

@@ -25,9 +25,10 @@ public final class GraphCodec {
     public static final int MAX_BYTES = 900 * 1024;
     private static final int MAX_INFLATED = 16 * 1024 * 1024;
     private static final int NO_COLOR = -1;
-    private static final int MAX_SECTORS = 64;
-    private static final int MAX_GROUPS = 1024;
-    private static final int MAX_IMAGES = 1024;
+    public static final int MAX_CLASSES = 64;
+    public static final int MAX_GROUPS = 1024;
+    public static final int MAX_IMAGES = 1024;
+    private static final int MAX_SECTORS = MAX_CLASSES + 1;
     private static final int MAX_STRINGS = 4096;
     private static final int MAX_CONDITION_PARAMETERS = 16;
 

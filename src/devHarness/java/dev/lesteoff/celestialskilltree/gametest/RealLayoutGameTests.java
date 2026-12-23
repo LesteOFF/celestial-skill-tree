@@ -22,6 +22,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
 @PrefixGameTestTemplate(false)
@@ -30,6 +31,8 @@ public final class RealLayoutGameTests {
     private static final double SAME_RING = 100;
     private static final int MIN_MINORS_BETWEEN = 2;
     private static final double MIN_GATE_SPACING = 200;
+
+    static final List<Long> SEEDS = LongStream.rangeClosed(0, 20).map(seed -> seed * 7_919L).boxed().toList();
 
     private RealLayoutGameTests() {
     }
@@ -148,7 +151,7 @@ public final class RealLayoutGameTests {
 
     private static void eachSeed(Scenario scenario, Predicate<String> mods) {
         Catalog catalog = RealTree.catalog(scenario.server(), mods);
-        for (long seed : ShapeGameTests.SEEDS) {
+        for (long seed : SEEDS) {
             TreeGenerator.Result first = RealTree.generate(catalog, seed, TreeDraw.EMPTY);
             SkillGraphSnapshot graph = first.graph().orElseThrow(() -> new IllegalStateException("seed " + seed + ": " + first.report().errors()));
             List<String> problems = new ArrayList<>(layoutProblems(graph));

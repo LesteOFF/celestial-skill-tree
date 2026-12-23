@@ -24,12 +24,15 @@ class EntryTemplatesTest {
     void everyNewNodeAndClassIsAcceptedByTheParsers() {
         EditorDocument document = EditorDocumentTest.starter();
         HandTree tree = HandTreeOperations.tree(document).orElseThrow();
-        HandTree.HandClass addedClass = EntryTemplates.newClass(tree);
+        HandTree.HandClass addedClass = EntryTemplates.newClass(tree, "Novo setor");
         document.apply(new EditorOperation.AddClass(addedClass));
-        HandTree.HandNode empty = EntryTemplates.emptyNode(tree, Optional.of(CLASS), new Vec2(10.4, -3.6));
-        HandTree.HandNode keystone = EntryTemplates.keystoneNode(tree, Optional.of(addedClass.id()), new Vec2(60, 0));
-        HandTree.HandNode blackHole = EntryTemplates.blackHoleNode(tree, Optional.empty(), new Vec2(100, 0));
-        HandTree.HandNode root = EntryTemplates.rootNode(tree, Optional.of(addedClass.id()), new Vec2(140, 0));
+        HandTree.HandNode empty = EntryTemplates.emptyNode(tree, Optional.of(CLASS), new Vec2(10.4, -3.6), "Nova skill");
+        HandTree.HandNode keystone = EntryTemplates.keystoneNode(tree, Optional.of(addedClass.id()), new Vec2(60, 0), "Nova keystone", "Texto");
+        HandTree.HandNode blackHole = EntryTemplates.blackHoleNode(tree, Optional.empty(), new Vec2(100, 0), "Buraco negro");
+        HandTree.HandNode root = EntryTemplates.rootNode(tree, Optional.of(addedClass.id()), new Vec2(140, 0), "Partida");
+
+        assertEquals("Novo setor", addedClass.name());
+        assertEquals("Nova skill", empty.name());
 
         assertEquals("minor", empty.kind());
         assertTrue(empty.effects().isEmpty());
@@ -60,9 +63,9 @@ class EntryTemplatesTest {
     @Test
     void newIdsNeverCollide() {
         HandTree tree = HandTreeConversion.fromScratch();
-        HandTree.HandNode first = EntryTemplates.emptyNode(tree, Optional.of(CLASS), new Vec2(20, 0));
+        HandTree.HandNode first = EntryTemplates.emptyNode(tree, Optional.of(CLASS), new Vec2(20, 0), "First");
         HandTree updated = new HandTree(tree.version(), tree.classes(), List.of(tree.nodes().get(0), first), tree.links(), tree.images(), tree.startView());
-        HandTree.HandNode second = EntryTemplates.emptyNode(updated, Optional.of(CLASS), new Vec2(40, 0));
+        HandTree.HandNode second = EntryTemplates.emptyNode(updated, Optional.of(CLASS), new Vec2(40, 0), "Second");
         assertNotEquals(first.id(), second.id());
         assertEquals("a_3", EntryTemplates.uniqueId("a", Set.of("a", "a_2")::contains));
     }

@@ -26,7 +26,6 @@ import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,6 +33,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Queue;
 import java.util.Set;
@@ -44,6 +44,7 @@ public final class EditorSessions {
     public static final String NO_PERMISSION = "editor.celestialskilltree.no_permission";
     public static final String NOT_HOLDER = "editor.celestialskilltree.not_holder";
     public static final String STALE = "editor.celestialskilltree.stale";
+    public static final String NOT_LOADED = "editor.celestialskilltree.not_loaded";
     public static final String TOO_BIG = "editor.celestialskilltree.too_big";
     public static final String UNREADABLE = "editor.celestialskilltree.unreadable";
     public static final String BROKEN_FILES = "editor.celestialskilltree.broken_files";
@@ -58,6 +59,7 @@ public final class EditorSessions {
     }
 
     private static Holder holder;
+    private static volatile Map<String, String> openedFiles;
 
     private EditorSessions() {
     }
@@ -69,6 +71,9 @@ public final class EditorSessions {
     public static synchronized Optional<String> claim(ServerPlayer player) {
         if (holder != null && !holder.id().equals(player.getUUID()) && stillEditing(player.server, holder.id())) {
             return Optional.of(holder.name());
+        }
+        if (!holds(player)) {
+            openedFiles = null;
         }
         holder = new Holder(player.getUUID(), player.getGameProfile().getName());
         return Optional.empty();
@@ -82,6 +87,7 @@ public final class EditorSessions {
     public static synchronized void release(ServerPlayer player) {
         if (holds(player)) {
             holder = null;
+            openedFiles = null;
         }
     }
 
@@ -180,12 +186,8 @@ public final class EditorSessions {
         if (refusal.isPresent()) {
             return refused(message.requestId(), refusal.get());
         }
-        Optional<Map<String, String>> files = EditorCodec.unpack(message.changedFiles(), EditorCodec.MAX_CHANGED_BYTES);
-        if (files.isEmpty()) {
-            return refused(message.requestId(), TOO_BIG);
-        }
-        if (files.get().size() > GraphParser.MAX_NODES
-                || files.get().values().stream().anyMatch(text -> text.getBytes(StandardCharsets.UTF_8).length > EditorCodec.MAX_FILE_BYTES)) {
+        Optional<Map<String, String>> files = EditorCodec.unpack(message.changedFiles(), EditorCodec.MAX_DOCUMENT_BYTES);
+        if (files.isEmpty() || files.get().size() > GraphParser.MAX_NODES) {
             return refused(message.requestId(), TOO_BIG);
         }
         Optional<EditorDocument> onDisk = TreeFolder.currentDocument(player.server);
@@ -193,6 +195,10 @@ public final class EditorSessions {
             return refused(message.requestId(), BROKEN_FILES);
         }
         EditorDocument document = onDisk.orElseGet(() -> new EditorDocument(Map.of()));
+        boolean mustMatchDisk = message.expectedTreeRevision() != Payloads.EditorApply.ANY_REVISION;
+        if (mustMatchDisk && editedOutside(document, files.get().keySet())) {
+            return refused(message.requestId(), STALE);
+        }
         Set<String> classFilesBefore = declaredClassFiles(document);
         for (Map.Entry<String, String> file : files.get().entrySet()) {
             if (file.getValue().isEmpty()) {
@@ -211,6 +217,10 @@ public final class EditorSessions {
         if (ok) {
             CelestialSkillTree.LOGGER.info("[skill editor] {} applied {} file(s): {}", player.getGameProfile().getName(), result.written().size(),
                     result.written());
+            openedFiles = TreeFolder.currentDocument(player.server).map(EditorDocument::toText).orElse(null);
+            if (!result.loaded()) {
+                return refused(message.requestId(), NOT_LOADED);
+            }
             player.server.tell(new TickTask(player.server.getTickCount(), () -> {
                 if (!holds(player) || !sendDocument(player)) {
                     SkillService.send(player, new Payloads.EditorClose());
@@ -218,6 +228,15 @@ public final class EditorSessions {
             }));
         }
         return Payloads.EditorResult.of(message.requestId(), ok, lines(result.report().errors()), lines(result.report().warnings()));
+    }
+
+    private static boolean editedOutside(EditorDocument onDisk, Set<String> changedPaths) {
+        Map<String, String> opened = openedFiles;
+        if (opened == null) {
+            return false;
+        }
+        Map<String, String> current = onDisk.toText();
+        return changedPaths.stream().anyMatch(path -> !Objects.equals(opened.get(path), current.get(path)));
     }
 
     public static void forget(ServerPlayer player) {
@@ -230,14 +249,15 @@ public final class EditorSessions {
         }
     }
 
-    public static boolean grant(ServerPlayer player, String nodeId, boolean owned, boolean withPrevious) {
+    public static boolean grant(ServerPlayer player, String markedId, boolean owned, boolean withPrevious) {
         if (!canEdit(player) || !holds(player)) {
             return false;
         }
         SkillGraphSnapshot graph = SkillTreeManager.graph().orElse(null);
-        if (graph == null || !graph.contains(nodeId)) {
+        if (graph == null || !graph.contains(markedId)) {
             return false;
         }
+        String nodeId = graph.canonical(markedId);
         PlayerSkillState state = ModAttachments.state(player);
         if (owned) {
             if (withPrevious) {
@@ -397,7 +417,8 @@ public final class EditorSessions {
         if (!SkillRequests.withinRateLimit(player)) {
             return Optional.of(RATE_LIMITED);
         }
-        if (message.expectedTreeRevision() != SkillTreeManager.revision()) {
+        int expected = message.expectedTreeRevision();
+        if (expected != Payloads.EditorApply.ANY_REVISION && expected != SkillTreeManager.revision()) {
             return Optional.of(STALE);
         }
         return Optional.empty();
@@ -414,12 +435,14 @@ public final class EditorSessions {
     }
 
     private static boolean sendOpen(ServerPlayer player, EditorDocument document, boolean unsaved) {
-        byte[] packed = EditorCodec.pack(document.toText());
+        Map<String, String> files = document.toText();
+        byte[] packed = EditorCodec.pack(files);
         if (packed.length > EditorCodec.MAX_PACKED_BYTES) {
             release(player);
             player.sendSystemMessage(Component.translatable(TOO_BIG));
             return false;
         }
+        openedFiles = unsaved ? Map.of() : files;
         SkillService.send(player, new Payloads.EditorOpen(packed, SkillTreeManager.revision(), unsaved));
         return true;
     }

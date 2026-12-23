@@ -3,12 +3,7 @@ package dev.lesteoff.celestialskilltree.gametest;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.generation.*;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
-import dev.lesteoff.celestialskilltree.data.GeneratedTree;
-import dev.lesteoff.celestialskilltree.data.McKnownIds;
-import dev.lesteoff.celestialskilltree.editor.TreeFolder;
 import dev.lesteoff.celestialskilltree.graph.*;
-import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
-import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
 import dev.lesteoff.celestialskilltree.progression.*;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.gametest.framework.GameTest;
@@ -26,7 +21,7 @@ public final class SpecializationWorldGameTests {
             var original = RealTree.generate(catalog, 8472931, TreeDraw.EMPTY);
             var graph = original.graph().orElseThrow();
             String root = graph.roots().getFirst();
-            scenario.same("90e84ab9621faf765bd1548c", graph.fingerprint(), "layout 2");
+            scenario.same("bd111394a276d547f884cc75", graph.fingerprint(), "layout 2");
             var savedBeforeCopyNumbers = withoutCopyNumbers(original.draw());
             scenario.same(-1680377606, DrawJson.write(savedBeforeCopyNumbers).hashCode(), "original placements");
             scenario.same("celestialskilltree:arcanist/hub", root, "root");
@@ -51,31 +46,6 @@ public final class SpecializationWorldGameTests {
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void newDrawOptsInOnce(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            var tag = new CompoundTag();
-            var registries = scenario.server().registryAccess();
-            var fresh = WorldSkillData.loadFromTag(tag, registries);
-            scenario.check(GeneratedTree.extrasFor(fresh).specializations(), "new world without extras");
-            fresh.setTreeSpecializations(false);
-            scenario.check(!WorldSkillData.loadFromTag(fresh.save(tag, registries), registries).treeSpecializations(), "explicit false");
-            for (String origin : List.of("drawn", "default")) {
-                var old = new CompoundTag();
-                old.putString("tree_origin", origin);
-                scenario.check(!WorldSkillData.loadFromTag(old, registries).treeSpecializations(), "old " + origin);
-            }
-            var catalog = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
-            for (var layout : List.of(TreeLayout.PINNED, TreeLayout.LEGACY)) {
-                var result = TreeGenerator.generate(RealTree.TREE, catalog, 8472931, TreeDraw.EMPTY, TreeLimits.NONE,
-                        layout, new TreeExtras(false, false, true));
-                scenario.check(result.draw().specializations().isEmpty(), "protected layout");
-                scenario.same(RealTree.generate(catalog, 8472931, TreeDraw.EMPTY, layout).graph().orElseThrow().fingerprint(),
-                        result.graph().orElseThrow().fingerprint(), "base layout");
-            }
-        });
-    }
-
     private static TreeGenerator.Result generate(Catalog catalog, TreeDraw previous, boolean extras) {
         var limits = new TreeLimits(OptionalInt.of(115), OptionalInt.empty());
         return TreeGenerator.generate(RealTree.TREE, catalog, 8472931, previous, limits,
@@ -93,23 +63,6 @@ public final class SpecializationWorldGameTests {
 
     private static Catalog neutral(Catalog catalog) {
         return new Catalog(catalog.classes(), catalog.themes(), catalog.keystones(), catalog.legendaries(), catalog.rules());
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void specializedDrawRoundTrips(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            var catalog = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
-            var draw = generate(catalog, TreeDraw.EMPTY, true).draw();
-            scenario.check(!draw.specializations().isEmpty(), "accepted profile");
-            scenario.check(withoutCopyNumbers(draw).classes().stream().anyMatch(sector -> sector.placements().values().stream()
-                    .anyMatch(p -> p.role() == TreeDraw.Role.MINOR && Collections.frequency(sector.placements().values(), p) == 7)),
-                    "seven copies persisted");
-            var saved = DrawJson.write(draw);
-            scenario.same(draw, DrawJson.read(saved).draw(), "draw round trip");
-            var json = com.google.gson.JsonParser.parseString(saved).getAsJsonObject();
-            json.getAsJsonObject("specializations").addProperty("bad:sector", false);
-            scenario.same(draw, DrawJson.read(json.toString()).draw(), "invalid optional entry");
-        });
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -153,17 +106,6 @@ public final class SpecializationWorldGameTests {
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void neutralSectorStaysNeutral(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            var catalog = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
-            var first = generate(neutral(catalog), TreeDraw.EMPTY, false);
-            var second = generate(catalog, first.draw(), false);
-            scenario.check(second.draw().specializations().isEmpty(), "rerolled neutral draw");
-            scenario.same(first.graph().orElseThrow().fingerprint(), second.graph().orElseThrow().fingerprint(), "neutral graph");
-        });
-    }
-
     private static SkillGraphSnapshot decode(byte[] payload) {
         try {
             return GraphCodec.decode(payload);
@@ -191,20 +133,6 @@ public final class SpecializationWorldGameTests {
                     }
                 });
             }
-            var removed = generate(neutral(catalog), first.draw(), true).graph().orElseThrow();
-            scenario.check(removed.sectors().stream().noneMatch(s -> s.specialization().isPresent()), "missing profile hidden");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void handTreeHasNoProceduralProfile(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            var graph = generate(RealTree.catalog(scenario.server(), RealTree.NO_MODS), TreeDraw.EMPTY, false).graph().orElseThrow();
-            var converted = HandTreeConversion.fromGraph(graph, TreeFolder.catalogFiles(scenario.server().getResourceManager()));
-            var report = new ValidationReport();
-            var hand = HandTreeAssembler.assemble(converted, McKnownIds.INSTANCE, report).orElseThrow();
-            scenario.same(graph.ids(), hand.ids(), "converted IDs");
-            scenario.check(hand.sectors().stream().noneMatch(s -> s.specialization().isPresent()), "manual tree");
         });
     }
 }

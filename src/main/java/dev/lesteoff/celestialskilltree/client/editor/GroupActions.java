@@ -100,6 +100,30 @@ public final class GroupActions {
         return new EditorOperation.Batch(steps);
     }
 
+    public static List<String> partnersOf(HandTree tree, String id) {
+        Optional<String> group = tree.nodes().stream().filter(node -> node.id().equals(id)).findFirst().flatMap(HandTree.HandNode::exclusiveWith);
+        return tree.nodes().stream()
+                .filter(node -> group.isPresent() && node.exclusiveWith().equals(group) && node.mirrorOf().isEmpty())
+                .map(HandTree.HandNode::id).filter(other -> !other.equals(id)).toList();
+    }
+
+    public static EditorOperation.Batch joinExclusive(HandTree tree, String id, String partner) {
+        Set<String> members = new TreeSet<>(List.of(id, partner));
+        members.addAll(partnersOf(tree, id));
+        members.addAll(partnersOf(tree, partner));
+        return makeExclusive(members);
+    }
+
+    public static EditorOperation.Batch leaveExclusive(HandTree tree, String id) {
+        Set<String> leaving = new TreeSet<>(List.of(id));
+        List<String> partners = partnersOf(tree, id);
+        if (partners.size() == 1) {
+            leaving.addAll(partners);
+        }
+        return new EditorOperation.Batch(leaving.stream()
+                .<EditorOperation>map(member -> new EditorOperation.SetNodeField(member, "exclusive_with", null)).toList());
+    }
+
     public static EditorOperation.Batch deleteAll(Set<String> ids) {
         List<EditorOperation> steps = new ArrayList<>();
         for (String id : sorted(ids)) {

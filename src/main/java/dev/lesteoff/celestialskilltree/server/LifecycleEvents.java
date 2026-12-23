@@ -10,6 +10,7 @@ import dev.lesteoff.celestialskilltree.effects.CombatEvents;
 import dev.lesteoff.celestialskilltree.effects.ConsumptionEvents;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.effects.EliteBossBars;
+import dev.lesteoff.celestialskilltree.effects.LegendaryEffects;
 import dev.lesteoff.celestialskilltree.effects.MiningEvents;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
@@ -55,13 +56,17 @@ public final class LifecycleEvents {
 
     @SubscribeEvent
     public static void onDatapackSync(OnDatapackSyncEvent event) {
-        event.getRelevantPlayers().forEach(SkillService::resync);
+        boolean everyone = event.getPlayer() == null;
+        if (everyone) {
+            event.getRelevantPlayers().forEach(SkillService::resync);
+        }
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            reconcileAndSync(player);
+            SkillService.forget(player);
+            SkillService.resync(player);
             SavedHealth.restore(player);
             SkyEvents.greet(player);
             TreeViewers.announceTo(player);
@@ -72,6 +77,7 @@ public final class LifecycleEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
             SkillRequests.forget(player);
+            SkillService.forget(player);
             EditorSessions.forget(player);
             TreeViewers.forget(player);
             EffectEngine.forget(player);
@@ -86,7 +92,9 @@ public final class LifecycleEvents {
         if (event.isWasDeath() && ServerConfig.KEEP_ON_DEATH.get()) {
             ModAttachments.setState(event.getEntity(), ModAttachments.state(event.getOriginal()).copy());
         }
-        if (!event.isWasDeath()) {
+        if (event.isWasDeath()) {
+            LegendaryEffects.forget(event.getEntity().getUUID());
+        } else {
             SavedHealth.remember(event.getEntity().getUUID(), event.getOriginal().getHealth());
         }
     }

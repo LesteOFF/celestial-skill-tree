@@ -1,11 +1,13 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.TestGraphs;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import static dev.lesteoff.celestialskilltree.graph.TestGraphs.id;
@@ -30,6 +32,21 @@ class SparkRoutesTest {
         assertEquals(List.of(new Vec2(0, 0), new Vec2(40, 0)), sparks.get(0).path());
         assertEquals(List.of(new Vec2(40, 0), new Vec2(80, 0)), sparks.get(1).path(), "a reversed edge still runs toward the new node");
         assertEquals(id("a/m2"), sparks.get(1).target().id(), "the spark ends on the node just learned");
+    }
+
+    @Test
+    void theSparkFollowsTheDrawnCurveInsteadOfItsControlPoints() {
+        SkillGraphSnapshot straight = line();
+        SkillConnection curve = new SkillConnection("curve", id("a/hub"), id("a/m1"), false, "path",
+                List.of(new Vec2(0, 40), new Vec2(40, 40)), false, Optional.empty());
+        SkillGraphSnapshot curved = new SkillGraphSnapshot(straight.treeId(), straight.nodes().values(), List.of(curve),
+                straight.sectors(), List.copyOf(straight.exclusiveGroups().values()));
+
+        List<Vec2> path = SparkRoutes.of(curved, Set.of(id("a/hub")), List.of(id("a/m1"))).getFirst().path();
+
+        assertEquals(new Vec2(0, 0), path.getFirst());
+        assertEquals(new Vec2(40, 0), path.getLast());
+        assertEquals(30, path.stream().mapToDouble(Vec2::y).max().orElseThrow(), 0.5, "the top of the drawn curve");
     }
 
     @Test

@@ -26,7 +26,7 @@ public enum EntrySchema {
             of("icon", Kind.ICON),
             integer("cost", 0, GraphParser.MAX_COST).asOptional(),
             integer("max_rank", SkillNodeDefinition.SINGLE_RANK, SkillNodeDefinition.MAX_RANK).asOptional(),
-            number("size", 0.5, 3.0).asOptional(),
+            number("size", HandTreeJson.MIN_NODE_SIZE, HandTreeJson.MAX_NODE_SIZE).asOptional(),
             choice("shape", HandTreeJson.SHAPES).asOptional(),
             of("color", Kind.COLOR).asOptional(),
             of("exclusive_with", Kind.TEXT).asOptional(),
@@ -42,8 +42,8 @@ public enum EntrySchema {
             of("id", Kind.READ_ONLY),
             of("texture", Kind.ICON).asOptional(),
             of("text", Kind.TEXT).asOptional(),
-            number("width", 1, 2000),
-            number("height", 1, 2000),
+            number("width", 0, GraphParser.MAX_COORDINATE),
+            number("height", 0, GraphParser.MAX_COORDINATE),
             number("rotation", -360, 360),
             choice("align", List.of("left", "center", "right")));
 

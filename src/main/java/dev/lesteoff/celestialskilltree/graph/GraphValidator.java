@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.graph;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +11,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.function.BiPredicate;
 
 public final class GraphValidator {
@@ -50,8 +53,26 @@ public final class GraphValidator {
         checkBlackHoleBlockade(graph, report);
         checkTraits(graph, report);
         checkSatisfiable(graph, report);
+        warnAboutExclusiveRequirements(graph, report);
         overlapDiagnostics(graph, report);
         return report;
+    }
+
+    private static void warnAboutExclusiveRequirements(SkillGraphSnapshot graph, ValidationReport report) {
+        for (SkillNodeDefinition node : graph.nodes().values()) {
+            if (node.mirrorOf().isPresent()) {
+                continue;
+            }
+            Set<String> heldTogether = new TreeSet<>(graph.canonical(node.requirements().allOf()));
+            heldTogether.add(node.id());
+            for (ExclusiveGroup group : graph.exclusiveGroups().values()) {
+                List<String> rivals = heldTogether.stream().filter(group.members()::contains).toList();
+                if (rivals.size() > group.maxActive()) {
+                    report.warn("skill_nodes/" + node.id(), "requirements",
+                            "nobody can buy this skill: it needs skills that exclude each other: " + rivals);
+                }
+            }
+        }
     }
 
     private static void checkSectors(SkillGraphSnapshot graph, ValidationReport report) {
@@ -152,15 +173,18 @@ public final class GraphValidator {
 
     private static void checkRequirementReferences(SkillGraphSnapshot graph, ValidationReport report) {
         for (SkillNodeDefinition node : graph.nodes().values()) {
-            for (List<String> terms : List.of(node.requirements().allOf(), node.requirements().anyOf())) {
-                for (String term : terms) {
-                    if (!term.startsWith("#") && !graph.contains(term)) {
-                        report.error("skill_nodes/" + node.id(), "requirements", "unknown node '" + term + "'");
-                    }
-                    if (term.equals(node.id())) {
-                        report.error("skill_nodes/" + node.id(), "requirements", "node requires itself");
-                    }
-                }
+            checkTerms(graph, node.id(), "requirements.all_of", node.requirements().allOf(), report);
+            checkTerms(graph, node.id(), "requirements.any_of", node.requirements().anyOf(), report);
+        }
+    }
+
+    private static void checkTerms(SkillGraphSnapshot graph, String nodeId, String field, List<String> terms, ValidationReport report) {
+        for (String term : terms) {
+            if (!term.startsWith("#") && !graph.contains(term)) {
+                report.error("skill_nodes/" + nodeId, field, "unknown node '" + term + "'");
+            }
+            if (term.equals(nodeId)) {
+                report.error("skill_nodes/" + nodeId, field, "node requires itself");
             }
         }
     }
@@ -307,16 +331,23 @@ public final class GraphValidator {
     }
 
     private static void overlapDiagnostics(SkillGraphSnapshot graph, ValidationReport report) {
-        List<SkillNodeDefinition> nodes = List.copyOf(graph.nodes().values());
-        for (int i = 0; i < nodes.size(); i++) {
-            for (int j = i + 1; j < nodes.size(); j++) {
-                SkillNodeDefinition node = nodes.get(i);
-                SkillNodeDefinition other = nodes.get(j);
+        List<SkillNodeDefinition> leftToRight = graph.nodes().values().stream()
+                .sorted(Comparator.comparingDouble(node -> node.position().x())).toList();
+        double widest = leftToRight.stream().mapToDouble(GraphValidator::radius).max().orElse(0);
+        Map<String, Set<String>> overlaps = new TreeMap<>();
+        for (int i = 0; i < leftToRight.size(); i++) {
+            SkillNodeDefinition node = leftToRight.get(i);
+            double reach = node.position().x() + radius(node) + widest + OVERLAP_MARGIN;
+            for (int j = i + 1; j < leftToRight.size() && leftToRight.get(j).position().x() < reach; j++) {
+                SkillNodeDefinition other = leftToRight.get(j);
                 double clearance = radius(node) + radius(other) + OVERLAP_MARGIN;
                 if (node.position().distanceTo(other.position()) < clearance) {
-                    report.warn("skill_nodes/" + node.id(), "position", "visually overlaps '" + other.id() + "'");
+                    boolean inOrder = node.id().compareTo(other.id()) < 0;
+                    overlaps.computeIfAbsent(inOrder ? node.id() : other.id(), id -> new TreeSet<>()).add(inOrder ? other.id() : node.id());
                 }
             }
         }
+        overlaps.forEach((id, others) -> others.forEach(other ->
+                report.warn("skill_nodes/" + id, "position", "visually overlaps '" + other + "'")));
     }
 }

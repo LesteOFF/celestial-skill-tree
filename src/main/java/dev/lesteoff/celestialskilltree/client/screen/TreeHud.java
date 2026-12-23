@@ -339,7 +339,7 @@ final class TreeHud {
         pointsLeft = available - pendingCost;
         pointsTooltip = text("points_left", pointsLeft).withStyle(ChatFormatting.GOLD).append("\n")
                 .append(text("points_tooltip", available, pendingCost).withStyle(ChatFormatting.GRAY));
-        updateBuyButton(ready && !busy, state == null ? 0 : state.purchasedPoints());
+        updateBuyButton(ready && !busy, state == null ? 0 : state.purchasedPoints(), state == null ? 0 : state.totalPoints());
         updatePendingIsland(pending, pendingCost, busy, ready, available);
         statsButton.active = ready;
         tabs.refresh();
@@ -370,11 +370,11 @@ final class TreeHud {
                 : text("confirm_tooltip", pending.request().size(), pendingCost);
     }
 
-    private void updateBuyButton(boolean idle, int purchased) {
+    private void updateBuyButton(boolean idle, int purchased, int total) {
         Payloads.Economy economy = ClientSkillState.economy();
         long balance = ClientSkillState.xpBalance();
         int cost = economy.nextPointCost();
-        boolean atLimit = purchased >= economy.pointLimit();
+        boolean atLimit = total >= economy.pointLimit();
         buyButton.active = idle && economy.xpPurchaseEnabled() && !atLimit && balance >= cost;
         buyButton.setTooltip(Tooltip.create(buyTooltip(economy, balance, purchased, atLimit)));
     }
@@ -405,7 +405,7 @@ final class TreeHud {
     }
 
     private static int bulkBuyTarget() {
-        int purchased = ClientSkillState.state().map(PlayerSkillState::purchasedPoints).orElse(0);
-        return Math.max(1, ClientSkillState.economy().pointLimit() - purchased);
+        int total = ClientSkillState.state().map(PlayerSkillState::totalPoints).orElse(0);
+        return Math.max(1, ClientSkillState.economy().pointLimit() - total);
     }
 }

@@ -9,6 +9,7 @@ import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 public sealed interface EditorOperation {
     void applyTo(Map<String, JsonObject> files);
@@ -48,10 +49,14 @@ public sealed interface EditorOperation {
         }
     }
 
-    record MoveNode(String id, Vec2 to) implements EditorOperation {
+    record MoveNodes(Set<String> ids, Vec2 by) implements EditorOperation {
+        public MoveNodes {
+            ids = Set.copyOf(ids);
+        }
+
         @Override
         public void applyTo(Map<String, JsonObject> files) {
-            HandTreeOperations.moveNode(files, id, to);
+            HandTreeOperations.moveNodes(files, ids, by);
         }
     }
 

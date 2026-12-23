@@ -14,6 +14,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.saveddata.SavedData;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -53,7 +54,9 @@ public final class WorldSkillData extends SavedData {
     private long legacyCommunityXp;
     private Map<String, Long> communityStars = Map.of();
     private final Map<UUID, CommunityProgress.Patron> patrons = new HashMap<>();
+    private List<UUID> ranking;
     private String treeDraw = "";
+    private DrawJson.Read parsedTreeDraw;
     private int treeLayout = SEEDED_LAYOUT;
     private boolean treeExtras = true;
     private boolean treeSpecializations = true;
@@ -259,11 +262,15 @@ public final class WorldSkillData extends SavedData {
     }
 
     public DrawJson.Read treeDraw() {
-        return DrawJson.read(treeDraw);
+        if (parsedTreeDraw == null) {
+            parsedTreeDraw = DrawJson.read(treeDraw);
+        }
+        return parsedTreeDraw;
     }
 
     public void setSavedTreeDraw(String text) {
         treeDraw = text;
+        parsedTreeDraw = null;
         setDirty();
     }
 
@@ -271,6 +278,7 @@ public final class WorldSkillData extends SavedData {
         String written = DrawJson.write(draw);
         if (!written.equals(treeDraw)) {
             treeDraw = written;
+            parsedTreeDraw = null;
             setDirty();
         }
     }
@@ -300,6 +308,14 @@ public final class WorldSkillData extends SavedData {
     public void credit(UUID id, String name, String starId, long xp) {
         CommunityProgress.Patron patron = patrons.getOrDefault(id, new CommunityProgress.Patron(name, Map.of()));
         patrons.put(id, patron.credited(name, starId, xp));
+        ranking = null;
         setDirty();
+    }
+
+    public List<UUID> ranking() {
+        if (ranking == null) {
+            ranking = CommunityProgress.ranking(patrons);
+        }
+        return ranking;
     }
 }

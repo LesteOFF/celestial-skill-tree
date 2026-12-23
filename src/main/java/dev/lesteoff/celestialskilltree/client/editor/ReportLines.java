@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import dev.lesteoff.celestialskilltree.client.editor.ReportPanel.Level;
 import dev.lesteoff.celestialskilltree.client.editor.ReportPanel.Line;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
+import dev.lesteoff.celestialskilltree.editor.IssueTexts;
 import dev.lesteoff.celestialskilltree.editor.JsonPointer;
 import dev.lesteoff.celestialskilltree.editor.LocalIssues;
 import dev.lesteoff.celestialskilltree.editor.ReadableIds;
@@ -24,7 +25,7 @@ import java.util.regex.Pattern;
 final class ReportLines {
     private static final String KEY_PREFIX = "editor.celestialskilltree.";
     private static final String CRUMB = " › ";
-    private static final String NEEDS_ROOT_MESSAGE = "tree has no root nodes";
+    private static final double NEARLY_FULL = 0.8;
     private static final Pattern ISSUE = Pattern.compile("^(ERROR|WARNING|MISSING) (\\S+)(?: \\[([^\\]]*)])?: (.*)$");
     private static final Pattern NODE = Pattern.compile("skill_nodes/([a-z0-9_.-]+:[a-z0-9_./-]+)");
     private static final Set<String> NUMBERED = Set.of("effects");
@@ -44,14 +45,16 @@ final class ReportLines {
             lines.add(new Line(level, place(document, located.path(), located.pointer()), messageText(located.issue().message()), target,
                     ReportFixes.of(document, located, target)));
         }
+        if (EditorState.servedShare() >= NEARLY_FULL) {
+            lines.add(new Line(Level.WARNING, Component.empty(),
+                    EditorGui.text("report.nearly_full", Math.round(EditorState.servedShare() * 100)), null));
+        }
         return lines;
     }
 
-    private static Component messageText(String raw) {
-        if (NEEDS_ROOT_MESSAGE.equals(raw)) {
-            return EditorGui.text("report.needs_root");
-        }
-        return Component.literal(raw);
+    static Component messageText(String raw) {
+        return IssueTexts.of(raw).map(text -> EditorGui.text("issue." + text.key(), text.arguments().toArray()))
+                .orElseGet(() -> Component.literal(raw));
     }
 
     private static Line server(EditorDocument document, SkillGraphSnapshot graph, Level level, String text) {

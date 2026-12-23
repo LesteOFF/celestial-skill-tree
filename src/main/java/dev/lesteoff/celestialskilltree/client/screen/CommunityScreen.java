@@ -50,7 +50,7 @@ public final class CommunityScreen extends Screen {
     private final Camera camera = new Camera();
     private final SkyTabs tabs = new SkyTabs();
     private final CommunityConstellation constellation = new CommunityConstellation();
-    private final CommunitySidebar sidebar = new CommunitySidebar();
+    final CommunitySidebar sidebar = new CommunitySidebar();
     final CommunityDonationBar donationBar = new CommunityDonationBar();
     private final PanelRenderer modalRenderer = new PanelRenderer();
     private Modal modal = Modal.NONE;
@@ -247,16 +247,17 @@ public final class CommunityScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean leftButton = button == GLFW.GLFW_MOUSE_BUTTON_LEFT;
         if (modal != Modal.NONE) {
-            if (!modalRenderer.click(mouseX, mouseY) && !modalRenderer.contains(mouseX, mouseY)) {
+            if (leftButton && !modalRenderer.click(mouseX, mouseY) && !modalRenderer.contains(mouseX, mouseY)) {
                 closeModal();
             }
             return true;
         }
-        if (super.mouseClicked(mouseX, mouseY, button) || sidebar.click(mouseX, mouseY) || coversHud(mouseX, mouseY)) {
+        if (super.mouseClicked(mouseX, mouseY, button) || leftButton && sidebar.click(mouseX, mouseY) || coversHud(mouseX, mouseY)) {
             return true;
         }
-        boolean panButton = button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
+        boolean panButton = leftButton || button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
         if (!CommunityConstellation.stars().isEmpty() && camera.inViewport(mouseX, mouseY) && panButton) {
             pressed = true;
             dragging = false;

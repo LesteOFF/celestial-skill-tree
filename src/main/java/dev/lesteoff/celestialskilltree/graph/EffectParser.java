@@ -23,6 +23,7 @@ public final class EffectParser {
     public static final int MIN_RISKY_COOLDOWN_TICKS = 20;
     public static final Set<String> RISKY_ACTIONS = Set.of("cheat_death", "burst", "smite_target", "chaos_target", "raise_ally");
     public static final double MAX_HEAL = 100;
+    public static final double MAX_HEAL_SHARE = 1;
     public static final double MAX_MANA_RESTORE = 10_000;
     public static final int MAX_DURATION_TICKS = 12_000;
     public static final double MAX_GUST_RADIUS = 16;
@@ -174,7 +175,7 @@ public final class EffectParser {
         }
         return Optional.of(switch (type) {
             case "heal" -> amountAction(action, type, MAX_HEAL);
-            case "heal_percent" -> amountAction(action, type, 1.0);
+            case "heal_percent" -> amountAction(action, type, MAX_HEAL_SHARE);
             case "restore_mana", "blood_for_mana" -> amountAction(action, type, MAX_MANA_RESTORE);
             case "gust", "pull" -> amountAction(action, type, MAX_GUST_RADIUS);
             case "cheat_death", "burst", "smite_target", "chaos_target" -> amountAction(action, type, MAX_HEAL);

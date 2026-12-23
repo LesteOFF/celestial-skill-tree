@@ -178,6 +178,7 @@ public final class Payloads {
     }
 
     public record EditorApply(UUID requestId, int expectedTreeRevision, byte[] changedFiles) implements CustomPacketPayload {
+        public static final int ANY_REVISION = -1;
         public static final Type<EditorApply> TYPE = typeOf("editor_apply");
         public static final StreamCodec<ByteBuf, EditorApply> CODEC = StreamCodec.composite(
                 UUIDUtil.STREAM_CODEC, EditorApply::requestId, ByteBufCodecs.VAR_INT, EditorApply::expectedTreeRevision,

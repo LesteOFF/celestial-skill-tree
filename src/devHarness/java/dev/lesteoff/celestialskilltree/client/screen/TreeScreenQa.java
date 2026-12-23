@@ -2,21 +2,24 @@ package dev.lesteoff.celestialskilltree.client.screen;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
+import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
+import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
-import dev.lesteoff.celestialskilltree.progression.RefundService;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Collection;
 import java.util.ArrayList;
 import java.util.DoubleSummaryStatistics;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.DoubleSupplier;
 import java.util.stream.Stream;
 
 public final class TreeScreenQa {
+    private static final int TIMED_CALLS = 101;
+
     private TreeScreenQa() {
     }
 
@@ -35,6 +38,27 @@ public final class TreeScreenQa {
         });
     }
 
+    public static List<String> callTimes(SkillTreeScreen screen) {
+        SkillGraphSnapshot graph = ClientSkillState.graph().orElseThrow();
+        long curves = graph.connections().stream().filter(connection -> connection.points().size() == 2).count();
+        return List.of(graph.nodes().size() + " skills, " + graph.connections().size() + " links, " + curves + " curved",
+                callTime("one letter in the search box", () -> screen.onSearch("damage")),
+                callTime("sector in view", screen::viewedSectorKey),
+                callTime("farthest skill", () -> screen.revealMaxDistance(graph, new Vec2(0, 0))));
+    }
+
+    private static String callTime(String name, Runnable call) {
+        List<Long> nanos = new ArrayList<>();
+        for (int i = 0; i < TIMED_CALLS; i++) {
+            long start = System.nanoTime();
+            call.run();
+            nanos.add(System.nanoTime() - start);
+        }
+        long first = nanos.getFirst();
+        nanos.sort(null);
+        return String.format("%-34s %8.3f ms median, %8.3f ms the first time", name, nanos.get(TIMED_CALLS / 2) / 1e6, first / 1e6);
+    }
+
     public static void hoverNothing(SkillTreeScreen screen) {
         screen.simulatedMouseX = -screen.width;
         screen.simulatedMouseY = -screen.height;
@@ -49,37 +73,6 @@ public final class TreeScreenQa {
             screen.simulatedMouseX = screenX;
             screen.simulatedMouseY = screenY;
         });
-    }
-
-    public static void buy(SkillTreeScreen screen) {
-        screen.buyPoints(1);
-    }
-
-    public static void buyMany(SkillTreeScreen screen, int count) {
-        screen.buyPoints(count);
-    }
-
-    public static CommunityScreen openCommunity(SkillTreeScreen screen) {
-        pressTab(screen, "COMMUNITY");
-        return (CommunityScreen) Minecraft.getInstance().screen;
-    }
-
-    public static void pressTab(Screen screen, String tab) {
-        tab(screen, tab).onPress();
-    }
-
-    public static boolean tabAvailable(Screen screen, String tab) {
-        return tab(screen, tab).active;
-    }
-
-    public static boolean tabSelected(Screen screen, String tab) {
-        return tab(screen, tab).selected();
-    }
-
-    private static SkyTabs.TabButton tab(Screen screen, String tab) {
-        Component label = GuiText.of(SkyTabs.Tab.valueOf(tab).key);
-        return screen.children().stream().filter(SkyTabs.TabButton.class::isInstance).map(SkyTabs.TabButton.class::cast)
-                .filter(button -> button.getMessage().equals(label)).findFirst().orElseThrow();
     }
 
     public static void openSign(SkillTreeScreen screen) {
@@ -119,6 +112,54 @@ public final class TreeScreenQa {
         return screen.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
     }
 
+    public static boolean rightClickPicksAClass(SkillTreeScreen screen) {
+        ClassList list = screen.hud.classList();
+        String before = screen.focusId;
+        screen.mouseClicked(list.centerX(), list.rowCenterY(1), GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        return !Objects.equals(before, screen.focusId);
+    }
+
+    public static void undo(SkillTreeScreen screen) {
+        screen.travelPending(screen.pending.undo());
+    }
+
+    public static boolean clickingASealedSkillExplainsWhy(SkillTreeScreen screen) {
+        screen.refreshStatesIfDirty();
+        screen.message = null;
+        ClientSkillState.graph().flatMap(graph -> graph.ids().stream().filter(id -> screen.nodeStates.of(id) == NodeState.SEALED).findFirst())
+                .ifPresent(id -> clickNode(screen, id));
+        return screen.message != null;
+    }
+
+    public static boolean revealPlaysOnce() {
+        double[] seconds = {0};
+        paceReveal(100, () -> seconds[0]);
+        try {
+            OpeningReveal reveal = new OpeningReveal();
+            boolean plays = reveal.fade(0, 0, 100) != GraphRenderer.Fade.NONE;
+            seconds[0] = 100;
+            return plays && reveal.fade(0, 0, 100) == GraphRenderer.Fade.NONE && reveal.fade(0, 0, 1_000_000) == GraphRenderer.Fade.NONE;
+        } finally {
+            restoreReveal();
+        }
+    }
+
+    public static boolean clickingTheRankingTitleOpensTheFullList(CommunityScreen community) {
+        double x = community.sidebar.ranking.x() + 1;
+        double y = community.sidebar.ranking.y() + 1;
+        community.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        boolean ignoresRight = !patronsOpen(community);
+        community.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        return ignoresRight && patronsOpen(community) && CommunitySidebar.rankingOpen();
+    }
+
+    public static boolean onlyTheLeftButtonClosesTheList(CommunityScreen community) {
+        community.mouseClicked(0, 0, GLFW.GLFW_MOUSE_BUTTON_RIGHT);
+        boolean stays = patronsOpen(community);
+        community.mouseClicked(0, 0, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        return stays && !patronsOpen(community);
+    }
+
     public static void showStats(SkillTreeScreen screen) {
         screen.panel = SkillTreeScreen.Panel.STATS;
     }
@@ -133,11 +174,6 @@ public final class TreeScreenQa {
         return List.copyOf(screen.pending.nodes());
     }
 
-    public static String nodeState(SkillTreeScreen screen, String nodeId) {
-        screen.refreshStatesIfDirty();
-        return screen.nodeStates.of(nodeId).name();
-    }
-
     public static void clickNode(SkillTreeScreen screen, String nodeId) {
         zoom(screen, 1.2, nodeId);
         screen.refreshStatesIfDirty();
@@ -149,35 +185,6 @@ public final class TreeScreenQa {
             screen.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
             screen.mouseReleased(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
         });
-    }
-
-    public static void addSuggestedRoute(SkillTreeScreen screen, String nodeId) {
-        screen.refreshStatesIfDirty();
-        screen.toggle(nodeId, true);
-        screen.refreshStatesIfDirty();
-    }
-
-    public static void framePair(SkillTreeScreen screen, String firstId, String secondId, double zoom) {
-        screen.cameraPlaced = true;
-        screen.camera.zoom = zoom;
-        ClientSkillState.graph().ifPresent(graph -> {
-            var a = graph.nodes().get(firstId);
-            var b = graph.nodes().get(secondId);
-            if (a != null && b != null) {
-                screen.camera.centerOn((a.position().x() + b.position().x()) / 2.0,
-                        (a.position().y() + b.position().y()) / 2.0);
-            }
-        });
-    }
-
-    public static List<String> statsText(SkillTreeScreen screen) {
-        screen.refreshStatesIfDirty();
-        StatsSheet sheet = screen.statsSheet();
-        List<String> text = new ArrayList<>();
-        sheet.sign().ifPresent(sign -> text.add(sign.name().getString()));
-        sheet.sections().stream().flatMap(section -> section.stats().stream()).forEach(stat -> text.add(stat.label().getString() + " "
-                + stat.value() + stat.preview().map(preview -> " → " + preview).orElse("")));
-        return text;
     }
 
     public static List<Integer> statsPoints(SkillTreeScreen screen) {
@@ -206,22 +213,6 @@ public final class TreeScreenQa {
         return stats.scrolledToEnd();
     }
 
-    public static boolean hoverCutStatName(SkillTreeScreen screen) {
-        return screen.statsRenderer.firstCutLabel(Minecraft.getInstance().font).map(point -> {
-            screen.simulatedMouseX = point.x();
-            screen.simulatedMouseY = point.y();
-            return true;
-        }).orElse(false);
-    }
-
-    public static void pressEscape(Screen screen) {
-        screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
-    }
-
-    public static boolean asksToDiscard(Screen screen) {
-        return screen instanceof SkillTreeScreen tree && tree.panel == SkillTreeScreen.Panel.DISCARD;
-    }
-
     public static void confirm(SkillTreeScreen screen) {
         screen.confirm();
     }
@@ -233,23 +224,6 @@ public final class TreeScreenQa {
 
     public static void reset(SkillTreeScreen screen) {
         screen.sendReset();
-    }
-
-    public static void refund(SkillTreeScreen screen, String nodeId) {
-        screen.openRefundPanel(nodeId);
-        requireReusedText(screen);
-        screen.statesDirty = false;
-    }
-
-    public static void confirmRefund(SkillTreeScreen screen) {
-        screen.sendRefund();
-    }
-
-    public static String refundPreview(String nodeId) {
-        RefundService.Plan plan = RefundService.plan(SkillTreeScreen.graph(), SkillTreeScreen.playerState(), nodeId,
-                ClientSkillState.economy().nodeRefundsEnabled());
-        return plan.ok() ? plan.removed().size() + " node(s), " + plan.refund() + " point(s): " + plan.removed()
-                : "rejected: " + plan.reason().orElseThrow();
     }
 
     public static void fit(SkillTreeScreen screen) {
@@ -343,14 +317,6 @@ public final class TreeScreenQa {
 
     public static boolean communityPanelsOpen() {
         return CommunitySidebar.starOpen() && CommunitySidebar.rankingOpen();
-    }
-
-    public static boolean communityPanelsClosed() {
-        return !CommunitySidebar.starOpen() && !CommunitySidebar.rankingOpen();
-    }
-
-    public static void openPatrons(Screen screen) {
-        ((CommunityScreen) screen).openPatrons();
     }
 
     public static boolean patronsOpen(Screen screen) {

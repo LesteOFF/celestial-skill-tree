@@ -35,6 +35,7 @@ class EditorDocumentTest {
     private static final String CLASS_ID = "celestialskilltree:new_class";
     private static final String CLASS_PATH = "classes/new_class.json";
     private static final String HUB_ID = "celestialskilltree:new_class/hub";
+    private static final String SPARK_ID = "celestialskilltree:new_class/spark";
     private static final String ICON = "minecraft:nether_star";
     private static final Path DATA = Path.of(System.getProperty("celestialskilltree.dataRoot",
             "src/main/resources/data/celestialskilltree")).getParent();
@@ -101,8 +102,8 @@ class EditorDocumentTest {
         EditorDocument document = starter();
         Map<String, JsonObject> before = document.files();
         document.apply(new EditorOperation.SetField(CLASS_PATH, "/nodes/1/effects/0/amount", new JsonPrimitive(2.5)));
-        document.apply(new EditorOperation.MoveNode(HUB_ID, new Vec2(10, 20)));
-        document.apply(new EditorOperation.AddNode(EntryTemplates.emptyNode(HandTreeConversion.fromScratch(), Optional.of(CLASS_ID), new Vec2(80, 0))));
+        document.apply(new EditorOperation.MoveNodes(Set.of(HUB_ID), new Vec2(10, 20)));
+        document.apply(new EditorOperation.AddNode(EntryTemplates.emptyNode(HandTreeConversion.fromScratch(), Optional.of(CLASS_ID), new Vec2(80, 0), "New")));
         assertTrue(document.isDirty());
         while (document.undo()) {
         }
@@ -147,7 +148,7 @@ class EditorDocumentTest {
     void addAndRemoveLinkCancelEachOther() {
         EditorDocument document = starter();
         Map<String, JsonObject> before = document.files();
-        HandTree.HandNode extra = EntryTemplates.emptyNode(HandTreeConversion.fromScratch(), Optional.of(CLASS_ID), new Vec2(80, 0));
+        HandTree.HandNode extra = EntryTemplates.emptyNode(HandTreeConversion.fromScratch(), Optional.of(CLASS_ID), new Vec2(80, 0), "New");
         document.apply(new EditorOperation.AddLink(new HandTree.HandLink(HUB_ID, extra.id(), "path", List.of(), false)));
         document.apply(new EditorOperation.RemoveLink(extra.id(), HUB_ID));
         assertEquals(before, document.files());
@@ -171,6 +172,58 @@ class EditorDocumentTest {
                 .get(0).getAsJsonObject().getAsJsonArray("effects").size());
         assertTrue(document.undo() && document.undo());
         assertFalse(document.isDirty());
+    }
+
+    private static HandTree.HandLink onlyLink(EditorDocument document) {
+        return document.tree().orElseThrow().links().get(0);
+    }
+
+    private static void curveTheOnlyLink(EditorDocument document) {
+        document.apply(new EditorOperation.SetLinkField(HUB_ID, SPARK_ID, "curve", JsonParser.parseString("[[10,5],[30,-5]]")));
+    }
+
+    @Test
+    void aCurveFollowsOnlyWhenBothEndsMove() {
+        EditorDocument document = starter();
+        curveTheOnlyLink(document);
+        document.apply(new EditorOperation.MoveNodes(Set.of(SPARK_ID), new Vec2(3, 4)));
+        assertEquals(List.of(new Vec2(10, 5), new Vec2(30, -5)), onlyLink(document).curve());
+        document.nudge(new EditorOperation.MoveNodes(Set.of(HUB_ID, SPARK_ID), new Vec2(10, 0)));
+        document.nudge(new EditorOperation.MoveNodes(Set.of(HUB_ID, SPARK_ID), new Vec2(0, 20)));
+        assertEquals(List.of(new Vec2(20, 25), new Vec2(40, 15)), onlyLink(document).curve());
+        assertTrue(document.undo());
+        assertEquals(List.of(new Vec2(10, 5), new Vec2(30, -5)), onlyLink(document).curve());
+    }
+
+    @Test
+    void linkingAnAlreadyLinkedPairKeepsItsCurve() {
+        EditorDocument document = starter();
+        curveTheOnlyLink(document);
+        document.apply(new EditorOperation.AddLink(new HandTree.HandLink(SPARK_ID, HUB_ID, "path", List.of(), false)));
+        assertEquals(1, document.tree().orElseThrow().links().size());
+        assertEquals(2, onlyLink(document).curve().size());
+    }
+
+    @Test
+    void anActionThatChangesNothingKeepsTheRedo() {
+        EditorDocument document = starter();
+        document.apply(new EditorOperation.SetNodeField(HUB_ID, "name", new JsonPrimitive("Origin")));
+        assertTrue(document.undo());
+        int version = document.version();
+        document.apply(new EditorOperation.AddLink(new HandTree.HandLink(HUB_ID, SPARK_ID, "path", List.of(), false)));
+        assertEquals(version, document.version());
+        assertFalse(document.canUndo());
+        assertTrue(document.redo());
+    }
+
+    @Test
+    void movingAwayAndBackLeavesNoUndoStep() {
+        EditorDocument document = starter();
+        document.nudge(new EditorOperation.MoveNodes(Set.of(HUB_ID), new Vec2(1, 0)));
+        int version = document.version();
+        document.nudge(new EditorOperation.MoveNodes(Set.of(HUB_ID), new Vec2(-1, 0)));
+        assertTrue(document.version() > version);
+        assertFalse(document.canUndo() || document.isDirty());
     }
 
     @Test

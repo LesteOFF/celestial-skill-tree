@@ -57,8 +57,11 @@ public final class SkyEventRenderer {
     @SubscribeEvent
     public static void onClientTick(ClientTickEvent.Post event) {
         ClientLevel level = Minecraft.getInstance().level;
-        boolean overworld = level != null && level.dimension() == Level.OVERWORLD;
-        SkyTint.tick(overworld ? ClientSkillState.worldRules().skyEvent() : SkyEvent.NONE);
+        if (level != null && level.dimension() == Level.OVERWORLD) {
+            SkyTint.tick(ClientSkillState.worldRules().skyEvent());
+        } else {
+            SkyTint.clear();
+        }
     }
 
     @SubscribeEvent

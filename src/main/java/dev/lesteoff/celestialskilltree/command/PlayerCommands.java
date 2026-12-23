@@ -13,6 +13,7 @@ import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
+import dev.lesteoff.celestialskilltree.progression.Holdings;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
@@ -115,7 +116,7 @@ final class PlayerCommands {
 
     static int pointsToLimit(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         int limit = ServerConfig.POINT_LIMIT.get();
-        return points(context, false, false, state -> Math.max(0, state.availablePoints() + limit - state.totalPoints()));
+        return points(context, false, false, state -> state.availablePoints() + Math.max(0, limit - state.totalPoints()));
     }
 
     private static int points(CommandContext<CommandSourceStack> context, boolean add, boolean override,
@@ -187,7 +188,8 @@ final class PlayerCommands {
     static int unlock(CommandContext<CommandSourceStack> context, boolean grantCost) throws CommandSyntaxException {
         String id = node(context);
         return forEachTarget(context, (graph, player) -> {
-            int cost = graph.node(id).map(SkillNodeDefinition::cost).orElse(0);
+            int cost = graph.node(id).map(node -> AllocationService.priceWithFreeStart(graph, ModAttachments.state(player), List.of(), node))
+                    .orElse(0);
             return learn(context, graph, player, id, List.of(id), cost, grantCost);
         });
     }
@@ -291,10 +293,13 @@ final class PlayerCommands {
     }
 
     private static List<String> affordableCandidates(SkillGraphSnapshot graph, PlayerSkillState state, boolean grantCost) {
-        return graph.ids().stream()
-                .filter(id -> AllocationService.eligibility(graph, state, List.of(), id).isEmpty())
-                .filter(id -> grantCost || AllocationService.priceWithFreeStart(graph, state, List.of(), graph.nodes().get(id))
-                        <= state.availablePoints())
+        Holdings holdings = Holdings.of(graph, state);
+        boolean choosingStart = state.startingRoot().isEmpty();
+        return graph.nodes().values().stream()
+                .filter(node -> node.mirrorOf().isEmpty() && !holdings.contains(node.id()))
+                .filter(node -> choosingStart ? node.isRoot() : AllocationService.rejectionOf(graph, node, holdings).isEmpty())
+                .filter(node -> grantCost || AllocationService.priceWithFreeStart(graph, state, List.of(), node) <= state.availablePoints())
+                .map(SkillNodeDefinition::id)
                 .sorted()
                 .toList();
     }

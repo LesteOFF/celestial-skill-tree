@@ -43,6 +43,7 @@ public final class SkillCommands {
     private static final int MAX_AVAILABLE = 100_000;
     private static final int MAX_AUDIT_LINES = 100;
     private static final int MAX_RANDOM_UNLOCKS = 200;
+    private static final long MAX_COMMUNITY_XP = 1_000_000_000L;
     private static final SuggestionProvider<CommandSourceStack> NODES = (context, builder) -> SharedSuggestionProvider.suggest(
             SkillTreeManager.graph().map(graph -> graph.ids().stream().toList()).orElse(List.of()), builder);
     private static final SuggestionProvider<CommandSourceStack> DISCOVERY_KEYS = (context, builder) -> SharedSuggestionProvider.suggest(
@@ -163,7 +164,7 @@ public final class SkillCommands {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Long> xp() {
-        return Commands.argument("xp", LongArgumentType.longArg(0));
+        return Commands.argument("xp", LongArgumentType.longArg(0, MAX_COMMUNITY_XP));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Integer> pointsArgument(String name, int min, int max,

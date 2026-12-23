@@ -68,7 +68,9 @@ public final class SkyCompatGameTests {    private static final String CONSTELLA
             boolean lunarEclipse = AstralSorceryCompat.isLunarEclipseDay(level);
             SkyEvents.force(level.getServer(), SkyEvent.NONE);
             SkyEvent atMidnight = SkyEvents.current();
+            int stopped = MinorBugGameTests.run(level.getServer(), "world stop");
             restoreSky(level, start);
+            helper.assertTrue(stopped == 0, "stopping an event Astral Sorcery controls is a failure");
             helper.assertTrue(lunarEclipse, "day " + eclipseDay + " is an Astral Sorcery lunar eclipse day");
             helper.assertTrue(atMidnight == SkyEvent.STAR_SHOWER, "midnight of the lunar eclipse is a star shower, but was " + atMidnight);
             helper.succeed();

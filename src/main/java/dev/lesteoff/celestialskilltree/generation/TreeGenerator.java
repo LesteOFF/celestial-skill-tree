@@ -1,6 +1,5 @@
 package dev.lesteoff.celestialskilltree.generation;
 
-import dev.lesteoff.celestialskilltree.generation.ShapeRequest.ClassBudget;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw.ClassDraw;
 import dev.lesteoff.celestialskilltree.graph.GraphValidator;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
@@ -15,11 +14,10 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.function.UnaryOperator;
-import java.util.stream.IntStream;
+import java.util.stream.Collectors;
 
 public final class TreeGenerator {
     public static final long SHARED_SEED = 0;
-    private static final int FIT_ATTEMPTS = 6;
     private static final long CLASS_SHUFFLE_SPREAD = 31;
     private static final long CLASS_SHUFFLE_OFFSET = 17;
     public static final String SIZE_SOURCE = "tree_size";
@@ -135,29 +133,9 @@ public final class TreeGenerator {
         }
         long seed = catalog.rules().varyBySeed() ? worldSeed : SHARED_SEED;
         List<ClassPool> pools = knownSectorsFirst(orderPools(selected, catalog.rules(), seed, layout), previous);
-        int[] roomForLeftOut = new int[pools.size()];
-        TreeShape shape = shapeThatFitsTheThemes(pools, catalog.rules(), seed, roomForLeftOut, limits, layout);
-        List<ClassDraw> fresh = drawAll(pools, shape, catalog.rules(), seed, TreeDraw.EMPTY);
-        for (int attempt = 1; attempt < FIT_ATTEMPTS && anyLeftOut(pools, fresh); attempt++) {
-            for (int index = 0; index < pools.size(); index++) {
-                roomForLeftOut[index] += TreeDrawer.leftOutNotables(pools.get(index), fresh.get(index)).size();
-            }
-            shape = shapeThatFitsTheThemes(pools, catalog.rules(), seed, roomForLeftOut, limits, layout);
-            fresh = drawAll(pools, shape, catalog.rules(), seed, TreeDraw.EMPTY);
-        }
-        List<ClassDraw> drawn = fresh;
-        if (!previous.classes().isEmpty() && !limits.isNone()) {
-            drawn = keptWhereTheyFit(pools, fresh, drawAll(pools, shape, catalog.rules(), seed, previous));
-        } else if (!previous.classes().isEmpty()) {
-            drawn = drawAll(pools, shape, catalog.rules(), seed, previous);
-            for (int attempt = 1; attempt < FIT_ATTEMPTS && anyLeftOut(pools, drawn); attempt++) {
-                for (int index = 0; index < pools.size(); index++) {
-                    roomForLeftOut[index] += TreeDrawer.leftOutNotables(pools.get(index), drawn.get(index)).size();
-                }
-                shape = shapeThatFitsTheThemes(pools, catalog.rules(), seed, roomForLeftOut, limits, layout);
-                drawn = drawAll(pools, shape, catalog.rules(), seed, previous);
-            }
-        }
+        ShapeFitter.Fit fit = new ShapeFitter(pools, catalog.rules(), seed, limits, layout).fit(previous);
+        TreeShape shape = fit.shape();
+        List<ClassDraw> drawn = fit.drawn();
         for (int index = 0; index < pools.size(); index++) {
             ClassPool pool = pools.get(index);
             List<String> leftOut = TreeDrawer.leftOutNotables(pool, drawn.get(index));
@@ -168,8 +146,10 @@ public final class TreeGenerator {
             if (keystonesLeftOut > 0) {
                 report.warn("skill_classes/" + pool.definition().id(), "", keystonesLeftOut + " keystones do not fit in this class and were left out");
             }
+            pool.keystonesWithoutPartner().forEach(keystone -> report.warn("skill_keystones/" + keystone.id(), "exclusive_with",
+                    "'" + keystone.exclusiveWith().orElseThrow() + "' is not a visible keystone of the same sector, so players can own both"));
         }
-        TreeDraw draw = withExtras(catalog, pools, drawn, seed, previous, extras);
+        TreeDraw draw = withExtras(pools, drawn, seed, previous, extras);
         TreeShape finalShape = extras.proceduralBridges() && !TreeLayout.LEGACY.equals(layout)
                 ? ProceduralBridges.apply(shape, seed, extras.bridges())
                 : shape;
@@ -187,7 +167,7 @@ public final class TreeGenerator {
         return report.hasErrors() ? new Result(Optional.empty(), previous, report) : new Result(Optional.of(graph), draw, report);
     }
 
-    private static TreeDraw withExtras(Catalog catalog, List<ClassPool> pools, List<ClassDraw> drawn, long seed, TreeDraw previous,
+    private static TreeDraw withExtras(List<ClassPool> pools, List<ClassDraw> drawn, long seed, TreeDraw previous,
                                        TreeExtras extras) {
         List<String> classIds = pools.stream().map(pool -> pool.definition().id()).toList();
         Optional<String> shortcut = previous.shortcutClass().filter(classIds::contains);
@@ -196,7 +176,9 @@ public final class TreeGenerator {
         }
         List<ClassDraw> classes = drawn;
         if (extras.legendaries()) {
-            Map<String, List<String>> legendaries = LegendaryDrawer.draw(catalog, classIds, seed, previous);
+            Map<String, List<LegendaryDefinition>> candidates = pools.stream()
+                    .collect(Collectors.toMap(pool -> pool.definition().id(), ClassPool::legendaries));
+            Map<String, List<String>> legendaries = LegendaryDrawer.draw(candidates::get, classIds, seed, previous);
             classes = drawn.stream()
                     .map(entry -> new ClassDraw(entry.classId(), entry.placements(), entry.keystones(),
                             legendaries.getOrDefault(entry.classId(), List.of())))
@@ -207,22 +189,6 @@ public final class TreeGenerator {
         }
         Optional<StarDraw> star = extras.star() ? LegendaryDrawer.drawStar(seed, previous.star()) : Optional.empty();
         return new TreeDraw(List.copyOf(classes), shortcut, star, previous.specializations());
-    }
-
-    private static List<ClassDraw> drawAll(List<ClassPool> pools, TreeShape shape, TreeRules rules, long seed, TreeDraw previous) {
-        return shape.classes().stream().map(classShape -> {
-            ClassPool pool = pools.get(classShape.index());
-            return TreeDrawer.draw(pool, classShape, rules.maxCopiesPerSkill(), seed, previous.of(pool.definition().id()));
-        }).toList();
-    }
-
-    private static List<ClassDraw> keptWhereTheyFit(List<ClassPool> pools, List<ClassDraw> fresh, List<ClassDraw> kept) {
-        return IntStream.range(0, pools.size()).mapToObj(index -> TreeDrawer.leftOutNotables(pools.get(index), kept.get(index)).size()
-                > TreeDrawer.leftOutNotables(pools.get(index), fresh.get(index)).size() ? fresh.get(index) : kept.get(index)).toList();
-    }
-
-    private static boolean anyLeftOut(List<ClassPool> pools, List<ClassDraw> drawn) {
-        return IntStream.range(0, pools.size()).anyMatch(index -> !TreeDrawer.leftOutNotables(pools.get(index), drawn.get(index)).isEmpty());
     }
 
     private static List<ClassPool> orderPools(List<ClassPool> pools, TreeRules rules, long seed, TreeLayout layout) {
@@ -240,43 +206,5 @@ public final class TreeGenerator {
             int position = known.indexOf(pool.definition().id());
             return position < 0 ? known.size() : position;
         })).toList();
-    }
-
-    private static TreeShape shapeThatFitsTheThemes(List<ClassPool> pools, TreeRules rules, long seed, int[] roomForLeftOut,
-                                                    TreeLimits limits, TreeLayout layout) {
-        int[] skills = pools.stream().mapToInt(pool -> pool.definition().skills().orElse(rules.nodesPerClass()) + pool.pairedKeystones()).toArray();
-        int cap = limits.skillsPerSector().orElse(ShapeRequest.NO_CAP);
-        int previousSkills = Integer.MAX_VALUE;
-        while (true) {
-            TreeShape shape = TreeShapeGenerator.generate(new ShapeRequest(budgets(pools, skills, roomForLeftOut), rules.portals(), limits.arcLevels(), cap, layout),
-                    seed);
-            int totalSkills = shape.classes().stream().mapToInt(ClassShape::skillCount).sum();
-            if (totalSkills >= previousSkills) {
-                return shape;
-            }
-            previousSkills = totalSkills;
-            boolean fits = true;
-            for (ClassShape classShape : shape.classes()) {
-                ClassPool pool = pools.get(classShape.index());
-                int excess = TreeDrawer.minorSlots(classShape) - MinorDeck.capacity(pool, rules.maxCopiesPerSkill());
-                if (excess > 0) {
-                    skills[classShape.index()] -= excess;
-                    fits = false;
-                }
-            }
-            if (fits) {
-                return shape;
-            }
-        }
-    }
-
-    private static List<ClassBudget> budgets(List<ClassPool> pools, int[] skills, int[] roomForLeftOut) {
-        List<ClassBudget> budgets = new ArrayList<>();
-        for (int index = 0; index < pools.size(); index++) {
-            ClassPool pool = pools.get(index);
-            budgets.add(new ClassBudget(skills[index], Math.min(TreeShapeGenerator.MAX_KEYSTONES, pool.keystones().size()),
-                    TreeDrawer.moonsByTier(pool), TreeDrawer.arcNotables(pool), roomForLeftOut[index]));
-        }
-        return budgets;
     }
 }

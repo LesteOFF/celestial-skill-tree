@@ -8,6 +8,8 @@ import dev.lesteoff.celestialskilltree.generation.CatalogParser;
 import dev.lesteoff.celestialskilltree.generation.DrawJson;
 import dev.lesteoff.celestialskilltree.generation.LayoutApplier;
 import dev.lesteoff.celestialskilltree.generation.LayoutOverrides;
+import dev.lesteoff.celestialskilltree.generation.LegendaryDrawer;
+import dev.lesteoff.celestialskilltree.generation.TreeAssembler;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeExtras;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
@@ -56,18 +58,34 @@ public final class GeneratedTree {
             data.setTreeOrigin(TreeOrigin.DRAWN);
         }
         GraphParser.Outcome outcome;
+        List<String> readErrors;
         if (data.treeOrigin() == TreeOrigin.DEFAULT) {
             outcome = assembleDefaultTree();
+            readErrors = migrationErrors(current);
+            outcome.snapshot().filter(graph -> graph.contains(TreeAssembler.STAR_OF_WORLD_ID))
+                    .ifPresent(graph -> drawOnlyTheStar(server, data, current));
         } else {
             outcome = current.catalog().catalog()
                     .map(catalog -> generateDrawn(server, data, catalog, current.catalog().report(), current.layout(),
                             current.layoutReport(), true))
                     .orElseGet(() -> new GraphParser.Outcome(Optional.empty(), current.catalog().report()));
+            readErrors = current.readErrors();
         }
-        SkillTreeManager.LoadResult result = SkillTreeManager.install(outcome, current.readErrors(), current.migrations());
+        SkillTreeManager.LoadResult result = SkillTreeManager.install(outcome, readErrors, current.migrations());
         outcome.report().errors().forEach(issue -> CelestialSkillTree.LOGGER.error("[skill tree] {}", issue));
         outcome.report().warnings().forEach(issue -> CelestialSkillTree.LOGGER.warn("[skill tree] {}", issue));
         SkillTreeReloadListener.logResult(result);
+    }
+
+    private static List<String> migrationErrors(Pending current) {
+        return current.readErrors().stream().filter(error -> error.startsWith(SkillTreeReloadListener.MIGRATIONS + "/")).toList();
+    }
+
+    private static void drawOnlyTheStar(MinecraftServer server, WorldSkillData data, Pending current) {
+        boolean sharedSeed = current.catalog().catalog().filter(catalog -> !catalog.rules().varyBySeed()).isPresent();
+        TreeDraw saved = data.treeDraw().draw();
+        data.setTreeDraw(new TreeDraw(saved.classes(), saved.shortcutClass(),
+                LegendaryDrawer.drawStar(sharedSeed ? TreeGenerator.SHARED_SEED : worldSeed(server), saved.star()), saved.specializations()));
     }
 
     public static GraphParser.Outcome trial(MinecraftServer server, Catalog catalog, ValidationReport catalogReport, LayoutOverrides layout,
@@ -93,14 +111,16 @@ public final class GeneratedTree {
         return WorldSkillData.of(server).treeOrigin() == TreeOrigin.DEFAULT;
     }
 
-    public static boolean switchToDefault(MinecraftServer server) {
-        if (!defaultTreeExists()) {
-            return false;
+    public static ValidationReport switchToDefault(MinecraftServer server) {
+        ValidationReport report = assembleDefaultTree().report();
+        Optional.ofNullable(pending).ifPresent(current ->
+                migrationErrors(current).forEach(error -> report.error(SkillTreeReloadListener.MIGRATIONS, "", error)));
+        if (!report.hasErrors()) {
+            WorldSkillData.of(server).setTreeOrigin(TreeOrigin.DEFAULT);
+            generateFor(server);
+            server.getPlayerList().getPlayers().forEach(SkillService::resync);
         }
-        WorldSkillData.of(server).setTreeOrigin(TreeOrigin.DEFAULT);
-        generateFor(server);
-        server.getPlayerList().getPlayers().forEach(SkillService::resync);
-        return SkillTreeManager.graph().isPresent();
+        return report;
     }
 
     public static void regenerateFor(MinecraftServer server) {
@@ -152,7 +172,8 @@ public final class GeneratedTree {
     private static GraphParser.Outcome assembleDefaultTree() {
         ValidationReport report = new ValidationReport();
         Optional<HandTree> handTree = HandTreeJson.read(TreeFolder.folder(), report);
-        Optional<SkillGraphSnapshot> graph = handTree.flatMap(tree -> HandTreeAssembler.assemble(tree, McKnownIds.INSTANCE, report));
+        Optional<SkillGraphSnapshot> graph = handTree.flatMap(tree -> HandTreeAssembler.assemble(tree, McKnownIds.INSTANCE, report))
+                .map(assembled -> SkillTreeManager.withCostOverrides(assembled, SkillTreeReloadListener.costOverrides()));
         return new GraphParser.Outcome(report.hasErrors() ? Optional.empty() : graph, report);
     }
 

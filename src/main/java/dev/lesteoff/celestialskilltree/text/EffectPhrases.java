@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.text;
 
+import dev.lesteoff.celestialskilltree.effects.Attunement;
 import dev.lesteoff.celestialskilltree.graph.Condition;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.text.Part.Amount;
@@ -86,8 +87,7 @@ public final class EffectPhrases {
     }
 
     private static Phrase damage(SkillEffect.DamageModifier modifier) {
-        Part scope = SkillEffect.isTagScope(modifier.scope()) ? new Literal(modifier.scope())
-                : new Named(Named.Kind.DAMAGE_SCOPE, modifier.scope());
+        Named scope = new Named(Named.Kind.DAMAGE_SCOPE, modifier.scope());
         Phrase change = Phrase.of(modifier.dealt() ? "effect.damage.dealt" : "effect.damage.taken", signedPercent(modifier.amount()), scope);
         Optional<Phrase> condition = modifier.condition().map(EffectPhrases::condition);
         return condition.map(when -> Phrase.of("effect.conditional", change, when)).orElse(change);
@@ -96,8 +96,9 @@ public final class EffectPhrases {
     private static Phrase trigger(SkillEffect.Trigger trigger) {
         Named name = new Named(Named.Kind.TRIGGER, trigger.trigger());
         Phrase action = action(trigger.action());
-        Phrase whole = trigger.cooldownTicks() <= 0 ? Phrase.of("effect.trigger.always", name, action)
-                : Phrase.of("effect.trigger", name, action, seconds(trigger.cooldownTicks()));
+        int cooldownTicks = Attunement.cooldownTicks(trigger);
+        Phrase whole = cooldownTicks == 0 ? Phrase.of("effect.trigger.always", name, action)
+                : Phrase.of("effect.trigger", name, action, seconds(cooldownTicks));
         return trigger.condition().map(EffectPhrases::condition).map(when -> Phrase.of("effect.conditional", whole, when))
                 .orElse(whole);
     }
@@ -118,7 +119,7 @@ public final class EffectPhrases {
             case "cheat_death" -> Phrase.of(countedHearts("effect.action.cheat_death", action.amount()), plain(action.amount()),
                     plain(action.amount() / HEALTH_PER_HEART));
             case "ignite_target" -> Phrase.of("effect.action.ignite_target", seconds(action.durationTicks()));
-            case "raise_ally" -> Phrase.of("effect.action.raise_ally", new Literal(action.effect()), seconds(action.durationTicks()));
+            case "raise_ally" -> Phrase.of("effect.action.raise_ally", new Named(Named.Kind.ENTITY, action.effect()), seconds(action.durationTicks()));
             default -> Phrase.of("effect.action." + action.type(), new Named(Named.Kind.MOB_EFFECT, action.effect()),
                     new Literal(Numbers.roman(action.amplifier() + 1)), seconds(action.durationTicks()));
         };
@@ -140,8 +141,8 @@ public final class EffectPhrases {
             case "below_y" -> Phrase.of(key, plain(condition.number("y")));
             case "food_level_at_least" -> Phrase.of(key, plain(condition.number("amount")));
             case "target_type" -> Phrase.of(key, new Named(Named.Kind.ENTITY_TAG, condition.string("tag")));
-            case "in_dimension" -> Phrase.of(key, new Literal(condition.string("dimension")));
-            case "in_biome_tag" -> Phrase.of(key, new Literal(condition.string("tag")));
+            case "in_dimension" -> Phrase.of(key, new Named(Named.Kind.DIMENSION, condition.string("dimension")));
+            case "in_biome_tag" -> Phrase.of(key, new Named(Named.Kind.BIOME_TAG, condition.string("tag")));
             case "sky_event" -> Phrase.of(key + "." + condition.string("event"));
             case "astral_attuned" -> condition.params().containsKey("constellation")
                     ? Phrase.of(key, new Named(Named.Kind.CONSTELLATION, condition.string("constellation")))

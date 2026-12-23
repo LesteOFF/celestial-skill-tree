@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.effects;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.effects.food.CookedMeals;
+import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.registry.ModDataComponents;
 import net.minecraft.core.BlockPos;
@@ -163,8 +164,12 @@ public final class ConsumptionEvents {
                                            boolean perpetual, int extraLevel) {
         if (perpetual || extraLevel > 0) {
             boolean resistance = drunk.is(MobEffects.DAMAGE_RESISTANCE);
-            int duration = perpetual && !resistance ? MobEffectInstance.INFINITE_DURATION
-                    : (int) Math.max(1, Math.round(drunk.getDuration() * (1.0 + bonus)));
+            int normalDuration = (int) Math.max(1, Math.round(drunk.getDuration() * (1.0 + bonus)));
+            boolean endless = perpetual && !resistance;
+            if (endless) {
+                rememberPerpetual(player, drunk.getEffect(), normalDuration);
+            }
+            int duration = endless ? MobEffectInstance.INFINITE_DURATION : normalDuration;
             int amplifier = drunk.getAmplifier() + extraLevel;
             player.addEffect(new MobEffectInstance(drunk.getEffect(), duration,
                     resistance ? Math.min(amplifier, STRONGEST_RESISTANCE_AMPLIFIER) : amplifier,
@@ -172,6 +177,26 @@ public final class ConsumptionEvents {
             return;
         }
         extendDuration(player, drunk, bonus);
+    }
+
+    private static void rememberPerpetual(ServerPlayer player, Holder<MobEffect> effect, int normalDuration) {
+        Map<String, Integer> perpetual = player.getData(ModAttachments.PERPETUAL_EFFECTS);
+        perpetual.put(effect.getRegisteredName(), normalDuration);
+        player.setData(ModAttachments.PERPETUAL_EFFECTS, perpetual);
+    }
+
+    static void endPerpetualEffects(ServerPlayer player) {
+        if (!player.hasData(ModAttachments.PERPETUAL_EFFECTS)) {
+            return;
+        }
+        Map<String, Integer> perpetual = player.removeData(ModAttachments.PERPETUAL_EFFECTS);
+        for (MobEffectInstance active : List.copyOf(player.getActiveEffects())) {
+            Integer normalDuration = perpetual.get(active.getEffect().getRegisteredName());
+            if (normalDuration != null && active.isInfiniteDuration()) {
+                player.forceAddEffect(new MobEffectInstance(active.getEffect(), normalDuration, active.getAmplifier(),
+                        active.isAmbient(), active.isVisible(), active.showIcon()), null);
+            }
+        }
     }
 
     private static void extendDuration(ServerPlayer player, MobEffectInstance drunk, double bonus) {

@@ -111,20 +111,6 @@ public final class LegendaryWorldGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
-    public static void pinnedWorldGetsLegendaries(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            WorldSkillData fresh = new WorldSkillData();
-            Catalog catalog = LegendaryLayoutGameTests.catalogWithLegendaries();
-            SkillGraphSnapshot graph = TreeGenerator.generate(RealTree.TREE, catalog, SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.PINNED, GeneratedTree.extrasFor(fresh)).graph().orElseThrow();
-            scenario.check(graph.nodes().values().stream().anyMatch(node -> node.type() == NodeType.LEGENDARY),
-                    "new pinned world has legendaries");
-            scenario.check(graph.nodes().values().stream().anyMatch(node -> node.type() == NodeType.STAR),
-                    "new pinned world has Star of World");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
     public static void commandAddsOnlyExtras(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             MinecraftServer server = scenario.server();

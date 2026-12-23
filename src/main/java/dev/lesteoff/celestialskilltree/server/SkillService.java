@@ -27,12 +27,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class SkillService {
+    private static final Map<UUID, Integer> SENT_GRAPHS = new HashMap<>();
     private static byte[] encodedGraph;
     private static String encodedFingerprint = "";
 
@@ -73,7 +76,7 @@ public final class SkillService {
         Map<UUID, CommunityProgress.Patron> patrons = CommunityTree.patrons(player.server);
         List<Payloads.StarProgress> starProgress = stars.stream()
                 .map(star -> starProgress(stars, progress, patrons.values(), star)).toList();
-        List<UUID> ranking = CommunityProgress.ranking(patrons);
+        List<UUID> ranking = CommunityTree.ranking(player.server);
         int sentRanking = TreeViewers.watchesCommunity(player) ? Payloads.Community.MAX_RANKING : Payloads.Community.SHORT_RANKING;
         List<Payloads.Patron> top = ranking.stream().limit(sentRanking).map(patrons::get)
                 .map(patron -> new Payloads.Patron(patron.name(), patron.total())).toList();
@@ -128,11 +131,19 @@ public final class SkillService {
             encodedFingerprint = graph.get().fingerprint();
         }
         send(player, new Payloads.GraphSync(SkillTreeManager.revision(), encodedGraph));
+        SENT_GRAPHS.put(player.getUUID(), SkillTreeManager.revision());
+    }
+
+    static void forget(ServerPlayer player) {
+        SENT_GRAPHS.remove(player.getUUID());
     }
 
     public static void resync(ServerPlayer player) {
         reconcileAndRefresh(player);
-        sendGraph(player);
+        boolean alreadyHasTheTree = Objects.equals(SENT_GRAPHS.get(player.getUUID()), SkillTreeManager.revision());
+        if (!alreadyHasTheTree) {
+            sendGraph(player);
+        }
         sendState(player);
     }
 
@@ -155,7 +166,8 @@ public final class SkillService {
 
     public static Optional<Component> treeChangedMessage(Reconciler.Report report) {
         return report.refunded() > 0
-                ? Optional.of(Component.translatable("message.celestialskilltree.tree_changed", report.refunded(), report.removed().size()))
+                ? Optional.of(Component.translatable("message.celestialskilltree.tree_changed", report.refunded(),
+                        report.removed().size() + report.lowered().size()))
                 : Optional.empty();
     }
 

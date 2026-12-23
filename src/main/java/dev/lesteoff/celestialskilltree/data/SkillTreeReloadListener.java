@@ -42,6 +42,7 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
     private static final String JSON_SUFFIX = ".json";
     private static final String MAIN_FILE_ID = "celestialskilltree:main";
     private static final String LAYOUT_DIRECTORY = "skill_layout";
+    static final String MIGRATIONS = "skill_migrations";
 
     public record Prepared(Map<String, String> migrations, List<String> errors,
                            Map<String, JsonElement> signFiles, Map<String, JsonElement> communityFiles,
@@ -52,8 +53,8 @@ public final class SkillTreeReloadListener extends SimplePreparableReloadListene
     protected Prepared prepare(ResourceManager resourceManager, ProfilerFiller profiler) {
         List<String> errors = new ArrayList<>();
         Map<String, String> migrations = new TreeMap<>();
-        read(resourceManager, "skill_migrations", errors)
-                .forEach((fileId, json) -> readMigrations("skill_migrations/" + fileId, json, migrations, errors));
+        read(resourceManager, MIGRATIONS, errors)
+                .forEach((fileId, json) -> readMigrations(MIGRATIONS + "/" + fileId, json, migrations, errors));
         List<String> signReadErrors = new ArrayList<>();
         Map<String, JsonElement> signFiles = read(resourceManager, "skill_signs", signReadErrors);
         Map<String, JsonElement> communityFiles = read(resourceManager, "skill_community", signReadErrors);

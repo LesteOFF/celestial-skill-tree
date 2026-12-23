@@ -15,9 +15,10 @@ final class OpeningReveal {
     }
 
     private double startedAt = Double.NaN;
+    private boolean finished;
 
     GraphRenderer.Fade fade(double originX, double originY, double maxDistance) {
-        if (ClientConfig.REDUCED_MOTION.get()) {
+        if (finished || ClientConfig.REDUCED_MOTION.get()) {
             return GraphRenderer.Fade.NONE;
         }
         Pace active = pace;
@@ -28,6 +29,7 @@ final class OpeningReveal {
         double elapsed = now - startedAt;
         double lastSeconds = maxDistance / active.pixelsPerSecond() + GROW_SECONDS;
         if (elapsed > lastSeconds) {
+            finished = true;
             return GraphRenderer.Fade.NONE;
         }
         return (x, y) -> grown(elapsed - Math.hypot(x - originX, y - originY) / active.pixelsPerSecond());

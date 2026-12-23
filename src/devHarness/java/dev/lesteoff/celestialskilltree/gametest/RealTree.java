@@ -11,15 +11,12 @@ import net.minecraft.server.MinecraftServer;
 import net.neoforged.fml.ModList;
 
 import java.util.List;
-import java.util.Set;
 import java.util.function.Predicate;
 
 final class RealTree {
     static final String TREE = "celestialskilltree:layout_test";
     static final Predicate<String> NO_MODS = SeedTrees.NO_MODS;
     static final Predicate<String> EVERY_MOD = mod -> true;
-    static final Predicate<String> COLONIST_MODS = Set.of("aquaculture", "farmersdelight", "mysticalagriculture", "quality_food",
-            "solcarrot", "starcatcher", "stardew_fishing")::contains;
 
     private RealTree() {
     }
@@ -42,12 +39,6 @@ final class RealTree {
 
     static TreeGenerator.Result generate(Catalog catalog, long seed, TreeDraw previous, TreeLayout layout) {
         return TreeGenerator.generate(TREE, catalog, seed, previous, TreeLimits.NONE, layout);
-    }
-
-    static TreeGenerator.Result reference(Catalog catalog, long seed, boolean specialized,
-                                          java.util.function.UnaryOperator<SkillGraphSnapshot> price) {
-        return TreeGenerator.generate(TREE, catalog, seed, TreeDraw.EMPTY, TreeLimits.NONE, TreeLayout.SEEDED,
-                new dev.lesteoff.celestialskilltree.generation.TreeExtras(true, true, specialized), price);
     }
 
     static SkillGraphSnapshot graph(Catalog catalog, long seed) {

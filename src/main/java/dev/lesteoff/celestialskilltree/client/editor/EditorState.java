@@ -22,6 +22,8 @@ public final class EditorState {
     private static UUID pendingApply;
     private static int treeRevision;
     private static Payloads.EditorResult lastResult;
+    private static int resultVersion;
+    private static double servedShare;
     private static Runnable onChange = () -> { };
 
     private EditorState() {
@@ -44,6 +46,8 @@ public final class EditorState {
         if (lastResult != null && !lastResult.ok()) {
             lastResult = null;
         }
+        resultVersion = document.version();
+        servedShare = (double) open.files().length / EditorCodec.MAX_PACKED_BYTES;
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof StartChoiceScreen) {
             minecraft.setScreen(new EditorScreen());
@@ -105,6 +109,7 @@ public final class EditorState {
 
     public static void onResult(Payloads.EditorResult result) {
         lastResult = result;
+        resultVersion = document == null ? 0 : document.version();
         if (!result.ok() && result.requestId().equals(pendingApply)) {
             pendingApply = null;
         }
@@ -121,6 +126,14 @@ public final class EditorState {
 
     public static Optional<Payloads.EditorResult> lastResult() {
         return Optional.ofNullable(lastResult);
+    }
+
+    static Optional<Payloads.EditorResult> resultForTheseEdits() {
+        return lastResult().filter(result -> document != null && document.version() == resultVersion);
+    }
+
+    static double servedShare() {
+        return servedShare;
     }
 
     public static List<String> lastErrors() {

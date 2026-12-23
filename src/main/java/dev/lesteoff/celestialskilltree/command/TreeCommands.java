@@ -84,10 +84,15 @@ final class TreeCommands {
             source.sendFailure(Component.translatable("command.celestialskilltree.tree_use_default_missing"));
             return 0;
         }
-        boolean switched = GeneratedTree.switchToDefault(source.getServer());
+        ValidationReport report = GeneratedTree.switchToDefault(source.getServer());
+        if (report.hasErrors()) {
+            source.sendFailure(Component.translatable("command.celestialskilltree.tree_use_default_broken"));
+            report.errors().stream().limit(MAX_LISTED_ERRORS).forEach(issue -> source.sendFailure(Component.literal(issue.toString())));
+            return 0;
+        }
         int nodes = SkillTreeManager.graph().map(graph -> graph.nodes().size()).orElse(0);
         source.sendSuccess(() -> Component.translatable("command.celestialskilltree.tree_use_default", nodes), true);
-        return switched ? 1 : 0;
+        return 1;
     }
 
     static int resetWarning(CommandContext<CommandSourceStack> context) {

@@ -66,6 +66,7 @@ final class PickerPopup implements EditorPopup {
     private int x;
     private int y;
     private int height;
+    private int listHeight = LIST_HEIGHT;
 
     PickerPopup(Font font, Component title, List<String> options, boolean optional, IconPreview.Painter painter, Function<String, String> label,
                 Consumer<String> onPick) {
@@ -129,7 +130,9 @@ final class PickerPopup implements EditorPopup {
     }
 
     void place(int anchorX, int anchorY, int screenWidth, int screenHeight) {
-        height = EditorGui.ROW + SEARCH_HEIGHT + PAD * 3 + LIST_HEIGHT;
+        int frame = EditorGui.ROW + SEARCH_HEIGHT + PAD * 3;
+        listHeight = Math.max(DETAILED_OPTION, Math.min(LIST_HEIGHT, screenHeight - 2 * EditorGui.EDGE - frame));
+        height = frame + listHeight;
         x = Math.max(EditorGui.EDGE, Math.min(anchorX, screenWidth - width - EditorGui.EDGE));
         y = Math.max(EditorGui.EDGE, Math.min(anchorY, screenHeight - height - EditorGui.EDGE));
         search.setX(x + PAD + 2);
@@ -152,7 +155,7 @@ final class PickerPopup implements EditorPopup {
         }
         hoverTooltip = List.of();
         int rowY = listTop();
-        for (int index = scroll; index < lines.size() && rowY + lines.get(index).height() <= listTop() + LIST_HEIGHT; index++) {
+        for (int index = scroll; index < lines.size() && rowY + lines.get(index).height() <= listTop() + listHeight; index++) {
             Line line = lines.get(index);
             if (line.option() == null) {
                 graphics.drawString(font, EditorGui.clip(font, line.group(), width - 2 * PAD), x + PAD + 2, rowY + 4, EditorGui.MUTED, false);
@@ -214,7 +217,7 @@ final class PickerPopup implements EditorPopup {
 
     Optional<Vec2> centerOf(String raw) {
         int rowY = listTop();
-        for (int index = scroll; index < lines.size() && rowY + lines.get(index).height() <= listTop() + LIST_HEIGHT; index++) {
+        for (int index = scroll; index < lines.size() && rowY + lines.get(index).height() <= listTop() + listHeight; index++) {
             Line line = lines.get(index);
             if (line.option() != null && line.option().raw().equals(raw)) {
                 return Optional.of(new Vec2(x + width / 2.0, rowY + line.height() / 2.0));
@@ -228,7 +231,7 @@ final class PickerPopup implements EditorPopup {
     public boolean click(double mouseX, double mouseY) {
         if (mouseX >= x + PAD && mouseX < x + width - PAD) {
             int rowY = listTop();
-            for (int index = scroll; index < lines.size() && rowY + lines.get(index).height() <= listTop() + LIST_HEIGHT; index++) {
+            for (int index = scroll; index < lines.size() && rowY + lines.get(index).height() <= listTop() + listHeight; index++) {
                 Line line = lines.get(index);
                 if (mouseY >= rowY && mouseY < rowY + line.height()) {
                     if (line.option() != null) {
@@ -252,7 +255,7 @@ final class PickerPopup implements EditorPopup {
         int used = 0;
         for (int index = lines.size() - 1; index >= 0; index--) {
             used += lines.get(index).height();
-            if (used > LIST_HEIGHT) {
+            if (used > listHeight) {
                 return index + 1;
             }
         }
@@ -283,7 +286,7 @@ final class PickerPopup implements EditorPopup {
             scroll = top;
             return;
         }
-        while (bottomOf(line) > LIST_HEIGHT) {
+        while (bottomOf(line) > listHeight) {
             scroll++;
         }
     }

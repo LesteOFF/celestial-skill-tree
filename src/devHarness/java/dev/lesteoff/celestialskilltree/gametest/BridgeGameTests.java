@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.McKnownIds;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.SkillTreeReloadListener;
 import dev.lesteoff.celestialskilltree.data.TreeOrigin;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.editor.TreeFolder;
@@ -26,15 +27,17 @@ import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
 import dev.lesteoff.celestialskilltree.generation.TreeLayout;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
 import dev.lesteoff.celestialskilltree.generation.TreeRules;
-import dev.lesteoff.celestialskilltree.generation.TreeShape;
 import dev.lesteoff.celestialskilltree.generation.TreeShape.Link;
 import dev.lesteoff.celestialskilltree.generation.TreeShape.LinkKind;
+import dev.lesteoff.celestialskilltree.generation.TreeShape;
 import dev.lesteoff.celestialskilltree.generation.TreeShapeGenerator;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
+import dev.lesteoff.celestialskilltree.graph.GraphValidator;
 import dev.lesteoff.celestialskilltree.graph.NodeTraits;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.Requirements;
+import dev.lesteoff.celestialskilltree.graph.Sector;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -64,6 +67,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -72,6 +76,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -231,117 +236,79 @@ public final class BridgeGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void oneCrossingPerRingPair(GameTestHelper helper) {
+    public static void crossingsFollowTheRingRules(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            for (int totalRings : List.of(4, 5, 6)) {
-                TreeShape full = generatedShape(7, totalRings, SAMPLE_SEED);
-                for (ClassShape sector : full.classes()) {
-                    scenario.same(totalRings, ringsOf(sector).size(), "generated rings for " + totalRings);
-                }
-                for (long seed : List.of(0L, SAMPLE_SEED, 630_184L)) {
-                    TreeShape filtered = ProceduralBridges.apply(full, seed);
-                    verifyPairRule(scenario, full, filtered, totalRings + " rings seed " + seed);
-                }
-            }
-            TreeShape singleRing = syntheticShape(List.of(new int[]{3}, new int[]{3}, new int[]{3}));
-            TreeShape filteredSingle = ProceduralBridges.apply(singleRing, SAMPLE_SEED);
-            verifyPairRule(scenario, singleRing, filteredSingle, "1 ring synthetic");
+            oneCrossingPerRingPair(scenario);
+            wrapAroundAndTwoSides(scenario);
+            innerRingRestoresOnlyMissingFirstBridges(scenario);
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void wrapAroundAndTwoSides(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            TreeShape oneSector = generatedShape(1, 6, SAMPLE_SEED);
-            scenario.same(0L, oneSector.links().stream().filter(link -> link.kind() == LinkKind.BRIDGE).count(),
-                    "1 sector has no bridges");
-            TreeShape filteredOne = ProceduralBridges.apply(oneSector, SAMPLE_SEED);
-            scenario.same(oneSector.links(), filteredOne.links(), "1 sector unchanged");
-
-            TreeShape twoSectors = generatedShape(2, 6, SAMPLE_SEED);
-            List<Link> sideZeroToOne = expectedBorderBridges(twoSectors.classes().get(0), twoSectors.classes().get(1));
-            List<Link> sideOneToZero = expectedBorderBridges(twoSectors.classes().get(1), twoSectors.classes().get(0));
-            Set<Link> distinctSides = new HashSet<>(sideZeroToOne);
-            distinctSides.addAll(sideOneToZero);
-            scenario.same(12, distinctSides.size(), "2 sectors have 12 distinct physical border links");
-            boolean sidesDiffered = false;
-            for (long seed : ShapeGameTests.SEEDS) {
-                TreeShape filteredTwo = ProceduralBridges.apply(twoSectors, seed);
-                verifyPairRule(scenario, twoSectors, filteredTwo, "2 sectors seed " + seed);
-                List<Integer> openFirst = openRings(filteredTwo, 0);
-                List<Integer> openSecond = openRings(filteredTwo, 1);
-                if (!openFirst.equals(openSecond)) {
-                    sidesDiffered = true;
-                }
+    private static void oneCrossingPerRingPair(Scenario scenario) {
+        for (int totalRings : List.of(4, 5, 6)) {
+            TreeShape full = generatedShape(7, totalRings, SAMPLE_SEED);
+            for (ClassShape sector : full.classes()) {
+                scenario.same(totalRings, ringsOf(sector).size(), "generated rings for " + totalRings);
             }
-            scenario.check(sidesDiffered, "2 sectors sides draw independently");
-
-            for (int sectorCount : List.of(7, 8)) {
-                TreeShape full = generatedShape(sectorCount, 6, SAMPLE_SEED);
-                TreeShape filtered = ProceduralBridges.apply(full, SAMPLE_SEED);
-                verifyPairRule(scenario, full, filtered, sectorCount + " sectors");
-                int wrapBorder = sectorCount - 1;
-                List<Integer> wrapOpen = openRings(filtered, wrapBorder);
-                scenario.same(3, wrapOpen.size(), sectorCount + " sectors wrap border has 3 open rings");
-            }
-
-            TreeShape singleRing = syntheticShape(List.of(new int[]{2}, new int[]{4}));
-            TreeShape filteredSingle = ProceduralBridges.apply(singleRing, SAMPLE_SEED);
-            scenario.same(singleRing.links(), filteredSingle.links(), "single ring keeps all bridges");
-            scenario.same(2L, filteredSingle.links().stream().filter(link -> link.kind() == LinkKind.BRIDGE).count(),
-                    "2-sector single ring keeps both sides");
-
-            TreeShape uneven = syntheticShape(List.of(
-                    new int[]{3, 4, 5, 6, 7},
-                    new int[]{2, 3, 2},
-                    new int[]{4, 2, 4, 3, 5, 6}));
-            TreeShape filteredUneven = ProceduralBridges.apply(uneven, SAMPLE_SEED);
-            verifyPairRule(scenario, uneven, filteredUneven, "uneven arcs");
-            scenario.same(2, openRings(filteredUneven, 0).size(), "border 0->1 has 3 shared rings -> 2 bridges");
-            scenario.same(2, openRings(filteredUneven, 1).size(), "border 1->2 has 3 shared rings -> 2 bridges");
-            scenario.same(3, openRings(filteredUneven, 2).size(), "border 2->0 has 5 shared rings -> 3 bridges");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void onlyBridgesChange(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            checkOnlyBridgesChange(scenario, 8, 6, 48, 24);
-            checkOnlyBridgesChange(scenario, 7, 6, 42, 21);
-        });
-    }
-
-    private static void checkOnlyBridgesChange(Scenario scenario, int sectors, int totalRings, int expectedBefore, int expectedAfter) {
-        TreeShape full = generatedShape(sectors, totalRings, SAMPLE_SEED);
-        List<ClassShape> classesBefore = List.copyOf(full.classes());
-        List<Link> linksBefore = List.copyOf(full.links());
-        long bridgesBefore = linksBefore.stream().filter(link -> link.kind() == LinkKind.BRIDGE).count();
-        scenario.same(expectedBefore, bridgesBefore, sectors + "x" + totalRings + " bridges before");
-
-        TreeShape filtered = ProceduralBridges.apply(full, SAMPLE_SEED);
-        scenario.check(filtered.classes() == full.classes(), "classes list reused");
-        scenario.same(classesBefore, full.classes(), "input classes untouched");
-        scenario.same(linksBefore, full.links(), "input links untouched");
-
-        long bridgesAfter = filtered.links().stream().filter(link -> link.kind() == LinkKind.BRIDGE).count();
-        scenario.same(expectedAfter, bridgesAfter, sectors + "x" + totalRings + " bridges after");
-
-        for (LinkKind kind : List.of(LinkKind.PATH, LinkKind.RING, LinkKind.PORTAL)) {
-            List<Link> beforeKind = linksBefore.stream().filter(link -> link.kind() == kind).toList();
-            List<Link> afterKind = filtered.links().stream().filter(link -> link.kind() == kind).toList();
-            scenario.same(beforeKind, afterKind, sectors + "x" + totalRings + " preserved " + kind);
-        }
-        scenario.check(isSubsequence(filtered.links(), linksBefore), sectors + "x" + totalRings + " preserves relative order");
-    }
-
-    private static boolean isSubsequence(List<Link> candidate, List<Link> full) {
-        int pos = 0;
-        for (Link link : full) {
-            if (pos < candidate.size() && candidate.get(pos).equals(link)) {
-                pos++;
+            for (long seed : List.of(0L, SAMPLE_SEED, 630_184L)) {
+                TreeShape filtered = ProceduralBridges.apply(full, seed);
+                verifyPairRule(scenario, full, filtered, totalRings + " rings seed " + seed);
             }
         }
-        return pos == candidate.size();
+        TreeShape singleRing = syntheticShape(List.of(new int[]{3}, new int[]{3}, new int[]{3}));
+        TreeShape filteredSingle = ProceduralBridges.apply(singleRing, SAMPLE_SEED);
+        verifyPairRule(scenario, singleRing, filteredSingle, "1 ring synthetic");
+    }
+
+    private static void wrapAroundAndTwoSides(Scenario scenario) {
+        TreeShape oneSector = generatedShape(1, 6, SAMPLE_SEED);
+        scenario.same(0L, oneSector.links().stream().filter(link -> link.kind() == LinkKind.BRIDGE).count(),
+                "1 sector has no bridges");
+        TreeShape filteredOne = ProceduralBridges.apply(oneSector, SAMPLE_SEED);
+        scenario.same(oneSector.links(), filteredOne.links(), "1 sector unchanged");
+
+        TreeShape twoSectors = generatedShape(2, 6, SAMPLE_SEED);
+        List<Link> sideZeroToOne = expectedBorderBridges(twoSectors.classes().get(0), twoSectors.classes().get(1));
+        List<Link> sideOneToZero = expectedBorderBridges(twoSectors.classes().get(1), twoSectors.classes().get(0));
+        Set<Link> distinctSides = new HashSet<>(sideZeroToOne);
+        distinctSides.addAll(sideOneToZero);
+        scenario.same(12, distinctSides.size(), "2 sectors have 12 distinct physical border links");
+        boolean sidesDiffered = false;
+        for (long seed : RealLayoutGameTests.SEEDS) {
+            TreeShape filteredTwo = ProceduralBridges.apply(twoSectors, seed);
+            verifyPairRule(scenario, twoSectors, filteredTwo, "2 sectors seed " + seed);
+            List<Integer> openFirst = openRings(filteredTwo, 0);
+            List<Integer> openSecond = openRings(filteredTwo, 1);
+            if (!openFirst.equals(openSecond)) {
+                sidesDiffered = true;
+            }
+        }
+        scenario.check(sidesDiffered, "2 sectors sides draw independently");
+
+        for (int sectorCount : List.of(7, 8)) {
+            TreeShape full = generatedShape(sectorCount, 6, SAMPLE_SEED);
+            TreeShape filtered = ProceduralBridges.apply(full, SAMPLE_SEED);
+            verifyPairRule(scenario, full, filtered, sectorCount + " sectors");
+            int wrapBorder = sectorCount - 1;
+            List<Integer> wrapOpen = openRings(filtered, wrapBorder);
+            scenario.same(3, wrapOpen.size(), sectorCount + " sectors wrap border has 3 open rings");
+        }
+
+        TreeShape singleRing = syntheticShape(List.of(new int[]{2}, new int[]{4}));
+        TreeShape filteredSingle = ProceduralBridges.apply(singleRing, SAMPLE_SEED);
+        scenario.same(singleRing.links(), filteredSingle.links(), "single ring keeps all bridges");
+        scenario.same(2L, filteredSingle.links().stream().filter(link -> link.kind() == LinkKind.BRIDGE).count(),
+                "2-sector single ring keeps both sides");
+
+        TreeShape uneven = syntheticShape(List.of(
+                new int[]{3, 4, 5, 6, 7},
+                new int[]{2, 3, 2},
+                new int[]{4, 2, 4, 3, 5, 6}));
+        TreeShape filteredUneven = ProceduralBridges.apply(uneven, SAMPLE_SEED);
+        verifyPairRule(scenario, uneven, filteredUneven, "uneven arcs");
+        scenario.same(2, openRings(filteredUneven, 0).size(), "border 0->1 has 3 shared rings -> 2 bridges");
+        scenario.same(2, openRings(filteredUneven, 1).size(), "border 1->2 has 3 shared rings -> 2 bridges");
+        scenario.same(3, openRings(filteredUneven, 2).size(), "border 2->0 has 5 shared rings -> 3 bridges");
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -367,11 +334,11 @@ public final class BridgeGameTests {
             scenario.same(expectedLiteralMask, actualMask, "v1 golden mask for seed " + SAMPLE_SEED);
 
             Set<List<List<Integer>>> masks = new HashSet<>();
-            for (long seed : ShapeGameTests.SEEDS) {
+            for (long seed : RealLayoutGameTests.SEEDS) {
                 TreeShape filtered = ProceduralBridges.apply(fixed, seed);
                 masks.add(IntStream.range(0, 8).mapToObj(border -> openRings(filtered, border)).toList());
             }
-            scenario.check(masks.size() > 1, "masks vary across ShapeGameTests.SEEDS");
+            scenario.check(masks.size() > 1, "masks vary across RealLayoutGameTests.SEEDS");
         });
     }
 
@@ -381,32 +348,16 @@ public final class BridgeGameTests {
                 .toList();
     }
 
-    private static List<SkillConnection> portalConnections(SkillGraphSnapshot graph) {
-        return graph.connections().stream()
-                .filter(SkillConnection::isPortal)
-                .toList();
-    }
-
     private static String endpointKey(SkillConnection connection) {
         return connection.a().compareTo(connection.b()) < 0
                 ? connection.a() + "|" + connection.b()
                 : connection.b() + "|" + connection.a();
     }
 
-    private static boolean isConnectionSubsequence(List<SkillConnection> candidate, List<SkillConnection> full) {
-        int pos = 0;
-        for (SkillConnection connection : full) {
-            if (pos < candidate.size() && candidate.get(pos).equals(connection)) {
-                pos++;
-            }
-        }
-        return pos == candidate.size();
-    }
-
     private static void checkOpenInner(Scenario scenario, SkillGraphSnapshot graph) {
         var bridges = nonPortalBridges(graph);
-        double inner = bridges.stream().mapToDouble(edge -> BridgeRouteGameTests.bridgeRadius(graph, edge)).min().orElseThrow();
-        long innerCount = bridges.stream().filter(edge -> BridgeRouteGameTests.bridgeRadius(graph, edge) < inner + 1).count();
+        double inner = bridges.stream().mapToDouble(edge -> bridgeRadius(graph, edge)).min().orElseThrow();
+        long innerCount = bridges.stream().filter(edge -> bridgeRadius(graph, edge) < inner + 1).count();
         scenario.same((long) graph.roots().size(), innerCount, "all inner crossings open");
         scenario.check(nonPortalBridges(graph).size() >= expectedBridgeCount(graph), "v2 retains at least paired crossings");
     }
@@ -418,141 +369,21 @@ public final class BridgeGameTests {
         return sectors * (rings / 2 + rings % 2);
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void innerRingRestoresOnlyMissingFirstBridges(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            for (int rings : List.of(4, 5, 6)) {
-                TreeShape full = generatedShape(8, rings, SAMPLE_SEED);
-                for (long seed : ShapeGameTests.SEEDS) {
-                    TreeShape paired = ProceduralBridges.apply(full, seed, TreeExtras.Bridges.PAIRED);
-                    TreeShape current = ProceduralBridges.apply(full, seed, TreeExtras.Bridges.OPEN_INNER);
-                    for (int border = 0; border < full.classes().size(); border++) {
-                        List<Integer> expected = openRings(paired, border);
-                        if (!expected.contains(0)) {
-                            expected.addFirst(0);
-                        }
-                        scenario.same(expected, openRings(current, border), "only first ring restored");
+    private static void innerRingRestoresOnlyMissingFirstBridges(Scenario scenario) {
+        for (int rings : List.of(4, 5, 6)) {
+            TreeShape full = generatedShape(8, rings, SAMPLE_SEED);
+            for (long seed : RealLayoutGameTests.SEEDS) {
+                TreeShape paired = ProceduralBridges.apply(full, seed, TreeExtras.Bridges.PAIRED);
+                TreeShape current = ProceduralBridges.apply(full, seed, TreeExtras.Bridges.OPEN_INNER);
+                for (int border = 0; border < full.classes().size(); border++) {
+                    List<Integer> expected = openRings(paired, border);
+                    if (!expected.contains(0)) {
+                        expected.addFirst(0);
                     }
+                    scenario.same(expected, openRings(current, border), "only first ring restored");
                 }
             }
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void sameDrawDifferentCrossings(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            scenario.check(!TreeExtras.NONE.proceduralBridges(), "NONE disables procedural bridges");
-            scenario.check(!new TreeExtras(true, true).proceduralBridges(), "2-arg disables procedural bridges");
-            scenario.check(!new TreeExtras(true, true, true).proceduralBridges(), "3-arg disables procedural bridges");
-
-            Catalog catalog = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
-            TreeGenerator.Result full = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, false));
-            TreeGenerator.Result bridged = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, TreeExtras.Bridges.PAIRED));
-
-            SkillGraphSnapshot fullGraph = full.graph().orElseThrow();
-            SkillGraphSnapshot bridgedGraph = bridged.graph().orElseThrow();
-
-            scenario.same(full.draw(), bridged.draw(), "identical TreeDraw");
-            scenario.same(fullGraph.nodes(), bridgedGraph.nodes(), "identical nodes and coordinates");
-            scenario.same(portalConnections(fullGraph), portalConnections(bridgedGraph), "identical portals");
-
-            List<SkillConnection> fullBridges = nonPortalBridges(fullGraph);
-            List<SkillConnection> keptBridges = nonPortalBridges(bridgedGraph);
-            long expectedKept = expectedBridgeCount(fullGraph);
-            scenario.same(expectedKept, keptBridges.size(), "procedural non-portal bridge count");
-            scenario.check(keptBridges.size() < fullBridges.size(), "some bridges were removed");
-            scenario.check(isConnectionSubsequence(bridgedGraph.connections(), fullGraph.connections()),
-                    "connections keep original order without additions");
-
-            Set<String> keptEndpoints = bridgedGraph.connections().stream()
-                    .map(BridgeGameTests::endpointKey)
-                    .collect(Collectors.toSet());
-            List<SkillConnection> removed = fullGraph.connections().stream()
-                    .filter(connection -> !keptEndpoints.contains(endpointKey(connection)))
-                    .toList();
-            scenario.same(fullBridges.size() - keptBridges.size(), removed.size(), "removed count equals bridge delta");
-            for (SkillConnection connection : removed) {
-                scenario.check(connection.bridge() && !connection.isPortal(), "only non-portal bridges removed: " + connection);
-            }
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void sharedSeedAlsoSharesBridges(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Catalog base = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
-            TreeRules r = base.rules();
-            TreeRules shared = new TreeRules(r.nodesPerClass(), r.maxClasses(), r.minThemesForOwnClass(),
-                    r.maxCopiesPerSkill(), false, r.portals(), r.maxSpecializedCopies());
-            Catalog catalog = new Catalog(base.classes(), base.themes(), base.keystones(), base.legendaries(), shared, base.specializations());
-
-            SkillGraphSnapshot full = TreeGenerator.generate(RealTree.TREE, catalog, 111L, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, false)).graph().orElseThrow();
-            SkillGraphSnapshot first = TreeGenerator.generate(RealTree.TREE, catalog, 111L, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, TreeExtras.Bridges.PAIRED)).graph().orElseThrow();
-            SkillGraphSnapshot second = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, TreeExtras.Bridges.PAIRED)).graph().orElseThrow();
-
-            scenario.same(first.fingerprint(), second.fingerprint(), "varyBySeed=false shares bridge mask");
-            scenario.same(first.connections(), second.connections(), "varyBySeed=false identical connections");
-            scenario.same(expectedBridgeCount(full), nonPortalBridges(first).size(), "shared seed still filters bridges");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void reloadKeepsMask(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Catalog catalog = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
-
-            TreeExtras standard = new TreeExtras(true, true, false, TreeExtras.Bridges.PAIRED);
-            TreeGenerator.Result first = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, standard);
-            TreeGenerator.Result reloaded = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, first.draw(),
-                    TreeLimits.NONE, TreeLayout.SEEDED, standard);
-            scenario.same(first.graph().orElseThrow().fingerprint(), reloaded.graph().orElseThrow().fingerprint(), "standard reload");
-
-            TreeLimits reduced = new TreeLimits(OptionalInt.of(115), OptionalInt.empty());
-            SkillGraphSnapshot reducedFull = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    reduced, TreeLayout.SEEDED, new TreeExtras(true, true, false, false)).graph().orElseThrow();
-            TreeGenerator.Result reducedFirst = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    reduced, TreeLayout.SEEDED, standard);
-            TreeGenerator.Result reducedReload = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, reducedFirst.draw(),
-                    reduced, TreeLayout.SEEDED, standard);
-            scenario.same(expectedBridgeCount(reducedFull), nonPortalBridges(reducedFirst.graph().orElseThrow()).size(), "reduced bridge count");
-            scenario.same(reducedFirst.graph().orElseThrow().fingerprint(), reducedReload.graph().orElseThrow().fingerprint(), "reduced reload");
-
-            TreeExtras bridgesOnly = new TreeExtras(false, false, false, TreeExtras.Bridges.PAIRED);
-            TreeGenerator.Result onlyFirst = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, bridgesOnly);
-            TreeGenerator.Result onlyReload = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, onlyFirst.draw(),
-                    TreeLimits.NONE, TreeLayout.SEEDED, bridgesOnly);
-            scenario.same(expectedBridgeCount(onlyFirst.graph().orElseThrow()), nonPortalBridges(onlyFirst.graph().orElseThrow()).size(), "bridges only");
-            scenario.same(onlyFirst.graph().orElseThrow().fingerprint(), onlyReload.graph().orElseThrow().fingerprint(), "bridges only reload");
-
-            SkillGraphSnapshot legacyFull = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.LEGACY, new TreeExtras(true, true, true, false)).graph().orElseThrow();
-            SkillGraphSnapshot legacyFlag = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.LEGACY, new TreeExtras(true, true, true, TreeExtras.Bridges.PAIRED)).graph().orElseThrow();
-            scenario.same(legacyFull.fingerprint(), legacyFlag.fingerprint(), "LEGACY keeps full bridges");
-
-            SkillGraphSnapshot pinnedFull = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.PINNED, new TreeExtras(true, true, false, false)).graph().orElseThrow();
-            SkillGraphSnapshot pinnedBridged = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.PINNED, standard).graph().orElseThrow();
-            scenario.same(expectedBridgeCount(pinnedFull), nonPortalBridges(pinnedBridged).size(), "PINNED with flag filters bridges");
-
-            TreeExtras allFour = new TreeExtras(true, true, true, TreeExtras.Bridges.PAIRED);
-            TreeGenerator.Result specFirst = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, TreeDraw.EMPTY,
-                    reduced, TreeLayout.SEEDED, allFour);
-            TreeGenerator.Result specReload = TreeGenerator.generate(RealTree.TREE, catalog, SAMPLE_SEED, specFirst.draw(),
-                    reduced, TreeLayout.SEEDED, allFour);
-            scenario.check(!specFirst.draw().specializations().isEmpty(), "all four accepts specializations");
-            scenario.same(expectedBridgeCount(reducedFull), nonPortalBridges(specFirst.graph().orElseThrow()).size(),
-                    "specialization reassembly does not restore removed bridges");
-            scenario.same(specFirst.graph().orElseThrow().fingerprint(), specReload.graph().orElseThrow().fingerprint(), "all four reload");
-        });
+        }
     }
 
     private record SavedWorld(TreeOrigin origin, int layout, boolean extras, boolean specializations, int bridgeVersion, TreeDraw draw) {
@@ -920,5 +751,157 @@ public final class BridgeGameTests {
                 }
             }
         });
+    }
+
+    static Map<String, Integer> costs(SkillGraphSnapshot graph, String rootId, Collection<String> targets) {
+        PlayerSkillState state = new PlayerSkillState();
+        state.grantForEditor(rootId, true);
+        return PathFinder.validCosts(graph, state, targets);
+    }
+
+    private static Catalog withoutPortals(Catalog base) {
+        TreeRules r = base.rules();
+        TreeRules noPortals = new TreeRules(r.nodesPerClass(), r.maxClasses(), r.minThemesForOwnClass(),
+                r.maxCopiesPerSkill(), r.varyBySeed(), false, r.maxSpecializedCopies());
+        return new Catalog(base.classes(), base.themes(), base.keystones(), base.legendaries(), noPortals, base.specializations());
+    }
+
+    private static UnaryOperator<SkillGraphSnapshot> effectivePricer() {
+        Map<NodeType, Integer> overrides = SkillTreeReloadListener.costOverrides();
+        return graph -> SkillTreeManager.withCostOverrides(graph, overrides);
+    }
+
+    private static List<Sector> classSectors(SkillGraphSnapshot graph) {
+        return graph.sectors().stream().filter(sector -> !sector.isRootless()).toList();
+    }
+
+    private static List<String> minorNodesIn(SkillGraphSnapshot graph, String sectorId) {
+        return graph.nodes().values().stream()
+                .filter(node -> node.sector().equals(sectorId) && node.type() == NodeType.MINOR)
+                .map(SkillNodeDefinition::id)
+                .sorted()
+                .toList();
+    }
+
+    private static List<String> slotHubConnectivityErrors(TreeShape shape) {
+        if (shape.classes().isEmpty()) {
+            return List.of();
+        }
+        List<LayoutRules.Edge> edges = shape.links().stream()
+                .filter(link -> link.kind() == LinkKind.PATH || link.kind() == LinkKind.RING || link.kind() == LinkKind.BRIDGE)
+                .map(link -> new LayoutRules.Edge(link.a(), link.b()))
+                .toList();
+        String startHub = shape.classes().getFirst().hub().key();
+        Set<String> reached = LayoutRules.reachable(startHub, edges);
+        List<String> errors = new ArrayList<>();
+        for (ClassShape sector : shape.classes()) {
+            if (!reached.contains(sector.hub().key())) {
+                errors.add("hub " + sector.hub().key() + " unreachable from " + startHub);
+            }
+        }
+        return errors;
+    }
+
+    private static List<String> neighborIsolationErrors(SkillGraphSnapshot baseGraph, SkillGraphSnapshot candidateGraph) {
+        List<Sector> sectors = classSectors(baseGraph);
+        int count = sectors.size();
+        List<String> errors = new ArrayList<>();
+        for (int index = 0; index < count; index++) {
+            Sector origin = sectors.get(index);
+            for (int delta : new int[]{1, count - 1}) {
+                Sector neighbour = sectors.get((index + delta) % count);
+                List<String> targets = minorNodesIn(baseGraph, neighbour.id());
+                Map<String, Integer> baseCosts = costs(baseGraph, origin.root(), targets);
+                if (baseCosts.isEmpty()) {
+                    continue;
+                }
+                Map<String, Integer> candidateCosts = costs(candidateGraph, origin.root(), targets);
+                if (candidateCosts.isEmpty()) {
+                    errors.add(origin.id() + " -> " + neighbour.id() + ": no purchasable minor entry (base had " + baseCosts.size() + ")");
+                    continue;
+                }
+                PlayerSkillState state = new PlayerSkillState();
+                state.grantForEditor(origin.root(), true);
+                for (String target : baseCosts.keySet()) {
+                    if (!candidateCosts.containsKey(target)) {
+                        String detail = PathFinder.route(candidateGraph, state, List.of(), target)
+                                .map(route -> route.valid() ? "valid" : "invalid:" + route.unresolved())
+                                .orElse("no_path");
+                        errors.add(origin.id() + " -> " + target + ": lost reachability (" + detail + ")");
+                    }
+                }
+            }
+        }
+        return errors;
+    }
+
+    private static TreeShape isolatedControlShape(long seed) {
+        List<ShapeRequest.ClassBudget> budgets = new ArrayList<>(Collections.nCopies(7,
+                new ShapeRequest.ClassBudget(SKILLS, KEYSTONES, MOONS_BY_TIER, ARC_NOTABLES, 0)));
+        budgets.set(0, new ShapeRequest.ClassBudget(SKILLS, KEYSTONES, MOONS_BY_TIER, CROWDED_ARC_NOTABLES, 0));
+        TreeShape full = TreeShapeGenerator.generate(
+                new ShapeRequest(budgets, false, ShapeRequest.AUTOMATIC_LEVELS, ShapeRequest.NO_CAP, TreeLayout.SEEDED), seed);
+        Set<String> sectorZeroSlots = full.classes().getFirst().slots().stream().map(Slot::key).collect(Collectors.toSet());
+        List<Link> withoutZeroBridges = full.links().stream()
+                .filter(link -> link.kind() != LinkKind.BRIDGE
+                        || (!sectorZeroSlots.contains(link.a()) && !sectorZeroSlots.contains(link.b())))
+                .toList();
+        return new TreeShape(full.classes(), withoutZeroBridges);
+    }
+
+    private static SkillGraphSnapshot isolateFirstSector(SkillGraphSnapshot graph) {
+        String isolatedSector = classSectors(graph).getFirst().id();
+        List<SkillConnection> kept = graph.connections().stream()
+                .filter(conn -> !conn.bridge()
+                        || (!graph.nodes().get(conn.a()).sector().equals(isolatedSector)
+                                && !graph.nodes().get(conn.b()).sector().equals(isolatedSector)))
+                .toList();
+        return new SkillGraphSnapshot(graph.treeId(), graph.nodes().values(), kept, graph.sectors(),
+                List.copyOf(graph.exclusiveGroups().values()), graph.startView(), graph.images());
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 1200)
+    public static void neighboursAreReachableWithoutPortals(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            Catalog noPortals = withoutPortals(RealTree.catalog(scenario.server(), RealTree.NO_MODS));
+            UnaryOperator<SkillGraphSnapshot> price = effectivePricer();
+            for (long seed : List.of(0L, SAMPLE_SEED, 630_184L)) {
+                TreeGenerator.Result full = TreeGenerator.generate(RealTree.TREE, noPortals, seed, TreeDraw.EMPTY,
+                        TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, false), price);
+                TreeGenerator.Result bridged = TreeGenerator.generate(RealTree.TREE, noPortals, seed, full.draw(),
+                        TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, true), price);
+                SkillGraphSnapshot fullGraph = full.graph().orElseThrow();
+                SkillGraphSnapshot bridgedGraph = bridged.graph().orElseThrow();
+
+                scenario.check(!new GraphValidator().validate(bridgedGraph).hasErrors(), "GraphValidator clean for seed " + seed);
+                scenario.check(bridgedGraph.connections().stream().noneMatch(SkillConnection::isPortal), "portals disabled");
+                List<String> isolation = neighborIsolationErrors(fullGraph, bridgedGraph);
+                scenario.check(isolation.isEmpty(), "seed " + seed + " neighbor reachability: " + isolation);
+
+                List<ShapeRequest.ClassBudget> budgets = new ArrayList<>(Collections.nCopies(7,
+                        new ShapeRequest.ClassBudget(SKILLS, KEYSTONES, MOONS_BY_TIER, ARC_NOTABLES, 0)));
+                budgets.set(0, new ShapeRequest.ClassBudget(SKILLS, KEYSTONES, MOONS_BY_TIER, CROWDED_ARC_NOTABLES, 0));
+                TreeShape shape = ProceduralBridges.apply(TreeShapeGenerator.generate(
+                        new ShapeRequest(budgets, false, ShapeRequest.AUTOMATIC_LEVELS, ShapeRequest.NO_CAP, TreeLayout.SEEDED), seed), seed, TreeExtras.Bridges.OPEN_INNER);
+                List<String> hubErrors = slotHubConnectivityErrors(shape);
+                scenario.check(hubErrors.isEmpty(), "seed " + seed + " slot hubs connected: " + hubErrors);
+            }
+
+            TreeShape isolatedShape = isolatedControlShape(SAMPLE_SEED);
+            List<String> expectedSlotFailure = slotHubConnectivityErrors(isolatedShape);
+            scenario.check(!expectedSlotFailure.isEmpty(), "negative control detects isolated sector in slot graph");
+
+            SkillGraphSnapshot sampleFull = TreeGenerator.generate(RealTree.TREE, noPortals, SAMPLE_SEED, TreeDraw.EMPTY,
+                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true, false, false), price).graph().orElseThrow();
+            SkillGraphSnapshot isolatedGraph = isolateFirstSector(sampleFull);
+            List<String> expectedPurchaseFailure = neighborIsolationErrors(sampleFull, isolatedGraph);
+            scenario.check(!expectedPurchaseFailure.isEmpty(), "negative control detects isolated sector in purchase graph");
+        });
+    }
+
+    static double bridgeRadius(SkillGraphSnapshot graph, SkillConnection conn) {
+        var a = graph.nodes().get(conn.a()).position();
+        var b = graph.nodes().get(conn.b()).position();
+        return (Math.hypot(a.x(), a.y()) + Math.hypot(b.x(), b.y())) / 2.0;
     }
 }

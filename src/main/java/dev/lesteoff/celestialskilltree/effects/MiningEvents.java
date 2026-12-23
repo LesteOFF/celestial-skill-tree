@@ -26,6 +26,14 @@ public final class MiningEvents {
     }
 
     private record PendingWear(ItemStack stack, int damageBefore, double roll) {
+        boolean preserved(ServerPlayer player) {
+            return roll < EffectEngine.attributeValue(player, ModAttributes.TOOL_PRESERVATION);
+        }
+    }
+
+    public static boolean preservesTool(ServerPlayer player, ItemStack tool) {
+        PendingWear wear = PENDING_WEAR.get(player.getUUID());
+        return wear != null && wear.stack() == tool && wear.preserved(player);
     }
 
     public static boolean isMiningTool(ItemStack stack) {
@@ -69,7 +77,7 @@ public final class MiningEvents {
 
     private static void settleWear(ServerPlayer player, PendingWear wear) {
         double preservation = EffectEngine.attributeValue(player, ModAttributes.TOOL_PRESERVATION);
-        if (preservation > 0 && wear.roll() < preservation) {
+        if (wear.preserved(player)) {
             wear.stack().setDamageValue(wear.damageBefore());
         } else if (preservation < 0 && wear.roll() < -preservation) {
             wear.stack().hurtAndBreak(1, player.serverLevel(), player, item -> { });

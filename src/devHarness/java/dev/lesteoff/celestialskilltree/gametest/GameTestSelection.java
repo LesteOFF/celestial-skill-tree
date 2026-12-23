@@ -18,35 +18,30 @@ import java.util.stream.Stream;
 @EventBusSubscriber(modid = CelestialSkillTree.MODID, bus = EventBusSubscriber.Bus.MOD)
 public final class GameTestSelection {
     private static final Map<String, List<Class<?>>> GROUPS = Map.ofEntries(
-            Map.entry("skill", List.of(SkillGameTests.class, MirrorGameTests.class)),
-            Map.entry("combat", List.of(AttributeGameTests.class, AttunementGameTests.class)),
-            Map.entry("specialization", List.of(SpecializationWorldGameTests.class, SpecializationCatalogGameTests.class, SpecializationDrawGameTests.class)),
+            Map.entry("skill", List.of(SkillGameTests.class)),
+            Map.entry("combat", List.of(AttributeGameTests.class, CombatBugGameTests.class)),
+            Map.entry("specialization", List.of(SpecializationWorldGameTests.class, SpecializationCatalogGameTests.class,
+                    SpecializationDrawGameTests.class)),
             Map.entry("api", List.of(ApiEventGameTests.class)),
-            Map.entry("integration", List.of(IntegrationGameTests.class, ModularGearGameTests.class)),
+            Map.entry("integration", List.of(IntegrationGameTests.class)),
             Map.entry("colonist", List.of(ColonistGameTests.class)),
-            Map.entry("editor", List.of(EditorNetworkGameTests.class, EditorCommandGameTests.class,
-                    EffectRecipeGameTests.class, ClipboardGameTests.class)),
-            Map.entry("handtree", List.of(HandTreeGameTests.class, HandTreeOperationsGameTests.class,
-                    TreeFolderGameTests.class, TreeOriginGameTests.class)),
-            Map.entry("layout", List.of(LayoutGameTests.class, LayoutOverrideGameTests.class,
-                    LegacyLayoutGameTests.class, TreeSizeGameTests.class)),
-            Map.entry("shape", List.of(RealLayoutGameTests.class, ShapeGameTests.class, TreeDrawGameTests.class)),
-            Map.entry("bridges", List.of(BridgeGameTests.class, BridgeRouteGameTests.class)),
-            Map.entry("seed", List.of(SeedLayoutGameTests.class, SeedHighlightsGameTests.class)),
+            Map.entry("ultimine", List.of(UltimineGameTests.class)),
+            Map.entry("editor", List.of(EditorNetworkGameTests.class, ClipboardGameTests.class)),
+            Map.entry("handtree", List.of(HandTreeGameTests.class, TreeFolderGameTests.class)),
+            Map.entry("layout", List.of(LayoutGameTests.class, RealLayoutGameTests.class)),
+            Map.entry("bridges", List.of(BridgeGameTests.class)),
             Map.entry("world", List.of(WorldGameTests.class, SkyCompatGameTests.class)),
-            Map.entry("severe", List.of(SevereBugGameTests.class)),
-            Map.entry("medium", List.of(MediumBugGameTests.class)),
-            Map.entry("performance",List.of(PerformanceGameTests.class)),
-            Map.entry("lang",List.of(LangGameTests.class)),
+            Map.entry("bugs", List.of(SevereBugGameTests.class, MediumBugGameTests.class, WorldBugGameTests.class,
+                    MinorBugGameTests.class)),
+            Map.entry("performance", List.of(PerformanceGameTests.class)),
+            Map.entry("lang", List.of(LangGameTests.class)),
             Map.entry("bench", List.of(ServerBenchGameTests.class)),
-            Map.entry("legendary", List.of(LegendaryArcanistArtificerColonistGameTests.class,
-                    LegendaryBerserkerGuardianGameTests.class, LegendaryCatalogGameTests.class,
-                    LegendaryDrawGameTests.class, LegendaryDuelistMarksmanGameTests.class,
-                    LegendaryLayoutGameTests.class, LegendaryMageGameTests.class, LegendaryWorldGameTests.class,
-                    StarOfWorldGameTests.class)));
+            Map.entry("legendary", List.of(LegendaryCatalogGameTests.class, LegendaryDrawGameTests.class,
+                    LegendaryLayoutGameTests.class, LegendaryWorldGameTests.class, StarOfWorldGameTests.class)),
+            Map.entry("legendaries", List.of(AllLegendariesGameTests.class)));
 
     private static final Set<Class<?>> SELF_REGISTERED =
-            Set.of(IntegrationGameTests.class, SkyCompatGameTests.class, ServerBenchGameTests.class);
+            Set.of(IntegrationGameTests.class, SkyCompatGameTests.class, ServerBenchGameTests.class, UltimineGameTests.class);
 
     private static final Set<String> REQUESTED = Arrays.stream(System.getProperty("celestialskilltree.tests", "").split(","))
             .map(String::trim).filter(name -> !name.isEmpty()).collect(Collectors.toSet());

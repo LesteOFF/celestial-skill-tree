@@ -30,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,6 +42,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 public final class EffectEngine {
     private static final String TREE_KIND = "tree";
@@ -93,7 +95,7 @@ public final class EffectEngine {
     }
 
     public static CompiledBuild build(Player player) {
-        return BUILDS.getOrDefault(player.getUUID(), CompiledBuild.EMPTY);
+        return player instanceof FakePlayer ? CompiledBuild.EMPTY : BUILDS.getOrDefault(player.getUUID(), CompiledBuild.EMPTY);
     }
 
     public static void forget(Player player) {
@@ -188,11 +190,12 @@ public final class EffectEngine {
         CompiledBuild build = build(player);
         if (!build.conditional().isEmpty()) {
             Set<String> active = ACTIVE_CONDITIONALS.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
-            for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
-                boolean holds = holds(player, keyed.effect().condition(), null);
-                if (holds != active.contains(keyed.key())) {
-                    holder(keyed.effect().attribute()).ifPresent(attribute -> toggleConditional(player, attribute, keyed, holds, active));
-                }
+            Set<String> holding = build.conditional().stream().filter(keyed -> holds(player, keyed.effect().condition(), null))
+                    .map(CompiledBuild.Keyed::key).collect(Collectors.toSet());
+            if (!holding.equals(active)) {
+                applyConditionals(player, build, holding);
+                active.clear();
+                active.addAll(holding);
             }
             clampHealth(player);
         }
@@ -211,24 +214,39 @@ public final class EffectEngine {
         return active != null && active.getAmplifier() >= amplifier && !active.endsWithin(CONDITIONAL_EFFECT_RENEWAL_TICKS);
     }
 
-    private static void toggleConditional(ServerPlayer player, Holder<Attribute> attribute,
-                                          CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed, boolean enable, Set<String> active) {
+    private static void applyConditionals(ServerPlayer player, CompiledBuild build, Set<String> holding) {
+        Map<CompiledBuild.AttributeKey, Double> totals = new HashMap<>();
+        for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
+            SkillEffect.ConditionalAttribute effect = keyed.effect();
+            double amount = 0;
+            if (holding.contains(keyed.key())) {
+                CompiledBuild.AttributeKey key = CompiledBuild.sumKey(effect.attribute(), effect.operation());
+                double granted = totals.computeIfAbsent(key, unused -> capped(effect.attribute(), effect.operation(),
+                        scaled(build.attributeSums().getOrDefault(key, 0.0))));
+                double total = capped(effect.attribute(), effect.operation(), granted + scaled(effect.amount()));
+                totals.put(key, total);
+                amount = total - granted;
+            }
+            double allowed = amount;
+            holder(effect.attribute()).ifPresent(attribute -> setConditional(player, attribute, keyed, allowed));
+        }
+    }
+
+    private static void setConditional(ServerPlayer player, Holder<Attribute> attribute,
+                                       CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed, double amount) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) {
             return;
         }
         ResourceLocation id = modifierId(CONDITIONAL_KIND, keyed.key());
-        if (enable) {
-            SkillEffect.ConditionalAttribute effect = keyed.effect();
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, scaled(effect.amount()),
-                    operationFor(effect.attribute(), effect.operation())));
-            owned(player).add(new OwnedModifier(attribute, id));
-            active.add(keyed.key());
-        } else {
+        if (amount == 0) {
             instance.removeModifier(id);
             owned(player).remove(new OwnedModifier(attribute, id));
-            active.remove(keyed.key());
+            return;
         }
+        instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount,
+                operationFor(keyed.effect().attribute(), keyed.effect().operation())));
+        owned(player).add(new OwnedModifier(attribute, id));
     }
 
     private static void clampHealth(ServerPlayer player) {

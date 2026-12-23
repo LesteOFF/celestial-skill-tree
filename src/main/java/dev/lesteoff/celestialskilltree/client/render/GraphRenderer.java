@@ -231,7 +231,8 @@ public final class GraphRenderer {
             NodeState a = states.state(connection.a());
             NodeState b = states.state(connection.b());
             boolean unseen = a == NodeState.HIDDEN || b == NodeState.HIDDEN;
-            if (connection.isPortal() || unseen || entersHiddenRegion(graph, connection) || !lit(graph, connection, camera, fade)) {
+            boolean secret = !showHidden && entersHiddenRegion(graph, connection);
+            if (connection.isPortal() || unseen || secret || !lit(graph, connection, camera, fade)) {
                 continue;
             }
             if (connection.hidden()) {

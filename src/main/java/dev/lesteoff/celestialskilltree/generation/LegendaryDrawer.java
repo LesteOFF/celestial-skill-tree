@@ -17,6 +17,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Function;
 
 public final class LegendaryDrawer {
     public static final int LUCKY_WORLD_ONE_IN = 10;
@@ -37,26 +38,32 @@ public final class LegendaryDrawer {
     private LegendaryDrawer() {
     }
 
-    public static Map<String, List<String>> draw(Catalog catalog, List<String> classIds, long seed, TreeDraw previous) {
+    public static Map<String, List<String>> draw(Function<String, List<LegendaryDefinition>> legendariesOf, List<String> classIds, long seed,
+                                                 TreeDraw previous) {
         Random random = new Random(seed * LEGENDARY_SEED_SPREAD + LEGENDARY_SEED_OFFSET);
         List<String> eligibleForExtra = classIds.stream()
-                .filter(id -> catalog.legendariesOf(id).size() >= 2)
+                .filter(id -> legendariesOf.apply(id).size() >= 2)
                 .toList();
         boolean luckyWorld = random.nextInt(LUCKY_WORLD_ONE_IN) == 0 && !eligibleForExtra.isEmpty();
         String luckyClass = luckyWorld ? eligibleForExtra.get(random.nextInt(eligibleForExtra.size())) : null;
         boolean tripleLegendary = luckyWorld
                 && random.nextInt(THIRD_LEGENDARY_ONE_IN) == 0
-                && catalog.legendariesOf(luckyClass).size() >= 3;
+                && legendariesOf.apply(luckyClass).size() >= 3;
+        Optional<String> savedLuckyClass = classIds.stream().filter(id -> savedLegendaries(previous, id).size() >= 2).findFirst();
+        String extraClass = savedLuckyClass.orElse(luckyClass);
+        int extraTarget = savedLuckyClass.map(id -> savedLegendaries(previous, id).size()).orElse(tripleLegendary ? 3 : 2);
 
         Map<String, List<String>> drawn = new LinkedHashMap<>();
         for (String classId : classIds) {
-            List<LegendaryDefinition> unused = new ArrayList<>(catalog.legendariesOf(classId));
-            int target = unused.isEmpty() ? 0 : classId.equals(luckyClass) ? (tripleLegendary ? 3 : 2) : 1;
-            int count = Math.min(target, unused.size());
-            List<String> kept = previous.of(classId).map(TreeDraw.ClassDraw::legendaries).orElse(List.of());
-            drawn.put(classId, pickForSector(unused, count, kept, random));
+            List<LegendaryDefinition> unused = new ArrayList<>(legendariesOf.apply(classId));
+            int count = Math.min(classId.equals(extraClass) ? extraTarget : 1, unused.size());
+            drawn.put(classId, pickForSector(unused, count, savedLegendaries(previous, classId), random));
         }
         return Map.copyOf(drawn);
+    }
+
+    private static List<String> savedLegendaries(TreeDraw previous, String classId) {
+        return previous.of(classId).map(TreeDraw.ClassDraw::legendaries).orElse(List.of());
     }
 
     public static Optional<String> shortcutClass(List<String> classIds, long seed) {

@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.effects.BossRewards;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
+import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.server.SkillService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
@@ -39,8 +40,9 @@ abstract class RedeemableItem extends Item {
     static boolean grantPoints(ServerPlayer player, ItemStack stack, int points, float pitch, IntFunction<MutableComponent> message) {
         LedgerService.Result result = LedgerService.grant(ModAttachments.state(player), points, ServerConfig.POINT_LIMIT.get(), false);
         if (!result.ok()) {
-            player.displayClientMessage(Component.translatable(result.reason().orElseThrow().translationKey())
-                    .withStyle(ChatFormatting.RED), true);
+            RejectReason reason = result.reason().filter(why -> why != RejectReason.OVER_LIMIT_NEEDS_OVERRIDE)
+                    .orElse(RejectReason.POINT_LIMIT_REACHED);
+            player.displayClientMessage(Component.translatable(reason.translationKey()).withStyle(ChatFormatting.RED), true);
             return false;
         }
         stack.consume(1, player);

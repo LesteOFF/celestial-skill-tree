@@ -2,13 +2,16 @@ package dev.lesteoff.celestialskilltree.compat.ironsspellbooks;
 
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
+import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.effects.LegendaryEffects;
 import dev.lesteoff.celestialskilltree.effects.Triggers;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.server.Discoveries;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
@@ -20,6 +23,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 public final class IronsSpellbooksCompat {
     public static final String MOD_ID = "irons_spellbooks";
+    private static final ResourceLocation MAX_MANA = ResourceLocation.fromNamespaceAndPath(MOD_ID, "max_mana");
     private static final String EVENTS = "io.redspace.ironsspellbooks.api.events.";
     private static final String SPELL_DISCOVERY = "celestialskilltree:spell/";
     private static final String MAGIC_DATA = "io.redspace.ironsspellbooks.api.magic.MagicData";
@@ -96,10 +100,15 @@ public final class IronsSpellbooksCompat {
     }
 
     private static void onManaChange(PlayerEvent event) {
-        boolean emptied = (float) Reflection.call(event, "getOldMana") > 0 && (float) Reflection.call(event, "getNewMana") <= 0;
-        if (emptied && event.getEntity() instanceof ServerPlayer player) {
-            Triggers.fire(player, Triggers.ON_MANA_EMPTY, null);
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Triggers.fireIfManaRanOut(player, (float) Reflection.call(event, "getOldMana"),
+                    (float) Reflection.call(event, "getNewMana"), maxMana(player));
         }
+    }
+
+    private static double maxMana(ServerPlayer player) {
+        return BuiltInRegistries.ATTRIBUTE.getHolder(MAX_MANA)
+                .map(attribute -> EffectEngine.attributeValue(player, attribute)).orElse(0.0);
     }
 
     private static void onCooldownAdded(Event event) {
