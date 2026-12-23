@@ -11,7 +11,9 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.UseAnim;
 import net.minecraft.world.item.PotionItem;
@@ -21,6 +23,7 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
+import net.neoforged.neoforge.event.entity.living.MobEffectEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
@@ -33,6 +36,7 @@ import java.util.UUID;
 public final class ConsumptionEvents {
     private static final Map<UUID, Map<Holder<MobEffect>, Integer>> EFFECTS_BEFORE_MEAL = new HashMap<>();
     private static final Map<ServerPlayer, BlockMeal> BLOCK_BEFORE_BITE = new HashMap<>();
+    private static final int STRONGEST_RESISTANCE_AMPLIFIER = 3;
 
     private ConsumptionEvents() {
     }
@@ -126,15 +130,48 @@ public final class ConsumptionEvents {
         }
         boolean anyBeneficial = false;
         double bonus = EffectEngine.attributeValue(player, ModAttributes.POTION_DURATION);
+        boolean perpetual = LegendaryEffects.hasPerpetualPotion(player);
+        int extraLevel = LegendaryEffects.potionAmplifyBonus(player);
         for (MobEffectInstance drunk : contents.getAllEffects()) {
-            if (drunk.getEffect().value().isBeneficial() && !drunk.getEffect().value().isInstantenous()) {
+            if (drunk.getEffect().value().isBeneficial()) {
                 anyBeneficial = true;
-                extendDuration(player, drunk, bonus);
+                if (drunk.getEffect().value().isInstantenous()) {
+                    if (extraLevel > 0) {
+                        drunk.getEffect().value().applyInstantenousEffect(player, player, player, drunk.getAmplifier(), 1.0);
+                    }
+                } else {
+                    enhanceDrunkEffect(player, drunk, bonus, perpetual, extraLevel);
+                }
             }
         }
+        LegendaryEffects.onPotionDrunk(player);
         if (anyBeneficial) {
             Triggers.fire(player, "on_potion", null);
         }
+    }
+
+    @SubscribeEvent
+    public static void onEffectApplicable(MobEffectEvent.Applicable event) {
+        if (event.getEntity() instanceof ServerPlayer player
+                && event.getEffectInstance().getEffect().value().getCategory() == MobEffectCategory.HARMFUL
+                && LegendaryEffects.isCleanseImmune(player)) {
+            event.setResult(MobEffectEvent.Applicable.Result.DO_NOT_APPLY);
+        }
+    }
+
+    private static void enhanceDrunkEffect(ServerPlayer player, MobEffectInstance drunk, double bonus,
+                                           boolean perpetual, int extraLevel) {
+        if (perpetual || extraLevel > 0) {
+            boolean resistance = drunk.is(MobEffects.DAMAGE_RESISTANCE);
+            int duration = perpetual && !resistance ? MobEffectInstance.INFINITE_DURATION
+                    : (int) Math.max(1, Math.round(drunk.getDuration() * (1.0 + bonus)));
+            int amplifier = drunk.getAmplifier() + extraLevel;
+            player.addEffect(new MobEffectInstance(drunk.getEffect(), duration,
+                    resistance ? Math.min(amplifier, STRONGEST_RESISTANCE_AMPLIFIER) : amplifier,
+                    drunk.isAmbient(), drunk.isVisible(), drunk.showIcon()));
+            return;
+        }
+        extendDuration(player, drunk, bonus);
     }
 
     private static void extendDuration(ServerPlayer player, MobEffectInstance drunk, double bonus) {

@@ -134,7 +134,7 @@ public final class VisualQa {
 
     @SubscribeEvent
     public static void tick(ClientTickEvent.Post event) {
-        if (!ENABLED && !GALLERY && !MEDIA) {
+        if (!ENABLED && !GALLERY && !MEDIA && !ShortQa.ENABLED) {
             return;
         }
         if (script == null) {
@@ -142,7 +142,7 @@ public final class VisualQa {
             if (minecraft.getOverlay() != null || minecraft.screen == null) {
                 return;
             }
-            script = MEDIA ? MediaQa.plan() : GALLERY ? galleryPlan() : plan();
+            script = ShortQa.ENABLED ? ShortQa.plan() : MEDIA ? MediaQa.plan() : GALLERY ? galleryPlan() : plan();
         }
         script.tick();
     }
@@ -152,14 +152,17 @@ public final class VisualQa {
         QaCategory.checkRequested(qa);
         InWorldQa world = new InWorldQa(qa);
         world.enterWorld();
-        QaCategory.TREE.include(() -> {
+        QaCategory.TREE.includeInOwnFolder(qa, () -> {
             qa.then("check the fixture builds", () -> checkFixtures(qa));
             shots().forEach(shot -> addShot(qa, SHOT_PREFIX, shot));
             addClasslessTooltipShot(qa);
             addClassListShot(qa);
+            addTreeSwapSteps(qa);
             addStartViewShot(qa);
             addScrolledStatsShot(qa);
             addPendingStatsShot(qa);
+            qa.saveInto("legendary");
+            LegendaryQa.addShots(qa);
             qa.step("return to the live build", VisualQa::leaveFixtures, InWorldQa::joined, SYNC_TICKS);
         });
         world.addScenario();
@@ -170,6 +173,7 @@ public final class VisualQa {
         QaScript qa = new QaScript("Gallery", GALLERY_REPORT_FILE, InWorldQa::situation);
         QaCategory.checkRequested(qa);
         InWorldQa world = new InWorldQa(qa, GALLERY_PREFIX, PNG);
+        qa.saveInto("gallery");
         world.enterWorld();
         QaCategory.TREE.include(() -> addGalleryTreeShots(qa));
         qa.step("return to the live build without the HUD", VisualQa::enterGalleryWorld, InWorldQa::joined, SYNC_TICKS);
@@ -242,6 +246,31 @@ public final class VisualQa {
         qa.then("capture tree_classless_tooltip", () -> qa.capture(SHOT_PREFIX + "tree_classless_tooltip_" + HD.size() + PNG));
         qa.then("restore normal graph after classless tooltip", () ->
                 ClientSkillState.loadFixture(graph, Fixture.FRESH.build(), FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS));
+    }
+
+    private static void addTreeSwapSteps(QaScript qa) {
+        String hub = id("duelist/hub");
+        openAndFrame(qa, new Shot("tree_swap", Fixture.FRESH, TreeScreenQa::hoverNothing));
+        qa.step("ask about the dependents", () -> qa.expect("removing a skill others need asks first",
+                TreeScreenQa.askToRemoveWithDependents(screen(), hub, graph.neighbours(hub).getFirst())), () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
+        qa.step("the tree changes with the question open", () -> ClientSkillState.loadFixture(treeWithoutClasses(), new PlayerSkillState(),
+                FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS), () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
+        qa.then("the question closes", () -> qa.expect("the question closes with the old tree", !TreeScreenQa.asksAboutDependents(screen())));
+        qa.step("hover the empty class list", () -> TreeScreenQa.hoverFirstClass(screen()), () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
+        qa.then("the empty class list is drawn", () -> qa.expect("the mouse rests on the empty list", TreeScreenQa.isHoveringClassList(screen())));
+        qa.then("capture empty_class_list", () -> qa.capture(SHOT_PREFIX + "empty_class_list_" + HD.size() + PNG));
+        qa.then("restore normal graph after the tree swap", () ->
+                ClientSkillState.loadFixture(graph, Fixture.FRESH.build(), FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS));
+    }
+
+    private static SkillGraphSnapshot treeWithoutClasses() {
+        HandTree.HandNode root = new HandTree.HandNode(id("lonely_root"), "root", Optional.empty(), new Vec2(0.0, 0.0),
+                "Origin", "Root node", "celestialskilltree:textures/skill_icons/armor.png", 1, 1,
+                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
+                new JsonObject(), Optional.empty());
+        HandTree tree = new HandTree(HandTree.VERSION, List.of(), List.of(root), List.of(), List.of(), Optional.empty());
+        ValidationReport report = new ValidationReport();
+        return HandTreeAssembler.assemble(tree, KnownIds.PERMISSIVE, report).orElseThrow(() -> new IllegalStateException(report.errors().toString()));
     }
 
     private static void openClasslessTooltip(String classId, String rootId, String freeId) {
@@ -362,7 +391,7 @@ public final class VisualQa {
         Minecraft.getInstance().setScreen(new SkillTreeScreen());
     }
 
-    private static void hideTutorial() {
+    static void hideTutorial() {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.getTutorial().setStep(TutorialSteps.NONE);
         minecraft.getToasts().clear();

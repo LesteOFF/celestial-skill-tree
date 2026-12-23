@@ -1,0 +1,31 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "skill.celestialskilltree.legendary.arcanist.potion_master.name",
+  "text": "skill.celestialskilltree.legendary.arcanist.potion_master.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_arcanist_potion_master.png",
+  "frame": "legendary_arcanist_potion_master",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "on_potion",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:regeneration",
+        "duration_ticks": 200,
+        "amplifier": 1
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "on_potion",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:speed",
+        "duration_ticks": 200,
+        "amplifier": 0
+      }
+    }
+  ]
+}

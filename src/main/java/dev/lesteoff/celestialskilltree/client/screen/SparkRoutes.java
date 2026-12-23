@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -22,11 +23,20 @@ final class SparkRoutes {
         Set<String> lit = new HashSet<>(litBefore);
         List<Spark> sparks = new ArrayList<>();
         for (String nodeId : confirmed) {
+            SkillNodeDefinition target = graph.nodes().get(nodeId);
             litConnection(graph, lit, nodeId)
-                    .ifPresent(connection -> sparks.add(new Spark(path(graph, connection, nodeId), graph.nodes().get(nodeId))));
+                    .map(connection -> path(graph, connection, nodeId))
+                    .or(() -> unlinkedStarPath(target))
+                    .ifPresent(path -> sparks.add(new Spark(path, target)));
             lit.add(nodeId);
         }
         return sparks;
+    }
+
+    private static Optional<List<Vec2>> unlinkedStarPath(SkillNodeDefinition target) {
+        return Optional.ofNullable(target)
+                .filter(node -> node.type() == NodeType.STAR)
+                .map(node -> List.of(node.position()));
     }
 
     private static Optional<SkillConnection> litConnection(SkillGraphSnapshot graph, Set<String> lit, String nodeId) {

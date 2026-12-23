@@ -1,0 +1,10 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "specialization.celestialskilltree.arcanist.alchemist",
+  "description": "specialization.celestialskilltree.arcanist.alchemist.description",
+  "themes": [
+    "celestialskilltree:arcanist/distillation",
+    "celestialskilltree:arcanist/gourmet",
+    "celestialskilltree:arcanist/clear_mind"
+  ]
+}

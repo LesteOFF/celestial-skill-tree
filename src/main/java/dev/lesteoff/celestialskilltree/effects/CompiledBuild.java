@@ -10,12 +10,29 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<SkillEffect.ConditionalAttribute>> conditional,
                             List<Keyed<SkillEffect.DamageModifier>> damage, List<Keyed<SkillEffect.Trigger>> triggers,
-                            List<Keyed<SkillEffect.Seasoning>> seasonings) {
-    public static final CompiledBuild EMPTY = new CompiledBuild(Map.of(), List.of(), List.of(), List.of(), List.of());
+                            List<Keyed<SkillEffect.Seasoning>> seasonings,
+                            List<Keyed<SkillEffect.ConditionalEffect>> conditionalEffects,
+                            List<Keyed<SkillEffect.Special>> specials) {
+    public static final CompiledBuild EMPTY = new CompiledBuild(Map.of(), List.of(), List.of(), List.of(), List.of(), List.of(), List.of());
+
+    public CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<SkillEffect.ConditionalAttribute>> conditional,
+                         List<Keyed<SkillEffect.DamageModifier>> damage, List<Keyed<SkillEffect.Trigger>> triggers,
+                         List<Keyed<SkillEffect.Seasoning>> seasonings) {
+        this(attributeSums, conditional, damage, triggers, seasonings, List.of(), List.of());
+    }
+
+    public Optional<SkillEffect.Special> special(String kind) {
+        return specials.stream().map(Keyed::effect).filter(special -> special.kind().equals(kind)).findFirst();
+    }
+
+    public boolean hasSpecial(String kind) {
+        return special(kind).isPresent();
+    }
 
     @FunctionalInterface
     public interface Tuning {
@@ -106,6 +123,8 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
                     new SkillEffect.DamageModifier(damage.dealt(), damage.scope(), damage.amount() * factor, damage.condition());
             case SkillEffect.Trigger trigger -> trigger;
             case SkillEffect.Seasoning seasoning -> seasoning;
+            case SkillEffect.ConditionalEffect conditionalEffect -> conditionalEffect;
+            case SkillEffect.Special special -> special;
         };
     }
 
@@ -116,6 +135,8 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
         private final List<Keyed<SkillEffect.DamageModifier>> damage = new ArrayList<>();
         private final List<Keyed<SkillEffect.Trigger>> triggers = new ArrayList<>();
         private final List<Keyed<SkillEffect.Seasoning>> seasonings = new ArrayList<>();
+        private final List<Keyed<SkillEffect.ConditionalEffect>> conditionalEffects = new ArrayList<>();
+        private final List<Keyed<SkillEffect.Special>> specials = new ArrayList<>();
 
         Collector(Tuning tuning) {
             this.tuning = tuning;
@@ -136,6 +157,8 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
                 case SkillEffect.DamageModifier damageModifier -> damage.add(new Keyed<>(key(sourceId, index), damageModifier));
                 case SkillEffect.Trigger trigger -> triggers.add(new Keyed<>(key(sourceId, index), trigger));
                 case SkillEffect.Seasoning seasoning -> seasonings.add(new Keyed<>(key(sourceId, index), seasoning));
+                case SkillEffect.ConditionalEffect conditionalEffect -> conditionalEffects.add(new Keyed<>(key(sourceId, index), conditionalEffect));
+                case SkillEffect.Special special -> specials.add(new Keyed<>(key(sourceId, index), special));
             }
         }
 
@@ -145,7 +168,7 @@ public record CompiledBuild(Map<AttributeKey, Double> attributeSums, List<Keyed<
 
         CompiledBuild build() {
             return new CompiledBuild(Map.copyOf(attributeSums), List.copyOf(conditional), List.copyOf(damage), List.copyOf(triggers),
-                    List.copyOf(seasonings));
+                    List.copyOf(seasonings), List.copyOf(conditionalEffects), List.copyOf(specials));
         }
     }
 }

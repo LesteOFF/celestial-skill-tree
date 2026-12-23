@@ -51,14 +51,13 @@ public final class CommunityScreen extends Screen {
     private final SkyTabs tabs = new SkyTabs();
     private final CommunityConstellation constellation = new CommunityConstellation();
     private final CommunitySidebar sidebar = new CommunitySidebar();
-    private final CommunityDonationBar donationBar = new CommunityDonationBar();
+    final CommunityDonationBar donationBar = new CommunityDonationBar();
     private final PanelRenderer modalRenderer = new PanelRenderer();
     private Modal modal = Modal.NONE;
     private List<Component> modalLines = List.of();
     private Component message;
     private long messageUntil;
-    private String selected = "";
-    private boolean selectedWasOpen;
+    String selected = "";
     private int areaCenter;
     private boolean cameraPlaced;
     private long lastFrameAt = Util.getMillis();
@@ -148,7 +147,7 @@ public final class CommunityScreen extends Screen {
 
     void select(String starId) {
         selected = starId;
-        selectedWasOpen = isOpen(starId);
+        donationBar.disarm();
     }
 
     void openPatrons() {
@@ -204,8 +203,7 @@ public final class CommunityScreen extends Screen {
     }
 
     private void keepSelection() {
-        boolean known = selectedStar().isPresent();
-        if (!known || selectedWasOpen && !isOpen(selected)) {
+        if (selectedStar().isEmpty()) {
             select(defaultTarget().orElse(""));
         }
     }
@@ -405,7 +403,7 @@ public final class CommunityScreen extends Screen {
         HudSprites.fillPanelBackdrop(graphics, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
-        graphics.blitSprite(HudSprites.POINT, badge.x() + TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
+        graphics.blitSprite(HudSprites.COMMUNITY_STAR, badge.x()+ TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
                 HudSprites.ICON_SIZE);
         RenderSystem.disableBlend();
     }

@@ -2,6 +2,8 @@ package dev.lesteoff.celestialskilltree.gametest;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.editor.NodeClipboard;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
@@ -14,16 +16,15 @@ import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class ClipboardGameTests {
     private static final String BATCH = "clipboard";
@@ -79,7 +80,7 @@ public final class ClipboardGameTests {
         );
     }
 
-    @GameTest(template = Scenario.EMPTY, batch = BATCH)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
     public static void pastingTwiceMakesUniqueIds(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             HandTree initial = sampleTree();
@@ -143,21 +144,30 @@ public final class ClipboardGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, batch = BATCH)
-    public static void pasteWithoutLinksHasNoLinks(GameTestHelper helper) {
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void pastedSkillsOnlyReferToEachOther(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            HandTree initial = sampleTree();
-            String n1 = "celestialskilltree:a/one";
-            String n2 = "celestialskilltree:a/two";
-            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(initial));
-
+            String root = "celestialskilltree:a/root";
+            String one = "celestialskilltree:a/one";
+            String two = "celestialskilltree:a/two";
+            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(sampleTree()));
+            document.apply(new EditorOperation.SetNodeField(two, "requires",
+                    JsonParser.parseString("{'all_of':['" + one + "','" + root + "']}")));
+            for (String id : List.of(one, two)) {
+                document.apply(new EditorOperation.SetNodeField(id, "exclusive_with", new JsonPrimitive("pair")));
+            }
+            HandTree tree = HandTreeOperations.tree(document).orElseThrow();
             NodeClipboard clipboard = new NodeClipboard();
-            clipboard.copy(initial, Set.of(n1, n2));
+            clipboard.copy(tree, Set.of(one, two));
+            document.apply(clipboard.paste(tree, new Vec2(100.0, 0.0), true));
 
-            document.apply(clipboard.paste(initial, new Vec2(100.0, 0.0), false));
-            HandTree after = HandTreeOperations.tree(document).orElseThrow();
-            scenario.same(5L, (long) after.nodes().size(), "2 new nodes pasted");
-            scenario.same(3L, (long) after.links().size(), "link count unchanged when withLinks is false");
+            Map<String, HandTree.HandNode> nodes = HandTreeOperations.tree(document).orElseThrow().nodes().stream()
+                    .collect(Collectors.toMap(HandTree.HandNode::id, node -> node));
+            HandTree.HandNode pasted = nodes.get(two + "_2");
+            scenario.same("{\"all_of\":[\"" + one + "_2\",\"" + root + "\"]}", pasted.requires().toString(), "what the pasted skill needs");
+            scenario.same(Optional.of("pair_2"), pasted.exclusiveWith(), "group of the pasted skill");
+            scenario.same(Optional.of("pair_2"), nodes.get(one + "_2").exclusiveWith(), "group of the other pasted skill");
+            scenario.same(Optional.of("pair"), nodes.get(two).exclusiveWith(), "group of the original");
         });
     }
 }

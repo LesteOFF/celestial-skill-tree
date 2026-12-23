@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "specialization.celestialskilltree.guardian.fortress",
+  "description": "specialization.celestialskilltree.guardian.fortress.description",
+  "themes": [
+    "celestialskilltree:guardian/plating",
+    "celestialskilltree:guardian/tempered",
+    "celestialskilltree:guardian/rooted",
+    "celestialskilltree:guardian/blast_shield",
+    "celestialskilltree:guardian/arrow_proof"
+  ]
+}

@@ -63,7 +63,6 @@ public final class StartChoiceScreen extends Screen {
 
     @Override
     protected void init() {
-        font = EditorFonts.font();
         clearWidgets();
         actionButtons.clear();
         panelWidth = Math.min(MAX_PANEL_WIDTH, Math.max(180, width - 2 * EditorGui.EDGE));
@@ -154,7 +153,7 @@ public final class StartChoiceScreen extends Screen {
     private void cancel() {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(null);
-        if (minecraft.player != null && minecraft.player.connection != null) {
+        if (waiting && minecraft.player != null) {
             minecraft.player.connection.sendCommand("celestialskilltree editor");
         }
     }

@@ -1,9 +1,11 @@
 package dev.lesteoff.celestialskilltree.network;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.editor.EditorCodec;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
+import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
@@ -20,6 +22,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.List;
 import java.util.Optional;
@@ -33,7 +36,7 @@ public final class Payloads {
         return new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, name));
     }
 
-    static final StreamCodec<ByteBuf, String> NODE_ID = ByteBufCodecs.stringUtf8(64);
+    static final StreamCodec<ByteBuf, String> NODE_ID = ByteBufCodecs.stringUtf8(GraphParser.MAX_NODE_ID);
 
     public record RequestSync(String knownFingerprint) implements CustomPacketPayload {
         public static final Type<RequestSync> TYPE = typeOf("request_sync");
@@ -230,6 +233,7 @@ public final class Payloads {
     }
 
     public record EditorReload() implements CustomPacketPayload {
+        public static final UUID REQUEST_ID = new UUID(0, 0);
         public static final Type<EditorReload> TYPE = typeOf("editor_reload");
         public static final StreamCodec<ByteBuf, EditorReload> CODEC = StreamCodec.unit(new EditorReload());
 
@@ -318,6 +322,7 @@ public final class Payloads {
     public record Community(List<StarProgress> stars, List<Patron> ranking, int ownRank, long ownTotal, long anonymousXp,
                             int patronCount) {
         public static final int MAX_RANKING = 256;
+        public static final int SHORT_RANKING = 5;
         public static final Community NONE = new Community(List.of(), List.of(), 0, 0, 0, 0);
         public static final StreamCodec<ByteBuf, Community> CODEC = StreamCodec.composite(
                 StarProgress.CODEC.apply(ByteBufCodecs.list(CommunityParser.MAX_STARS)), Community::stars,
@@ -365,14 +370,32 @@ public final class Payloads {
         }
     }
 
-    public record WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs) {
+    public record StarInfo(List<StarDraw.StarBonus> bonuses, double sectorShare, String displayName) {
+        public static final int MAX_BONUSES = 8;
+        public static final StarInfo NONE = new StarInfo(List.of(), 0.0, "");
+        private static final StreamCodec<ByteBuf, StarDraw.StarBonus> BONUS_CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, StarDraw.StarBonus::attribute,
+                ByteBufCodecs.DOUBLE, StarDraw.StarBonus::percent, StarDraw.StarBonus::new);
+        public static final StreamCodec<ByteBuf, StarInfo> CODEC = StreamCodec.composite(
+                BONUS_CODEC.apply(ByteBufCodecs.list(MAX_BONUSES)), StarInfo::bonuses,
+                ByteBufCodecs.DOUBLE, StarInfo::sectorShare,
+                ByteBufCodecs.STRING_UTF8, StarInfo::displayName, StarInfo::new);
+    }
+
+    public record WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs,
+                             StarInfo star) {
         public static final int MAX_SIGNS = 64;
-        public static final WorldRules NONE = new WorldRules(SkyEvent.NONE, List.of(), Community.NONE, List.of());
+        public static final WorldRules NONE = new WorldRules(SkyEvent.NONE, List.of(), Community.NONE, List.of(), StarInfo.NONE);
         public static final StreamCodec<ByteBuf, WorldRules> CODEC = StreamCodec.composite(
                 ByteBufCodecs.idMapper(SkyEvent::byId, SkyEvent::ordinal), WorldRules::skyEvent,
                 TierInfo.CODEC.apply(ByteBufCodecs.list(CommunityParser.MAX_STARS)), WorldRules::communityTiers,
                 Community.CODEC, WorldRules::community,
-                SignInfo.CODEC.apply(ByteBufCodecs.list(MAX_SIGNS)), WorldRules::signs, WorldRules::new);
+                SignInfo.CODEC.apply(ByteBufCodecs.list(MAX_SIGNS)), WorldRules::signs,
+                StarInfo.CODEC, WorldRules::star, WorldRules::new);
+
+        public WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs) {
+            this(skyEvent, communityTiers, community, signs, StarInfo.NONE);
+        }
 
         public List<String> signIds() {
             return signs.stream().map(SignInfo::id).toList();
@@ -391,7 +414,7 @@ public final class Payloads {
         }
 
         public WorldRules withCommunity(Community updated) {
-            return new WorldRules(skyEvent, communityTiers, updated, signs);
+            return new WorldRules(skyEvent, communityTiers, updated, signs, star);
         }
     }
 
@@ -448,6 +471,15 @@ public final class Payloads {
         }
     }
 
+    public record CommunityViewing(boolean open) implements CustomPacketPayload {
+        public static final Type<CommunityViewing> TYPE = typeOf("community_viewing");
+        public static final StreamCodec<ByteBuf, CommunityViewing> CODEC = ByteBufCodecs.BOOL.map(CommunityViewing::new, CommunityViewing::open);
+
+        public Type<CommunityViewing> type() {
+            return TYPE;
+        }
+    }
+
     public record UseBoon() implements CustomPacketPayload {
         public static final Type<UseBoon> TYPE = typeOf("use_boon");
         public static final StreamCodec<ByteBuf, UseBoon> CODEC = StreamCodec.unit(new UseBoon());
@@ -464,6 +496,28 @@ public final class Payloads {
                 ByteBufCodecs.STRING_UTF8, TreeViewer::sectorKey, TreeViewer::new);
 
         public Type<TreeViewer> type() {
+            return TYPE;
+        }
+    }
+
+    private static final StreamCodec<ByteBuf, Vec3> POINT = StreamCodec.composite(
+            ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
+
+    public record RageBurst(Vec3 center) implements CustomPacketPayload {
+        public static final Type<RageBurst> TYPE = typeOf("rage_burst");
+        public static final StreamCodec<ByteBuf, RageBurst> CODEC = POINT.map(RageBurst::new, RageBurst::center);
+
+        public Type<RageBurst> type() {
+            return TYPE;
+        }
+    }
+
+    public record RicochetTrail(Vec3 start, Vec3 end) implements CustomPacketPayload {
+        public static final Type<RicochetTrail> TYPE = typeOf("ricochet_trail");
+        public static final StreamCodec<ByteBuf, RicochetTrail> CODEC = StreamCodec.composite(
+                POINT, RicochetTrail::start, POINT, RicochetTrail::end, RicochetTrail::new);
+
+        public Type<RicochetTrail> type() {
             return TYPE;
         }
     }

@@ -7,12 +7,15 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.time.LocalDate;
+
 public final class BackgroundRenderer {
     private static final String DIR = "textures/gui/skill_tree/background/";
     public static final ResourceLocation SPACE = tex("space");
     public static final ResourceLocation PLANET = tex("planet");
     public static final ResourceLocation ASTROLABE = tex("astrolabe_ghost");
     public static final ResourceLocation MOTES = tex("astral_motes");
+    static final ResourceLocation SANTA_HAT = tex("santa_hat");
 
     static final int BASE_W = 2048;
     static final int BASE_H = 1152;
@@ -44,10 +47,19 @@ public final class BackgroundRenderer {
         double s = h / (double) BASE_H;
         sprite(graphics, ASTROLABE, w * 0.50 - offset(px, 0.06, w), h * 0.52 - offset(py, 0.06, h), 760 * s, 760 * s, 0, 0, 1024, 1024, 1024, 1024);
         double planet = 440 * s;
-        sprite(graphics, PLANET, w * 0.10 - offset(px, 0.06, w), h * 0.91 - offset(py, 0.06, h), planet, planet, 0, 0,
+        double planetX = w * 0.10 - offset(px, 0.06, w);
+        double planetY = h * 0.91 - offset(py, 0.06, h);
+        boolean christmas = ChristmasDecor.isSeason(LocalDate.now());
+        sprite(graphics, PLANET, planetX, planetY, planet, planet, 0, 0,
                 PLANET_TEXTURE_SIZE, PLANET_TEXTURE_SIZE, PLANET_TEXTURE_SIZE, PLANET_TEXTURE_SIZE);
+        if (christmas) {
+            ChristmasDecor.hat(graphics, planetX, planetY, planet / PLANET_TEXTURE_SIZE);
+        }
         dim(graphics, w, h);
         motes(graphics, w, h, still ? 0 : timeSeconds);
+        if (christmas && !still) {
+            ChristmasDecor.snow(graphics, w, h, timeSeconds);
+        }
         bottomFade(graphics, w, h);
         RenderSystem.disableBlend();
     }

@@ -1,5 +1,130 @@
 # Changelog
 
+## [2.2.0]
+
+Your world's seed now picks legendary skills and can give each sector a specialization. The Star of World sits
+at the center of the tree. We also redrew the icons on the tree and community screens and animated most of them.
+
+### Highlights
+
+- Sectors can have a specialization. Farmer might specialize in cooking in one world, with a notable like Kitchen Lore
+  within reach early on, and have more fishing skills along the way in another. Hover over a sector's starting node to
+  see its specialization, if it has one, and the matching skills light up.
+- Everyone in the same world sees the same specializations. You can still follow other paths, and each skill
+  gives the same bonus as before.
+- There are 48 legendary skills, 6 per sector. Your world's seed picks one for each sector and puts it at the outer tip
+  of that sector. A legendary costs 5 points and does something no other skill does. It links to every keystone in its
+  sector and unlocks once you own them all. Where two keystones exclude each other, owning either one is enough.
+- About 1 world in 10 draws a second legendary for one sector, and about 1 in 400 draws a third. About 1 in 100 also
+  moves a sector's most expensive keystone into its first ring.
+- The Star of World is a node at the center of the tree that everyone in the world sees. It starts with a few small
+  random bonuses, given as percentages, and unlocks once you own legendaries in 2 sectors (fewer if the tree has fewer
+  legendaries). From then on, each keystone you buy makes the star copy a small share of what that keystone's sector
+  gives you. On a dedicated server it can carry the server's name.
+- Legendary skills and the Star of World have their own icons, frames and purchase animations. Pack authors can pick a
+  legendary's frame with the optional `frame` field.
+
+### New
+
+- The 26 specializations are defined in `data/<namespace>/skill_specializations/<sector>/<profile>.json`.
+  Pack authors can choose which themes and notables belong to each profile. Farmer uses `colonist` in file paths
+  and IDs.
+- The default limits are 5 copies per common skill and 7 for skills in the sector's specialization. If you change
+  `max_copies_per_skill`, that limit applies to both unless you also set `max_specialized_copies`.
+- The server owner can use `/celestialskilltree legendaries` to add legendaries and the Star of World to a world made
+  before this version. The rest of its tree stays as it was. Add `confirm` to apply it.
+- In the server config, `enabled` under `[legendaries]` can turn legendary skills off. Players get back the ones they
+  already bought.
+- The server config also has `[star_of_world]`, with `enabled`, `sectorShare` (how much each keystone copies, default
+  `0.025`), `blockedAttributes` (attributes the star never draws, default `neoforge:creative_flight`) and `serverName`.
+- Mage legendaries need Iron's Spells 'n Spellbooks or Ars Nouveau, like the rest of the Mage sector.
+- The tree screen has a small surprise in December. It leaves by itself in early January.
+- Final Flourish, a Duelist legendary, needs Better Combat because it reacts to that mod's combos.
+
+### Changes
+
+- Rage Burst now sends a ring of amber sparks out from the player and marks enemies hit by the blast.
+- Ricochet arrows leave a brief violet trail between impacts so you can follow each bounce.
+- Every text in the game says "sector" where it used to say "class".
+- Icons now stay inside their frames when you zoom far out. Portals are drawn smaller, the same size as a sector's
+  starting node.
+- Legendary skills have their own cyan tooltip, with a larger medallion and a small constellation across the top.
+- New worlds use the seed to shuffle the sector order, black hole positions and portals. Existing worlds keep their
+  trees and purchases. To generate a new tree with specializations, run `/celestialskilltree regenerate confirm`.
+- The tree makes room for each available skill before adding extra copies of favored skills. If there are more
+  slots than the copy limits allow, the tree spreads the extras as evenly as it can, giving favored skills first pick.
+  Reloading a data pack keeps the saved layout. Hand-built trees and layouts with pinned nodes stay as you made them.
+- We redrew 17 icons: the three sky tabs and their lock, the side buttons, the four filters, search and the skill point.
+- Community stars have a new icon, a five-point gold star. It replaces the skill point icon on the community screen's
+  star button, star counter and donation bar.
+- All the new icons except search are animated. Each one holds still for a moment, plays a short movement and repeats
+  every 4 seconds.
+- Removed 15 unused textures, `textures/gui/sprites/hud/icon/editor_*.png`. The editor looks the same. A custom tree
+  that uses one of them as a skill icon needs a different path, and a resource pack that replaces them can drop those
+  files.
+- With Apothic Attributes, critical and dodge skills now use this mod's own stats, so the skills that react to a critical
+  hit or a dodge work. Set `redirectCritAndDodge` to `true` in the server config to go back to Apothic's stats.
+- The community screen updates at most once per second while people donate, and only for players who have it open.
+- The help panel and the birth sign screen do less work on every frame.
+- In the tree editor:
+  - Apply installs the new tree right away instead of reloading every data pack on the server. If you also edited
+    data pack files, run `/reload` to load them.
+  - Large trees respond faster while you type, drag skills or have errors in the report.
+  - Holding an arrow key to move skills counts as one step for Ctrl+Z, and the editor remembers the last 200 steps.
+  - "Add image" opens the same icon picker as skills, with search and tabs.
+  - Texts use Minecraft's own font, so they follow the font of your resource pack.
+
+### Fixed
+
+- Health above 20 now stays when you leave the world and come back.
+- Regeneration from a skill with a condition, such as sneaking, now heals while the condition holds.
+- The lightning from Scylla's Storm deals its full damage on top of the hit that called it.
+- Skills that raise magic damage, such as Starborn, had no effect on it. Now they do.
+- With Lodestone installed (Malum needs it), magic damage ignored bonuses like Starborn and Leyline, and protections like
+  Mana Shield and the Protection enchantment. All of them count now.
+- Blood for Mana gives back the mana it charges health for (Iron's Spells 'n Spellbooks).
+- Turtle Master with Double Dose or Perpetual Brew made you immune to damage. Resistance from potions now stops at
+  level IV and always runs out.
+- When two skills can save you from the same fatal blow, only one is spent.
+- Teleporting behind an attacker needs solid ground without lava within 8 blocks. Otherwise the skill waits and does not
+  go on cooldown.
+- Bursts, pulls and Ricochet leave peaceful animals and golems alone, unless they are fighting you.
+- Shift-clicking cooked food with a full inventory drew its stars again.
+- Dead players could buy skill points and use boons.
+- A Fallen Star lost in the void comes back to you when you respawn.
+- Breaking a Stellar Condenser or Community Basin keeps the experience inside the item, and its tooltip shows how much.
+- When you donate to the community, choosing another star cancels a pending "Donate all". A star that somebody completes
+  stays selected, so your XP does not go to another one.
+- Attack damage and knockback resistance on the Stats panel show your real values.
+- The search box took the keyboard as soon as you opened the tree.
+- The tree screen crashed if the tree changed while it was asking about dependent skills, or if you hovered an empty
+  sector list.
+- The Brazilian Portuguese texts say "setor" everywhere, like the English ones say "sector".
+- Installing a mod that adds a sector, such as a magic mod, took most builds apart. Builds now stay, and only skills whose
+  place in the tree is gone are refunded.
+- The server crashed when a machine or fake player used a Star Fragment or another redeemable item. The item now stays
+  unused.
+- The server did not start with `rings` set to 1, 2 or 3. Those values now count as 4, the smallest tree.
+- A mistake in a hand-made tree or a theme's `notables` stopped the world from loading. It is now reported with the file
+  name.
+- A birth sign or community star with an ID longer than 64 characters disconnected players. It is now reported when the
+  data pack loads.
+- In the tree editor:
+  - Apply keeps class files you wrote by hand, such as `classes/extra.json`.
+  - The editor stays locked until the server finishes applying, however long that takes, so later edits are not lost.
+    Esc still closes the screen while you wait.
+  - Unapplied changes are saved every minute and when you leave, and come back the next time you open the editor.
+  - When a tree file on disk has a mistake, Reload and Apply tell you to fix it and leave the file alone.
+  - Skills added by KubeJS or another mod's code lost their effects when you opened the tree in the editor.
+  - One wrong value could freeze the map, and a new skill could replace an existing one.
+  - Pressing Enter after removing an effect crashed the game or removed the next effect.
+  - Cancel and Esc close the first screen.
+  - After you rename a skill, the next field shows what you type.
+  - A curve is saved when you let go of its handle. Clicking elsewhere used to lose it.
+  - Unmarking a skill you own gives its points back.
+  - Deleting a skill also deletes its mirrors and the requirements that pointed to it, in one undo step.
+  - Pasted skills require and exclude each other, not the skills they were copied from.
+
 ## [2.1.7]
 
 The tree has a seventh sector, the Farmer, for players who farm, breed animals, fish and cook. Food a Farmer cooks
@@ -321,7 +446,7 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
 - Relic experience from Relics 0.12 shares XP with the player again. Relics moved its experience event, so the
   integration switched itself off at startup. Older Relics versions still work.
 
-### Development
+### Local testing
 
 - `./gradlew runClient -Pmedia` records the pictures and GIFs of the mod page: a star shower, an eclipse over a
   village, a Constellated monster, the chart zooming out and a route being confirmed. `-Pshaders` adds Iris and

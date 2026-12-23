@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:berserker",
+  "name": "skill.celestialskilltree.legendary.berserker.executioner.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_berserker_executioner.png",
+  "frame": "legendary_berserker_executioner",
+  "effects": [
+    {
+      "type": "execute",
+      "amount": 0.15
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.berserker.executioner.text"
+}

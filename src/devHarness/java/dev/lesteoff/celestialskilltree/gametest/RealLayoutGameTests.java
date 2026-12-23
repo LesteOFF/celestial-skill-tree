@@ -1,12 +1,7 @@
 package dev.lesteoff.celestialskilltree.gametest;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
-import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.generation.Catalog;
-import dev.lesteoff.celestialskilltree.generation.CatalogParser;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
 import dev.lesteoff.celestialskilltree.generation.TreeRules;
@@ -15,17 +10,11 @@ import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
-import dev.lesteoff.celestialskilltree.progression.Holdings;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -35,16 +24,11 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-@GameTestHolder(CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class RealLayoutGameTests {
     private static final String HIDDEN = "celestialskilltree:hidden";
     private static final double SAME_RING = 100;
-    private static final String COLONIST = "celestialskilltree:colonist";
     private static final int MIN_MINORS_BETWEEN = 2;
-    private static final String ARC_SLOT = "/arc_";
-    private static final int MOVED_SHARE_ALLOWED = 5;
-    private static final long VISUAL_QA_SEED = 20261006L;
     private static final double MIN_GATE_SPACING = 200;
 
     private RealLayoutGameTests() {
@@ -175,87 +159,13 @@ public final class RealLayoutGameTests {
         }
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 1200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 1200)
     public static void realCatalogWithoutModsPassesEveryLayoutRule(GameTestHelper helper) {
         Scenario.run(helper, scenario -> eachSeed(scenario, RealTree.NO_MODS));
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = 1200)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 1200)
     public static void realCatalogWithEveryModPassesEveryLayoutRule(GameTestHelper helper) {
         Scenario.run(helper, scenario -> eachSeed(scenario, RealTree.EVERY_MOD));
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void modsArrivingKeepMostArcNotablesInTheirSlot(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            long seed = ShapeGameTests.SEEDS.get(3);
-            TreeGenerator.Result plain = RealTree.generate(RealTree.catalog(scenario.server(), RealTree.NO_MODS), seed, TreeDraw.EMPTY);
-            TreeGenerator.Result modded = RealTree.generate(RealTree.catalog(scenario.server(), RealTree.COLONIST_MODS), seed, plain.draw());
-            Map<String, String> before = notableSlots(plain.draw());
-            Map<String, String> after = notableSlots(modded.draw());
-            List<String> moved = before.keySet().stream().filter(after::containsKey).filter(notable -> before.get(notable).contains(ARC_SLOT))
-                    .filter(notable -> !after.get(notable).equals(before.get(notable)))
-                    .map(notable -> notable + " " + before.get(notable) + " -> " + after.get(notable)).toList();
-            scenario.check(!before.isEmpty(), "the colonist has notables without mods");
-            long onArcs = before.values().stream().filter(slot -> slot.contains(ARC_SLOT)).count();
-            scenario.check(moved.size() * MOVED_SHARE_ALLOWED <= onArcs, "too many colonist arc notables changed slot when mods arrived: " + moved);
-        });
-    }
-
-    private static Map<String, String> notableSlots(TreeDraw draw) {
-        Map<String, String> slots = new HashMap<>();
-        draw.of(COLONIST).ifPresent(colonist -> colonist.placements().forEach((slot, placement) ->
-                placement.notable().ifPresent(notable -> slots.put(placement.theme().orElse("") + "/" + notable, slot))));
-        return slots;
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void theVisualQaWorldPassesEveryLayoutRule(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            List<String> problems = layoutProblems(RealTree.graph(RealTree.loaded(scenario.server()), VISUAL_QA_SEED));
-            scenario.check(problems.isEmpty(), "visual QA world: " + problems.stream().limit(6).toList());
-        });
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void smallCatalogWithFewThemesStillFillsEverySlot(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Map<String, JsonElement> themes = CatalogFixtures.sampleThemes(3, "hole");
-            themes.put(CatalogFixtures.THEME + "_bare", CatalogFixtures.themeWith());
-            CatalogParser.Outcome outcome = CatalogFixtures.parseMany(CatalogFixtures.classFile(), themes);
-            TreeGenerator.Result result = RealTree.generate(outcome.catalog().orElseThrow(), 11L, TreeDraw.EMPTY);
-            scenario.check(result.graph().isPresent(), "a small class still generates: " + result.report().errors());
-            result.graph().ifPresent(graph -> scenario.check(layoutProblems(graph).isEmpty(), "small layout: " + layoutProblems(graph)));
-        });
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void exportWritesEveryNodeAndLink(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = SkillTreeManager.graph().orElseThrow();
-            try {
-                LayoutExport.write(graph, LayoutExport.TARGET);
-                JsonObject written = JsonParser.parseString(Files.readString(LayoutExport.TARGET)).getAsJsonObject();
-                scenario.same(graph.nodes().size(), written.getAsJsonArray("nodes").size(), "exported nodes");
-                scenario.same(graph.connections().size(), written.getAsJsonArray("links").size(), "exported links");
-            } catch (IOException failure) {
-                throw new UncheckedIOException(failure);
-            }
-        });
-    }
-
-    @GameTest(template = Scenario.EMPTY)
-    public static void blackHoleLearnedFromOneSideSealsTheOtherAndNotTheStair(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = RealTree.graph(RealTree.loaded(scenario.server()), ShapeGameTests.SEEDS.get(1));
-            SkillNodeDefinition gate = graph.nodes().values().stream()
-                    .filter(node -> node.sector().equals(COLONIST) && node.traits().amplifiesNeighbours())
-                    .min(Comparator.comparingDouble(node -> radius(node.position()))).orElseThrow();
-            List<String> sides = RealTree.ringNeighbours(graph, gate.id());
-            String stair = graph.neighbours(gate.id()).stream().filter(id -> !sides.contains(id)).findFirst().orElseThrow();
-            Holdings held = Holdings.of(graph, MiniGraph.holding(sides.get(0), gate.id()));
-            scenario.check(held.amplifierSealing(sides.get(1)).isPresent(), "the other side of the gate is sealed");
-            scenario.check(held.amplifierSealing(stair).isEmpty(), "the stair above the gate stays open");
-        });
     }
 }

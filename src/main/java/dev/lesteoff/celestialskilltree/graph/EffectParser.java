@@ -15,7 +15,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 public final class EffectParser {
-    public static final List<String> EFFECT_TYPES = List.of("attribute", "conditional_attribute", "damage_modifier", "trigger", "seasoning");
+    public static final List<String> EFFECT_TYPES = List.of("attribute", "conditional_attribute", "conditional_effect", "damage_modifier",
+            "trigger", "seasoning");
     public static final double MIN_DAMAGE_MODIFIER = -0.95;
     public static final double MAX_DAMAGE_MODIFIER = 10;
     public static final int MAX_COOLDOWN_TICKS = 72_000;
@@ -54,6 +55,10 @@ public final class EffectParser {
         }
         List<SkillEffect> effects = new ArrayList<>();
         for (int i = 0; i < array.get().size(); i++) {
+            if (!array.get().get(i).isJsonObject()) {
+                owner.error("effects[" + i + "]", "must be an object");
+                continue;
+            }
             JsonFields effect = owner.child(array.get().get(i).getAsJsonObject(), "effects[" + i + "].");
             parse(effect).ifPresent(effects::add);
         }
@@ -68,14 +73,37 @@ public final class EffectParser {
         return switch (type) {
             case "attribute" -> attribute(effect, false);
             case "conditional_attribute" -> attribute(effect, true);
+            case "conditional_effect" -> conditionalEffect(effect);
             case "damage_modifier" -> Optional.of(damageModifier(effect));
             case "trigger" -> trigger(effect);
             case "seasoning" -> Optional.of(seasoning(effect));
-            default -> {
-                effect.error("type", "unknown effect type '" + type + "'");
-                yield Optional.empty();
-            }
+            default -> SkillEffect.Special.KINDS.contains(type)
+                    ? Optional.of(special(type, effect))
+                    : unknownType(effect, type);
         };
+    }
+
+    private Optional<SkillEffect> unknownType(JsonFields effect, String type) {
+        effect.error("type", "unknown effect type '" + type + "'");
+        return Optional.empty();
+    }
+
+    private Optional<SkillEffect> conditionalEffect(JsonFields effect) {
+        String mobEffect = effect.id("effect");
+        if (mobEffect != null) {
+            requireRegistered(effect, "effect", "mob effect", mobEffect, known.isMobEffect(mobEffect));
+        }
+        int amplifier = effect.integerWithin("amplifier", 0, 0, MAX_AMPLIFIER);
+        return condition(effect).map(condition -> new SkillEffect.ConditionalEffect(mobEffect, amplifier, condition));
+    }
+
+    private SkillEffect special(String kind, JsonFields effect) {
+        double amount = effect.has("amount") ? effect.number("amount") : 0.0;
+        double cap = effect.has("cap") ? effect.number("cap") : 0.0;
+        int duration = effect.has("duration_ticks") ? duration(effect) : 0;
+        effect.requireBounded("amount", amount);
+        effect.requireBounded("cap", cap);
+        return new SkillEffect.Special(kind, amount, cap, duration);
     }
 
     private Optional<SkillEffect> attribute(JsonFields effect, boolean conditional) {
@@ -146,6 +174,7 @@ public final class EffectParser {
         }
         return Optional.of(switch (type) {
             case "heal" -> amountAction(action, type, MAX_HEAL);
+            case "heal_percent" -> amountAction(action, type, 1.0);
             case "restore_mana", "blood_for_mana" -> amountAction(action, type, MAX_MANA_RESTORE);
             case "gust", "pull" -> amountAction(action, type, MAX_GUST_RADIUS);
             case "cheat_death", "burst", "smite_target", "chaos_target" -> amountAction(action, type, MAX_HEAL);
@@ -201,15 +230,17 @@ public final class EffectParser {
             condition.error("type", "unknown condition '" + type + "'");
             return Optional.empty();
         }
-        Map<String, Object> parameters = parameters(json);
+        Map<String, Object> parameters = parameters(condition);
         requireValidParameters(condition, type, parameters);
         return Optional.of(new Condition(type, Collections.unmodifiableMap(parameters)));
     }
 
-    private static Map<String, Object> parameters(JsonObject condition) {
+    private static Map<String, Object> parameters(JsonFields condition) {
         Map<String, Object> parameters = new TreeMap<>();
-        for (Map.Entry<String, JsonElement> entry : condition.entrySet()) {
-            if (!entry.getKey().equals("type")) {
+        for (Map.Entry<String, JsonElement> entry : condition.json().entrySet()) {
+            if (!entry.getValue().isJsonPrimitive()) {
+                condition.error(entry.getKey(), "must be a text or a number");
+            } else if (!entry.getKey().equals("type")) {
                 JsonPrimitive value = entry.getValue().getAsJsonPrimitive();
                 parameters.put(entry.getKey(), value.isNumber() ? (Object) value.getAsDouble() : value.getAsString());
             }

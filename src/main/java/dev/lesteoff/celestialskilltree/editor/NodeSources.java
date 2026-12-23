@@ -4,6 +4,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import dev.lesteoff.celestialskilltree.generation.LayoutParser;
+import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 
@@ -38,6 +39,15 @@ public final class NodeSources {
 
     public static String keystonePath(String id) {
         return entryPath("skill_keystones", id);
+    }
+
+    public static String legendaryPath(String id) {
+        if (id == null) {
+            return "";
+        }
+        String path = Ids.path(id);
+        String stripped = path.startsWith("legendary/") ? Ids.namespace(id) + ":" + path.substring("legendary/".length()) : id;
+        return entryPath("skill_legendaries", stripped);
     }
 
     public static List<Source> of(EditorDocument document, SkillNodeDefinition node) {
@@ -79,11 +89,14 @@ public final class NodeSources {
         if (node.type() == NodeType.ROOT) {
             return List.of(new Source(classFile, "", false), new Source(classFile, "/hub", true));
         }
-        if (node.type() == NodeType.PORTAL) {
+        if (node.type() == NodeType.PORTAL || node.type() == NodeType.STAR) {
             return List.of();
         }
         if (node.type() == NodeType.KEYSTONE) {
             return List.of(new Source(keystonePath(node.id()), "", true));
+        }
+        if (node.type() == NodeType.LEGENDARY) {
+            return List.of(new Source(legendaryPath(node.id()), "", true));
         }
         if (node.id().contains(TRUNK)) {
             return List.of(new Source(classFile, "/trunk", true));

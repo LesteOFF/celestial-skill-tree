@@ -3,11 +3,14 @@ package dev.lesteoff.celestialskilltree.effects;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.generation.TreeAssembler;
 import dev.lesteoff.celestialskilltree.graph.Condition;
 import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.server.CommunityTree;
@@ -18,6 +21,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -54,6 +58,8 @@ public final class EffectEngine {
             "celestialskilltree:damage_reduction", ServerConfig.CAP_DAMAGE_REDUCTION,
             "celestialskilltree:magic_resistance", ServerConfig.CAP_MAGIC_RESISTANCE);
 
+    private static final int CONDITIONAL_EFFECT_TICKS = 260;
+    private static final int CONDITIONAL_EFFECT_RENEWAL_TICKS = 210;
     private static final Map<String, AttributeTarget> ATTRIBUTE_TARGETS = new ConcurrentHashMap<>();
     private static final Map<String, BiPredicate<Player, Condition>> EXTRA_CONDITIONS = new ConcurrentHashMap<>();
 
@@ -95,6 +101,7 @@ public final class EffectEngine {
         ACTIVE_CONDITIONALS.remove(player.getUUID());
         OWNED.remove(player.getUUID());
         BorrowedNodes.forget(player.getUUID());
+        LegendaryEffects.forget(player.getUUID());
         ATTRIBUTE_TARGETS.values().forEach(target -> target.forget(player.getUUID()));
     }
 
@@ -114,11 +121,16 @@ public final class EffectEngine {
     public static void refresh(ServerPlayer player) {
         CompiledBuild build = SkillTreeManager.graph()
                 .map(graph -> compile(graph, player)).orElse(CompiledBuild.EMPTY);
+        apply(player, build);
+    }
+
+    public static void apply(ServerPlayer player, CompiledBuild build) {
         BUILDS.put(player.getUUID(), build);
         removeOwnedModifiers(player);
         ACTIVE_CONDITIONALS.remove(player.getUUID());
         build.attributeSums().forEach((sumKey, sum) -> applyPermanent(player, sumKey, sum));
         updateConditionals(player);
+        LegendaryEffects.syncPlayer(player);
         clampHealth(player);
     }
 
@@ -127,6 +139,11 @@ public final class EffectEngine {
         Map<String, List<SkillEffect>> extras = ExtraEffects.of(state, CommunityTree.litStars(player.server));
         extras.putAll(BorrowedNodes.effects(graph, player));
         extras.putAll(ExtraSign.effects(player, state));
+        if (state.isAllocated(TreeAssembler.STAR_OF_WORLD_ID) && !state.isDisabled(TreeAssembler.STAR_OF_WORLD_ID)) {
+            WorldSkillData.of(player.server).treeDraw().draw().star().ifPresent(star ->
+                    extras.put(TreeAssembler.STAR_OF_WORLD_ID,
+                            StarOfWorld.effects(graph, state, star, ServerConfig.STAR_SECTOR_SHARE.get())));
+        }
         return CompiledBuild.compile(graph, state, extras, StolenNodes.of(player), AttunementEvents.tuning(player));
     }
 
@@ -169,17 +186,29 @@ public final class EffectEngine {
 
     public static void updateConditionals(ServerPlayer player) {
         CompiledBuild build = build(player);
-        if (build.conditional().isEmpty()) {
-            return;
+        if (!build.conditional().isEmpty()) {
+            Set<String> active = ACTIVE_CONDITIONALS.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
+            for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
+                boolean holds = holds(player, keyed.effect().condition(), null);
+                if (holds != active.contains(keyed.key())) {
+                    holder(keyed.effect().attribute()).ifPresent(attribute -> toggleConditional(player, attribute, keyed, holds, active));
+                }
+            }
+            clampHealth(player);
         }
-        Set<String> active = ACTIVE_CONDITIONALS.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
-        for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
-            boolean holds = holds(player, keyed.effect().condition(), null);
-            if (holds != active.contains(keyed.key())) {
-                holder(keyed.effect().attribute()).ifPresent(attribute -> toggleConditional(player, attribute, keyed, holds, active));
+        for (CompiledBuild.Keyed<SkillEffect.ConditionalEffect> keyed : build.conditionalEffects()) {
+            SkillEffect.ConditionalEffect effect = keyed.effect();
+            if (holds(player, effect.condition(), null)) {
+                BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effect.effect()))
+                        .filter(mobEffect -> !stillLasts(player.getEffect(mobEffect), effect.amplifier()))
+                        .ifPresent(mobEffect -> player.addEffect(
+                                new MobEffectInstance(mobEffect, CONDITIONAL_EFFECT_TICKS, effect.amplifier(), true, false, true)));
             }
         }
-        clampHealth(player);
+    }
+
+    private static boolean stillLasts(MobEffectInstance active, int amplifier) {
+        return active != null && active.getAmplifier() >= amplifier && !active.endsWithin(CONDITIONAL_EFFECT_RENEWAL_TICKS);
     }
 
     private static void toggleConditional(ServerPlayer player, Holder<Attribute> attribute,

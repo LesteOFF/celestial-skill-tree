@@ -11,11 +11,15 @@ import dev.lesteoff.celestialskilltree.graph.NodeTraits;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.Requirements;
 import dev.lesteoff.celestialskilltree.graph.Sector;
+import dev.lesteoff.celestialskilltree.graph.SectorSpecialization;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -25,13 +29,21 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.TreeSet;
 
-final class TreeAssembler {
+public final class TreeAssembler {
+    public static final String STAR_OF_WORLD_ID = "celestialskilltree:star_of_world";
+    private static final String STAR_NAME = "skill.celestialskilltree.star_of_world.name";
+    private static final String STAR_TEXT = "skill.celestialskilltree.star_of_world.description";
+    private static final String STAR_ICON = "celestialskilltree:textures/skill_icons/star_of_world.png";
+    private static final double LEGENDARY_OUTER_OFFSET = 140.0;
+    private static final double LEGENDARY_SPACING = 110.0;
+    private static final double COORDINATE_PRECISION = 10.0;
     private static final String PORTAL_NAME = "skill.celestialskilltree.portal.name";
     private static final String PORTAL_TEXT = "skill.celestialskilltree.portal.description";
     private static final List<String> PORTAL_ICONS = List.of("celestialskilltree:textures/skill_icons/portal_sun.png",
             "celestialskilltree:textures/skill_icons/portal_moon.png");
     static final Map<NodeType, String> FRAMES = Map.of(NodeType.ROOT, "class", NodeType.MINOR, "lesser",
-            NodeType.NOTABLE, "notable", NodeType.KEYSTONE, "keystone", NodeType.PORTAL, "gateway", NodeType.MAJOR, "major");
+            NodeType.NOTABLE, "notable", NodeType.KEYSTONE, "keystone", NodeType.LEGENDARY, "keystone",
+            NodeType.STAR, "star", NodeType.PORTAL, "gateway", NodeType.MAJOR, "major");
     private static final String GATE_NAME = "skill.celestialskilltree.gate.name";
     private static final String GATE_TEXT = "skill.celestialskilltree.gate.description";
     private static final String GATE_ICON = "celestialskilltree:textures/skill_icons/black_hole.png";
@@ -40,6 +52,7 @@ final class TreeAssembler {
     private static final String EXCLUSIVE_PAIR_NAME = "gui.celestialskilltree.exclusive_pair";
     private static final int ONE_ACTIVE = 1;
     private static final Sector HIDDEN_SECTOR = Sector.rootless("celestialskilltree:hidden", "gui.celestialskilltree.hidden");
+    private static final Sector STAR_SECTOR = Sector.rootless(HandTreeAssembler.NO_CLASS, "gui.celestialskilltree.star_of_world");
 
     record Assembled(List<SkillNodeDefinition> nodes, List<SkillConnection> connections, List<Sector> sectors,
                      List<ExclusiveGroup> groups) {
@@ -48,6 +61,7 @@ final class TreeAssembler {
     private final String treeId;
     private final ValidationReport report;
     private final List<SkillNodeDefinition> nodes = new ArrayList<>();
+    private final List<SkillConnection> extraConnections = new ArrayList<>();
     private final Map<String, String> nodeIdBySlot = new HashMap<>();
     private final Map<String, String> classBySlot = new HashMap<>();
     private final Set<String> usedIds = new HashSet<>();
@@ -59,51 +73,86 @@ final class TreeAssembler {
     }
 
     static Assembled assemble(String treeId, List<ClassPool> pools, TreeShape shape, TreeDraw draw, ValidationReport report) {
+        return assemble(treeId, pools, shape, draw, report, null);
+    }
+
+    static Assembled assemble(String treeId, List<ClassPool> pools, TreeShape shape, TreeDraw draw, ValidationReport report, Catalog catalog) {
         TreeAssembler assembler = new TreeAssembler(treeId, report);
         List<Sector> sectors = new ArrayList<>();
         for (ClassShape classShape : shape.classes()) {
             ClassPool pool = pools.get(classShape.index());
-            assembler.addClass(pool, classShape, draw.of(pool.definition().id()).orElseThrow());
             String classId = pool.definition().id();
-            sectors.add(new Sector(classId, classId + CatalogEntryParser.HUB_SUFFIX, pool.definition().name()));
+            boolean shortcut = draw.shortcutClass().filter(classId::equals).isPresent();
+            assembler.addClass(pool, classShape, draw.of(classId).orElseThrow(), shortcut);
+            sectors.add(new Sector(classId, classId + CatalogEntryParser.HUB_SUFFIX, pool.definition().name(),
+                    assembler.specialization(pool, draw.specializations().get(classId), catalog)));
         }
         List<HiddenSection.Placement> hidden = HiddenSection.place(pools, shape);
         hidden.forEach(placement -> assembler.addHidden(pools.get(placement.owner().index()).definition().id(), placement));
         if (!hidden.isEmpty()) {
             sectors.add(HIDDEN_SECTOR);
         }
-        List<SkillConnection> connections = shape.links().stream().map(assembler::connection).toList();
-        return new Assembled(List.copyOf(assembler.nodes), connections, List.copyOf(sectors), assembler.groups());
+        if (draw.star().isPresent()) {
+            assembler.addStar();
+            sectors.add(STAR_SECTOR);
+        }
+        List<SkillConnection> connections = new ArrayList<>(shape.links().stream().map(assembler::connection).toList());
+        connections.addAll(assembler.extraConnections);
+        return new Assembled(List.copyOf(assembler.nodes), List.copyOf(connections), List.copyOf(sectors), assembler.groups());
     }
 
-    private void addClass(ClassPool pool, ClassShape shape, ClassDraw draw) {
+    private Optional<SectorSpecialization> specialization(ClassPool pool, SpecializationDraw saved, Catalog catalog) {
+        if (saved == null || catalog == null) return Optional.empty();
+        return SpecializationPicker.eligible(pool, catalog).stream()
+                .filter(profile -> profile.id().equals(saved.profileId()) && profile.themes().containsAll(saved.themes())
+                        && profile.notables().orElseThrow().containsAll(saved.notables())
+                        && (!profile.requiresNotable() || !saved.notables().isEmpty()))
+                .findFirst().flatMap(profile -> {
+                    var notables = SpecializationMetrics.notableIds(saved.notables());
+                    var selected = nodes.stream().filter(node -> node.sector().equals(profile.classId()))
+                            .filter(node -> node.type() == NodeType.MINOR && saved.themes().contains(node.cluster())
+                                    || node.type() == NodeType.NOTABLE && notables.contains(node.id())).toList();
+                    if (selected.stream().filter(node -> node.type() == NodeType.MINOR).map(SkillNodeDefinition::cluster)
+                            .distinct().count() != saved.themes().size()) return Optional.empty();
+                    var ids = selected.stream().map(SkillNodeDefinition::id).sorted().toList();
+                    return ids.containsAll(notables)
+                            ? Optional.of(new SectorSpecialization(profile.nameKey(), profile.descriptionKey(), ids)) : Optional.empty();
+                });
+    }
+
+    private void addClass(ClassPool pool, ClassShape shape, ClassDraw draw, boolean shortcut) {
         ClassDefinition definition = pool.definition();
         String classId = definition.id();
         add(shape.hub(), classId, classId + CatalogEntryParser.HUB_SUFFIX, NodeType.ROOT, definition.hub(), NodeTraits.NONE, classId);
-        Map<String, Integer> copies = new HashMap<>();
+        Map<String, String> groupOf = exclusivePairs(pool, draw.keystones());
+        int shortcutKeystone = shortcut ? shortcutKeystoneIndex(shape, draw, groupOf) : -1;
+        Slot shortcutInner = shortcutKeystone >= 0 ? shortcutInnerSlot(shape, draw) : null;
+        Slot shortcutCrown = shortcutInner != null ? shape.keystones().get(shortcutKeystone) : null;
+        Map<String, Placement> placements = MinorCopies.numbered(shape, draw).placements();
         for (Slot slot : shape.slots()) {
-            Placement placement = draw.placements().get(slot.key());
+            Placement placement = placements.get(slot.key());
             if (placement == null) {
                 continue;
             }
+            Slot targetSlot = shortcutInner != null && slot.key().equals(shortcutInner.key()) ? shortcutCrown : slot;
             switch (placement.role()) {
-                case MINOR -> addMinor(pool, slot, placement.theme().orElseThrow(), copies);
-                case NOTABLE -> addNotable(pool, slot, placement);
+                case MINOR -> addMinor(pool, targetSlot, placement.theme().orElseThrow(), placement.copy().orElseThrow());
+                case NOTABLE -> addNotable(pool, targetSlot, placement);
                 case GATE -> {
                     if (placement.isGenerated()) {
-                        addGeneratedGate(pool, slot, shape.gates().indexOf(slot) + 1);
+                        addGeneratedGate(pool, targetSlot, shape.gates().indexOf(slot) + 1);
                     } else {
-                        addNotable(pool, slot, placement);
+                        addNotable(pool, targetSlot, placement);
                     }
                 }
             }
         }
-        Map<String, String> groupOf = exclusivePairs(pool, draw.keystones());
         for (int position = 0; position < shape.keystones().size(); position++) {
             KeystoneDefinition keystone = pool.keystone(draw.keystones().get(position)).orElseThrow();
             Optional<String> group = Optional.ofNullable(groupOf.get(keystone.id()));
             group.ifPresent(id -> groupMembers.computeIfAbsent(id, unused -> new ArrayList<>()).add(keystone.id()));
-            add(shape.keystones().get(position), classId, keystone.id(), NodeType.KEYSTONE, keystone.skill(), keystone.traits(), classId,
+            Slot targetSlot = shortcutInner != null && position == shortcutKeystone ? shortcutInner : shape.keystones().get(position);
+            add(targetSlot, classId, keystone.id(), NodeType.KEYSTONE, keystone.skill(), keystone.traits(), classId,
                     SkillNodeDefinition.SINGLE_RANK, group);
         }
         for (int number = 0; number < shape.portals().size(); number++) {
@@ -111,6 +160,100 @@ final class TreeAssembler {
             add(shape.portals().get(number), classId, id, NodeType.PORTAL, portalTemplate(shape.index() + number), NodeTraits.NONE,
                     classId);
         }
+        addLegendaries(pool, shape, draw, groupOf);
+    }
+
+    private static int shortcutKeystoneIndex(ClassShape shape, ClassDraw draw, Map<String, String> groupOf) {
+        if (shape.inner().isEmpty()) {
+            return -1;
+        }
+        int best = -1;
+        double bestDistance = -1;
+        Vec2 hub = shape.hub().position();
+        for (int index = 0; index < shape.keystones().size(); index++) {
+            String id = draw.keystones().get(index);
+            if (groupOf.containsKey(id)) {
+                continue;
+            }
+            double distance = shape.keystones().get(index).position().distanceTo(hub);
+            if (distance > bestDistance) {
+                bestDistance = distance;
+                best = index;
+            }
+        }
+        return best;
+    }
+
+    static Slot shortcutInnerSlot(ClassShape shape, ClassDraw draw) {
+        List<Slot> inner = shape.inner();
+        if (inner.isEmpty()) {
+            return null;
+        }
+        Slot middle = inner.get(inner.size() / 2);
+        if (draw.placements().containsKey(middle.key())) {
+            return middle;
+        }
+        return inner.stream().filter(slot -> draw.placements().containsKey(slot.key())).findFirst().orElse(null);
+    }
+
+    private void addLegendaries(ClassPool pool, ClassShape shape, ClassDraw draw, Map<String, String> groupOf) {
+        List<LegendaryDefinition> legendaries = draw.legendaries().stream()
+                .flatMap(id -> pool.legendary(id).stream())
+                .toList();
+        if (legendaries.isEmpty()) {
+            return;
+        }
+        String classId = pool.definition().id();
+        Vec2 hub = shape.hub().position();
+        double hubLength = Math.hypot(hub.x(), hub.y());
+        double ux = hubLength > 0 ? hub.x() / hubLength : 0;
+        double uy = hubLength > 0 ? hub.y() / hubLength : -1;
+        double tx = -uy;
+        double ty = ux;
+        double maxRadius = shape.slots().stream()
+                .mapToDouble(slot -> Math.hypot(slot.position().x(), slot.position().y()))
+                .max().orElse(0);
+        double legendaryRadius = maxRadius + LEGENDARY_OUTER_OFFSET;
+        Vec2 apex = new Vec2(ux * legendaryRadius, uy * legendaryRadius);
+        List<String> keystoneIds = List.copyOf(draw.keystones().subList(0, shape.keystones().size()));
+        Requirements everyKeystone = new Requirements(
+                keystoneIds.stream().filter(id -> !groupOf.containsKey(id)).toList(),
+                keystoneIds.stream().filter(groupOf::containsKey).toList(), 0);
+        List<String> anchors = keystoneIds.isEmpty() ? List.of(nodeIdBySlot.get(outermostSlot(shape, apex).key())) : keystoneIds;
+        for (int index = 0; index < legendaries.size(); index++) {
+            LegendaryDefinition legendary = legendaries.get(index);
+            String nodeId = legendaryNodeId(legendary.id());
+            double shift = (index - (legendaries.size() - 1) / 2.0) * LEGENDARY_SPACING;
+            Vec2 position = rounded(apex.x() + shift * tx, apex.y() + shift * ty);
+            Slot slot = new Slot(shape.index() + "/legendary_" + index, SlotKind.KEYSTONE, position);
+            add(slot, classId, nodeId, NodeType.LEGENDARY, legendary.skill(), legendary.traits(), classId,
+                    SkillNodeDefinition.SINGLE_RANK, Optional.empty(), legendary.cost(), everyKeystone, legendary.frame());
+            anchors.forEach(anchorNodeId -> extraConnections.add(new SkillConnection(GraphParser.derivedId(anchorNodeId, nodeId),
+                    anchorNodeId, nodeId, false, "path", List.of(), false, Optional.empty())));
+        }
+    }
+
+    public static String legendaryNodeId(String legendaryId) {
+        return Ids.namespace(legendaryId) + ":" + CatalogEntryParser.LEGENDARY_PREFIX + Ids.path(legendaryId);
+    }
+
+    private static Slot outermostSlot(ClassShape shape, Vec2 apex) {
+        return shape.arcs().get(shape.arcs().size() - 1).stream()
+                .min(Comparator.comparingDouble(slot -> slot.position().distanceTo(apex)))
+                .orElseThrow();
+    }
+
+    private void addStar() {
+        Slot slot = new Slot("star_of_world", SlotKind.KEYSTONE, new Vec2(0, 0));
+        SkillTemplate template = new SkillTemplate(STAR_NAME, STAR_ICON, List.of(), Optional.of(STAR_TEXT));
+        add(slot, HandTreeAssembler.NO_CLASS, STAR_OF_WORLD_ID, NodeType.STAR, template, NodeTraits.NONE,
+                HandTreeAssembler.NO_CLASS, SkillNodeDefinition.SINGLE_RANK, Optional.empty(), NodeType.STAR.defaultCost(), Requirements.NONE,
+                FRAMES.get(NodeType.STAR));
+    }
+
+    private static Vec2 rounded(double x, double y) {
+        return new Vec2(Math.round(x * COORDINATE_PRECISION) / COORDINATE_PRECISION,
+                Math.round(y * COORDINATE_PRECISION) / COORDINATE_PRECISION);
     }
 
     private static Map<String, String> exclusivePairs(ClassPool pool, List<String> drawn) {
@@ -159,16 +302,15 @@ final class TreeAssembler {
                 .map(entry -> entry.getValue().neighbourMultiplier()).orElse(DEFAULT_GATE_MULTIPLIER);
     }
 
-    private void addMinor(ClassPool pool, Slot slot, String skill, Map<String, Integer> copies) {
+    private void addMinor(ClassPool pool, Slot slot, String skill, String copy) {
         String classId = pool.definition().id();
-        int rank = copies.merge(skill, 1, Integer::sum);
         if (skill.equals(TreeDraw.TRUNK_SKILL)) {
-            add(slot, classId, classId + CatalogEntryParser.TRUNK_INFIX + rank, NodeType.MINOR, pool.definition().trunk(),
+            add(slot, classId, classId + CatalogEntryParser.TRUNK_INFIX + copy, NodeType.MINOR, pool.definition().trunk(),
                     NodeTraits.NONE, classId);
             return;
         }
         ThemeDefinition theme = pool.theme(skill).orElseThrow();
-        add(slot, classId, theme.id() + CatalogEntryParser.MINOR_INFIX + rank, NodeType.MINOR, theme.minor(), NodeTraits.NONE,
+        add(slot, classId, theme.id() + CatalogEntryParser.MINOR_INFIX + copy, NodeType.MINOR, theme.minor(), NodeTraits.NONE,
                 theme.id());
     }
 
@@ -182,6 +324,12 @@ final class TreeAssembler {
 
     private void add(Slot slot, String classId, String id, NodeType type, SkillTemplate skill, NodeTraits traits, String cluster,
                      int maxRank, Optional<String> exclusiveGroup) {
+        add(slot, classId, id, type, skill, traits, cluster, maxRank, exclusiveGroup, type.defaultCost(), Requirements.NONE,
+                FRAMES.get(type));
+    }
+
+    private void add(Slot slot, String classId, String id, NodeType type, SkillTemplate skill, NodeTraits traits, String cluster,
+                     int maxRank, Optional<String> exclusiveGroup, int cost, Requirements requirements, String frame) {
         if (!usedIds.add(id)) {
             report.error("skill_nodes/" + id, "id", "two catalog entries produce this skill id");
         }
@@ -192,7 +340,7 @@ final class TreeAssembler {
         classBySlot.put(slot.key(), classId);
         Set<String> tags = new TreeSet<>(List.of(type.serializedName(), Ids.path(classId), Ids.path(cluster)));
         nodes.add(new SkillNodeDefinition(id, treeId, classId, type, slot.position(), skill.name(), skill.text().orElse(""),
-                skill.icon(), FRAMES.get(type), type.defaultCost(), maxRank, Requirements.NONE, skill.effects(), tags, cluster,
+                skill.icon(), frame, cost, maxRank, requirements, skill.effects(), tags, cluster,
                 exclusiveGroup, traits));
     }
 

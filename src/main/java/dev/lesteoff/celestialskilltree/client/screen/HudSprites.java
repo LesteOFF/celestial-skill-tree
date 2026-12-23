@@ -29,6 +29,7 @@ public final class HudSprites {
     public static final ResourceLocation FIT = icon("fit");
     public static final ResourceLocation STATS = icon("stats");
     public static final ResourceLocation COMMUNITY = icon("community");
+    public static final ResourceLocation COMMUNITY_STAR = icon("community_star");
     public static final ResourceLocation SIGN = icon("sign");
     public static final ResourceLocation HIDDEN = icon("hidden");
     public static final ResourceLocation CHART = icon("chart");
@@ -37,21 +38,6 @@ public final class HudSprites {
     public static final ResourceLocation POINT = icon("point");
     public static final ResourceLocation TAB_LOCK = icon("tab_lock");
     public static final ResourceLocation RANKING = icon("ranking");
-    public static final ResourceLocation EDITOR_MOVE = icon("editor_move");
-    public static final ResourceLocation EDITOR_LINK = icon("editor_link");
-    public static final ResourceLocation EDITOR_UNDO = icon("editor_undo");
-    public static final ResourceLocation EDITOR_REDO = icon("editor_redo");
-    public static final ResourceLocation EDITOR_APPLY = icon("editor_apply");
-    public static final ResourceLocation EDITOR_DISCARD = icon("editor_discard");
-    public static final ResourceLocation EDITOR_PIN = icon("editor_pin");
-    public static final ResourceLocation EDITOR_CATALOG = icon("editor_catalog");
-    public static final ResourceLocation EDITOR_REPORT = icon("editor_report");
-    public static final ResourceLocation EDITOR_ADD = icon("editor_add");
-    public static final ResourceLocation EDITOR_DELETE = icon("editor_delete");
-    public static final ResourceLocation EDITOR_SEARCH = icon("editor_search");
-    public static final ResourceLocation EDITOR_UP = icon("editor_up");
-    public static final ResourceLocation EDITOR_DOWN = icon("editor_down");
-    public static final ResourceLocation EDITOR_RELOAD = icon("editor_reload");
 
     private HudSprites() {
     }

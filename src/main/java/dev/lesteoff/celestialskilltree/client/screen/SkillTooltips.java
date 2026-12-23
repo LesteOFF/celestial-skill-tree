@@ -5,15 +5,19 @@ import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.screen.TooltipCard.Marker;
 import dev.lesteoff.celestialskilltree.client.screen.TooltipCard.Row;
 import dev.lesteoff.celestialskilltree.effects.BorrowedNodes;
+import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.Sector;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
+import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.RejectReason;
+import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -26,11 +30,13 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class SkillTooltips {
     private static final double WHOLE_NUMBER_TOLERANCE = 1e-6;
     private static final int NAMES_SHOWN = 3;
+    private static final Pattern ZERO_AMOUNT = Pattern.compile("[+-]?0%?(?![.\\d])");
 
     private record Subject(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
                            SkillNodeDefinition node) {
@@ -82,15 +88,26 @@ public final class SkillTooltips {
         SkillNodeDefinition node = graph.node(graph.canonical(shown.id())).orElse(shown);
         Subject subject = new Subject(graph, state, graph.canonical(pending), node);
         return new TooltipCard(TooltipCard.Icon.node(GraphRenderer.frameTex(node.frame()), node.icon()),
-                SkillTexts.name(node).withStyle(nameColor(node), ChatFormatting.BOLD), subtitle(subject), badge(subject),
-                List.of(whatItDoes(subject, detailed), specialRules(subject), status(subject, nodeState, pendingCost, route)));
+                titleOf(node).withStyle(nameColor(node), ChatFormatting.BOLD), subtitle(subject), badge(subject),
+                List.of(whatItDoes(subject, detailed), specialRules(subject), status(subject, nodeState, pendingCost, route)),
+                node.type() == NodeType.LEGENDARY);
+    }
+
+    private static MutableComponent titleOf(SkillNodeDefinition node) {
+        if (node.type() == NodeType.STAR) {
+            String custom = ClientSkillState.worldRules().star().displayName();
+            if (!custom.isEmpty()) {
+                return Component.literal(custom);
+            }
+        }
+        return SkillTexts.name(node);
     }
 
     private static ChatFormatting nameColor(SkillNodeDefinition node) {
         return switch (node.type()) {
             case KEYSTONE -> ChatFormatting.GOLD;
             case NOTABLE -> node.traits().amplifiesNeighbours() ? ChatFormatting.DARK_PURPLE : ChatFormatting.LIGHT_PURPLE;
-            case ROOT -> ChatFormatting.AQUA;
+            case ROOT, STAR, LEGENDARY -> ChatFormatting.AQUA;
             case MINOR -> ChatFormatting.WHITE;
             case MAJOR -> ChatFormatting.YELLOW;
             case PORTAL -> ChatFormatting.DARK_AQUA;
@@ -102,7 +119,11 @@ public final class SkillTooltips {
         if (HandTreeAssembler.NO_CLASS.equals(subject.node().sector())) {
             return GuiText.of(type).withStyle(ChatFormatting.GRAY);
         }
-        return Component.translatable(subject.sectorKey()).append(" · ").append(GuiText.of(type)).withStyle(ChatFormatting.GRAY);
+        MutableComponent typeName = GuiText.of(type);
+        if (subject.node().type() == NodeType.LEGENDARY) {
+            typeName.withStyle(ChatFormatting.AQUA);
+        }
+        return Component.translatable(subject.sectorKey()).append(" · ").append(typeName).withStyle(ChatFormatting.GRAY);
     }
 
     private static Component badge(Subject subject) {
@@ -116,8 +137,20 @@ public final class SkillTooltips {
         SkillNodeDefinition node = subject.node();
         List<Row> rows = new ArrayList<>();
         boolean written = !node.descriptionKey().isEmpty();
+        if (node.isRoot()) {
+            subject.graph().sectors().stream().filter(sector -> sector.root().equals(node.id()))
+                    .flatMap(sector -> sector.specialization().stream()).findFirst().ifPresent(profile -> {
+                        rows.add(Row.plain(GuiText.of("specialization", Component.translatable(profile.nameKey()))
+                                .withStyle(ChatFormatting.AQUA)));
+                        rows.add(Row.plain(Component.translatable(profile.descriptionKey()).withStyle(ChatFormatting.GRAY)));
+                    });
+        }
         if (written) {
             rows.add(Row.plain(Component.translatable(node.descriptionKey()).withStyle(ChatFormatting.WHITE)));
+        }
+        if (node.type() == NodeType.STAR) {
+            rows.addAll(starRows(subject, detailed));
+            return rows;
         }
         List<SkillTexts.EffectLine> effects = SkillTexts.effectLines(node);
         if (!written || detailed) {
@@ -129,6 +162,28 @@ public final class SkillTooltips {
             rows.add(Row.of(Marker.RANK, rankLine(subject).withStyle(ChatFormatting.YELLOW)));
         }
         return rows;
+    }
+
+    private static List<Row> starRows(Subject subject, boolean detailed) {
+        Payloads.StarInfo star = ClientSkillState.worldRules().star();
+        List<SkillTexts.EffectLine> lines = StarOfWorld.effects(subject.graph(), subject.state(), new StarDraw(star.bonuses()), star.sectorShare())
+                .stream().map(SkillTexts::effectLine).toList();
+        int initial = Math.min(star.bonuses().size(), lines.size());
+        List<Row> rows = new ArrayList<>(lines.subList(0, initial).stream().map(SkillTooltips::effectRow).toList());
+        List<SkillTexts.EffectLine> copied = lines.subList(initial, lines.size()).stream().filter(line -> !showsZero(line)).toList();
+        if (copied.isEmpty()) {
+            return rows;
+        }
+        if (detailed) {
+            copied.forEach(line -> rows.add(effectRow(line)));
+        } else {
+            rows.add(Row.plain(GuiText.of("star_copied", copied.size()).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
+        }
+        return rows;
+    }
+
+    private static boolean showsZero(SkillTexts.EffectLine line) {
+        return ZERO_AMOUNT.matcher(line.text().getString()).lookingAt();
     }
 
     private static Row effectRow(SkillTexts.EffectLine line) {
@@ -302,6 +357,12 @@ public final class SkillTooltips {
     }
 
     private static Component lockReason(Subject subject, RejectReason reason) {
+        if (reason == RejectReason.STAR_LOCKED && subject.node().type() == NodeType.STAR) {
+            List<String> held = Stream.concat(subject.state().allocations().keySet().stream(), subject.pending().stream()).toList();
+            return GuiText.of("star_requires_sectors",
+                    StarOfWorld.ownedLegendarySectors(subject.graph(), held),
+                    StarOfWorld.requiredSectors(subject.graph()));
+        }
         if (reason != RejectReason.REQUIREMENT_UNMET) {
             return Component.translatable(reason.translationKey());
         }

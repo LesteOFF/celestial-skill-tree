@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:mage",
+  "name": "specialization.celestialskilltree.mage.mana_weaver",
+  "description": "specialization.celestialskilltree.mage.mana_weaver.description",
+  "themes": [
+    "celestialskilltree:mage/mana_flow",
+    "celestialskilltree:mage/mana_reservoir",
+    "celestialskilltree:mage/source_flow",
+    "celestialskilltree:mage/source_reservoir"
+  ]
+}

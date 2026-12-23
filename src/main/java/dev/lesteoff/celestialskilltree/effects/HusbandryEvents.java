@@ -34,6 +34,9 @@ public final class HusbandryEvents {
         if (breeder.getRandom().nextDouble() < EffectEngine.attributeValue(breeder, ModAttributes.OFFSPRING_BONUS)) {
             addTwin(event);
         }
+        if (LegendaryEffects.rollsTwinBirth(breeder)) {
+            addTwin(event);
+        }
     }
 
     private static void addTwin(BabyEntitySpawnEvent event) {

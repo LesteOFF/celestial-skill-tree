@@ -1,17 +1,25 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.editor.EditorCodec;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
+import dev.lesteoff.celestialskilltree.editor.EditorDrafts;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ServerData;
+import net.neoforged.fml.loading.FMLPaths;
 
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 public final class EditorState {
     private static final NodeClipboard CLIPBOARD = new NodeClipboard();
+    private static final String LOCAL_WORLD = "local_world";
     private static EditorDocument document;
+    private static EditorDrafts drafts;
+    private static UUID pendingApply;
     private static int treeRevision;
     private static Payloads.EditorResult lastResult;
     private static Runnable onChange = () -> { };
@@ -24,8 +32,18 @@ public final class EditorState {
         if (files.isEmpty()) {
             return;
         }
-        document = open.unsaved() ? EditorDocument.unsavedFromText(files.get()) : EditorDocument.fromText(files.get());
+        EditorDocument served = open.unsaved() ? EditorDocument.unsavedFromText(files.get()) : EditorDocument.fromText(files.get());
+        if (document == null) {
+            document = openWithDraft(served);
+        } else {
+            drafts.forget();
+            document = served;
+        }
+        pendingApply = null;
         treeRevision = open.treeRevision();
+        if (lastResult != null && !lastResult.ok()) {
+            lastResult = null;
+        }
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.screen instanceof StartChoiceScreen) {
             minecraft.setScreen(new EditorScreen());
@@ -33,6 +51,36 @@ public final class EditorState {
             screen.reloaded();
         }
         onChange.run();
+    }
+
+    private static EditorDocument openWithDraft(EditorDocument served) {
+        Minecraft minecraft = Minecraft.getInstance();
+        ServerData server = minecraft.getCurrentServer();
+        drafts = new EditorDrafts(FMLPaths.GAMEDIR.get().resolve(CelestialSkillTree.MODID).resolve("drafts"),
+                server == null ? LOCAL_WORLD : server.ip);
+        EditorDrafts.Opened opened = drafts.open(served);
+        if (opened.outcome() == EditorDrafts.Outcome.RESTORED) {
+            minecraft.gui.getChat().addMessage(EditorGui.text("draft_restored"));
+        } else if (opened.outcome() == EditorDrafts.Outcome.OUTDATED) {
+            minecraft.gui.getChat().addMessage(EditorGui.text("draft_outdated", drafts.outdatedFile().toString()));
+        }
+        return opened.document();
+    }
+
+    static void saveDraft() {
+        if (document != null) {
+            drafts.save(document);
+        }
+    }
+
+    static UUID beginApply() {
+        saveDraft();
+        pendingApply = UUID.randomUUID();
+        return pendingApply;
+    }
+
+    static Optional<UUID> pendingApply() {
+        return Optional.ofNullable(pendingApply);
     }
 
     public static void onChooseStart() {
@@ -57,6 +105,9 @@ public final class EditorState {
 
     public static void onResult(Payloads.EditorResult result) {
         lastResult = result;
+        if (!result.ok() && result.requestId().equals(pendingApply)) {
+            pendingApply = null;
+        }
         onChange.run();
     }
 
@@ -85,7 +136,9 @@ public final class EditorState {
     }
 
     public static void close() {
+        saveDraft();
         document = null;
+        pendingApply = null;
         lastResult = null;
         CLIPBOARD.clear();
         Choices.forget();

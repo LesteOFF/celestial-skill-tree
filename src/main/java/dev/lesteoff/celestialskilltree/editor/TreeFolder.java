@@ -9,8 +9,8 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.McKnownIds;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
-import dev.lesteoff.celestialskilltree.data.TreeOrigin;
-import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.data.SkillTreeReloadListener;
+import dev.lesteoff.celestialskilltree.generation.CatalogSources;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.handtree.HandTree;
@@ -41,7 +41,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
-import java.util.concurrent.CompletableFuture;
+import java.util.function.UnaryOperator;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
@@ -55,7 +55,7 @@ public final class TreeFolder {
     public record Check(Optional<SkillGraphSnapshot> graph, ValidationReport report) {
     }
 
-    public record Result(List<String> written, ValidationReport report, CompletableFuture<Void> reload) {
+    public record Result(List<String> written, ValidationReport report) {
     }
 
     private TreeFolder() {
@@ -106,11 +106,24 @@ public final class TreeFolder {
 
     public static Map<String, JsonObject> catalogFiles(ResourceManager resources) {
         Map<String, JsonObject> files = new TreeMap<>();
-        for (String directory : List.of("skill_classes", "skill_themes", "skill_keystones", "skill_layout")) {
-            resources.listResources(directory, location -> location.getPath().endsWith(EditorDocument.JSON))
-                    .forEach((location, resource) -> read(location, resource).ifPresent(json -> files.put(key(location), json)));
-        }
+        resources.listResources("skill_layout", location -> location.getPath().endsWith(EditorDocument.JSON))
+                .forEach((location, resource) -> read(location, resource).ifPresent(json -> files.put(key(location), json)));
+        List<String> unreadable = new ArrayList<>();
+        CatalogSources catalog = SkillTreeReloadListener.withChangesFromOtherMods(SkillTreeReloadListener.readCatalog(resources, unreadable));
+        unreadable.forEach(error -> CelestialSkillTree.LOGGER.warn("[skill editor] skipping {}", error));
+        putEntries(files, catalog.classes(), NodeSources::classPath);
+        putEntries(files, catalog.themes(), NodeSources::themePath);
+        putEntries(files, catalog.keystones(), NodeSources::keystonePath);
+        putEntries(files, catalog.legendaries(), NodeSources::legendaryPath);
         return files;
+    }
+
+    private static void putEntries(Map<String, JsonObject> files, Map<String, JsonElement> entries, UnaryOperator<String> pathOf) {
+        entries.forEach((id, entry) -> {
+            if (entry.isJsonObject()) {
+                files.put(pathOf.apply(id), entry.getAsJsonObject());
+            }
+        });
     }
 
     public static EditorDocument startDocument(MinecraftServer server, boolean fromScratch, String language) {
@@ -201,11 +214,11 @@ public final class TreeFolder {
             rollback(staged.values(), createdTargets, modifiedTargets, backups);
             CelestialSkillTree.LOGGER.error("[skill editor] could not write the tree to {}", root, failure);
             check.report().error(SOURCE, "", "could not write the tree files: " + failure.getMessage());
-            return new Result(List.of(), check.report(), CompletableFuture.completedFuture(null));
+            return refused(check.report());
         }
 
-        WorldSkillData.of(server).setTreeOrigin(TreeOrigin.DEFAULT);
-        return new Result(List.copyOf(written), check.report(), reload(server));
+        GeneratedTree.switchToDefault(server);
+        return new Result(List.copyOf(written), check.report());
     }
 
     private static void backUp(Path root) throws IOException {
@@ -238,10 +251,6 @@ public final class TreeFolder {
                 }
             }
         }
-    }
-
-    public static CompletableFuture<Void> reload(MinecraftServer server) {
-        return server.reloadResources(server.getPackRepository().getSelectedIds());
     }
 
     public static Optional<Path> safePath(Path root, String path) {
@@ -330,7 +339,7 @@ public final class TreeFolder {
     }
 
     private static Result refused(ValidationReport report) {
-        return new Result(List.of(), report, CompletableFuture.completedFuture(null));
+        return new Result(List.of(), report);
     }
 
     private static String key(ResourceLocation location) {

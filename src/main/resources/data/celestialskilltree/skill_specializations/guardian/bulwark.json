@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "specialization.celestialskilltree.guardian.bulwark",
+  "description": "specialization.celestialskilltree.guardian.bulwark.description",
+  "themes": [
+    "celestialskilltree:guardian/shield_arm",
+    "celestialskilltree:guardian/shield_bash",
+    "celestialskilltree:guardian/bulwark_drill",
+    "celestialskilltree:guardian/stand_firm"
+  ]
+}

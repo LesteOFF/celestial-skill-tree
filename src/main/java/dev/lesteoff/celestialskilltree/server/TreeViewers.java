@@ -6,11 +6,13 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class TreeViewers {
     private static final Map<UUID, String> SECTOR_BY_VIEWER = new ConcurrentHashMap<>();
+    private static final Set<UUID> COMMUNITY_VIEWERS = ConcurrentHashMap.newKeySet();
 
     private TreeViewers() {
     }
@@ -21,8 +23,29 @@ public final class TreeViewers {
         }
     }
 
+    public static void onCommunityViewing(Payloads.CommunityViewing message, IPayloadContext context) {
+        if (context.player() instanceof ServerPlayer player) {
+            if (!message.open()) {
+                COMMUNITY_VIEWERS.remove(player.getUUID());
+            } else if (SkillRequests.withinRateLimit(player)) {
+                watchCommunity(player);
+            }
+        }
+    }
+
+    public static void watchCommunity(ServerPlayer player) {
+        if (COMMUNITY_VIEWERS.add(player.getUUID())) {
+            CommunityTree.sendProgress(player);
+        }
+    }
+
+    public static boolean watchesCommunity(ServerPlayer player) {
+        return COMMUNITY_VIEWERS.contains(player.getUUID());
+    }
+
     public static void forget(ServerPlayer player) {
         set(player, false, "");
+        COMMUNITY_VIEWERS.remove(player.getUUID());
     }
 
     public static void announceTo(ServerPlayer joiner) {

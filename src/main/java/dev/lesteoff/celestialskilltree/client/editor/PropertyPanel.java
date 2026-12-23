@@ -21,7 +21,6 @@ import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
-import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
 import net.minecraft.Util;
 import net.minecraft.client.gui.Font;
@@ -101,7 +100,7 @@ final class PropertyPanel {
             "exclusive_with", "learn", "hidden_until", "map", "size", "map", "shape", "map", "color", "map", "toggleable", "behaviour",
             "neighbour_multiplier", "behaviour");
     private static final Map<String, String> EFFECT_GROUPS = orderedMap("attribute", "always", "damage_modifier", "always",
-            "conditional_attribute", "sometimes", "trigger", "sometimes", "seasoning", "colonist");
+            "conditional_attribute", "sometimes", "conditional_effect", "sometimes", "trigger", "sometimes", "seasoning", "colonist");
     private static final Map<String, String> RULE_ICONS = Map.of("all_of", "lock", "any_of", "lock", "class_points", "coins",
             "exclusive_with", "ban", "hidden_until", "eye", "size", "brush", "shape", "brush", "color", "brush", "toggleable", "power",
             "neighbour_multiplier", "star");
@@ -158,6 +157,9 @@ final class PropertyPanel {
         void setTooltipForNextRenderPass(List<FormattedCharSequence> tooltip);
     }
 
+    private record TypingSpot(Component field, int occurrence, int cursor) {
+    }
+
     private record Control(AbstractWidget main, AbstractWidget extra, int extraOffset) {
         static final Control NONE = new Control(null, null, 0);
 
@@ -196,6 +198,7 @@ final class PropertyPanel {
     private IconButton previewButton;
     private String previewNodeId;
     private List<Target> targets = List.of();
+    private List<Target> builtTargets = List.of();
     private GroupEffectDraft groupDraft;
     private int card = -1;
     private int effectsRowTop = -1;
@@ -471,6 +474,34 @@ final class PropertyPanel {
     }
 
     void rebuild() {
+        Optional<TypingSpot> spot = typingSpot().filter(unused -> targets.equals(builtTargets));
+        builtTargets = targets;
+        rebuildRows();
+        spot.ifPresent(this::keepTypingAt);
+    }
+
+    private Optional<TypingSpot> typingSpot() {
+        List<EditBox> boxes = textBoxes();
+        return boxes.stream().filter(EditBox::isFocused).findFirst()
+                .map(box -> new TypingSpot(box.getMessage(), sameField(boxes, box.getMessage()).indexOf(box), box.getCursorPosition()));
+    }
+
+    private void keepTypingAt(TypingSpot spot) {
+        sameField(textBoxes(), spot.field()).stream().skip(spot.occurrence()).findFirst().ifPresent(box -> {
+            host.focusWidget(box);
+            box.moveCursorTo(spot.cursor(), false);
+        });
+    }
+
+    private List<EditBox> textBoxes() {
+        return widgets.stream().filter(EditBox.class::isInstance).map(EditBox.class::cast).toList();
+    }
+
+    private static List<EditBox> sameField(List<EditBox> boxes, Component field) {
+        return boxes.stream().filter(box -> box.getMessage().equals(field)).toList();
+    }
+
+    private void rebuildRows() {
         widgets.forEach(host::remove);
         widgets.clear();
         previewButton = null;
@@ -989,13 +1020,23 @@ final class PropertyPanel {
         boolean set = value(target.path(), pointer).isPresent();
         return new Row() {
             private List<FormattedCharSequence> lines = List.of();
+            private List<Integer> writtenFor = List.of();
 
             public int height() {
                 return Math.max(ROW, lines.size() * LINE + 10);
             }
 
+            private void writeSentence() {
+                int textWidth = inner() - SMALL - 10;
+                List<Integer> state = List.of(System.identityHashCode(host.document()), host.document().version(), textWidth);
+                if (!state.equals(writtenFor)) {
+                    lines = host.font().split(ruleSentence(target, rule, pointer), textWidth);
+                    writtenFor = state;
+                }
+            }
+
             public void place(int x, int y, boolean visible) {
-                lines = host.font().split(ruleSentence(target, rule, pointer), inner() - SMALL - 10);
+                writeSentence();
                 toggle.setX(x);
                 toggle.setY(y + 1);
                 toggle.setHeight(height() - 2);
@@ -1027,7 +1068,7 @@ final class PropertyPanel {
         return switch (rule) {
             case "toggleable" -> EditorGui.text(raw.isJsonPrimitive() && raw.getAsBoolean() ? "rule.toggleable" : "rule.toggleable.off");
             case "all_of", "any_of", "exclusive_with" -> EditorGui.text("rule." + rule, skillNames(raw));
-            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + plain));
+            case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + (HandTreeJson.SHAPES.contains(plain) ? plain : "legendary")));
             case "hidden_until" -> EditorGui.text("rule.hidden_until", ReadableIds.of(plain));
             default -> EditorGui.text("rule." + rule, plain);
         };
@@ -1044,7 +1085,7 @@ final class PropertyPanel {
         }
         EditorDocument document = host.document();
         return String.join(", ", terms.stream().filter(term -> !term.isEmpty()).map(term -> term.startsWith("#") ? term
-                : HandTreeOperations.locateNode(document.files(), term)
+                : document.locateNode(term)
                 .flatMap(location -> document.file(location.path())
                         .flatMap(file -> JsonPointer.string(file, "/nodes/" + location.index() + "/name")))
                 .map(name -> EditorGui.readable(name).getString())
@@ -1837,6 +1878,9 @@ final class PropertyPanel {
     private void removeEffect(String path, String arrayPointer, int index) {
         forgetExpandedEffects(path, arrayPointer);
         value(path, arrayPointer).filter(JsonElement::isJsonArray).map(element -> element.getAsJsonArray().deepCopy()).ifPresent(effects -> {
+            if (index >= effects.size()) {
+                return;
+            }
             effects.remove(index);
             host.apply(new EditorOperation.SetField(path, arrayPointer, effects), true);
         });

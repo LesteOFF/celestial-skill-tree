@@ -38,6 +38,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -145,6 +146,8 @@ public final class SkillTreeScreen extends Screen {
     private StatsSheet statsCache;
     private List<Object> statsKey = List.of();
     private long statsAt;
+    private List<Component> panelLines = List.of();
+    private List<Object> panelKey = List.of();
     final PendingSelection pending = new PendingSelection();
     private final Set<String> searchHits = new LinkedHashSet<>();
     private final PanelRenderer panelRenderer = new PanelRenderer();
@@ -154,7 +157,7 @@ public final class SkillTreeScreen extends Screen {
     private final ConfirmSparks sparks = new ConfirmSparks();
     private final SkyTransition transition = new SkyTransition();
     private boolean openingSoundPlayed;
-    private List<String> confirming = List.of();
+    List<String> confirming = List.of();
     NodeStates nodeStates = NodeStates.EMPTY;
     boolean statesDirty = true;
     boolean cameraPlaced;
@@ -268,6 +271,10 @@ public final class SkillTreeScreen extends Screen {
             camera.centerOn(centerX, centerY);
         }
         hud.update(pending, nodeStates);
+    }
+
+    @Override
+    protected void setInitialFocus() {
     }
 
     private void requestSyncOnce() {
@@ -454,7 +461,7 @@ public final class SkillTreeScreen extends Screen {
         statesDirty = true;
     }
 
-    private void celebrateAllocation() {
+    void celebrateAllocation() {
         if (!ClientSkillState.ready() || confirming.isEmpty()) {
             return;
         }
@@ -538,7 +545,7 @@ public final class SkillTreeScreen extends Screen {
                 ClientSkillState.graphRevision(), nodeId));
     }
 
-    private void toggle(String nodeId, boolean addRoute) {
+    void toggle(String nodeId, boolean addRoute) {
         if (!ClientSkillState.ready()) {
             return;
         }
@@ -1015,12 +1022,15 @@ public final class SkillTreeScreen extends Screen {
         PlayerSkillState state = playerState();
         hoverId = panel.isModal() ? null : nodeAt(effectiveMouseX(mouseX), effectiveMouseY(mouseY));
         Vec2 origin = revealOrigin(graph, state);
-        GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y());
+        GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y(), revealMaxDistance(graph, origin));
         graphics.enableScissor((int) camera.left(), (int) camera.top(), (int) camera.right(), (int) camera.bottom());
         TreeImageRenderer.render(graphics, font, graph.images(), camera);
         GraphRenderer.edges(graphics, graph, camera, nodeStates::of, routePreview(graph, state), hoverId, fade);
         GraphRenderer.portalLinks(graphics, graph, camera, focusId, fade, time);
         Set<String> activePortals = activePortals(graph);
+        Set<String> favored = graph.sectors().stream().filter(sector -> sector.root().equals(hoverId))
+                .flatMap(sector -> sector.specialization().stream()).findFirst()
+                .map(profile -> Set.copyOf(profile.nodeIds())).orElse(Set.of());
         int budget = state.availablePoints() - nodeStates.pendingCost();
         boolean freeStart = AllocationService.freeStartOpen(graph, state, pending.nodes());
         for (SkillNodeDefinition node : graph.nodes().values()) {
@@ -1028,7 +1038,7 @@ public final class SkillTreeScreen extends Screen {
             boolean affordable = budget >= (freeStart && node.isRoot() ? 0 : AllocationService.priceOf(graph, node, state::isAllocated));
             GraphRenderer.node(sprites, node, camera, nodeStates.of(node.id()), affordable, highlighted,
                     searchHits.contains(node.id()), activePortals.contains(node.id()), state.isDisabled(node.id()), ranksOf(node, state),
-                    fade, time);
+                    fade, time, favored.contains(node.id()));
         }
         sprites.draw(graphics);
         RenderSystem.enableBlend();
@@ -1061,6 +1071,14 @@ public final class SkillTreeScreen extends Screen {
         return state.startingRoot().flatMap(graph::node)
                 .map(hub -> new Vec2(camera.toScreenX(hub.position().x()), camera.toScreenY(hub.position().y())))
                 .orElse(new Vec2(camera.vcx(), camera.vcy()));
+    }
+
+    double revealMaxDistance(SkillGraphSnapshot graph, Vec2 origin) {
+        return graph.nodes().values().stream()
+                .filter(node -> !TreeRegion.isHidden(node))
+                .mapToDouble(node -> Math.hypot(camera.toScreenX(node.position().x()) - origin.x(),
+                        camera.toScreenY(node.position().y()) - origin.y()))
+                .max().orElse(0);
     }
 
     private Set<String> activePortals(SkillGraphSnapshot graph) {
@@ -1115,7 +1133,7 @@ public final class SkillTreeScreen extends Screen {
     private void renderNodeTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
         PlayerSkillState state = playerState();
         boolean detailed = ClientConfig.DETAILED_TOOLTIPS.get() || hasShiftDown();
-        List<Object> key = List.of(hoverId, state.stateRevision(), detailed, lentNodes());
+        List<Object> key = List.of(graph(), hoverId, state.stateRevision(), detailed, lentNodes());
         if (tooltipCache == null || !key.equals(tooltipKey)) {
             tooltipKey = key;
             Optional<PathFinder.Route> hoveredRoute = hoverId.equals(routeFor) ? route : Optional.empty();
@@ -1138,7 +1156,7 @@ public final class SkillTreeScreen extends Screen {
             statsRenderer.resetScroll();
             return;
         }
-        if (panel == Panel.REFUND && !refundStillValid()) {
+        if (panel == Panel.REFUND && !refundStillValid() || panel == Panel.DEPENDENTS && !dependentsStillValid()) {
             panel = Panel.NONE;
             return;
         }
@@ -1154,6 +1172,10 @@ public final class SkillTreeScreen extends Screen {
                 && graph().contains(refundOf);
     }
 
+    private boolean dependentsStillValid() {
+        return pending.contains(dependentsOf) && graph().contains(dependentsOf) && dependents.stream().allMatch(graph()::contains);
+    }
+
     StatsSheet statsSheet() {
         List<Object> key = List.of(playerState().stateRevision(), pending.request(), nodeStates);
         long now = Util.getMillis();
@@ -1166,20 +1188,38 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private PanelRenderer.View panelView() {
-        Payloads.Economy economy = ClientSkillState.economy();
+        List<Component> lines = panelLines();
         return switch (panel) {
-            case RESET -> modal(PanelContents.reset(graph(), playerState(), economy),
-                    new PanelRenderer.Action(text("reset.confirm"), this::sendResetIfIdle, true));
-            case REFUND -> modal(PanelContents.refund(graph(), playerState(), refundPlan, economy),
-                    new PanelRenderer.Action(text("refund.confirm"), this::sendRefund, true));
-            case DISCARD -> new PanelRenderer.View(PanelContents.discard(pending.request().size(), nodeStates.pendingCost()), List.of(
+            case RESET -> modal(lines, new PanelRenderer.Action(text("reset.confirm"), this::sendResetIfIdle, true));
+            case REFUND -> modal(lines, new PanelRenderer.Action(text("refund.confirm"), this::sendRefund, true));
+            case DISCARD -> new PanelRenderer.View(lines, List.of(
                     new PanelRenderer.Action(text("discard.discard"), this::discardAndClose, true),
                     new PanelRenderer.Action(text("discard.keep"), this::closePanel, false)));
-            case DEPENDENTS -> modal(PanelContents.dependents(graph(), dependentsOf, dependents),
-                    new PanelRenderer.Action(text("dependents.remove"), this::removeDependentChain, true));
-            case HELP -> new PanelRenderer.View(PanelContents.help(),
-                    List.of(new PanelRenderer.Action(text("close"), this::closePanel, false)));
+            case DEPENDENTS -> modal(lines, new PanelRenderer.Action(text("dependents.remove"), this::removeDependentChain, true));
+            case HELP -> new PanelRenderer.View(lines, List.of(new PanelRenderer.Action(text("close"), this::closePanel, false)));
             case STATS, NONE -> throw new IllegalStateException("no text panel is open");
+        };
+    }
+
+    List<Component> panelLines() {
+        List<Object> key = Arrays.asList(panel, refundOf, dependentsOf, pending.request(), nodeStates, playerState().stateRevision(),
+                ClientSkillState.graphRevision(), ClientSkillState.economy(), ClientSkillState.worldRules().skyEvent());
+        if (!key.equals(panelKey)) {
+            panelLines = writePanelLines();
+            panelKey = key;
+        }
+        return panelLines;
+    }
+
+    private List<Component> writePanelLines() {
+        Payloads.Economy economy = ClientSkillState.economy();
+        return switch (panel) {
+            case RESET -> PanelContents.reset(graph(), playerState(), economy);
+            case REFUND -> PanelContents.refund(graph(), playerState(), refundPlan, economy);
+            case DISCARD -> PanelContents.discard(pending.request().size(), nodeStates.pendingCost());
+            case DEPENDENTS -> PanelContents.dependents(graph(), dependentsOf, dependents);
+            case HELP -> PanelContents.help();
+            case STATS, NONE -> List.of();
         };
     }
 

@@ -1,0 +1,42 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "skill.celestialskilltree.legendary.arcanist.alchemists_ward.name",
+  "text": "skill.celestialskilltree.legendary.arcanist.alchemists_ward.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_arcanist_alchemists_ward.png",
+  "frame": "legendary_arcanist_alchemists_ward",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "on_low_health",
+      "cooldown_ticks": 1200,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:fire_resistance",
+        "duration_ticks": 200,
+        "amplifier": 0
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "on_low_health",
+      "cooldown_ticks": 1200,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:regeneration",
+        "duration_ticks": 200,
+        "amplifier": 2
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "on_low_health",
+      "cooldown_ticks": 1200,
+      "action": {
+        "type": "self_effect",
+        "effect": "minecraft:absorption",
+        "duration_ticks": 200,
+        "amplifier": 1
+      }
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
+import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
@@ -11,6 +12,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.FluidTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -19,19 +21,24 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.npc.Npc;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BonemealableBlock;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.util.BlockSnapshot;
 import net.neoforged.neoforge.event.level.BlockEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Comparator;
 import java.util.List;
@@ -40,6 +47,7 @@ final class BoonActions {
     private static final double GUST_STRENGTH = 1.2;
     private static final double BURST_RADIUS = 4;
     private static final double BLINK_DISTANCE = 1.5;
+    private static final double MAX_BLINK_RANGE = 8;
     private static final double CHAOS_LAUNCH_SPEED = 1.0;
     private static final int CHAOS_BURN_TICKS = 100;
     private static final int CHAOS_OUTCOMES = 4;
@@ -68,10 +76,12 @@ final class BoonActions {
         }
     }
 
-    static void areaEffect(ServerPlayer player, SkillEffect.Action action) {
+    static void areaEffect(ServerPlayer player, LivingEntity target, SkillEffect.Action action) {
+        Entity center = target != null ? target : player;
         BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect ->
-                enemiesAround(player, action.amount()).forEach(near ->
-                        near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
+                player.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(action.amount()),
+                                other -> isFoe(other, player))
+                        .forEach(near -> near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
     }
 
     static void cheatDeath(ServerPlayer player, double health) {
@@ -93,7 +103,10 @@ final class BoonActions {
             bolt.setVisualOnly(true);
             player.level().addFreshEntity(bolt);
         }
+        int hitProtection = target.invulnerableTime;
+        target.invulnerableTime = 0;
         target.hurt(player.damageSources().source(DamageTypes.LIGHTNING_BOLT, player), (float) damage);
+        target.invulnerableTime = hitProtection;
     }
 
     static void lunge(ServerPlayer player, double speed) {
@@ -106,7 +119,7 @@ final class BoonActions {
             case 0 -> smite(player, target, damage);
             case 1 -> launch(target, CHAOS_LAUNCH_SPEED);
             case 2 -> target.igniteForTicks(CHAOS_BURN_TICKS);
-            default -> burst(player, target, damage);
+            default -> burst(player, target, damage, false);
         }
     }
 
@@ -146,22 +159,40 @@ final class BoonActions {
                 other -> isFoe(other, player));
     }
 
-    static void burst(ServerPlayer player, LivingEntity fallen, double damage) {
+    static void burst(ServerPlayer player, LivingEntity fallen, double damage, boolean rage) {
         Entity center = fallen != null ? fallen : player;
         DamageSource blast = player.damageSources().explosion(player, player);
         for (LivingEntity near : player.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(BURST_RADIUS),
                 other -> other != fallen && isFoe(other, player))) {
-            near.hurt(blast, (float) damage);
+            if (near.hurt(blast, (float) damage) && rage) {
+                player.serverLevel().sendParticles(ParticleTypes.FLAME, near.getX(), near.getY(0.5), near.getZ(),
+                        12, 0.25, 0.35, 0.25, 0.06);
+            }
         }
-        player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, center.getX(), center.getY(0.5), center.getZ(), 1, 0, 0, 0, 0);
+        if (rage) {
+            PacketDistributor.sendToPlayersTrackingEntityAndSelf(player, new Payloads.RageBurst(center.position()));
+        } else {
+            player.serverLevel().sendParticles(ParticleTypes.EXPLOSION, center.getX(), center.getY(0.5), center.getZ(), 1, 0, 0, 0, 0);
+        }
         player.level().playSound(null, center.blockPosition(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 1f, 1f);
     }
 
-    static void blinkBehind(ServerPlayer player, LivingEntity target) {
-        Vec3 spot = target.position().subtract(target.getLookAngle().multiply(1, 0, 1).normalize().scale(BLINK_DISTANCE));
-        if (!player.level().noCollision(player, player.getBoundingBox().move(spot.subtract(player.position())))) {
-            return;
+    static boolean canBlinkBehind(ServerPlayer player, LivingEntity target) {
+        if (target.level() != player.level() || player.distanceTo(target) > MAX_BLINK_RANGE) {
+            return false;
         }
+        AABB landing = player.getBoundingBox().move(spotBehind(target).subtract(player.position()));
+        boolean hasGround = !player.level().noCollision(player, landing.move(0, -1, 0));
+        return hasGround && player.level().noCollision(player, landing)
+                && player.level().getBlockStates(landing.expandTowards(0, -1, 0)).noneMatch(state -> state.getFluidState().is(FluidTags.LAVA));
+    }
+
+    private static Vec3 spotBehind(LivingEntity target) {
+        return target.position().subtract(target.getLookAngle().multiply(1, 0, 1).normalize().scale(BLINK_DISTANCE));
+    }
+
+    static void blinkBehind(ServerPlayer player, LivingEntity target) {
+        Vec3 spot = spotBehind(target);
         player.teleportTo(spot.x, spot.y, spot.z);
         player.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         player.level().playSound(null, player.blockPosition(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1f, 1f);
@@ -197,9 +228,15 @@ final class BoonActions {
         raised.stream().limit(Math.max(0, raised.size() - MAX_RAISED_ALLIES + 1)).forEach(Entity::discard);
     }
 
-    private static boolean isFoe(LivingEntity other, ServerPlayer player) {
+    static boolean isFoe(LivingEntity other, ServerPlayer player) {
         boolean bystander = other == player || !other.isAlive() || other instanceof ArmorStand || other instanceof Npc
                 || other instanceof OwnableEntity owned && owned.getOwnerUUID() != null;
-        return !bystander && (!(other instanceof Player victim) || player.canHarmPlayer(victim));
+        return !bystander && (other instanceof Player victim ? player.canHarmPlayer(victim) : isHostile(other, player));
+    }
+
+    private static boolean isHostile(LivingEntity other, ServerPlayer player) {
+        return other instanceof Enemy || other.getType().getCategory() == MobCategory.MONSTER
+                || other instanceof Mob mob && mob.getTarget() == player
+                || other.getLastHurtByMob() == player;
     }
 }

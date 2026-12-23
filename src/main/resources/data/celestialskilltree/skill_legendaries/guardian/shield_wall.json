@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "skill.celestialskilltree.legendary.guardian.shield_wall.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_guardian_shield_wall.png",
+  "frame": "legendary_guardian_shield_wall",
+  "effects": [
+    {
+      "type": "block_absorption",
+      "amount": 1.0,
+      "cap": 0.5
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.guardian.shield_wall.text"
+}

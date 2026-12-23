@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.progression;
 
 import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.RequirementCheck;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -237,7 +238,11 @@ public final class AllocationService {
                 return Optional.of(new Rejection(RejectReason.EXCLUSIVE_CONFLICT, node.id(), active.get(0)));
             }
         }
-        if (!node.traits().standsAlone() && graph.accessFrom(node.id()).stream().noneMatch(holdings::contains)) {
+        if (node.type() == NodeType.STAR) {
+            if (!StarOfWorld.unlocked(graph, holdings.nodeIds())) {
+                return Optional.of(new Rejection(RejectReason.STAR_LOCKED, node.id(), ""));
+            }
+        } else if (!node.traits().standsAlone() && graph.accessFrom(node.id()).stream().noneMatch(holdings::contains)) {
             return Optional.of(new Rejection(RejectReason.NOT_CONNECTED, node.id(), ""));
         }
         String unmet = RequirementCheck.firstUnmet(graph, node, holdings.nodeIds(), holdings.pointsIn(node.sector()));

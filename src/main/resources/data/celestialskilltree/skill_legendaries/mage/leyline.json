@@ -1,0 +1,19 @@
+{
+  "class": "celestialskilltree:mage",
+  "requires_any_mod": [
+    "irons_spellbooks",
+    "ars_nouveau"
+  ],
+  "name": "skill.celestialskilltree.legendary.mage.leyline.name",
+  "text": "skill.celestialskilltree.legendary.mage.leyline.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_mage_leyline.png",
+  "frame": "legendary_mage_leyline",
+  "effects": [
+    {
+      "type": "leyline",
+      "amount": 0.3,
+      "cap": 3.5,
+      "duration_ticks": 40
+    }
+  ]
+}

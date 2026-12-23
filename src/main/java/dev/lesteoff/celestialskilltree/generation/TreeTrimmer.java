@@ -83,6 +83,6 @@ public final class TreeTrimmer {
         ThemeDefinition theme = owned.theme();
         themes.put(theme.id(), new ThemeDefinition(theme.id(), theme.classId(), theme.weight(), theme.minor(),
                 theme.notables().stream().filter(notable -> notable != owned.notable()).toList()));
-        return new Catalog(catalog.classes(), themes, catalog.keystones(), catalog.rules());
+        return new Catalog(catalog.classes(), themes, catalog.keystones(), catalog.legendaries(), catalog.rules(), catalog.specializations());
     }
 }

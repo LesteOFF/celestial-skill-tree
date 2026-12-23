@@ -6,8 +6,12 @@
   "mixins": [
     "ContainerQuickMoveMixin",
     "ItemStackCraftedMixin",
+    "ItemStackDurabilityMixin",
     "LevelMixin",
-    "MerchantResultSlotMixin"
+    "LodestoneMagicDamageMixin",
+    "MerchantResultSlotMixin",
+    "ResultSlotMixin",
+    "ServerPlayerHealthMixin"
   ],
   "client": [
     "ClientLevelMixin",

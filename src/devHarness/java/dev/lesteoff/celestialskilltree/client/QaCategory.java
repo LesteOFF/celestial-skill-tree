@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Locale;
 
 enum QaCategory {
-    TREE, ECONOMY, PROGRESSION, SIGN, ECLIPSE, COMMUNITY, TABS, SKY, SHOWCASE, ASTRAL, COLONIST, LAYOUT, EDITOR, GEAR;
+    TREE, ECLIPSE, SKY, SHOWCASE, ASTRAL, EDITOR, LEGENDARY, BRIDGES;
 
     private static final List<String> REQUESTED = Arrays.stream(System.getProperty("celestialskilltree.qa", "").split(","))
             .map(String::trim).filter(name -> !name.isEmpty()).map(name -> name.toUpperCase(Locale.ROOT)).toList();
@@ -14,6 +14,13 @@ enum QaCategory {
         if (REQUESTED.isEmpty() || REQUESTED.contains(name())) {
             addSteps.run();
         }
+    }
+
+    void includeInOwnFolder(QaScript qa, Runnable addSteps) {
+        include(() -> {
+            qa.saveInto(name().toLowerCase(Locale.ROOT));
+            addSteps.run();
+        });
     }
 
     static void checkRequested(QaScript qa) {
