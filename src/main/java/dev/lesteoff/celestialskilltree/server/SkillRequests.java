@@ -105,7 +105,7 @@ public final class SkillRequests {
     }
 
     public static boolean withinRateLimit(ServerPlayer player) {
-        return LIMITER.allow(player.getUUID(), player.serverLevel().getGameTime(), ServerConfig.MAX_REQUESTS_PER_SECOND.get());
+        return LIMITER.allow(player.getUUID(), player.server.getTickCount(), ServerConfig.MAX_REQUESTS_PER_SECOND.get());
     }
 
     private static boolean admitted(Request request, long expectedStateRevision) {
@@ -286,7 +286,7 @@ public final class SkillRequests {
             return;
         }
         EffectEngine.refresh(request.player());
-        request.accept("message.celestialskilltree.skill_" + (state.isDisabled(nodeId) ? "disabled" : "enabled"));
+        request.accept("message.celestialskilltree.skill_" + (state.isDisabled(graph.canonical(nodeId)) ? "disabled" : "enabled"));
     }
 
     private static Optional<ItemStack> orbToConsume(Request request, boolean orbRequired) {

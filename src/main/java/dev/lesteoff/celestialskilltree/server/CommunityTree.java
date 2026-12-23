@@ -77,10 +77,13 @@ public final class CommunityTree {
         long balance = XpMath.balance(player.experienceLevel, player.experienceProgress);
         CommunityProgress.Donation donation = CommunityProgress.donate(stars(), data.communityStars(), starId, balance, requested);
         if (donation.ok()) {
+            Optional<UUID> topBefore = topPatron(player.server);
             PlayerExperience.set(player, balance - donation.accepted());
             data.credit(player.getUUID(), player.getGameProfile().getName(), starId, donation.accepted());
             setProgress(player.server, added(data.communityStars(), starId, donation.accepted()));
-            refreshPatronMarks(player.server);
+            if (!topBefore.equals(topPatron(player.server))) {
+                refreshPatronMarks(player.server);
+            }
             Milestones.reach(player, Milestones.DONATION);
         }
         return donation;
@@ -152,7 +155,11 @@ public final class CommunityTree {
     }
 
     public static Optional<UUID> topPatron(MinecraftServer server) {
-        return CommunityProgress.ranking(patrons(server)).stream().findFirst();
+        return ranking(server).stream().findFirst();
+    }
+
+    static List<UUID> ranking(MinecraftServer server) {
+        return data(server).ranking();
     }
 
     private static void refreshPatronMarks(MinecraftServer server) {

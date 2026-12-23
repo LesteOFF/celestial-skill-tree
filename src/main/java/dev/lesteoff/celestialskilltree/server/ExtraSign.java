@@ -95,6 +95,9 @@ public final class ExtraSign {
             return;
         }
         EffectEngine.refresh(player);
+        if (before == null) {
+            return;
+        }
         of(ModAttachments.state(player)).ifPresent(sign -> player.sendSystemMessage(Component.translatable(
                 active ? "message.celestialskilltree.extra_sign.gained" : "message.celestialskilltree.extra_sign.lost",
                 Component.translatable(SkillSign.nameKey(sign.id()))).withStyle(ChatFormatting.AQUA)));

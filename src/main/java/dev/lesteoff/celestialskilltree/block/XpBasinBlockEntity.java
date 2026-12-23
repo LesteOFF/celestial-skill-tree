@@ -98,6 +98,9 @@ public final class XpBasinBlockEntity extends BlockEntity {
     }
 
     private void donate(Level level, int perPoint) {
+        if (tank.isEmpty() && absorbedMb < perPoint) {
+            return;
+        }
         if (CommunityTree.remaining(level.getServer()) * perPoint > absorbedMb) {
             absorbedMb += tank.drain(ServerConfig.BASIN_MB_PER_TICK.get(), FluidAction.EXECUTE).getAmount();
         }
