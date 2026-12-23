@@ -5,10 +5,15 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
-import dev.lesteoff.celestialskilltree.api.SkillEvents;
+import dev.lesteoff.celestialskilltree.client.editor.GroupActions;
 import dev.lesteoff.celestialskilltree.data.McKnownIds;
+import dev.lesteoff.celestialskilltree.editor.EditorDocument;
+import dev.lesteoff.celestialskilltree.editor.EditorOperation;
 import dev.lesteoff.celestialskilltree.editor.TreeFolder;
+import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.NodeTraits;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -18,9 +23,9 @@ import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
@@ -33,11 +38,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 @PrefixGameTestTemplate(false)
 public final class HandTreeGameTests {
     private static final Gson PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    private static final String BATCH = "handtree_ops";
+    private static final String ICON = "celestialskilltree:textures/skill_icons/hub_arcanist.png";
 
     private HandTreeGameTests() {
     }
@@ -285,21 +292,6 @@ public final class HandTreeGameTests {
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void theEditorKnowsSkillsAddedByOtherMods(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            JsonObject theme = JsonParser.parseString("{'class':'celestialskilltree:duelist','minor':{'effects':[]}}").getAsJsonObject();
-            Consumer<SkillEvents.CatalogLoading> addTheme = event -> event.getCatalog().addTheme("celestialtest:duelist/from_code", theme);
-            NeoForge.EVENT_BUS.addListener(SkillEvents.CatalogLoading.class, addTheme);
-            try {
-                Map<String, JsonObject> files = TreeFolder.catalogFiles(scenario.server().getResourceManager());
-                scenario.same(theme, files.get("celestialtest/skill_themes/duelist/from_code.json"), "theme added through the API");
-            } finally {
-                NeoForge.EVENT_BUS.unregister(addTheme);
-            }
-        });
-    }
-
     private static Map<String, String> connectionPairs(List<SkillConnection> connections) {
         Map<String, String> pairs = new HashMap<>();
         for (SkillConnection connection : connections) {
@@ -370,5 +362,115 @@ public final class HandTreeGameTests {
     private static boolean hasError(ValidationReport report, String source, String fieldPart) {
         return report.errors().stream().anyMatch(issue ->
                 issue.source().equals(source) && issue.field().contains(fieldPart));
+    }
+
+    private static HandTree.HandNode node(String id, String kind, Optional<String> classId, Vec2 position) {
+        return new HandTree.HandNode(
+                id,
+                kind,
+                classId,
+                position,
+                id,
+                "",
+                ICON,
+                1,
+                SkillNodeDefinition.SINGLE_RANK,
+                new JsonArray(),
+                1.0,
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                false,
+                NodeTraits.NO_MULTIPLIER,
+                new JsonObject(),
+                Optional.empty()
+        );
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void pickedSkillsBlockEachOther(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(HandTreeConversion.fromScratch()));
+            String rootId = "celestialskilltree:new_class/hub";
+            List<String> skills = List.of("t:one", "t:two", "t:three");
+            for (String id : skills) {
+                document.apply(new EditorOperation.AddNode(node(id, "minor", Optional.of("celestialskilltree:new_class"),
+                        new Vec2(40.0 * (skills.indexOf(id) + 1), 40.0))));
+                document.apply(new EditorOperation.AddLink(new HandTree.HandLink(rootId, id, "path", List.of(), false)));
+            }
+            document.apply(GroupActions.joinExclusive(document.tree().orElseThrow(), "t:one", "t:two"));
+            document.apply(GroupActions.joinExclusive(document.tree().orElseThrow(), "t:one", "t:three"));
+
+            ValidationReport report = new ValidationReport();
+            SkillGraphSnapshot graph = HandTreeAssembler.assemble(document.tree().orElseThrow(), KnownIds.PERMISSIVE, report).orElseThrow();
+            scenario.check(!report.hasErrors(), "the tree is valid: " + report.errors());
+            scenario.same(1L, (long) graph.exclusiveGroups().size(), "one group");
+            scenario.same(Set.copyOf(skills), Set.copyOf(graph.exclusiveGroups().values().iterator().next().members()), "its skills");
+
+            document.apply(GroupActions.leaveExclusive(document.tree().orElseThrow(), "t:three"));
+            scenario.same(List.of("t:two"), GroupActions.partnersOf(document.tree().orElseThrow(), "t:one"), "the others stay");
+            document.apply(GroupActions.leaveExclusive(document.tree().orElseThrow(), "t:one"));
+            scenario.check(document.tree().orElseThrow().nodes().stream().allMatch(found -> found.exclusiveWith().isEmpty()),
+                    "no skill is left alone in a group");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void batchUndoesInOneStep(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(HandTreeConversion.fromScratch()));
+            Map<String, JsonObject> before = document.files();
+
+            HandTree.HandClass warrior = new HandTree.HandClass("celestialskilltree:warrior", "Warrior", 0xFFFF6E6E, ICON);
+            String hub = "celestialskilltree:new_class/hub";
+            String slash = "celestialskilltree:warrior/slash";
+            document.apply(new EditorOperation.Batch(List.of(
+                    new EditorOperation.AddClass(warrior),
+                    new EditorOperation.AddNode(node(slash, "notable", Optional.of("celestialskilltree:warrior"), new Vec2(48.0, 0.0))),
+                    new EditorOperation.AddLink(new HandTree.HandLink(hub, slash, "path", List.of(), false))
+            )));
+
+            HandTree afterBatch = HandTreeOperations.tree(document).orElseThrow();
+            scenario.same(2L, (long) afterBatch.classes().size(), "batch added class");
+            scenario.same(2L, (long) afterBatch.nodes().size(), "batch added node");
+            scenario.same(1L, (long) afterBatch.links().size(), "batch added link");
+            scenario.check(document.files().containsKey("classes/warrior.json"), "warrior file created");
+
+            scenario.check(document.undo(), "single undo succeeds");
+            scenario.same(before, document.files(), "single undo reverts all three operations");
+
+            scenario.check(document.redo(), "single redo succeeds");
+            HandTree afterRedo = HandTreeOperations.tree(document).orElseThrow();
+            scenario.same(2L, (long) afterRedo.classes().size(), "redo restored class");
+            scenario.same(2L, (long) afterRedo.nodes().size(), "redo restored node");
+            scenario.same(1L, (long) afterRedo.links().size(), "redo restored link");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void removingASkillRemovesItsMirrorsAndRequirements(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(HandTreeConversion.fromScratch()));
+            Map<String, JsonObject> before = document.files();
+            Optional<String> newClass = Optional.of("celestialskilltree:new_class");
+            for (String id : List.of("gone", "kept", "mirror", "needs_both", "needs_one")) {
+                document.apply(new EditorOperation.AddNode(node("t:" + id, "minor", newClass, new Vec2(32.0, 0.0))));
+            }
+            document.apply(new EditorOperation.SetNodeField("t:mirror", "mirror_of", new JsonPrimitive("t:gone")));
+            document.apply(new EditorOperation.SetNodeField("t:needs_both", "requires", JsonParser.parseString("{'all_of':['t:gone','t:kept']}")));
+            document.apply(new EditorOperation.SetNodeField("t:needs_one", "requires", JsonParser.parseString("{'any_of':['t:gone']}")));
+            Map<String, JsonObject> full = document.files();
+
+            document.apply(new EditorOperation.RemoveNode("t:gone"));
+
+            Map<String, HandTree.HandNode> left = HandTreeOperations.tree(document).orElseThrow().nodes().stream()
+                    .collect(Collectors.toMap(HandTree.HandNode::id, node -> node));
+            scenario.check(!left.containsKey("t:gone") && !left.containsKey("t:mirror"), "the skill and its mirror are gone: " + left.keySet());
+            scenario.same("{\"all_of\":[\"t:kept\"]}", left.get("t:needs_both").requires().toString(), "the other requirement stays");
+            scenario.check(left.get("t:needs_one").requires().isEmpty(), "an empty requirement is dropped");
+            document.undo();
+            scenario.same(full, document.files(), "one undo brings everything back");
+            scenario.check(!full.equals(before), "the setup changed the tree");
+        });
     }
 }

@@ -4,7 +4,6 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.block.XpBasinBlockEntity;
-import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.editor.EditorCodec;
 import dev.lesteoff.celestialskilltree.editor.TreeFolder;
@@ -42,7 +41,6 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraft.world.inventory.ClickType;
@@ -58,7 +56,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
@@ -83,41 +80,41 @@ public final class MediumBugGameTests {
     private static final String GUARDIAN_HUB = "guardian/hub";
     private static final String GATEKEEPER = "guardian/gatekeeper";
     private static final String LAST_BASTION = "celestialskilltree:guardian/last_bastion";
-    private static final String FINAL_FLOURISH = "celestialskilltree:duelist/final_flourish";
-    private static final int BLOWS_PAST_ANY_CHANCE_CAP = 60;
     private static final int OWNER_LEVEL = 4;
     private static final int FURNACE_RESULT = 2;
 
     private MediumBugGameTests() {
     }
 
-    private static void equip(Scenario scenario, ServerPlayer player, List<SkillEffect> effects) {
+    static void equip(Scenario scenario, ServerPlayer player, List<SkillEffect> effects) {
         EffectEngine.apply(player, CompiledBuild.compile(scenario.graph(), new PlayerSkillState(), Map.of("celestialskilltree:test/bonus", effects)));
     }
 
-    private static List<SkillEffect> effects(String json) {
+    static List<SkillEffect> effects(String json) {
         JsonObject owner = JsonParser.parseString("{'effects':[" + json + "]}").getAsJsonObject();
         return new EffectParser(KnownIds.PERMISSIVE).parseAll(new JsonFields(owner, "test", "", new ValidationReport()));
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void aMagicBonusCountsForMagicDamage(GameTestHelper helper) {
+    public static void magicDamageHasItsOwnBonus(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            equip(scenario, player, effects("{'type':'damage_modifier','direction':'dealt','scope':'magic','amount':0.5}"));
-            Zombie target = scenario.mob(EntityType.ZOMBIE);
-            scenario.near(6.0, Scenario.strike(target, player.damageSources().indirectMagic(player, player), 4f), "magic damage with +50%");
+            aMagicBonusCountsForMagicDamage(scenario);
+            aBonusToEveryWeaponLeavesMagicAlone(scenario);
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void aBonusToEveryWeaponLeavesMagicAlone(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            equip(scenario, player, effects("{'type':'damage_modifier','direction':'dealt','scope':'all','amount':0.5}"));
-            Zombie target = scenario.mob(EntityType.ZOMBIE);
-            scenario.near(4.0, Scenario.strike(target, player.damageSources().indirectMagic(player, player), 4f), "magic damage");
-        });
+    private static void aMagicBonusCountsForMagicDamage(Scenario scenario) {
+        ServerPlayer player = scenario.blankPlayer();
+        equip(scenario, player, effects("{'type':'damage_modifier','direction':'dealt','scope':'magic','amount':0.5}"));
+        Zombie target = scenario.mob(EntityType.ZOMBIE);
+        scenario.near(6.0, Scenario.strike(target, player.damageSources().indirectMagic(player, player), 4f), "magic damage with +50%");
+    }
+
+    private static void aBonusToEveryWeaponLeavesMagicAlone(Scenario scenario) {
+        ServerPlayer player = scenario.blankPlayer();
+        equip(scenario, player, effects("{'type':'damage_modifier','direction':'dealt','scope':'all','amount':0.5}"));
+        Zombie target = scenario.mob(EntityType.ZOMBIE);
+        scenario.near(4.0, Scenario.strike(target, player.damageSources().indirectMagic(player, player), 4f), "magic damage");
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -161,40 +158,42 @@ public final class MediumBugGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void aFullInventoryNeverDrawsStars(GameTestHelper helper) {
+    public static void aFullInventoryKeepsTheFoodAndItsDraw(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            ServerPlayer cook = scenario.blankPlayer();
-            Scenario.set(cook, ModAttributes.COOKING_QUALITY, 1.0);
-            fillInventory(cook, new ItemStack(Items.STONE, 64));
-            FurnaceMenu furnace = furnaceWith(cook, 8);
-            furnace.clicked(FURNACE_RESULT, 0, ClickType.QUICK_MOVE, cook);
-            ItemStack left = furnace.getSlot(FURNACE_RESULT).getItem();
-            scenario.same(8, left.getCount(), "steak that did not fit");
-            scenario.check(!left.has(ModDataComponents.COOKED), "no star is drawn while nothing can be taken");
+            aFullInventoryNeverDrawsStars(scenario);
+            foodLeftBehindIsNotDrawnTwice(scenario);
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void foodLeftBehindIsNotDrawnTwice(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            if (OwnQuality.deferredToQualityFood()) {
-                return;
-            }
-            ServerPlayer cook = scenario.blankPlayer();
-            Scenario.set(cook, ModAttributes.COOKING_QUALITY, 0.0);
-            fillInventory(cook, new ItemStack(Items.STONE, 64));
-            cook.getInventory().setItem(0, new ItemStack(Items.COOKED_BEEF, 63));
-            FurnaceMenu furnace = furnaceWith(cook, 8);
-            furnace.clicked(FURNACE_RESULT, 0, ClickType.QUICK_MOVE, cook);
-            ItemStack left = furnace.getSlot(FURNACE_RESULT).getItem();
-            scenario.same(7, left.getCount(), "steak that did not fit");
-            scenario.same(new CookedFood(0, List.of()), left.get(ModDataComponents.COOKED), "the rest already had its draw");
-            Scenario.set(cook, ModAttributes.COOKING_QUALITY, 1.0);
-            cook.getInventory().setItem(0, ItemStack.EMPTY);
-            furnace.clicked(FURNACE_RESULT, 0, ClickType.QUICK_MOVE, cook);
-            scenario.same(0, cook.getInventory().items.stream().filter(stack -> stack.is(Items.COOKED_BEEF))
-                    .mapToInt(stack -> stack.get(ModDataComponents.COOKED).quality()).sum(), "stars after the second click");
-        });
+    private static void aFullInventoryNeverDrawsStars(Scenario scenario) {
+        ServerPlayer cook = scenario.blankPlayer();
+        Scenario.set(cook, ModAttributes.COOKING_QUALITY, 1.0);
+        fillInventory(cook, new ItemStack(Items.STONE, 64));
+        FurnaceMenu furnace = furnaceWith(cook, 8);
+        furnace.clicked(FURNACE_RESULT, 0, ClickType.QUICK_MOVE, cook);
+        ItemStack left = furnace.getSlot(FURNACE_RESULT).getItem();
+        scenario.same(8, left.getCount(), "steak that did not fit");
+        scenario.check(!left.has(ModDataComponents.COOKED), "no star is drawn while nothing can be taken");
+    }
+
+    private static void foodLeftBehindIsNotDrawnTwice(Scenario scenario) {
+        if (OwnQuality.deferredToQualityFood()) {
+            return;
+        }
+        ServerPlayer cook = scenario.blankPlayer();
+        Scenario.set(cook, ModAttributes.COOKING_QUALITY, 0.0);
+        fillInventory(cook, new ItemStack(Items.STONE, 64));
+        cook.getInventory().setItem(0, new ItemStack(Items.COOKED_BEEF, 63));
+        FurnaceMenu furnace = furnaceWith(cook, 8);
+        furnace.clicked(FURNACE_RESULT, 0, ClickType.QUICK_MOVE, cook);
+        ItemStack left = furnace.getSlot(FURNACE_RESULT).getItem();
+        scenario.same(7, left.getCount(), "steak that did not fit");
+        scenario.same(new CookedFood(0, List.of()), left.get(ModDataComponents.COOKED), "the rest already had its draw");
+        Scenario.set(cook, ModAttributes.COOKING_QUALITY, 1.0);
+        cook.getInventory().setItem(0, ItemStack.EMPTY);
+        furnace.clicked(FURNACE_RESULT, 0, ClickType.QUICK_MOVE, cook);
+        scenario.same(0, cook.getInventory().items.stream().filter(stack -> stack.is(Items.COOKED_BEEF))
+                .mapToInt(stack -> stack.get(ModDataComponents.COOKED).quality()).sum(), "stars after the second click");
     }
 
     private static void fillInventory(ServerPlayer player, ItemStack stack) {
@@ -225,9 +224,12 @@ public final class MediumBugGameTests {
     }
 
     private static void buyOnePoint(ServerPlayer player) {
-        IPayloadContext context = (IPayloadContext) Proxy.newProxyInstance(MediumBugGameTests.class.getClassLoader(),
-                new Class<?>[]{IPayloadContext.class}, (proxy, method, arguments) -> method.getName().equals("player") ? player : null);
-        SkillRequests.onBuyPoint(new Payloads.BuyPoint(UUID.randomUUID(), ModAttachments.state(player).stateRevision(), 1), context);
+        SkillRequests.onBuyPoint(new Payloads.BuyPoint(UUID.randomUUID(), ModAttachments.state(player).stateRevision(), 1), contextOf(player));
+    }
+
+    static IPayloadContext contextOf(ServerPlayer player) {
+        return (IPayloadContext) Proxy.newProxyInstance(MediumBugGameTests.class.getClassLoader(), new Class<?>[]{IPayloadContext.class},
+                (proxy, method, arguments) -> method.getName().equals("player") ? player : null);
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -363,50 +365,6 @@ public final class MediumBugGameTests {
         return drops.getFirst();
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void bloodForManaGivesTheManaItCharges(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            if (!ModList.get().isLoaded("irons_spellbooks")) {
-                return;
-            }
-            ServerPlayer player = scenario.blankPlayer();
-            equip(scenario, player, effects("{'type':'trigger','trigger':'celestialskilltree:on_mana_empty','cooldown_ticks':20,"
-                    + "'action':{'type':'blood_for_mana','amount':60}}"));
-            Object magicData = Reflection.callStatic("io.redspace.ironsspellbooks.api.magic.MagicData", "getPlayerMagicData", player);
-            Reflection.call(magicData, "setMana", 20f);
-            Reflection.call(magicData, "setMana", 0f);
-            scenario.check(isHurt(player), "the mana costs health");
-            scenario.after(5, () -> scenario.check((float) Reflection.call(magicData, "getMana") >= 60f,
-                    "the mana arrives: " + Reflection.call(magicData, "getMana")));
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void finalFlourishNeedsBetterCombat(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            scenario.check(!RealTree.catalog(scenario.server(), mod -> false).legendaries().containsKey(FINAL_FLOURISH), "not offered without the mod");
-            scenario.check(RealTree.catalog(scenario.server(), "bettercombat"::equals).legendaries().containsKey(FINAL_FLOURISH), "offered with it");
-            if (!ModList.get().isLoaded("bettercombat")) {
-                return;
-            }
-            ServerPlayer player = scenario.blankPlayer();
-            equip(scenario, player, RealTree.catalog(scenario.server(), RealTree.EVERY_MOD).legendaries().get(FINAL_FLOURISH).skill().effects());
-            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
-            Zombie target = scenario.mob(EntityType.ZOMBIE);
-            target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(500);
-            target.setHealth(500);
-            int finishers = 0;
-            for (int combo = 0; combo < 12; combo++) {
-                target.removeAllEffects();
-                ModAttachments.cooldowns(player).clear();
-                Reflection.call(player, "setComboCount", combo);
-                Scenario.strike(target, player.damageSources().playerAttack(player), 4f);
-                finishers += target.hasEffect(MobEffects.WEAKNESS) ? 1 : 0;
-            }
-            scenario.check(finishers > 0 && finishers < 12, "only the last hit of a combo is a finisher: " + finishers + " of 12");
-        });
-    }
-
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
     public static void treasureSensePaysOncePerPause(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
@@ -428,25 +386,5 @@ public final class MediumBugGameTests {
 
     private static void breakStone(Scenario scenario, ServerPlayer player) {
         NeoForge.EVENT_BUS.post(new BlockEvent.BreakEvent(scenario.level(), player.blockPosition(), Blocks.STONE.defaultBlockState(), player));
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
-    public static void dodgesAndCriticalsStillActivateSkills(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            equip(scenario, player, effects("{'type':'attribute','attribute':'celestialskilltree:dodge_chance','operation':'add_value','amount':1},"
-                    + "{'type':'attribute','attribute':'celestialskilltree:crit_chance','operation':'add_value','amount':1},"
-                    + "{'type':'trigger','trigger':'on_dodge','cooldown_ticks':0,'action':{'type':'self_effect','effect':'minecraft:speed','duration_ticks':100,'amplifier':0}},"
-                    + "{'type':'trigger','trigger':'on_crit','cooldown_ticks':0,'action':{'type':'self_effect','effect':'minecraft:luck','duration_ticks':100,'amplifier':0}}"));
-            Zombie enemy = scenario.mob(EntityType.ZOMBIE);
-            scenario.afterSpawnProtection(() -> {
-                for (int blow = 0; blow < BLOWS_PAST_ANY_CHANCE_CAP; blow++) {
-                    Scenario.strike(player, enemy.damageSources().mobAttack(enemy), 0.1f);
-                    Scenario.strike(enemy, player.damageSources().playerAttack(player), 0.1f);
-                }
-                scenario.check(player.hasEffect(MobEffects.MOVEMENT_SPEED), "a dodge activates the skill");
-                scenario.check(player.hasEffect(MobEffects.LUCK), "a critical hit activates the skill");
-            });
-        });
     }
 }

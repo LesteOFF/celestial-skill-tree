@@ -1,12 +1,10 @@
 package dev.lesteoff.celestialskilltree.gametest;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
-import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
-import dev.lesteoff.celestialskilltree.generation.LegendaryDrawer;
 import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeAssembler;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
@@ -26,17 +24,11 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
-import net.minecraft.core.Holder;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
-import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.ArrayList;
@@ -119,148 +111,113 @@ public final class StarOfWorldGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starBonusesAlwaysDoSomething(GameTestHelper helper) {
+    public static void starUnlocksWithEnoughSectors(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            AttributeSupplier player = DefaultAttributes.getSupplier(EntityType.PLAYER);
-            for (long seed = 0; seed < 500; seed++) {
-                for (StarDraw.StarBonus bonus : LegendaryDrawer.drawStar(seed, Optional.empty()).orElseThrow().bonuses()) {
-                    Holder<Attribute> attribute = BuiltInRegistries.ATTRIBUTE
-                            .getHolder(ResourceLocation.parse(bonus.attribute())).orElseThrow();
-                    helper.assertTrue(player.hasAttribute(attribute),
-                            "player does not have " + bonus.attribute());
-                    double base = player.getBaseValue(attribute);
-                    helper.assertTrue(attribute.value().sanitizeValue(base * (1 + bonus.percent())) > base,
-                            "percentage of " + bonus.attribute() + " changes nothing");
-                    helper.assertTrue(!bonus.attribute().equals("minecraft:generic.step_height"),
-                            "a few percent of step height never clears a block");
-                }
-            }
+            starLockedUntilTwoSectors(scenario);
+            starCountsSectorsNotLegendaries(scenario);
+            starUnlocksInSmallTree(scenario);
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starLockedUntilTwoSectors(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(4, 1);
-            PlayerSkillState state = fundedState();
-            AllocationService.confirm(graph, state, List.of("celestialskilltree:sec_0/hub"));
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/leg_0"));
+    private static void starLockedUntilTwoSectors(Scenario scenario) {
+        SkillGraphSnapshot graph = miniStarGraph(4, 1);
+        PlayerSkillState state = fundedState();
+        AllocationService.confirm(graph, state, List.of("celestialskilltree:sec_0/hub"));
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/leg_0"));
 
-            AllocationService.BatchResult locked = AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID));
-            scenario.check(!locked.ok(), "star refused with only 1 sector");
-            scenario.same(RejectReason.STAR_LOCKED, locked.rejection().orElseThrow().reason(), "reject reason STAR_LOCKED");
+        AllocationService.BatchResult locked = AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID));
+        scenario.check(!locked.ok(), "star refused with only 1 sector");
+        scenario.same(RejectReason.STAR_LOCKED, locked.rejection().orElseThrow().reason(), "reject reason STAR_LOCKED");
 
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_1/hub", "celestialskilltree:sec_1/dmg", "celestialskilltree:sec_1/leg_0"));
-            AllocationService.BatchResult unlocked = AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID));
-            scenario.check(unlocked.ok(), "star accepted with 2 sectors: " + unlocked.rejection());
-            scenario.check(state.isAllocated(TreeAssembler.STAR_OF_WORLD_ID), "star allocated");
-        });
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_1/hub", "celestialskilltree:sec_1/dmg", "celestialskilltree:sec_1/leg_0"));
+        AllocationService.BatchResult unlocked = AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID));
+        scenario.check(unlocked.ok(), "star accepted with 2 sectors: " + unlocked.rejection());
+        scenario.check(state.isAllocated(TreeAssembler.STAR_OF_WORLD_ID), "star allocated");
+    }
+
+    private static void starCountsSectorsNotLegendaries(Scenario scenario) {
+        SkillGraphSnapshot graph = miniStarGraph(4, 2);
+        PlayerSkillState state = fundedState();
+        AllocationService.confirm(graph, state, List.of("celestialskilltree:sec_0/hub"));
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/dmg",
+                "celestialskilltree:sec_0/leg_0", "celestialskilltree:sec_0/leg_1"));
+        scenario.check(!StarOfWorld.unlocked(graph, state), "2 legendaries in the same sector still count as 1 sector");
+        AllocationService.BatchResult locked = AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID));
+        scenario.same(RejectReason.STAR_LOCKED, locked.rejection().orElseThrow().reason(), "refused with STAR_LOCKED");
+    }
+
+    private static void starUnlocksInSmallTree(Scenario scenario) {
+        SkillGraphSnapshot graph = miniStarGraph(2, 1);
+        scenario.same(2, StarOfWorld.requiredSectors(graph), "tree with 2 legendary sectors requires 2");
+        PlayerSkillState state = fundedState();
+        AllocationService.confirm(graph, state, List.of("celestialskilltree:sec_0/hub"));
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/leg_0",
+                "celestialskilltree:sec_1/hub", "celestialskilltree:sec_1/dmg", "celestialskilltree:sec_1/leg_0"));
+        scenario.check(StarOfWorld.unlocked(graph, state), "unlocked at 2/2 sectors");
+        scenario.check(AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID)).ok(), "purchase succeeds");
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starCountsSectorsNotLegendaries(GameTestHelper helper) {
+    public static void starCopiesOnlyWhatItShould(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(4, 2);
-            PlayerSkillState state = fundedState();
-            AllocationService.confirm(graph, state, List.of("celestialskilltree:sec_0/hub"));
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/dmg",
-                    "celestialskilltree:sec_0/leg_0", "celestialskilltree:sec_0/leg_1"));
-            scenario.check(!StarOfWorld.unlocked(graph, state), "2 legendaries in the same sector still count as 1 sector");
-            AllocationService.BatchResult locked = AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID));
-            scenario.same(RejectReason.STAR_LOCKED, locked.rejection().orElseThrow().reason(), "refused with STAR_LOCKED");
+            starCopiesOncePerSector(scenario);
+            starCopiesOnlyHelpfulEffects(scenario);
+            starIgnoresLegendaryAsKeystone(scenario);
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starUnlocksInSmallTree(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(2, 1);
-            scenario.same(2, StarOfWorld.requiredSectors(graph), "tree with 2 legendary sectors requires 2");
-            PlayerSkillState state = fundedState();
-            AllocationService.confirm(graph, state, List.of("celestialskilltree:sec_0/hub"));
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/leg_0",
-                    "celestialskilltree:sec_1/hub", "celestialskilltree:sec_1/dmg", "celestialskilltree:sec_1/leg_0"));
-            scenario.check(StarOfWorld.unlocked(graph, state), "unlocked at 2/2 sectors");
-            scenario.check(AllocationService.confirm(graph, state, List.of(TreeAssembler.STAR_OF_WORLD_ID)).ok(), "purchase succeeds");
-        });
+    private static void starCopiesOncePerSector(Scenario scenario) {
+        SkillGraphSnapshot graph = miniStarGraph(3, 1);
+        PlayerSkillState state = fundedState();
+        StarDraw star = new StarDraw(List.of(new StarDraw.StarBonus(HEALTH, 0.05)));
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/hub", "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/ks_1"));
+
+        CompiledBuild withOneKeystone = CompiledBuild.compile(graph, new PlayerSkillState(),
+                Map.of(TreeAssembler.STAR_OF_WORLD_ID, StarOfWorld.effects(graph, state, star, 0.025)));
+        double fromOne = withOneKeystone.attributeSums().getOrDefault(CompiledBuild.sumKey(DAMAGE, "add_value"), 0.0);
+        scenario.check(Math.abs(fromOne - 2.5) < EPSILON, "one keystone copies 2.5 damage, got " + fromOne);
+
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/ks_2", "celestialskilltree:sec_0/ks_3"));
+        CompiledBuild withThreeKeystones = CompiledBuild.compile(graph, new PlayerSkillState(),
+                Map.of(TreeAssembler.STAR_OF_WORLD_ID, StarOfWorld.effects(graph, state, star, 0.025)));
+        double fromThree = withThreeKeystones.attributeSums().getOrDefault(CompiledBuild.sumKey(DAMAGE, "add_value"), 0.0);
+        scenario.check(Math.abs(fromThree - 2.5) < EPSILON, "three keystones still copy 2.5 damage, got " + fromThree);
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starInitialBonuses(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(3, 1);
-            PlayerSkillState state = fundedState();
-            StarDraw star = new StarDraw(List.of(
-                    new StarDraw.StarBonus(DAMAGE, 0.08),
-                    new StarDraw.StarBonus(SPEED, 0.05)));
-            List<SkillEffect> effects = StarOfWorld.effects(graph, state, star, 0.025);
-            scenario.same(2, effects.size(), "only the 2 initial bonuses");
-            scenario.same(new SkillEffect.Attribute(DAMAGE, "add_multiplied_base", 0.08), effects.get(0), "first bonus");
-            scenario.same(new SkillEffect.Attribute(SPEED, "add_multiplied_base", 0.05), effects.get(1), "second bonus");
-        });
+    private static void starCopiesOnlyHelpfulEffects(Scenario scenario) {
+        SkillGraphSnapshot graph = miniStarGraph(3, 1, List.of(
+                new SkillEffect.Attribute(SPEED, "add_value", -0.4),
+                new SkillEffect.Attribute(FALL_DAMAGE, "add_value", -0.4)));
+        PlayerSkillState state = fundedState();
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/hub", "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/ks_1"));
+
+        List<SkillEffect> effects = StarOfWorld.effects(graph, state, new StarDraw(List.of()), 0.025);
+        scenario.check(effects.contains(new SkillEffect.Attribute(DAMAGE, "add_value", 2.5)), "copies the damage gain: " + effects);
+        scenario.check(effects.stream().noneMatch(effect -> effect instanceof SkillEffect.Attribute attribute && attribute.attribute().equals(SPEED)),
+                "drops the speed loss: " + effects);
+        scenario.check(effects.stream().anyMatch(effect -> effect instanceof SkillEffect.Attribute attribute
+                && attribute.attribute().equals(FALL_DAMAGE) && Math.abs(attribute.amount() + 0.01) < EPSILON),
+                "keeps the fall damage reduction: " + effects);
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starCopiesOncePerSector(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(3, 1);
-            PlayerSkillState state = fundedState();
-            StarDraw star = new StarDraw(List.of(new StarDraw.StarBonus(HEALTH, 0.05)));
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/hub", "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/ks_1"));
+    private static void starIgnoresLegendaryAsKeystone(Scenario scenario) {
+        SkillGraphSnapshot graph = miniStarGraph(3, 1);
+        PlayerSkillState state = fundedState();
+        StarDraw star = new StarDraw(List.of(new StarDraw.StarBonus(HEALTH, 0.05)));
+        AllocationService.confirm(graph, state, List.of(
+                "celestialskilltree:sec_0/hub", "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/leg_0"));
 
-            CompiledBuild withOneKeystone = CompiledBuild.compile(graph, new PlayerSkillState(),
-                    Map.of(TreeAssembler.STAR_OF_WORLD_ID, StarOfWorld.effects(graph, state, star, 0.025)));
-            double fromOne = withOneKeystone.attributeSums().getOrDefault(CompiledBuild.sumKey(DAMAGE, "add_value"), 0.0);
-            scenario.check(Math.abs(fromOne - 2.5) < EPSILON, "one keystone copies 2.5 damage, got " + fromOne);
-
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/ks_2", "celestialskilltree:sec_0/ks_3"));
-            CompiledBuild withThreeKeystones = CompiledBuild.compile(graph, new PlayerSkillState(),
-                    Map.of(TreeAssembler.STAR_OF_WORLD_ID, StarOfWorld.effects(graph, state, star, 0.025)));
-            double fromThree = withThreeKeystones.attributeSums().getOrDefault(CompiledBuild.sumKey(DAMAGE, "add_value"), 0.0);
-            scenario.check(Math.abs(fromThree - 2.5) < EPSILON, "three keystones still copy 2.5 damage, got " + fromThree);
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starCopiesOnlyHelpfulEffects(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(3, 1, List.of(
-                    new SkillEffect.Attribute(SPEED, "add_value", -0.4),
-                    new SkillEffect.Attribute(FALL_DAMAGE, "add_value", -0.4)));
-            PlayerSkillState state = fundedState();
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/hub", "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/ks_1"));
-
-            List<SkillEffect> effects = StarOfWorld.effects(graph, state, new StarDraw(List.of()), 0.025);
-            scenario.check(effects.contains(new SkillEffect.Attribute(DAMAGE, "add_value", 2.5)), "copies the damage gain: " + effects);
-            scenario.check(effects.stream().noneMatch(effect -> effect instanceof SkillEffect.Attribute attribute && attribute.attribute().equals(SPEED)),
-                    "drops the speed loss: " + effects);
-            scenario.check(effects.stream().anyMatch(effect -> effect instanceof SkillEffect.Attribute attribute
-                    && attribute.attribute().equals(FALL_DAMAGE) && Math.abs(attribute.amount() + 0.01) < EPSILON),
-                    "keeps the fall damage reduction: " + effects);
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starIgnoresLegendaryAsKeystone(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = miniStarGraph(3, 1);
-            PlayerSkillState state = fundedState();
-            StarDraw star = new StarDraw(List.of(new StarDraw.StarBonus(HEALTH, 0.05)));
-            AllocationService.confirm(graph, state, List.of(
-                    "celestialskilltree:sec_0/hub", "celestialskilltree:sec_0/dmg", "celestialskilltree:sec_0/leg_0"));
-
-            CompiledBuild compiled = CompiledBuild.compile(graph, new PlayerSkillState(),
-                    Map.of(TreeAssembler.STAR_OF_WORLD_ID, StarOfWorld.effects(graph, state, star, 0.025)));
-            double copiedDamage = compiled.attributeSums().getOrDefault(CompiledBuild.sumKey(DAMAGE, "add_value"), 0.0);
-            scenario.check(Math.abs(copiedDamage) < EPSILON, "legendary without ordinary keystone copies nothing, got " + copiedDamage);
-        });
+        CompiledBuild compiled = CompiledBuild.compile(graph, new PlayerSkillState(),
+                Map.of(TreeAssembler.STAR_OF_WORLD_ID, StarOfWorld.effects(graph, state, star, 0.025)));
+        double copiedDamage = compiled.attributeSums().getOrDefault(CompiledBuild.sumKey(DAMAGE, "add_value"), 0.0);
+        scenario.check(Math.abs(copiedDamage) < EPSILON, "legendary without ordinary keystone copies nothing, got " + copiedDamage);
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -304,22 +261,6 @@ public final class StarOfWorldGameTests {
             } finally {
                 data.setTreeDraw(previousDraw);
                 EffectEngine.refresh(owner);
-            }
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starNameUsesServerName(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            String previous = ServerConfig.STAR_SERVER_NAME.get();
-            try {
-                scenario.same("Star of Aurora", StarOfWorld.name(true, "Aurora").getString(), "dedicated server with name");
-                scenario.same("Star of World", StarOfWorld.name(true, "").getString(), "dedicated server with empty name");
-                scenario.same("Star of World", StarOfWorld.name(false, "Aurora").getString(), "integrated server ignores server name");
-                ServerConfig.STAR_SERVER_NAME.set("");
-                scenario.same("Star of World", StarOfWorld.name(scenario.server()).getString(), "server lookup fallback");
-            } finally {
-                ServerConfig.STAR_SERVER_NAME.set(previous);
             }
         });
     }

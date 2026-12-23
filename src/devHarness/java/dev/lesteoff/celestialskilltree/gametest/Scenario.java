@@ -8,7 +8,6 @@ import dev.lesteoff.celestialskilltree.effects.AttributeAliases;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
-import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
@@ -43,12 +42,10 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.fml.ModList;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.network.registration.NetworkRegistry;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -56,7 +53,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 final class Scenario {
     static final String EMPTY = "empty";
@@ -70,7 +66,6 @@ final class Scenario {
     private static final int SPAWN_PROTECTION_TICKS = 61;
     private static final List<String> OTHER_MOD_CRIT_CHANCES = List.of("apothic_attributes:crit_chance", "l2damagetracker:crit_rate",
             "puffish_attributes:crit_chance");
-    private static final List<String> DAMAGE_CHANGING_MODS = List.of("l2hostility", "apotheosis", "champions");
 
     private final GameTestHelper helper;
     private final List<ServerPlayer> players = new ArrayList<>();
@@ -206,10 +201,6 @@ final class Scenario {
                 .forEach(otherModCritChance -> otherModCritChance.setBaseValue(0));
     }
 
-    static boolean otherModsChangeDamage() {
-        return DAMAGE_CHANGING_MODS.stream().anyMatch(ModList.get()::isLoaded);
-    }
-
     static double treeValue(ServerPlayer player, Holder<Attribute> attribute) {
         String id = attribute.unwrapKey().orElseThrow().location().toString();
         return AttributeAliases.active(id)
@@ -254,11 +245,6 @@ final class Scenario {
             communityBefore = Optional.of(CommunityTree.progress(server()));
         }
         CommunityTree.setProgress(server(), progress);
-    }
-
-    static Map<String, Long> litCommunity(String... starIds) {
-        return Arrays.stream(starIds).collect(Collectors.toMap(starId -> starId,
-                starId -> CommunityProgress.find(CommunityTree.stars(), starId).orElseThrow().xpRequired()));
     }
 
     void check(boolean condition, String message) {

@@ -51,13 +51,6 @@ final class CatalogFixtures {
                  "trunk": {"name": "trunk.testers", "effects": [%s]}}""".formatted(ICON, attribute(), attribute()));
     }
 
-    static JsonObject classWithGate() {
-        JsonObject file = classFile();
-        file.add("gate", json("""
-                {"name": "gate.testers", "effects": [%s]}""".formatted(attribute())));
-        return file;
-    }
-
     static JsonObject themeWith(JsonObject... notables) {
         JsonObject theme = json("""
                 {"class": "%s", "name": "theme.testers.sample", "icon": "%s",

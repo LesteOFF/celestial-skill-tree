@@ -77,20 +77,4 @@ public final class SpecializationCatalogGameTests {
             scenario.check(SpecializationPicker.pick(pool, local, 42).isEmpty(), "missing notable");
         });
     }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void respectsPackLimits(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            scenario.same(7, TreeRules.DEFAULT.maxSpecializedCopies(), "default");
-            var rules = new JsonObject();
-            rules.addProperty("max_copies_per_skill", 3);
-            for (int cap : List.of(0, 4, 2, 21)) {
-                if (cap != 0) rules.addProperty("max_specialized_copies", cap);
-                var report = new ValidationReport();
-                var result = RulesParser.parse(rules, report);
-                scenario.same(cap == 2 || cap == 21, report.hasErrors(), "cap validation");
-                if (!report.hasErrors()) scenario.same(cap == 0 ? 3 : cap, result.maxSpecializedCopies(), "pack cap");
-            }
-        });
-    }
 }

@@ -145,17 +145,12 @@ neoForge {
             gameDirectory = file('extras/run-pack-food')
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
         }
-        legendaryGameTestServer {
-            type = "gameTestServer"
-            sourceSet = sourceSets.devHarness
-            gameDirectory = file('extras/run')
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'celestialskilltree_legendaries'
-        }
         legendaryMagicGameTestServer {
             type = "gameTestServer"
             sourceSet = sourceSets.devHarness
             gameDirectory = file('extras/run-magic')
-            systemProperty 'neoforge.enabledGameTestNamespaces', 'celestialskilltree_legendaries'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            systemProperty 'celestialskilltree.tests', 'legendaries'
             systemProperty 'celestialskilltree.legendaries.magic', 'true'
         }
         configureEach {

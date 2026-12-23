@@ -23,8 +23,6 @@ final class MiniGraph {
     static final String HOLE = "mini/hole";
     static final String RIGHT = "mini/right";
     static final String STAIR = "mini/stair";
-    static final String FIRST_MINOR = "mini/first_minor";
-    static final String SECOND_MINOR = "mini/second_minor";
     private static final String SECTOR = "mini";
     private static final double MULTIPLIER = 1.5;
 
@@ -37,17 +35,6 @@ final class MiniGraph {
                 node(RIGHT, NodeType.NOTABLE, NodeTraits.NONE), node(STAIR, NodeType.MINOR, NodeTraits.NONE));
         List<SkillConnection> links = List.of(link(HUB, LEFT, "path"), link(LEFT, HOLE, rowStyle), link(HOLE, RIGHT, rowStyle),
                 link(HOLE, STAIR, "path"));
-        return new SkillGraphSnapshot(TREE, nodes, links, List.of(new Sector(SECTOR, HUB, "sector.mini")), List.of());
-    }
-
-    static SkillGraphSnapshot gateOverTwoMinors() {
-        List<SkillNodeDefinition> nodes = List.of(node(HUB, NodeType.ROOT, NodeTraits.NONE), node(LEFT, NodeType.NOTABLE, NodeTraits.NONE),
-                node(HOLE, NodeType.NOTABLE, new NodeTraits(MULTIPLIER, Optional.empty(), false)),
-                node(RIGHT, NodeType.NOTABLE, NodeTraits.NONE), node(STAIR, NodeType.MINOR, NodeTraits.NONE),
-                node(FIRST_MINOR, NodeType.MINOR, NodeTraits.NONE), node(SECOND_MINOR, NodeType.MINOR, NodeTraits.NONE));
-        String ring = SkillConnection.RING_STYLE;
-        List<SkillConnection> links = List.of(link(HUB, LEFT, "path"), link(LEFT, HOLE, ring), link(HOLE, RIGHT, ring), link(HOLE, STAIR, "path"),
-                link(LEFT, FIRST_MINOR, ring), link(FIRST_MINOR, SECOND_MINOR, ring), link(SECOND_MINOR, RIGHT, ring));
         return new SkillGraphSnapshot(TREE, nodes, links, List.of(new Sector(SECTOR, HUB, "sector.mini")), List.of());
     }
 

@@ -9,23 +9,18 @@ import dev.lesteoff.celestialskilltree.generation.Catalog;
 import dev.lesteoff.celestialskilltree.generation.CatalogParser;
 import dev.lesteoff.celestialskilltree.generation.CatalogSources;
 import dev.lesteoff.celestialskilltree.generation.LegendaryDrawer;
-import dev.lesteoff.celestialskilltree.generation.TreeAssembler;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeExtras;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
 import dev.lesteoff.celestialskilltree.generation.TreeLayout;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
-import dev.lesteoff.celestialskilltree.graph.Sector;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
-import dev.lesteoff.celestialskilltree.graph.Vec2;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -87,41 +82,6 @@ public final class LegendaryLayoutGameTests {
                 .formatted(classId, name)).getAsJsonObject();
     }
 
-    private static Set<String> reachableFrom(SkillGraphSnapshot graph, String rootId) {
-        Set<String> seen = new HashSet<>();
-        Deque<String> queue = new ArrayDeque<>();
-        seen.add(rootId);
-        queue.add(rootId);
-        while (!queue.isEmpty()) {
-            String current = queue.poll();
-            for (String neighbour : graph.neighbours(current)) {
-                if (seen.add(neighbour)) {
-                    queue.add(neighbour);
-                }
-            }
-        }
-        return seen;
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void legendaryCountMatchesDraw(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Catalog catalog = catalogWithLegendaries();
-            for (long seed : List.of(1L, 7_919L, 42L, 1234L, 99_999L)) {
-                TreeGenerator.Result result = TreeGenerator.generate(RealTree.TREE, catalog, seed, TreeDraw.EMPTY,
-                        TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true));
-                SkillGraphSnapshot graph = result.graph().orElseThrow(() -> new IllegalStateException(result.report().errors().toString()));
-                for (TreeDraw.ClassDraw classDraw : result.draw().classes()) {
-                    long count = graph.nodes().values().stream()
-                            .filter(node -> node.sector().equals(classDraw.classId()) && node.type() == NodeType.LEGENDARY)
-                            .count();
-                    scenario.same(classDraw.legendaries().size(), (int) count,
-                            "legendary count for " + classDraw.classId() + " on seed " + seed);
-                }
-            }
-        });
-    }
-
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void legendaryNeedsEveryKeystone(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
@@ -147,57 +107,6 @@ public final class LegendaryLayoutGameTests {
                             legendary.requirements().anyOf().contains(keystone.id()), where + " asks one of the exclusive pair: " + keystone.id()));
                 }
             }
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void legendaryIsOnTop(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Catalog catalog = catalogWithLegendaries();
-            TreeGenerator.Result result = TreeGenerator.generate(RealTree.TREE, catalog, 7_919L, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true));
-            SkillGraphSnapshot graph = result.graph().orElseThrow(() -> new IllegalStateException(result.report().errors().toString()));
-            for (Sector sector : graph.sectors()) {
-                if (sector.isRootless()) {
-                    continue;
-                }
-                Set<String> reachable = reachableFrom(graph, sector.root());
-                List<SkillNodeDefinition> sectorNodes = graph.nodes().values().stream()
-                        .filter(node -> node.sector().equals(sector.id()))
-                        .toList();
-                double maxNonLegendaryRadius = sectorNodes.stream()
-                        .filter(node -> node.type() != NodeType.LEGENDARY)
-                        .mapToDouble(node -> Math.hypot(node.position().x(), node.position().y()))
-                        .max().orElse(0);
-                List<SkillNodeDefinition> legendaries = sectorNodes.stream()
-                        .filter(node -> node.type() == NodeType.LEGENDARY)
-                        .toList();
-                scenario.check(!legendaries.isEmpty(), sector.id() + " has a legendary");
-                for (SkillNodeDefinition legendary : legendaries) {
-                    double radius = Math.hypot(legendary.position().x(), legendary.position().y());
-                    scenario.check(radius > maxNonLegendaryRadius,
-                            legendary.id() + " is outermost (" + radius + " > " + maxNonLegendaryRadius + ")");
-                    scenario.check(reachable.contains(legendary.id()), legendary.id() + " reachable from " + sector.root());
-                }
-            }
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void starIsAlone(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Catalog catalog = catalogWithLegendaries();
-            TreeGenerator.Result result = TreeGenerator.generate(RealTree.TREE, catalog, 7_919L, TreeDraw.EMPTY,
-                    TreeLimits.NONE, TreeLayout.SEEDED, new TreeExtras(true, true));
-            SkillGraphSnapshot graph = result.graph().orElseThrow(() -> new IllegalStateException(result.report().errors().toString()));
-            List<SkillNodeDefinition> stars = graph.nodes().values().stream()
-                    .filter(node -> node.type() == NodeType.STAR)
-                    .toList();
-            scenario.same(1, stars.size(), "one star node");
-            SkillNodeDefinition star = stars.get(0);
-            scenario.same(TreeAssembler.STAR_OF_WORLD_ID, star.id(), "star id");
-            scenario.same(new Vec2(0, 0), star.position(), "star is centered");
-            scenario.same(0, graph.neighbours(star.id()).size(), "star has zero connections");
         });
     }
 

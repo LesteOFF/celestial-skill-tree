@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.gametest;
 
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.animal.Wolf;
@@ -57,7 +59,6 @@ import net.neoforged.neoforge.event.entity.living.LivingShieldBlockEvent;
 import net.neoforged.neoforge.event.entity.player.ItemFishedEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
-import net.neoforged.neoforge.gametest.GameTestHolder;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.lang.reflect.Method;
@@ -70,11 +71,10 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.stream.IntStream;
 
-@GameTestHolder(AllLegendariesGameTests.NAMESPACE)
 @PrefixGameTestTemplate(false)
 public final class AllLegendariesGameTests {
-    public static final String NAMESPACE = "celestialskilltree_legendaries";
     private static final String ID_PREFIX = "celestialskilltree:";
     private static final String MAGIC_REQUIRED_PROPERTY = "celestialskilltree.legendaries.magic";
     private static final String IRONS = "irons_spellbooks";
@@ -848,6 +848,11 @@ public final class AllLegendariesGameTests {
                     BuiltInRegistries.ATTRIBUTE.getHolder(ResourceLocation.parse("irons_spellbooks:mana_regen")).ifPresent(attribute -> {
                         AttributeInstance instance = player.getAttribute(attribute);
                         c.ok(instance != null && instance.getValue() >= instance.getBaseValue() * 1.99, "Iron's Spells mana regen doubles");
+                        List<AttributeModifier> before = List.copyOf(instance.getModifiers());
+                        LegendaryEffects.tickLeyline(player);
+                        List<AttributeModifier> after = List.copyOf(instance.getModifiers());
+                        c.ok(IntStream.range(0, before.size()).allMatch(i -> before.get(i) == after.get(i)),
+                                "standing in the circle does not send the bonus again");
                     });
                 }
                 if (magicLoaded(ARS)) {
@@ -1085,7 +1090,7 @@ public final class AllLegendariesGameTests {
         c.scenario().same(1, bounced.get(0).getPersistentData().getInt("celestialskilltree_ricochet"), "the bounce was counted");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void everyLegendaryHasATest(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             Catalog catalog = RealTree.catalog(scenario.server(), RealTree.EVERY_MOD);
@@ -1099,7 +1104,7 @@ public final class AllLegendariesGameTests {
         });
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void magicModsAreLoadedWhenRequired(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             if (!Boolean.getBoolean(MAGIC_REQUIRED_PROPERTY)) {
@@ -1115,242 +1120,242 @@ public final class AllLegendariesGameTests {
                 && !Set.of("everyLegendaryHasATest", "magicModsAreLoadedWhenRequired").contains(method.getName());
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void arcanistAlchemistsWard(GameTestHelper helper) {
         run(helper, "arcanist/alchemists_ward");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void arcanistCleansingDraught(GameTestHelper helper) {
         run(helper, "arcanist/cleansing_draught");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void arcanistDoubleDose(GameTestHelper helper) {
         run(helper, "arcanist/double_dose");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void arcanistPerpetualBrew(GameTestHelper helper) {
         run(helper, "arcanist/perpetual_brew");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void arcanistPhilosophersDraught(GameTestHelper helper) {
         run(helper, "arcanist/philosophers_draught");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void arcanistPotionMaster(GameTestHelper helper) {
         run(helper, "arcanist/potion_master");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void artificerDeepDelver(GameTestHelper helper) {
         run(helper, "artificer/deep_delver");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void artificerMinersFortune(GameTestHelper helper) {
         run(helper, "artificer/miners_fortune");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void artificerOverdrive(GameTestHelper helper) {
         run(helper, "artificer/overdrive");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void artificerRepairSpark(GameTestHelper helper) {
         run(helper, "artificer/repair_spark");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void artificerTreasureSense(GameTestHelper helper) {
         run(helper, "artificer/treasure_sense");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void artificerUnbreakable(GameTestHelper helper) {
         run(helper, "artificer/unbreakable");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void berserkerBloodlust(GameTestHelper helper) {
         run(helper, "berserker/bloodlust");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void berserkerBoilingBlood(GameTestHelper helper) {
         run(helper, "berserker/boiling_blood");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void berserkerExecutioner(GameTestHelper helper) {
         run(helper, "berserker/executioner");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void berserkerPainFeeds(GameTestHelper helper) {
         run(helper, "berserker/pain_feeds");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void berserkerRageBurst(GameTestHelper helper) {
         run(helper, "berserker/rage_burst");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void berserkerUndyingRage(GameTestHelper helper) {
         run(helper, "berserker/undying_rage");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void colonistBoundPack(GameTestHelper helper) {
         run(helper, "colonist/bound_pack");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void colonistFisherKing(GameTestHelper helper) {
         run(helper, "colonist/fisher_king");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void colonistGaiasStep(GameTestHelper helper) {
         run(helper, "colonist/gaias_step");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void colonistHeartyMeals(GameTestHelper helper) {
         run(helper, "colonist/hearty_meals");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void colonistMasterChef(GameTestHelper helper) {
         run(helper, "colonist/master_chef");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void colonistTwinBirths(GameTestHelper helper) {
         run(helper, "colonist/twin_births");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void duelistBladeDancer(GameTestHelper helper) {
         run(helper, "duelist/blade_dancer");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void duelistDanceOfBlades(GameTestHelper helper) {
         run(helper, "duelist/dance_of_blades");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void duelistFinalFlourish(GameTestHelper helper) {
         run(helper, "duelist/final_flourish");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void duelistFirstBlood(GameTestHelper helper) {
         run(helper, "duelist/first_blood");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void duelistMomentum(GameTestHelper helper) {
         run(helper, "duelist/momentum");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void duelistRiposte(GameTestHelper helper) {
         run(helper, "duelist/riposte");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void guardianFortress(GameTestHelper helper) {
         run(helper, "guardian/fortress");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void guardianIronWill(GameTestHelper helper) {
         run(helper, "guardian/iron_will");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void guardianLastBastion(GameTestHelper helper) {
         run(helper, "guardian/last_bastion");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void guardianShieldWall(GameTestHelper helper) {
         run(helper, "guardian/shield_wall");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void guardianStarThorns(GameTestHelper helper) {
         run(helper, "guardian/star_thorns");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void guardianTauntingPresence(GameTestHelper helper) {
         run(helper, "guardian/taunting_presence");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void mageArcaneSurge(GameTestHelper helper) {
         run(helper, "mage/arcane_surge");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void mageEndlessWell(GameTestHelper helper) {
         run(helper, "mage/endless_well");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void mageLeyline(GameTestHelper helper) {
         run(helper, "mage/leyline");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void mageManaShield(GameTestHelper helper) {
         run(helper, "mage/mana_shield");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void mageSpellSiphon(GameTestHelper helper) {
         run(helper, "mage/spell_siphon");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void mageTwinCast(GameTestHelper helper) {
         run(helper, "mage/twin_cast");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void marksmanDeadeyeMark(GameTestHelper helper) {
         run(helper, "marksman/deadeye_mark");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void marksmanEagleEye(GameTestHelper helper) {
         run(helper, "marksman/eagle_eye");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void marksmanFrostArrow(GameTestHelper helper) {
         run(helper, "marksman/frost_arrow");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void marksmanHuntersRush(GameTestHelper helper) {
         run(helper, "marksman/hunters_rush");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void marksmanPiercingLight(GameTestHelper helper) {
         run(helper, "marksman/piercing_light");
     }
 
-    @GameTest(template = Scenario.EMPTY, timeoutTicks = TICKS)
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = TICKS)
     public static void marksmanRicochet(GameTestHelper helper) {
         run(helper, "marksman/ricochet");
     }
