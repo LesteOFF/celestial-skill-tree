@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Stream;
 
 public record ClassPool(ClassDefinition definition, List<ThemeDefinition> themes, List<KeystoneDefinition> keystones,
                         List<KeystoneDefinition> hidden, List<LegendaryDefinition> legendaries) {
@@ -19,9 +20,13 @@ public record ClassPool(ClassDefinition definition, List<ThemeDefinition> themes
                 .ifPresent(home -> themes.computeIfAbsent(home, id -> new ArrayList<>()).add(theme)));
         catalog.keystones().values().forEach(keystone -> home(keystone.classId(), entering, catalog)
                 .ifPresent(home -> keystones.computeIfAbsent(home, id -> new ArrayList<>()).add(keystone)));
+        Map<String, List<LegendaryDefinition>> legendaries = new TreeMap<>();
+        catalog.legendaries().values().stream().sorted(Comparator.comparing(LegendaryDefinition::id))
+                .forEach(legendary -> home(legendary.classId(), entering, catalog)
+                        .ifPresent(home -> legendaries.computeIfAbsent(home, id -> new ArrayList<>()).add(legendary)));
         return entering.stream().sorted().map(id -> new ClassPool(catalog.classes().get(id),
                 List.copyOf(themes.getOrDefault(id, List.of())), keystonesOf(keystones, id, false),
-                keystonesOf(keystones, id, true), catalog.legendariesOf(id))).toList();
+                keystonesOf(keystones, id, true), List.copyOf(legendaries.getOrDefault(id, List.of())))).toList();
     }
 
     private static List<KeystoneDefinition> keystonesOf(Map<String, List<KeystoneDefinition>> byClass, String classId,
@@ -36,6 +41,13 @@ public record ClassPool(ClassDefinition definition, List<ThemeDefinition> themes
 
     public int pairedKeystones() {
         return (int) keystones.stream().filter(keystone -> keystone.exclusiveWith().flatMap(this::keystone).isPresent()).count();
+    }
+
+    List<KeystoneDefinition> keystonesWithoutPartner() {
+        return Stream.concat(keystones.stream(), hidden.stream())
+                .filter(keystone -> keystone.exclusiveWith()
+                        .filter(partner -> keystone(keystone.id()).isEmpty() || keystone(partner).isEmpty()).isPresent())
+                .toList();
     }
 
     public Optional<KeystoneDefinition> keystone(String id) {

@@ -61,10 +61,24 @@ final class TreeDrawer {
     }
 
     static List<String> leftOutNotables(ClassPool pool, ClassDraw draw) {
+        return leftOut(pool, draw, notable -> true);
+    }
+
+    static int notablesWithoutRoom(ClassPool pool, ClassDraw draw) {
+        return leftOut(pool, draw, notable -> !notable.traits().amplifiesNeighbours()).size();
+    }
+
+    static long lostSlots(ClassShape shape, ClassDraw saved) {
+        Set<String> keys = new HashSet<>();
+        shape.slots().forEach(slot -> keys.add(slot.key()));
+        return saved.placements().keySet().stream().filter(key -> !keys.contains(keyIn(shape, key))).count();
+    }
+
+    private static List<String> leftOut(ClassPool pool, ClassDraw draw, Predicate<NotableDefinition> counted) {
         Set<String> placed = new HashSet<>();
         draw.placements().values().stream().filter(placement -> placement.role() != Role.MINOR).forEach(placement -> placement.notable()
                 .ifPresent(notable -> placed.add(placement.theme().orElse("") + "/" + notable)));
-        return pool.themes().stream().flatMap(theme -> theme.notables().stream().map(notable -> theme.id() + "/" + notable.id()))
+        return pool.themes().stream().flatMap(theme -> theme.notables().stream().filter(counted).map(notable -> theme.id() + "/" + notable.id()))
                 .filter(key -> !placed.contains(key)).sorted().toList();
     }
 
@@ -83,9 +97,11 @@ final class TreeDrawer {
 
     static ClassDraw draw(ClassPool pool, ClassShape shape, int maxCopies, long seed, Optional<ClassDraw> previous) {
         TreeDrawer drawer = new TreeDrawer(pool, shape, maxCopies, seed);
-        previous.ifPresent(drawer::keep);
+        Optional<ClassDraw> saved = previous.map(drawer::withCopyNumbers);
+        saved.ifPresent(drawer::keep);
         drawer.placeGates();
         drawer.placeGateNeighbours();
+        saved.ifPresent(drawer::keepMinorsBesideGates);
         drawer.placeMoons();
         drawer.placeLeftoverNotables();
         drawer.placeMajors();
@@ -115,18 +131,34 @@ final class TreeDrawer {
                 .map(notable -> new Candidate(theme, notable, 0)));
     }
 
-    private void keep(ClassDraw previous) {
-        boolean everySlotRemains = slotsByKey.keySet().containsAll(previous.placements().keySet().stream().map(this::keyHere).toList());
-        ClassDraw saved = everySlotRemains ? previous : MinorCopies.numberedAsSaved(previous);
+    private ClassDraw withCopyNumbers(ClassDraw previous) {
+        return lostSlots(shape, previous) == 0 ? previous : MinorCopies.numberedAsSaved(previous);
+    }
+
+    private void keep(ClassDraw saved) {
         saved.placements().forEach((key, placement) -> {
-            Slot slot = slotsByKey.get(keyHere(key));
+            Slot slot = slotsByKey.get(keyIn(shape, key));
             if (slot != null && fitsSlot(slot, placement)) {
                 put(slot, placement);
             }
         });
     }
 
-    private String keyHere(String savedKey) {
+    private void keepMinorsBesideGates(ClassDraw saved) {
+        saved.placements().forEach((key, placement) -> {
+            Slot slot = slotsByKey.get(keyIn(shape, key));
+            if (slot != null && besideAGate.contains(slot.key()) && free(slot) && isKnownMinor(placement)) {
+                put(slot, placement);
+            }
+        });
+    }
+
+    private boolean isKnownMinor(Placement placement) {
+        return placement.role() == Role.MINOR && placement.theme()
+                .filter(skill -> skill.equals(TreeDraw.TRUNK_SKILL) || pool.theme(skill).isPresent()).isPresent();
+    }
+
+    private static String keyIn(ClassShape shape, String savedKey) {
         return shape.index() + savedKey.substring(Math.max(0, savedKey.indexOf('/')));
     }
 
@@ -138,8 +170,7 @@ final class TreeDrawer {
             case NOTABLE -> !gateSlot && roomForNotable(slot) && candidate(placement).filter(found -> !found.notable().traits().amplifiesNeighbours())
                     .filter(found -> !usedNotables.contains(found.key()))
                     .filter(found -> slot.kind() != SlotKind.MOON_TIP || isPlainNotable(found.notable()) || found.notable().kind() == NodeType.MAJOR).isPresent();
-            case MINOR -> !gateSlot && !besideAGate.contains(slot.key()) && placement.theme()
-                    .filter(skill -> skill.equals(TreeDraw.TRUNK_SKILL) || pool.theme(skill).isPresent()).isPresent();
+            case MINOR -> !gateSlot && !besideAGate.contains(slot.key()) && isKnownMinor(placement);
         };
     }
 
