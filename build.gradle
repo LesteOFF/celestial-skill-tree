@@ -187,6 +187,7 @@ tasks.named('jar', Jar).configure {
             'Implementation-Vendor': mod_authors,
             'MixinConfigs': "${mod_id}.mixins.json"
     )
+    from('LICENSE', 'CREDITS.md')
     finalizedBy 'reobfJar'
 }
 
