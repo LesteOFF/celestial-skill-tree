@@ -15,6 +15,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.TraitsParser;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import net.minecraft.util.Mth;
 
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -27,6 +28,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -45,6 +47,9 @@ public final class HandTreeJson {
     private static final String FRAGMENT_SOURCE = "clipboard";
     public static final Set<String> LINK_STYLES = Set.of("path", SkillConnection.RING_STYLE, SkillConnection.PORTAL_STYLE);
     private static final String DEFAULT_LINK_STYLE = "path";
+    private static final String FALLBACK_ICON = "minecraft:nether_star";
+    private static final String FALLBACK_ALIGN = "center";
+    private static final Vec2 ORIGIN = new Vec2(0.0, 0.0);
 
     private HandTreeJson() {
     }
@@ -152,7 +157,7 @@ public final class HandTreeJson {
         JsonFields fields = new JsonFields(json, FRAGMENT_SOURCE, "", report);
         List<HandTree.HandNode> nodes = new ArrayList<>();
         List<HandTree.HandLink> links = new ArrayList<>();
-        parseNodes(fields, mentionedClasses(json), new HashSet<>(), nodes, report);
+        parseNodes(fields, mentionedClasses(json), new HashSet<>(), nodes);
         parseLinks(fields, links);
         Set<String> ids = new HashSet<>();
         nodes.forEach(node -> ids.add(node.id()));
@@ -176,6 +181,10 @@ public final class HandTreeJson {
     }
 
     public static Optional<HandTree> parse(Map<String, JsonObject> files, ValidationReport report) {
+        return parseLenient(files, report).filter(tree -> !report.hasErrors());
+    }
+
+    public static Optional<HandTree> parseLenient(Map<String, JsonObject> files, ValidationReport report) {
         if (files == null || !files.containsKey(TREE_FILE)) {
             return Optional.empty();
         }
@@ -212,7 +221,7 @@ public final class HandTreeJson {
                 continue;
             }
             JsonFields fileFields = new JsonFields(classJson, path, "", report);
-            parseNodes(fileFields, declaredClasses, seenNodeIds, nodes, report);
+            parseNodes(fileFields, declaredClasses, seenNodeIds, nodes);
             parseLinks(fileFields, links);
         }
 
@@ -223,9 +232,6 @@ public final class HandTreeJson {
             report.error(TREE_FILE, "links", "at most " + GraphParser.MAX_CONNECTIONS + " links");
         }
 
-        if (report.hasErrors()) {
-            return Optional.empty();
-        }
         return Optional.of(new HandTree(version.orElse(HandTree.VERSION), classes, nodes, links, images, startView));
     }
 
@@ -264,14 +270,16 @@ public final class HandTreeJson {
             }
             JsonFields entry = treeFields.child(entries.get(i).getAsJsonObject(), "classes[" + i + "].");
             String id = requireId(entry, "id", Ids.MAX_LENGTH);
-            if (id != null && !seenIds.add(id)) {
+            boolean usableId = id != null && seenIds.add(id);
+            if (id != null && !usableId) {
                 entry.error("id", "duplicate class '" + id + "'");
             }
             String name = requireString(entry, "name", GraphParser.MAX_TEXT);
             Optional<Integer> color = requireInt(entry, "color");
             String icon = requireId(entry, "icon", Ids.MAX_LENGTH);
-            if (id != null && name != null && color.isPresent() && icon != null) {
-                classes.add(new HandTree.HandClass(id, name, color.get(), icon));
+            if (usableId) {
+                classes.add(new HandTree.HandClass(id, Objects.requireNonNullElse(name, id), color.orElse(MAX_COLOR),
+                        Objects.requireNonNullElse(icon, FALLBACK_ICON)));
             }
         }
         return classes;
@@ -307,16 +315,16 @@ public final class HandTreeJson {
             }
             double rotation = requireDouble(entry, "rotation");
             String align = requireString(entry, "align", GraphParser.MAX_TEXT);
-            if (id != null && position.isPresent() && Double.isFinite(width) && Double.isFinite(height)
-                    && Double.isFinite(rotation) && align != null) {
-                images.add(new HandTree.HandImage(id, texture, text, position.get(), width, height, rotation, align));
+            if (id != null) {
+                images.add(new HandTree.HandImage(id, texture, text, position.orElse(ORIGIN), finiteOr(width, 0.0), finiteOr(height, 0.0),
+                        finiteOr(rotation, 0.0), Objects.requireNonNullElse(align, FALLBACK_ALIGN)));
             }
         }
         return images;
     }
 
     private static void parseNodes(JsonFields fileFields, Set<String> declaredClasses, Set<String> seenIds,
-                                   List<HandTree.HandNode> out, ValidationReport report) {
+                                   List<HandTree.HandNode> out) {
         if (!fileFields.has("nodes")) {
             return;
         }
@@ -331,15 +339,14 @@ public final class HandTreeJson {
                 continue;
             }
             JsonFields entry = fileFields.child(entries.get(i).getAsJsonObject(), "nodes[" + i + "].");
-            parseNode(entry, declaredClasses, seenIds, report).ifPresent(out::add);
+            parseNode(entry, declaredClasses, seenIds).ifPresent(out::add);
         }
     }
 
-    private static Optional<HandTree.HandNode> parseNode(JsonFields entry, Set<String> declaredClasses, Set<String> seenIds,
-                                                         ValidationReport report) {
-        int errorsBefore = report.entryProblems();
+    private static Optional<HandTree.HandNode> parseNode(JsonFields entry, Set<String> declaredClasses, Set<String> seenIds) {
         String id = requireId(entry, "id", GraphParser.MAX_NODE_ID);
-        if (id != null && !seenIds.add(id)) {
+        boolean usableId = id != null && seenIds.add(id);
+        if (id != null && !usableId) {
             entry.error("id", "duplicate node id '" + id + "'");
         }
 
@@ -378,7 +385,7 @@ public final class HandTreeJson {
             entry.error("shape", "use one of " + SHAPES);
         }
         Optional<Integer> color = entry.has("color") ? requireInt(entry, "color") : Optional.empty();
-        if (color.isPresent() && (color.get() < 0 || color.get() > MAX_COLOR)) {
+        if (color.isPresent() && !isColor(color.get())) {
             entry.error("color", "must be an RGB color from 0 to " + MAX_COLOR);
         }
         Optional<String> exclusiveWith = optionalString(entry, "exclusive_with", GraphParser.MAX_TEXT);
@@ -386,39 +393,50 @@ public final class HandTreeJson {
         boolean toggleable = optionalBoolean(entry, "toggleable", false);
 
         double neighbourMultiplier = optionalDouble(entry, "neighbour_multiplier", NodeTraits.NO_MULTIPLIER);
-        if (entry.has("neighbour_multiplier") && Double.isFinite(neighbourMultiplier)
-                && (neighbourMultiplier < NodeTraits.NO_MULTIPLIER || neighbourMultiplier > TraitsParser.MAX_NEIGHBOUR_MULTIPLIER)) {
+        if (Double.isFinite(neighbourMultiplier) && !isNeighbourMultiplier(neighbourMultiplier)) {
             entry.error("neighbour_multiplier", "must be within 1.." + TraitsParser.MAX_NEIGHBOUR_MULTIPLIER);
         }
 
         JsonObject requires = optionalObject(entry, "requires");
         Optional<String> mirrorOf = optionalId(entry, "mirror_of", Ids.MAX_LENGTH);
 
-        if (id == null || kind == null || position.isEmpty() || name == null || icon == null || report.entryProblems() != errorsBefore) {
+        if (!usableId) {
             return Optional.empty();
         }
 
         return Optional.of(new HandTree.HandNode(
                 id,
-                kind,
-                classId,
-                position.get(),
-                name,
+                nodeType == null ? NodeType.MINOR.serializedName() : kind,
+                classId.filter(declaredClasses::contains),
+                position.orElse(ORIGIN),
+                Objects.requireNonNullElse(name, id),
                 text,
-                icon,
-                cost,
-                maxRank,
+                Objects.requireNonNullElse(icon, FALLBACK_ICON),
+                Mth.clamp(cost, 0, GraphParser.MAX_COST),
+                Mth.clamp(maxRank, SkillNodeDefinition.SINGLE_RANK, SkillNodeDefinition.MAX_RANK),
                 effects,
-                size,
-                shape,
-                color,
+                size > 0.0 ? size : 1.0,
+                shape.filter(HandTreeJson::isShape),
+                color.filter(HandTreeJson::isColor),
                 exclusiveWith,
                 hiddenUntil,
                 toggleable,
-                neighbourMultiplier,
+                isNeighbourMultiplier(neighbourMultiplier) ? neighbourMultiplier : NodeTraits.NO_MULTIPLIER,
                 requires,
                 mirrorOf
         ));
+    }
+
+    private static boolean isColor(int color) {
+        return color >= 0 && color <= MAX_COLOR;
+    }
+
+    private static boolean isNeighbourMultiplier(double multiplier) {
+        return multiplier >= NodeTraits.NO_MULTIPLIER && multiplier <= TraitsParser.MAX_NEIGHBOUR_MULTIPLIER;
+    }
+
+    private static double finiteOr(double value, double fallback) {
+        return Double.isFinite(value) ? value : fallback;
     }
 
     private static void parseLinks(JsonFields fileFields, List<HandTree.HandLink> out) {

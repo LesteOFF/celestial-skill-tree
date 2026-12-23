@@ -8,7 +8,6 @@ import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
-import dev.lesteoff.celestialskilltree.editor.TreeFolder;
 import dev.lesteoff.celestialskilltree.generation.Catalog;
 import dev.lesteoff.celestialskilltree.generation.TreeExtras;
 import dev.lesteoff.celestialskilltree.generation.TreeGenerator;
@@ -520,7 +519,7 @@ final class BridgeQa {
             reloadDone.set(false);
             reloadError.set(null);
             MinecraftServer server = minecraft().getSingleplayerServer();
-            server.execute(() -> TreeFolder.reload(server).whenComplete((ignored, error) -> {
+            server.execute(() -> server.reloadResources(server.getPackRepository().getSelectedIds()).whenComplete((ignored, error) -> {
                 reloadError.set(error);
                 reloadDone.set(true);
             }));

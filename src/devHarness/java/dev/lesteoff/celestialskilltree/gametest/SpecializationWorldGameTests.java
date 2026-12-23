@@ -27,19 +27,20 @@ public final class SpecializationWorldGameTests {
             var graph = original.graph().orElseThrow();
             String root = graph.roots().get(0);
             scenario.same("6e9f4a8673c812a75bfee3a8", graph.fingerprint(), "layout 2");
-            scenario.same(-1680377606, DrawJson.write(original.draw()).hashCode(), "original placements");
+            var savedBeforeCopyNumbers = withoutCopyNumbers(original.draw());
+            scenario.same(-1680377606, DrawJson.write(savedBeforeCopyNumbers).hashCode(), "original placements");
             scenario.same("celestialskilltree:arcanist/hub", root, "root");
             scenario.same("Vec2[x=-414.0, y=-330.2]", graph.node(root).orElseThrow().position().toString(), "position");
             var state = new PlayerSkillState();
             state.grantForEditor(root, true);
             state.grantForEditor("celestialskilltree:arcanist/warding_salts_5", false);
             var tag = new CompoundTag();
-            tag.putString("tree_draw", DrawJson.write(original.draw()));
+            tag.putString("tree_draw", DrawJson.write(savedBeforeCopyNumbers));
             for (int layout : List.of(1, 2)) {
                 tag.putInt("tree_layout", layout);
                 var data = WorldSkillData.load(tag);
                 scenario.check(!data.treeSpecializations(), "old layout opted in");
-                scenario.same(original.draw(), data.treeDraw().draw(), "saved draw");
+                scenario.same(savedBeforeCopyNumbers, data.treeDraw().draw(), "saved draw");
                 if (layout == 2) {
                     var reopened = RealTree.generate(catalog, 8472931, data.treeDraw().draw()).graph().orElseThrow();
                     scenario.same(graph.fingerprint(), reopened.fingerprint(), "unchanged tree");
@@ -81,6 +82,15 @@ public final class SpecializationWorldGameTests {
                 TreeLayout.SEEDED, new TreeExtras(extras, extras, true));
     }
 
+    private static TreeDraw withoutCopyNumbers(TreeDraw draw) {
+        return new TreeDraw(draw.classes().stream().map(sector -> {
+            var placements = new HashMap<>(sector.placements());
+            placements.replaceAll((key, placement) -> placement.role() == TreeDraw.Role.MINOR
+                    ? TreeDraw.Placement.minor(placement.theme().orElseThrow()) : placement);
+            return new TreeDraw.ClassDraw(sector.classId(), Map.copyOf(placements), sector.keystones(), sector.legendaries());
+        }).toList(), draw.shortcutClass(), draw.star(), draw.specializations());
+    }
+
     private static Catalog neutral(Catalog catalog) {
         return new Catalog(catalog.classes(), catalog.themes(), catalog.keystones(), catalog.legendaries(), catalog.rules());
     }
@@ -91,7 +101,7 @@ public final class SpecializationWorldGameTests {
             var catalog = RealTree.catalog(scenario.server(), RealTree.NO_MODS);
             var draw = generate(catalog, TreeDraw.EMPTY, true).draw();
             scenario.check(!draw.specializations().isEmpty(), "accepted profile");
-            scenario.check(draw.classes().stream().anyMatch(sector -> sector.placements().values().stream()
+            scenario.check(withoutCopyNumbers(draw).classes().stream().anyMatch(sector -> sector.placements().values().stream()
                     .anyMatch(p -> p.role() == TreeDraw.Role.MINOR && Collections.frequency(sector.placements().values(), p) == 7)),
                     "seven copies persisted");
             var saved = DrawJson.write(draw);

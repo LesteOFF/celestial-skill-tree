@@ -84,7 +84,6 @@ public final class ShortcutsScreen extends Screen {
 
     @Override
     protected void init() {
-        font = EditorFonts.font();
         clearWidgets();
         panelWidth = Math.min(MAX_PANEL_WIDTH, Math.max(MIN_PANEL_WIDTH, width - 2 * EditorGui.EDGE));
         int innerWidth = panelWidth - 2 * PAD;

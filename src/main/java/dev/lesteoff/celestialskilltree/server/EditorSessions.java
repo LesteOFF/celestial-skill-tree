@@ -22,6 +22,7 @@ import dev.lesteoff.celestialskilltree.progression.Reconciler;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.io.ByteArrayOutputStream;
@@ -45,6 +46,7 @@ public final class EditorSessions {
     public static final String STALE = "editor.celestialskilltree.stale";
     public static final String TOO_BIG = "editor.celestialskilltree.too_big";
     public static final String UNREADABLE = "editor.celestialskilltree.unreadable";
+    public static final String BROKEN_FILES = "editor.celestialskilltree.broken_files";
     public static final String RATE_LIMITED = "editor.celestialskilltree.rate_limited";
     public static final String LOCKED = "message.celestialskilltree.editor.locked";
     public static final String MODE_ON = "message.celestialskilltree.editor.mode_on";
@@ -201,7 +203,12 @@ public final class EditorSessions {
                 || files.get().values().stream().anyMatch(text -> text.getBytes(StandardCharsets.UTF_8).length > EditorCodec.MAX_FILE_BYTES)) {
             return refused(message.requestId(), TOO_BIG);
         }
-        EditorDocument document = TreeFolder.currentDocument(player.server).orElseGet(() -> new EditorDocument(Map.of()));
+        Optional<EditorDocument> onDisk = TreeFolder.currentDocument(player.server);
+        if (onDisk.isEmpty() && GeneratedTree.defaultTreeExists()) {
+            return refused(message.requestId(), BROKEN_FILES);
+        }
+        EditorDocument document = onDisk.orElseGet(() -> new EditorDocument(Map.of()));
+        Set<String> classFilesBefore = declaredClassFiles(document);
         for (Map.Entry<String, String> file : files.get().entrySet()) {
             if (file.getValue().isEmpty()) {
                 document.apply(new EditorOperation.RemoveFile(file.getKey()));
@@ -213,17 +220,17 @@ public final class EditorSessions {
             }
             document.apply(new EditorOperation.ReplaceFile(file.getKey(), json.get().getAsJsonObject()));
         }
-        pruneOrphanedClassFiles(document);
+        pruneOrphanedClassFiles(document, classFilesBefore);
         TreeFolder.Result result = TreeFolder.write(player.server, document);
         boolean ok = !result.report().hasErrors();
         if (ok) {
             CelestialSkillTree.LOGGER.info("[skill editor] {} applied {} file(s): {}", player.getGameProfile().getName(), result.written().size(),
                     result.written());
-            result.reload().thenRun(() -> {
-                if (holds(player)) {
-                    sendDocument(player);
+            player.server.tell(new TickTask(player.server.getTickCount(), () -> {
+                if (!holds(player) || !sendDocument(player)) {
+                    SkillService.send(player, new Payloads.EditorClose());
                 }
-            });
+            }));
         }
         return Payloads.EditorResult.of(message.requestId(), ok, lines(result.report().errors()), lines(result.report().warnings()));
     }
@@ -287,6 +294,10 @@ public final class EditorSessions {
         if (document.isPresent()) {
             return sendOpen(player, document.get(), false);
         }
+        if (GeneratedTree.defaultTreeExists()) {
+            SkillService.send(player, refused(Payloads.EditorReload.REQUEST_ID, BROKEN_FILES));
+            return false;
+        }
         return sendOpen(player, TreeFolder.startDocument(player.server, SkillTreeManager.graph().isEmpty(), player.getLanguage()), true);
     }
 
@@ -340,14 +351,24 @@ public final class EditorSessions {
         return List.of();
     }
 
-    private static void pruneOrphanedClassFiles(EditorDocument document) {
-        Optional<JsonObject> tree = document.file(HandTreeJson.TREE_FILE);
-        if (tree.isEmpty()) {
+    private static void pruneOrphanedClassFiles(EditorDocument document, Set<String> classFilesBefore) {
+        if (document.file(HandTreeJson.TREE_FILE).isEmpty()) {
             return;
         }
-        Set<String> expected = new HashSet<>();
-        expected.add(HandTreeJson.NO_CLASS_FILE);
-        JsonElement classesElement = tree.get().get("classes");
+        Set<String> declared = declaredClassFiles(document);
+        List<String> toRemove = new ArrayList<>();
+        document.files().forEach((path, json) -> {
+            boolean undeclared = path.startsWith(HandTreeJson.CLASSES_DIR) && !declared.contains(path);
+            if (undeclared && (classFilesBefore.contains(path) || isEmptyClassFile(json))) {
+                toRemove.add(path);
+            }
+        });
+        toRemove.forEach(path -> document.apply(new EditorOperation.RemoveFile(path)));
+    }
+
+    private static Set<String> declaredClassFiles(EditorDocument document) {
+        Set<String> declared = new HashSet<>();
+        JsonElement classesElement = document.file(HandTreeJson.TREE_FILE).map(tree -> tree.get("classes")).orElse(null);
         if (classesElement != null && classesElement.isJsonArray()) {
             for (JsonElement entry : classesElement.getAsJsonArray()) {
                 if (!entry.isJsonObject()) {
@@ -357,20 +378,12 @@ public final class EditorSessions {
                 if (idElement != null && idElement.isJsonPrimitive() && idElement.getAsJsonPrimitive().isString()) {
                     String id = idElement.getAsString();
                     if (Ids.isValid(id)) {
-                        expected.add(HandTreeJson.classFile(id));
+                        declared.add(HandTreeJson.classFile(id));
                     }
                 }
             }
         }
-        List<String> toRemove = new ArrayList<>();
-        document.files().forEach((path, json) -> {
-            if (path.startsWith(HandTreeJson.CLASSES_DIR)) {
-                if (!expected.contains(path) || (path.equals(HandTreeJson.NO_CLASS_FILE) && isEmptyClassFile(json))) {
-                    toRemove.add(path);
-                }
-            }
-        });
-        toRemove.forEach(path -> document.apply(new EditorOperation.RemoveFile(path)));
+        return declared;
     }
 
     private static boolean isEmptyClassFile(JsonObject json) {

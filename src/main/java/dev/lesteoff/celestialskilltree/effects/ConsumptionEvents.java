@@ -11,6 +11,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.UseAnim;
@@ -34,6 +35,7 @@ import java.util.UUID;
 public final class ConsumptionEvents {
     private static final Map<UUID, Map<MobEffect, Integer>> EFFECTS_BEFORE_MEAL = new HashMap<>();
     private static final Map<ServerPlayer, BlockMeal> BLOCK_BEFORE_BITE = new HashMap<>();
+    private static final int STRONGEST_RESISTANCE_AMPLIFIER = 3;
 
     private ConsumptionEvents() {
     }
@@ -153,9 +155,12 @@ public final class ConsumptionEvents {
     private static void enhanceDrunkEffect(ServerPlayer player, MobEffectInstance drunk, double bonus,
                                            boolean perpetual, int extraLevel) {
         if (perpetual || extraLevel > 0) {
-            int duration = perpetual ? MobEffectInstance.INFINITE_DURATION
+            boolean resistance = drunk.getEffect() == MobEffects.DAMAGE_RESISTANCE;
+            int duration = perpetual && !resistance ? MobEffectInstance.INFINITE_DURATION
                     : (int) Math.max(1, Math.round(drunk.getDuration() * (1.0 + bonus)));
-            player.addEffect(new MobEffectInstance(drunk.getEffect(), duration, drunk.getAmplifier() + extraLevel,
+            int amplifier = drunk.getAmplifier() + extraLevel;
+            player.addEffect(new MobEffectInstance(drunk.getEffect(), duration,
+                    resistance ? Math.min(amplifier, STRONGEST_RESISTANCE_AMPLIFIER) : amplifier,
                     drunk.isAmbient(), drunk.isVisible(), drunk.showIcon()));
             return;
         }

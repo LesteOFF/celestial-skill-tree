@@ -109,7 +109,7 @@ public final class Scenario {
         after(1, next);
     }
 
-    private void after(int ticks, Runnable next) {
+    void after(int ticks, Runnable next) {
         pendingSteps++;
         helper.runAfterDelay(ticks, () -> {
             pendingSteps--;
@@ -145,7 +145,8 @@ public final class Scenario {
         communityBefore.ifPresent(progress -> CommunityTree.setProgress(server(), progress));
         tracked.forEach(Entity::discard);
         level().getEntitiesOfClass(ItemEntity.class, dropArea()).forEach(Entity::discard);
-        players.forEach(server().getPlayerList()::remove);    }
+        players.forEach(server().getPlayerList()::remove);
+    }
 
     MinecraftServer server() {
         return helper.getLevel().getServer();

@@ -6,6 +6,7 @@ import dev.lesteoff.celestialskilltree.graph.Ids;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.attributes.RangedAttribute;
 import net.minecraftforge.event.entity.EntityAttributeModificationEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
@@ -63,6 +64,9 @@ public final class ModAttributes {
     public static final RegistryObject<Attribute> SUBMERGED_MINING_SPEED = backport("submerged_mining_speed", 0.2, 0.0, 20.0);
     public static final RegistryObject<Attribute> SWEEPING_DAMAGE_RATIO = backport("sweeping_damage_ratio", 0.0, 0.0, 1.0);
 
+    private static final List<Attribute> SERVER_ONLY_STATS =
+            List.of(Attributes.ATTACK_DAMAGE, Attributes.ATTACK_KNOCKBACK, Attributes.KNOCKBACK_RESISTANCE);
+
     private ModAttributes() {
     }
 
@@ -91,6 +95,7 @@ public final class ModAttributes {
     public static void register(IEventBus modBus) {
         ATTRIBUTES.register(modBus);
         modBus.addListener(ModAttributes::addToEntities);
+        SERVER_ONLY_STATS.forEach(attribute -> attribute.setSyncable(true));
     }
 
     private static void addToEntities(EntityAttributeModificationEvent event) {

@@ -3,11 +3,8 @@ package dev.lesteoff.celestialskilltree.client.editor;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema.Kind;
-import dev.lesteoff.celestialskilltree.editor.JsonPointer;
 import dev.lesteoff.celestialskilltree.editor.ReadableIds;
-import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
-import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -50,15 +47,9 @@ final class Labels {
         if (HandTreeAssembler.NO_CLASS.equals(classId)) {
             return EditorGui.text("no_class").getString();
         }
-        Optional<String> fromTree = HandTreeOperations.tree(document)
+        return HandTreeOperations.tree(document)
                 .flatMap(tree -> tree.classes().stream().filter(c -> c.id().equals(classId)).findFirst())
-                .map(HandTree.HandClass::name);
-        if (fromTree.isPresent()) {
-            return EditorGui.readable(fromTree.get()).getString();
-        }
-        return HandTreeOperations.locateClass(document.files(), classId)
-                .flatMap(loc -> document.file(loc.path()).flatMap(file -> JsonPointer.string(file, "/classes/" + loc.index() + "/name")))
-                .map(name -> EditorGui.readable(name).getString())
+                .map(handClass -> EditorGui.readable(handClass.name()).getString())
                 .orElseGet(() -> ReadableIds.of(classId));
     }
 

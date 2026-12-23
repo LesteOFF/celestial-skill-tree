@@ -108,6 +108,10 @@ public final class CatalogEntryParser {
         List<NotableDefinition> notables = new ArrayList<>();
         Set<String> seen = new HashSet<>();
         for (int i = 0; i < array.size(); i++) {
+            if (!array.get(i).isJsonObject()) {
+                theme.error("notables[" + i + "]", "must be an object");
+                continue;
+            }
             JsonFields notable = theme.child(array.get(i).getAsJsonObject(), "notables[" + i + "].");
             String notableId = notableId(notable, themeId, seen);
             SkillTemplate skill = skill(notable, notable.text("name"), themeIcon);

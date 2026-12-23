@@ -1,5 +1,6 @@
 {
   "class": "celestialskilltree:duelist",
+  "requires_mod": "bettercombat",
   "name": "skill.celestialskilltree.legendary.duelist.final_flourish.name",
   "icon": "celestialskilltree:textures/skill_icons/legendary_duelist_final_flourish.png",
   "frame": "legendary_duelist_final_flourish",

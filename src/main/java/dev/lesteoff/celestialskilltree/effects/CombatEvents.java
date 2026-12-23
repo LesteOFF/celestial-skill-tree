@@ -76,16 +76,13 @@ public final class CombatEvents {
         if (SkillEffect.isTagScope(scope)) {
             return source.is(ModTags.damageTag(SkillEffect.tagOf(scope)));
         }
-        if (dealt && !weapon(source, player)) {
-            return false;
-        }
         boolean byProjectile = byProjectile(source);
         return switch (scope) {
             case "melee" -> dealt ? melee(source, player) : source.getDirectEntity() instanceof LivingEntity && !byProjectile;
             case "projectile" -> dealt ? projectile(source, player) : byProjectile;
-            case "magic" -> source.is(ModTags.MAGIC);
+            case "magic" -> source.is(ModTags.MAGIC) || dealt && source.is(ModTags.SPELL_DAMAGE);
             case "fire" -> source.is(DamageTypeTags.IS_FIRE);
-            default -> true;
+            default -> !dealt || weapon(source, player);
         };
     }
 

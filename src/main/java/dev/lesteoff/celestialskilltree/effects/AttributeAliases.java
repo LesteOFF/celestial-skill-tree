@@ -7,6 +7,7 @@ import net.minecraftforge.fml.ModList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -14,6 +15,8 @@ public final class AttributeAliases {
     public static final String APOTHIC_ATTRIBUTES = "attributeslib";
     public static final String L2_DAMAGE_TRACKER = "l2damagetracker";
     public static final String PUFFISH_ATTRIBUTES = "puffish_attributes";
+    private static final Set<String> ROLLED_BY_THE_TREE = Set.of("celestialskilltree:crit_chance", "celestialskilltree:crit_damage",
+            "celestialskilltree:dodge_chance");
     private static final double FRACTION_BASE = 0;
     private static final double MULTIPLIER_BASE = 1;
     private static final double L2_CRIT_DAMAGE_BASE = 0.5;
@@ -61,6 +64,9 @@ public final class AttributeAliases {
     }
 
     public static Optional<Alias> active(String attribute) {
+        if (ROLLED_BY_THE_TREE.contains(attribute) && !ServerConfig.REDIRECT_CRIT_AND_DODGE.get()) {
+            return Optional.empty();
+        }
         return of(attribute, AttributeAliases::isEnabled);
     }
 

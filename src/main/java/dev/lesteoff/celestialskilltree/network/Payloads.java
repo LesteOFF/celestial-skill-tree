@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.editor.EditorCodec;
 import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.CommunityParser;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
+import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
@@ -317,6 +318,8 @@ public final class Payloads {
     }
 
     public record EditorReload() {
+        public static final UUID REQUEST_ID = new UUID(0, 0);
+
         public void encode(FriendlyByteBuf buf) {
         }
 
@@ -442,6 +445,7 @@ public final class Payloads {
     public record Community(List<StarProgress> stars, List<Patron> ranking, int ownRank, long ownTotal, long anonymousXp,
                             int patronCount) {
         public static final int MAX_RANKING = 256;
+        public static final int SHORT_RANKING = 5;
         public static final Community NONE = new Community(List.of(), List.of(), 0, 0, 0, 0);
 
         public Optional<StarProgress> progress(String starId) {
@@ -628,6 +632,16 @@ public final class Payloads {
 
         public static TreeViewing decode(FriendlyByteBuf buf) {
             return new TreeViewing(buf.readBoolean(), buf.readUtf(MAX_SECTOR_KEY_LENGTH));
+        }
+    }
+
+    public record CommunityViewing(boolean open) {
+        public void encode(FriendlyByteBuf buf) {
+            buf.writeBoolean(open);
+        }
+
+        public static CommunityViewing decode(FriendlyByteBuf buf) {
+            return new CommunityViewing(buf.readBoolean());
         }
     }
 

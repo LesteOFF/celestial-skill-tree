@@ -22,7 +22,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
-import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.Event;
@@ -166,7 +166,7 @@ public final class LegendaryMageGameTests {
     public static void manaShield(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
-            Zombie attacker = scenario.mob(EntityType.ZOMBIE);
+            Wolf attacker = scenario.mob(EntityType.WOLF);
 
             scenario.afterSpawnProtection(() -> {
                 equipLegendary(scenario, player, "celestialskilltree:mage/mana_shield");

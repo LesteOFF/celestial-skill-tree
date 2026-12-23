@@ -50,7 +50,7 @@ public record CatalogSources(Map<String, JsonElement> classes, Map<String, JsonE
     }
 
     private static JsonElement withAvailableNotables(JsonElement theme, Predicate<String> isModLoaded) {
-        if (!theme.isJsonObject() || !theme.getAsJsonObject().has(NOTABLES)) {
+        if (!theme.isJsonObject() || !theme.getAsJsonObject().has(NOTABLES) || !theme.getAsJsonObject().get(NOTABLES).isJsonArray()) {
             return theme;
         }
         JsonObject copy = theme.getAsJsonObject().deepCopy();

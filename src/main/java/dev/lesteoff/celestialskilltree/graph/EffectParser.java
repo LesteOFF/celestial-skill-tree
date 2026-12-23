@@ -55,6 +55,10 @@ public final class EffectParser {
         }
         List<SkillEffect> effects = new ArrayList<>();
         for (int i = 0; i < array.get().size(); i++) {
+            if (!array.get().get(i).isJsonObject()) {
+                owner.error("effects[" + i + "]", "must be an object");
+                continue;
+            }
             JsonFields effect = owner.child(array.get().get(i).getAsJsonObject(), "effects[" + i + "].");
             parse(effect).ifPresent(effects::add);
         }
@@ -226,15 +230,17 @@ public final class EffectParser {
             condition.error("type", "unknown condition '" + type + "'");
             return Optional.empty();
         }
-        Map<String, Object> parameters = parameters(json);
+        Map<String, Object> parameters = parameters(condition);
         requireValidParameters(condition, type, parameters);
         return Optional.of(new Condition(type, Collections.unmodifiableMap(parameters)));
     }
 
-    private static Map<String, Object> parameters(JsonObject condition) {
+    private static Map<String, Object> parameters(JsonFields condition) {
         Map<String, Object> parameters = new TreeMap<>();
-        for (Map.Entry<String, JsonElement> entry : condition.entrySet()) {
-            if (!entry.getKey().equals("type")) {
+        for (Map.Entry<String, JsonElement> entry : condition.json().entrySet()) {
+            if (!entry.getValue().isJsonPrimitive()) {
+                condition.error(entry.getKey(), "must be a text or a number");
+            } else if (!entry.getKey().equals("type")) {
                 JsonPrimitive value = entry.getValue().getAsJsonPrimitive();
                 parameters.put(entry.getKey(), value.isNumber() ? (Object) value.getAsDouble() : value.getAsString());
             }

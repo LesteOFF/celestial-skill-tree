@@ -81,7 +81,7 @@ final class ClassList {
             return Optional.empty();
         }
         int index = firstRow + (int) Math.floor((mouseY - TOP - PAD) / ROW_HEIGHT);
-        boolean shown = mouseY >= TOP + PAD && index >= firstRow && index < firstRow + visibleRows;
+        boolean shown = mouseY >= TOP + PAD && index >= firstRow && index < Math.min(rows.size(), firstRow + visibleRows);
         return shown ? Optional.of(rows.get(index)) : Optional.empty();
     }
 

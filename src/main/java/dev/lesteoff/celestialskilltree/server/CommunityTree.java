@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.TickEvent;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +30,8 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class CommunityTree {
     private static final String PATRON_MARK = "✦ ";
+    private static final int TICKS_BETWEEN_SYNCS = 20;
+    private static boolean progressUnsent;
 
     private CommunityTree() {
     }
@@ -110,14 +113,25 @@ public final class CommunityTree {
         Set<String> litNow = CommunityProgress.lit(stars(), progress);
         stars().stream().filter(star -> litNow.contains(star.id()) && !litBefore.contains(star.id()))
                 .forEach(star -> announce(server, star));
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (litNow.equals(litBefore)) {
-                SkillService.send(player, new Payloads.CommunityProgressSync(SkillService.community(player)));
-            } else {
+        progressUnsent = true;
+        if (!litNow.equals(litBefore)) {
+            server.getPlayerList().getPlayers().forEach(player -> {
                 EffectEngine.refresh(player);
                 SkillService.sendState(player);
-            }
+            });
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(TickEvent.ServerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END && progressUnsent && event.getServer().getTickCount() % TICKS_BETWEEN_SYNCS == 0) {
+            progressUnsent = false;
+            event.getServer().getPlayerList().getPlayers().stream().filter(TreeViewers::watchesCommunity).forEach(CommunityTree::sendProgress);
+        }
+    }
+
+    static void sendProgress(ServerPlayer player) {
+        SkillService.send(player, new Payloads.CommunityProgressSync(SkillService.community(player)));
     }
 
     private static void announce(MinecraftServer server, CommunityTier star) {

@@ -7,16 +7,16 @@ at the center of the tree. We also redrew the icons on the tree and community sc
 
 ### Highlights
 
-- In one world, Farmer might specialize in cooking and put a notable like Kitchen Lore within reach early on.
-  In another, you might find more fishing skills along the way. Hover over a sector's starting node to see
-  its specialization, if it has one. The matching skills light up while you hover.
+- Sectors can have a specialization. Farmer might specialize in cooking in one world, with a notable like Kitchen Lore
+  within reach early on, and have more fishing skills along the way in another. Hover over a sector's starting node to
+  see its specialization, if it has one, and the matching skills light up.
 - Everyone in the same world sees the same specializations. You can still follow other paths, and each skill
   gives the same bonus as before.
 - There are 48 legendary skills, 6 per sector. Your world's seed picks one for each sector and puts it at the outer tip
   of that sector. A legendary costs 5 points and does something no other skill does. It links to every keystone in its
   sector and unlocks once you own them all. Where two keystones exclude each other, owning either one is enough.
-- Some worlds get lucky. About 1 in 10 draws a second legendary for one sector, and about 1 in 400 draws a third. About
-  1 world in 100 also moves a sector's most expensive keystone into its first ring.
+- About 1 world in 10 draws a second legendary for one sector, and about 1 in 400 draws a third. About 1 in 100 also
+  moves a sector's most expensive keystone into its first ring.
 - The Star of World is a node at the center of the tree that everyone in the world sees. It starts with a few small
   random bonuses, given as percentages, and unlocks once you own legendaries in 2 sectors (fewer if the tree has fewer
   legendaries). From then on, each keystone you buy makes the star copy a small share of what that keystone's sector
@@ -38,6 +38,7 @@ at the center of the tree. We also redrew the icons on the tree and community sc
 - The server config also has `[star_of_world]`, with `enabled`, `sectorShare` (how much each keystone copies, default
   `0.025`), `blockedAttributes` (attributes the star never draws, default `attributeslib:creative_flight`) and `serverName`.
 - Mage legendaries need Iron's Spells 'n Spellbooks or Ars Nouveau, like the rest of the Mage sector.
+- Final Flourish, a Duelist legendary, needs Better Combat because it reacts to that mod's combos.
 - With AppleSkin installed, the food tooltip includes the extra hunger and saturation from Master Chef.
 
 ### Changes
@@ -61,6 +62,17 @@ at the center of the tree. We also redrew the icons on the tree and community sc
 - Removed 15 unused textures, `textures/gui/sprites/hud/icon/editor_*.png`. The editor looks the same. A custom tree
   that uses one of them as a skill icon needs a different path, and a resource pack that replaces them can drop those
   files.
+- With Apothic Attributes, critical and dodge skills now use this mod's own stats, so the skills that react to a critical
+  hit or a dodge work. Set `redirectCritAndDodge` to `true` in the server config to go back to Apothic's stats.
+- The community screen updates at most once per second while people donate, and only for players who have it open.
+- The help panel and the birth sign screen do less work on every frame.
+- In the tree editor:
+  - Apply installs the new tree right away instead of reloading every data pack on the server. If you also edited
+    data pack files, run `/reload` to load them.
+  - Large trees respond faster while you type, drag skills or have errors in the report.
+  - Holding an arrow key to move skills counts as one step for Ctrl+Z, and the editor remembers the last 200 steps.
+  - "Add image" opens the same icon picker as skills, with search and tabs.
+  - Texts use Minecraft's own font, so they follow the font of your resource pack.
 
 ### Fixed
 
@@ -71,6 +83,51 @@ at the center of the tree. We also redrew the icons on the tree and community sc
   got no heavy weapon bonus, even with Better Combat installed. Twinblades and spears, which counted as heavy with Better
   Combat, now count as light, the same as on 1.70.
 - 16 unique Simply Swords weapons, such as Thunderbrand and Ribboncleaver, now count as heavy as well as light.
+- Health above 20 now stays when you leave the world and come back.
+- Regeneration from a skill with a condition, such as sneaking, now heals while the condition holds.
+- The lightning from Scylla's Storm deals its full damage on top of the hit that called it.
+- Skills that raise magic damage, such as Starborn, had no effect on it. Now they do.
+- Blood for Mana gives back the mana it charges health for (Iron's Spells 'n Spellbooks).
+- Turtle Master with Double Dose or Perpetual Brew made you immune to damage. Resistance from potions now stops at
+  level IV and always runs out.
+- When two skills can save you from the same fatal blow, only one is spent.
+- Teleporting behind an attacker needs solid ground without lava within 8 blocks. Otherwise the skill waits and does not
+  go on cooldown.
+- Bursts, pulls and Ricochet leave peaceful animals and golems alone, unless they are fighting you.
+- Shift-clicking cooked food with a full inventory drew its stars again.
+- Dead players could buy skill points and use boons.
+- A Fallen Star lost in the void comes back to you when you respawn.
+- Breaking a Stellar Condenser or Community Basin keeps the experience inside the item, and its tooltip shows how much.
+- When you donate to the community, choosing another star cancels a pending "Donate all". A star that somebody completes
+  stays selected, so your XP does not go to another one.
+- Attack damage and knockback resistance on the Stats panel show your real values.
+- The tree screen crashed if the tree changed while it was asking about dependent skills, or if you hovered an empty
+  sector list.
+- The Brazilian Portuguese texts say "setor" everywhere, like the English ones say "sector".
+- Installing a mod that adds a sector, such as a magic mod, took most builds apart. Builds now stay, and only skills whose
+  place in the tree is gone are refunded.
+- The server crashed when a machine or fake player used a Star Fragment or another redeemable item. The item now stays
+  unused.
+- The server did not start with `rings` set to 1, 2 or 3. Those values now count as 4, the smallest tree.
+- A mistake in a hand-made tree or a theme's `notables` stopped the world from loading. It is now reported with the file
+  name.
+- A birth sign or community star with an ID longer than 64 characters disconnected players. It is now reported when the
+  data pack loads.
+- In the tree editor:
+  - Apply keeps class files you wrote by hand, such as `classes/extra.json`.
+  - The editor stays locked until the server finishes applying, however long that takes, so later edits are not lost.
+    Esc still closes the screen while you wait.
+  - Unapplied changes are saved every minute and when you leave, and come back the next time you open the editor.
+  - When a tree file on disk has a mistake, Reload and Apply tell you to fix it and leave the file alone.
+  - Skills added by KubeJS or another mod's code lost their effects when you opened the tree in the editor.
+  - One wrong value could freeze the map, and a new skill could replace an existing one.
+  - Pressing Enter after removing an effect crashed the game or removed the next effect.
+  - Cancel and Esc close the first screen.
+  - After you rename a skill, the next field shows what you type.
+  - A curve is saved when you let go of its handle. Clicking elsewhere used to lose it.
+  - Unmarking a skill you own gives its points back.
+  - Deleting a skill also deletes its mirrors and the requirements that pointed to it, in one undo step.
+  - Pasted skills require and exclude each other, not the skills they were copied from.
 
 ## [2.1.7]
 

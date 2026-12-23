@@ -58,7 +58,7 @@ public final class EditorNetworkGameTests {
         return sent(player, Payloads.EditorOpen::decode).stream().anyMatch(Payloads.EditorOpen::unsaved);
     }
 
-    private static <M> List<M> sent(ServerPlayer player, Function<FriendlyByteBuf, M> decoder) {
+    static <M> List<M> sent(ServerPlayer player, Function<FriendlyByteBuf, M> decoder) {
         if (!(player.connection.connection.channel() instanceof EmbeddedChannel channel)) {
             return List.of();
         }

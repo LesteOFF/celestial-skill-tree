@@ -90,7 +90,14 @@ public final class JsonFields {
     }
 
     public int integer(String key, int fallback) {
-        return json.has(key) ? json.get(key).getAsInt() : fallback;
+        if (!json.has(key)) {
+            return fallback;
+        }
+        if (!json.get(key).isJsonPrimitive() || !json.getAsJsonPrimitive(key).isNumber()) {
+            error(key, "must be a number");
+            return fallback;
+        }
+        return json.get(key).getAsInt();
     }
 
     public int integerWithin(String key, int fallback, int min, int max) {
@@ -102,19 +109,26 @@ public final class JsonFields {
     }
 
     public boolean flag(String key) {
-        return json.has(key) && json.get(key).getAsBoolean();
+        return flag(key, false);
     }
 
     public boolean flag(String key, boolean fallback) {
-        return json.has(key) ? json.get(key).getAsBoolean() : fallback;
+        return isPrimitive(key) ? json.get(key).getAsBoolean() : fallback;
     }
 
     public String rawText(String key, String fallback) {
-        return json.has(key) ? json.get(key).getAsString() : fallback;
+        return isPrimitive(key) ? json.get(key).getAsString() : fallback;
     }
 
     public Optional<String> optionalRawText(String key) {
-        return json.has(key) ? Optional.of(json.get(key).getAsString()) : Optional.empty();
+        return Optional.ofNullable(rawText(key, null));
+    }
+
+    private boolean isPrimitive(String key) {
+        if (json.has(key) && !json.get(key).isJsonPrimitive()) {
+            error(key, "must be a single value");
+        }
+        return json.has(key) && json.get(key).isJsonPrimitive();
     }
 
     public Optional<JsonArray> array(String key) {

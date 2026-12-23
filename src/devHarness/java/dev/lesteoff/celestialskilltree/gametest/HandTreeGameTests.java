@@ -4,7 +4,9 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.McKnownIds;
 import dev.lesteoff.celestialskilltree.editor.TreeFolder;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
@@ -18,6 +20,8 @@ import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
@@ -30,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
 
 @PrefixGameTestTemplate(false)
 public final class HandTreeGameTests {
@@ -278,6 +283,21 @@ public final class HandTreeGameTests {
             Map<String, String> expectedLinks = connectionPairs(current.connections());
             Map<String, String> actualLinks = connectionPairs(assembled.connections());
             scenario.same(expectedLinks, actualLinks, "connection pairs and styles match");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void theEditorKnowsSkillsAddedByOtherMods(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            JsonObject theme = JsonParser.parseString("{'class':'celestialskilltree:duelist','minor':{'effects':[]}}").getAsJsonObject();
+            Consumer<SkillEvents.CatalogLoading> addTheme = event -> event.getCatalog().addTheme("celestialtest:duelist/from_code", theme);
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, SkillEvents.CatalogLoading.class, addTheme);
+            try {
+                Map<String, JsonObject> files = TreeFolder.catalogFiles(scenario.server().getResourceManager());
+                scenario.same(theme, files.get("celestialtest/skill_themes/duelist/from_code.json"), "theme added through the API");
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(addTheme);
+            }
         });
     }
 

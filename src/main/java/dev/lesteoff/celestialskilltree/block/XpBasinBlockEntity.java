@@ -11,6 +11,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -123,6 +124,20 @@ public final class XpBasinBlockEntity extends BlockEntity {
                 : Component.translatable("message.celestialskilltree.stellar_condenser.status", absorbedMb / perPoint,
                 ServerConfig.CONDENSER_XP_PER_FRAGMENT.get(), tank.getFluidAmount() / perPoint);
         player.displayClientMessage(status, true);
+    }
+
+    void storeExperienceIn(ItemStack stack) {
+        long storedMb = tank.getFluidAmount() + absorbedMb;
+        if (storedMb > 0) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong(ABSORBED_KEY, storedMb);
+            BlockItem.setBlockEntityData(stack, getType(), tag);
+        }
+    }
+
+    static long experienceIn(ItemStack stack) {
+        CompoundTag stored = BlockItem.getBlockEntityData(stack);
+        return stored == null ? 0 : stored.getLong(ABSORBED_KEY) / Math.max(1, ServerConfig.LIQUID_XP_MB_PER_POINT.get());
     }
 
     void dropContents() {
