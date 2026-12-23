@@ -2,18 +2,23 @@ package dev.lesteoff.celestialskilltree.client;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
+import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.Reflection;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
+import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
 import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.qa.LegendaryDemo;
+import dev.lesteoff.celestialskilltree.server.TreeViewers;
+import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.Registries;
@@ -37,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -52,10 +58,13 @@ final class InWorldQa {
     private static final String COLONIST_HUB = COLONIST + "/hub";
     private static final int WINDOW_WIDTH = 1280;
     private static final int WINDOW_HEIGHT = 720;
+    private static final String DRAFT_NAME = "Kept change";
     private static final int WORLD_LOAD_TICKS = 2400;
+    private static final int CLIPBOARD_TICKS = 10;
     private static final int SERVER_ANSWER_TICKS = 400;
     private static final int COMMAND_TICKS = 200;
     private static final int SETTLE_TICKS = 10;
+    private static final int SLOW_SERVER_TICKS = 340;
     private static final int RETRY_TICKS = 40;
     private static final int SKY_FADE_TICKS = 140;
     private static final int STAR_FLIGHT_TICKS = 45;
@@ -280,12 +289,93 @@ final class InWorldQa {
         }
     }
 
+    private void addCommunityViewingSteps() {
+        script.step("open the community screen", () -> minecraft().setScreen(new CommunityScreen(null)), InWorldQa::serverSeesTheCommunityOpen,
+                SERVER_ANSWER_TICKS);
+        addDonationTargetSteps();
+        script.step("close the community screen", () -> minecraft().setScreen(null), () -> !serverSeesTheCommunityOpen(), SERVER_ANSWER_TICKS);
+        script.then("check the community messages", () -> script.expect("the server knows when the community screen opens and closes", true));
+    }
+
+    private void addDonationTargetSteps() {
+        AtomicReference<Payloads.WorldRules> rules = new AtomicReference<>();
+        AtomicReference<String> chosen = new AtomicReference<>("");
+        script.step("wait for a donation target", () -> { }, () -> !TreeScreenQa.selectedStar(community()).isEmpty(), SERVER_ANSWER_TICKS);
+        script.then("switch the donation target", () -> {
+            rules.set(ClientSkillState.worldRules());
+            chosen.set(TreeScreenQa.selectedStar(community()));
+            String other = rules.get().community().stars().stream().map(Payloads.StarProgress::id)
+                    .filter(id -> !id.equals(chosen.get())).findFirst().orElseThrow();
+            script.expect("choosing another star cancels donate all", TreeScreenQa.switchingStarDisarmsDonateAll(community(), other));
+        });
+        script.step("somebody else completes the star", () -> ClientSkillState.loadFixtureRules(completing(rules.get(), chosen.get())),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
+        script.then("the donation target stays", () -> {
+            script.expect("a completed star stays selected", TreeScreenQa.selectedStar(community()).equals(chosen.get()));
+            ClientSkillState.loadFixtureRules(rules.get());
+        });
+    }
+
+    private static CommunityScreen community() {
+        return (CommunityScreen) minecraft().screen;
+    }
+
+    private static Payloads.WorldRules completing(Payloads.WorldRules rules, String starId) {
+        Payloads.Community community = rules.community();
+        List<Payloads.StarProgress> stars = community.stars().stream().map(star -> star.id().equals(starId)
+                ? new Payloads.StarProgress(starId, Integer.MAX_VALUE, CommunityProgress.StarStatus.LIT, star.patrons()) : star).toList();
+        return new Payloads.WorldRules(rules.skyEvent(), rules.communityTiers(), new Payloads.Community(stars, community.ranking(),
+                community.ownRank(), community.ownTotal(), community.anonymousXp(), community.patronCount()), rules.signs(), rules.star());
+    }
+
+    private static boolean serverSeesTheCommunityOpen() {
+        return minecraft().getSingleplayerServer().getPlayerList().getPlayers().stream().anyMatch(TreeViewers::watchesCommunity);
+    }
+
+    private void addTreeScreenSteps() {
+        script.step("hold a sword", () -> command("item replace entity @s weapon.mainhand with minecraft:netherite_sword"),
+                () -> player().getAttributeValue(Attributes.ATTACK_DAMAGE) > 1, SERVER_ANSWER_TICKS);
+        script.then("check the attack damage", () -> script.expect("the client knows the real attack damage",
+                player().getAttributeValue(Attributes.ATTACK_DAMAGE) >= 8));
+        script.step("open the tree after using the keyboard", () -> {
+            minecraft().setLastInputType(InputType.KEYBOARD_TAB);
+            minecraft().setScreen(new SkillTreeScreen());
+        }, () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
+        script.then("check the search focus", () -> script.expect("the search does not take the keyboard",
+                !TreeScreenQa.searchHasFocus((SkillTreeScreen) minecraft().screen)));
+        show("stats_with_sword", () -> TreeScreenQa.showStats((SkillTreeScreen) minecraft().screen));
+        script.then("put the sword away", () -> {
+            minecraft().setScreen(null);
+            command("item replace entity @s weapon.mainhand with minecraft:air");
+        });
+        useLanguage("pt_br");
+        script.step("open the tree in Portuguese", () -> minecraft().setScreen(new SkillTreeScreen()),
+                () -> script.ticks() >= SETTLE_TICKS, 2 * SETTLE_TICKS);
+        show("tree_sectors_pt_br", () -> TreeScreenQa.openClassList((SkillTreeScreen) minecraft().screen));
+        script.then("close the tree", () -> minecraft().setScreen(null));
+        useLanguage("en_us");
+    }
+
+    private void useLanguage(String language) {
+        AtomicReference<CompletableFuture<Void>> reload = new AtomicReference<>();
+        script.step("switch to " + language, () -> {
+            minecraft().getLanguageManager().setSelected(language);
+            minecraft().options.languageCode = language;
+            reload.set(minecraft().reloadResourcePacks());
+        }, () -> reload.get().isDone() && minecraft().getOverlay() == null, WORLD_LOAD_TICKS);
+    }
+
     private void addEditorSteps() {
+        addTreeScreenSteps();
+        addCommunityViewingSteps();
         String[] notable = new String[1];
         Vec2[] moved = new Vec2[1];
         AtomicReference<Optional<String>> conditional = new AtomicReference<>(Optional.empty());
         script.step("open start choice", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
         show("editor_start_choice", () -> { });
+        script.step("cancel the start choice", EditorQa::cancelStartChoice, () -> script.ticks() >= RETRY_TICKS, 2 * RETRY_TICKS);
+        script.then("check the start choice stays closed", () -> script.expect("cancelling closes the start choice", minecraft().screen == null));
+        script.step("open start choice again", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
         script.step("start from the current tree", EditorQa::chooseFromCurrent, EditorQa::isOpen, WORLD_LOAD_TICKS);
         script.then("pick a notable", () -> notable[0] = EditorQa.notable());
         show("editor_tour", () -> script.expect("the first-use tour shows", EditorQa.showTour()));
@@ -305,8 +395,10 @@ final class InWorldQa {
         script.then("close the add effect menu", EditorQa::closeMenus);
         script.then("check node panel shows kind and class",
                 () -> script.expect("node panel shows kind and class", EditorQa.nodePanelShowsKindAndClass()));
+        script.then("copy node id", () -> EditorQa.copyId(notable[0]));
+        script.pause("let other programs read the clipboard", CLIPBOARD_TICKS);
         script.then("check copying node id",
-                () -> script.expect("copying a node id puts it on the clipboard", EditorQa.copyIdMatches(notable[0])));
+                () -> script.expect("copying a node id puts it on the clipboard", EditorQa.isOnTheClipboard(notable[0])));
         script.step("open shortcuts", EditorQa::openShortcuts, EditorQa::isShortcutsOpen, COMMAND_TICKS);
         show("editor_shortcuts", () -> { });
         script.step("close shortcuts", EditorQa::closeShortcuts, EditorQa::isOpen, COMMAND_TICKS);
@@ -345,9 +437,18 @@ final class InWorldQa {
         show("editor_shapes_sizes", () -> EditorQa.applyShapesAndSizesPreview(notable[0]));
         script.then("undo shapes and sizes", EditorQa::undoAll);
         show("editor_curve", () -> EditorQa.applyCurvePreview(notable[0]));
+        script.then("drag a curve handle and click away", () -> script.expect("the curve stays after clicking away", EditorQa.curveSurvivesClickingAway()));
+        show("editor_curve_kept", () -> { });
         script.then("undo curve", EditorQa::undoAll);
         show("editor_hidden_link", () -> EditorQa.applyHiddenLinkPreview(notable[0]));
         script.then("undo hidden link", EditorQa::undoAll);
+        show("editor_image_picker", () -> script.expect("adding an image opens the icon picker", EditorQa.openImagePicker(notable[0])));
+        script.then("pick the image", () -> script.expect("the picked icon becomes an image", EditorQa.pickTheFirstImage()));
+        script.then("undo the picked image", EditorQa::undoAll);
+        script.then("require another skill", () -> EditorQa.requireAnotherSkill(notable[0]));
+        show("editor_requirement", EditorQa::scrollThePanelToTheEnd);
+        show("editor_requirement_renamed", () -> EditorQa.renameTheRequiredSkill(notable[0]));
+        script.then("undo the requirement", EditorQa::undoAll);
         show("editor_images", () -> EditorQa.applyImagesPreview(notable[0]));
         script.then("check images preview", () -> script.expect("images preview shows image and text", EditorQa.imagesPreviewPresent()));
         script.then("undo images preview", EditorQa::undoAll);
@@ -359,11 +460,37 @@ final class InWorldQa {
             script.expect("arrow key moves selection by 1", EditorQa.arrowsMoveSelection());
         });
         script.then("undo the arrow nudge", EditorQa::undoAll);
+        show("editor_rename_then_describe", () -> EditorQa.renameThenClickTheDescription(notable[0]));
+        script.then("type in the description", () -> script.expect("typing after a rename shows up in the description",
+                EditorQa.typingReachesTheDescription(notable[0])));
+        script.then("undo the rename", EditorQa::undoAll);
+        show("editor_removed_effect", () -> script.expect("the effect has a remove button", EditorQa.removeTheOnlyEffectWithAClick()));
+        script.then("press Enter after removing", () -> script.expect("Enter after removing an effect does nothing", EditorQa.enterIsHarmless()));
+        script.then("undo the removed effect", EditorQa::undoAll);
+        show("editor_wrong_size", () -> EditorQa.writeAWrongSize(notable[0]));
+        script.then("check the wrong size", () -> script.expect("the skill with a wrong size is still on the map and reported",
+                EditorQa.currentGraph().contains(notable[0]) && EditorQa.reportHasErrors()));
+        script.then("undo the wrong size", EditorQa::undoAll);
+        script.then("make a change to keep", () -> EditorQa.rename(notable[0], DRAFT_NAME));
+        script.step("leave edit mode with changes", () -> command(CelestialSkillTree.MODID + " editor"),
+                () -> !EditorQa.isEditing() && minecraft().screen == null, COMMAND_TICKS);
+        script.step("ask for the editor again", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
+        script.step("open the draft", EditorQa::chooseFromCurrent, EditorQa::isOpen, WORLD_LOAD_TICKS);
+        show("editor_draft_restored", () -> EditorQa.select(notable[0]));
+        script.then("check the draft", () -> script.expect("the unapplied change is back", EditorQa.isNamed(notable[0], DRAFT_NAME)));
         show("editor_moved_preview", () -> moved[0] = EditorQa.dragInPreview(notable[0]));
         script.then("check the preview moved", () -> script.expect("the preview moves the node before Apply",
                 EditorQa.previewShows(notable[0], moved[0])));
+        int[] contents = new int[1];
+        script.step("apply on a server that takes long", () -> contents[0] = EditorQa.sendToASilentServer(),
+                () -> script.ticks() >= SLOW_SERVER_TICKS, 2 * SLOW_SERVER_TICKS);
+        script.then("check the lock", () -> script.expect("the editor stays locked while a slow server applies",
+                EditorQa.staysLockedAt(contents[0], notable[0])));
+        script.then("the slow server refuses", () -> script.expect("the edits are still there after the answer",
+                EditorQa.refusalKeepsTheEdits(contents[0])));
         script.step("apply the moved notable", EditorQa::apply,
                 () -> EditorQa.treeShows(notable[0], moved[0]) && EditorQa.clean(), WORLD_LOAD_TICKS);
+        script.then("check the editor is unlocked", () -> script.expect("the editor unlocks after the reload", !EditorQa.isWaitingForTheServer()));
         show("editor_after_apply", () -> EditorQa.select(notable[0]));
         script.then("check the moved notable", () -> script.expect("the notable stays where it was dropped after the reload",
                 EditorQa.treeShows(notable[0], moved[0])));

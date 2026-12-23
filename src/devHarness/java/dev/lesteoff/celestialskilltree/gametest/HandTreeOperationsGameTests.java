@@ -2,6 +2,8 @@ package dev.lesteoff.celestialskilltree.gametest;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
@@ -19,6 +21,7 @@ import net.minecraftforge.gametest.PrefixGameTestTemplate;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @PrefixGameTestTemplate(false)
 public final class HandTreeOperationsGameTests {
@@ -102,6 +105,33 @@ public final class HandTreeOperationsGameTests {
             scenario.same(2L, (long) afterRedo.classes().size(), "redo restored class");
             scenario.same(2L, (long) afterRedo.nodes().size(), "redo restored node");
             scenario.same(1L, (long) afterRedo.links().size(), "redo restored link");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void removingASkillRemovesItsMirrorsAndRequirements(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            EditorDocument document = EditorDocument.unsaved(HandTreeJson.files(HandTreeConversion.fromScratch()));
+            Map<String, JsonObject> before = document.files();
+            Optional<String> newClass = Optional.of("celestialskilltree:new_class");
+            for (String id : List.of("gone", "kept", "mirror", "needs_both", "needs_one")) {
+                document.apply(new EditorOperation.AddNode(node("t:" + id, "minor", newClass, new Vec2(32.0, 0.0))));
+            }
+            document.apply(new EditorOperation.SetNodeField("t:mirror", "mirror_of", new JsonPrimitive("t:gone")));
+            document.apply(new EditorOperation.SetNodeField("t:needs_both", "requires", JsonParser.parseString("{'all_of':['t:gone','t:kept']}")));
+            document.apply(new EditorOperation.SetNodeField("t:needs_one", "requires", JsonParser.parseString("{'any_of':['t:gone']}")));
+            Map<String, JsonObject> full = document.files();
+
+            document.apply(new EditorOperation.RemoveNode("t:gone"));
+
+            Map<String, HandTree.HandNode> left = HandTreeOperations.tree(document).orElseThrow().nodes().stream()
+                    .collect(Collectors.toMap(HandTree.HandNode::id, node -> node));
+            scenario.check(!left.containsKey("t:gone") && !left.containsKey("t:mirror"), "the skill and its mirror are gone: " + left.keySet());
+            scenario.same("{\"all_of\":[\"t:kept\"]}", left.get("t:needs_both").requires().toString(), "the other requirement stays");
+            scenario.check(left.get("t:needs_one").requires().size() == 0, "an empty requirement is dropped");
+            document.undo();
+            scenario.same(full, document.files(), "one undo brings everything back");
+            scenario.check(!full.equals(before), "the setup changed the tree");
         });
     }
 }

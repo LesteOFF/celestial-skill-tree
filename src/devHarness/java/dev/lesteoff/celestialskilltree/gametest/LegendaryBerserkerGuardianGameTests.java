@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.animal.Cow;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.monster.Zombie;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.living.ShieldBlockEvent;
@@ -59,7 +60,7 @@ public final class LegendaryBerserkerGuardianGameTests {
             Cow target = scenario.mob(EntityType.COW);
             target.getAttribute(Attributes.MAX_HEALTH).setBaseValue(200.0);
             target.setHealth(target.getMaxHealth());
-            Zombie attacker = scenario.mob(EntityType.ZOMBIE);
+            Wolf attacker = scenario.mob(EntityType.WOLF);
 
             scenario.afterSpawnProtection(() -> {
                 equipLegendary(scenario, player, "celestialskilltree:berserker/boiling_blood");
@@ -120,7 +121,7 @@ public final class LegendaryBerserkerGuardianGameTests {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
             equipLegendary(scenario, player, "celestialskilltree:guardian/star_thorns");
-            Zombie attacker = scenario.mob(EntityType.ZOMBIE);
+            Wolf attacker = scenario.mob(EntityType.WOLF);
             attacker.getAttribute(Attributes.MAX_HEALTH).setBaseValue(100.0);
             attacker.setHealth(100f);
 

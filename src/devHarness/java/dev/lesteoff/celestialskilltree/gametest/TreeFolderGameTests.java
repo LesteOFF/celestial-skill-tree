@@ -14,6 +14,7 @@ import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraftforge.gametest.PrefixGameTestTemplate;
 
 import java.io.IOException;
@@ -51,6 +52,10 @@ public final class TreeFolderGameTests {
         }
     }
 
+    static CompletableFuture<Void> reload(MinecraftServer server) {
+        return server.reloadResources(server.getPackRepository().getSelectedIds());
+    }
+
     static void whenDone(Scenario scenario, CompletableFuture<?> future, Runnable next) {
         if (future.isDone()) {
             future.join();
@@ -60,7 +65,7 @@ public final class TreeFolderGameTests {
         }
     }
 
-    private static void writeRawFiles(Path folder, HandTree tree) throws IOException {
+    static void writeRawFiles(Path folder, HandTree tree) throws IOException {
         for (Map.Entry<String, JsonObject> entry : HandTreeJson.files(tree).entrySet()) {
             Path target = folder.resolve(entry.getKey());
             Files.createDirectories(target.getParent());
@@ -87,12 +92,10 @@ public final class TreeFolderGameTests {
             } catch (IOException failure) {
                 throw new UncheckedIOException(failure);
             }
-            whenDone(scenario, result.reload(), () -> {
-                deleteRecursively(pack);
-                deleteRecursively(TreeFolder.backups());
-                WorldSkillData.of(scenario.server()).setTreeOrigin(TreeOrigin.DRAWN);
-                whenDone(scenario, TreeFolder.reload(scenario.server()), () -> scenario.check(!Files.exists(pack), "back as generated"));
-            });
+            deleteRecursively(pack);
+            deleteRecursively(TreeFolder.backups());
+            WorldSkillData.of(scenario.server()).setTreeOrigin(TreeOrigin.DRAWN);
+            whenDone(scenario, reload(scenario.server()), () -> scenario.check(!Files.exists(pack), "back as generated"));
         });
     }
 

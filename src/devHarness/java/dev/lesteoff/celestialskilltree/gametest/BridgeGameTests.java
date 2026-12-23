@@ -3,7 +3,6 @@ package dev.lesteoff.celestialskilltree.gametest;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
@@ -894,10 +893,10 @@ public final class BridgeGameTests {
                 scenario.same(WorldSkillData.BRIDGES_PENDING, data.bridgeVersion(), "invalid preview keeps version pending");
 
                 Consumer<SkillEvents.CatalogLoading> breakCatalog = event ->
-                        event.getCatalog().rules(JsonParser.parseString("{\"min_themes_for_own_class\":32}"));
+                        event.getCatalog().sources().classes().keySet().forEach(event.getCatalog()::removeClass);
                 MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, SkillEvents.CatalogLoading.class, breakCatalog);
                 restored = true;
-                TreeFolderGameTests.whenDone(scenario, TreeFolder.reload(server), () -> {
+                TreeFolderGameTests.whenDone(scenario, TreeFolderGameTests.reload(server), () -> {
                     MinecraftForge.EVENT_BUS.unregister(breakCatalog);
                     try {
                         scenario.same(WorldSkillData.BRIDGES_PENDING, data.bridgeVersion(),
@@ -907,7 +906,7 @@ public final class BridgeGameTests {
                         saved.restore(data, server);
                         throw failure;
                     }
-                    TreeFolderGameTests.whenDone(scenario, TreeFolder.reload(server), () -> {
+                    TreeFolderGameTests.whenDone(scenario, TreeFolderGameTests.reload(server), () -> {
                         try {
                             scenario.same(WorldSkillData.OPEN_INNER_BRIDGES, data.bridgeVersion(),
                                     "subsequent valid generation pins bridge version to v2");

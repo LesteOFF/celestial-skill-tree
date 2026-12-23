@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.editor;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
@@ -16,7 +17,9 @@ import dev.lesteoff.celestialskilltree.graph.Vec2;
 import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
+import dev.lesteoff.celestialskilltree.network.Payloads;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.EditBox;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Comparator;
@@ -313,8 +316,11 @@ public final class EditorQa {
         return Math.abs(after.x() - (before.x() + 1.0)) < 1e-6 && Math.abs(after.y() - before.y()) < 1e-6;
     }
 
-    public static boolean copyIdMatches(String nodeId) {
+    public static void copyId(String nodeId) {
         screen().copyNodeId(nodeId);
+    }
+
+    public static boolean isOnTheClipboard(String nodeId) {
         return nodeId.equals(Minecraft.getInstance().keyboardHandler.getClipboard());
     }
 
@@ -338,6 +344,88 @@ public final class EditorQa {
         }
         PropertyPanel properties = screen().properties();
         return properties.isOpen() && properties.showsField("direction") && properties.showsField("scope");
+    }
+
+    public static void cancelStartChoice() {
+        Minecraft.getInstance().screen.keyPressed(GLFW.GLFW_KEY_ESCAPE, 0, 0);
+    }
+
+    public static void renameThenClickTheDescription(String nodeId) {
+        select(nodeId);
+        startInlineNameEdit();
+        typeInPicker("Renamed");
+        screen().properties().commitInlineNameEdit();
+        screen().focusWidget(descriptionBox().orElseThrow());
+    }
+
+    public static boolean typingReachesTheDescription(String nodeId) {
+        typeInPicker("abc");
+        String written = graph().node(nodeId).orElseThrow().descriptionKey();
+        return written.contains("abc") && descriptionBox().filter(box -> box.isFocused() && box.getValue().equals(written)).isPresent();
+    }
+
+    private static Optional<EditBox> descriptionBox() {
+        return screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
+                .filter(box -> box.getMessage().getString().equals("text")).findFirst();
+    }
+
+    public static boolean removeTheOnlyEffectWithAClick() {
+        if (!createWithEffect("damage_modifier")) {
+            return false;
+        }
+        String label = EditorGui.text("remove").getString();
+        Optional<IconButton> remove = screen().children().stream().filter(IconButton.class::isInstance).map(IconButton.class::cast)
+                .filter(button -> button.getMessage().getString().equals(label)).findFirst();
+        remove.ifPresent(button -> {
+            screen().focusWidget(button);
+            button.onPress();
+        });
+        return remove.isPresent();
+    }
+
+    public static boolean enterIsHarmless() {
+        int version = EditorState.document().orElseThrow().version();
+        screen().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        return EditorState.document().orElseThrow().version() == version;
+    }
+
+    public static int sendToASilentServer() {
+        EditorState.beginApply();
+        return EditorState.document().orElseThrow().files().hashCode();
+    }
+
+    public static boolean staysLockedAt(int contents, String nodeId) {
+        EditorScreen screen = screen();
+        screen.select(nodeId);
+        screen.keyPressed(GLFW.GLFW_KEY_RIGHT, 0, 0);
+        screen.keyPressed(GLFW.GLFW_KEY_DELETE, 0, 0);
+        return isWaitingForTheServer() && EditorState.document().orElseThrow().files().hashCode() == contents;
+    }
+
+    public static boolean refusalKeepsTheEdits(int contents) {
+        EditorState.onResult(new Payloads.EditorResult(EditorState.pendingApply().orElseThrow(), false, List.of(), List.of()));
+        return !isWaitingForTheServer() && !clean() && EditorState.document().orElseThrow().files().hashCode() == contents;
+    }
+
+    public static boolean isWaitingForTheServer() {
+        return EditorState.pendingApply().isPresent();
+    }
+
+    public static boolean isEditing() {
+        return EditorState.editing();
+    }
+
+    public static void rename(String nodeId, String name) {
+        screen().apply(new EditorOperation.SetNodeField(nodeId, "name", new JsonPrimitive(name)), true);
+    }
+
+    public static boolean isNamed(String nodeId, String name) {
+        return isOpen() && graph().node(nodeId).orElseThrow().nameKey().equals(name);
+    }
+
+    public static void writeAWrongSize(String nodeId) {
+        select(nodeId);
+        screen().apply(new EditorOperation.SetNodeField(nodeId, "size", new JsonPrimitive("1,5")), true);
     }
 
     public static boolean openAttributePicker() {
@@ -432,6 +520,25 @@ public final class EditorQa {
         screen().startCurveEdit(updated, updatedConn);
     }
 
+    public static boolean curveSurvivesClickingAway() {
+        EditorScreen screen = screen();
+        Vec2 handle = firstCurveHandle();
+        double x = screen.camera.toScreenX(handle.x());
+        double y = screen.camera.toScreenY(handle.y());
+        screen.mouseClicked(x, y, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        screen.mouseDragged(x + 30, y + 30, GLFW.GLFW_MOUSE_BUTTON_LEFT, 30, 30);
+        screen.mouseReleased(x + 30, y + 30, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        Vec2 dragged = firstCurveHandle();
+        screen.mouseClicked(x + 90, y + 90, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        screen.mouseReleased(x + 90, y + 90, GLFW.GLFW_MOUSE_BUTTON_LEFT);
+        return dragged.distanceTo(handle) > 1 && firstCurveHandle().equals(dragged);
+    }
+
+    private static Vec2 firstCurveHandle() {
+        return HandTreeOperations.tree(EditorState.document().orElseThrow()).orElseThrow().links().stream()
+                .filter(link -> link.curve().size() == 2).findFirst().orElseThrow().curve().get(0);
+    }
+
     public static void applyHiddenLinkPreview(String anchorId) {
         lookAt(anchorId);
         SkillGraphSnapshot graph = graph();
@@ -441,6 +548,44 @@ public final class EditorQa {
                 .orElseThrow();
         screen().apply(new EditorOperation.SetLinkField(connection.a(), connection.b(), "hidden", new JsonPrimitive(true)), true);
         screen().select("");
+    }
+
+    public static boolean openImagePicker(String anchorId) {
+        lookAt(anchorId);
+        EditorScreen screen = screen();
+        HandTree tree = HandTreeOperations.tree(EditorState.document().orElseThrow()).orElseThrow();
+        screen.pickAndAddImage(tree, graph().nodes().get(anchorId).position(), screen.width / 2, screen.height / 3);
+        return screen.picker() instanceof IconPickerPopup;
+    }
+
+    public static boolean pickTheFirstImage() {
+        screen().keyPressed(GLFW.GLFW_KEY_DOWN, 0, 0);
+        screen().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        return !screen().hasPicker() && HandTreeOperations.tree(EditorState.document().orElseThrow()).orElseThrow().images().size() == 1;
+    }
+
+    public static void requireAnotherSkill(String nodeId) {
+        JsonArray required = new JsonArray();
+        required.add(anotherSkill(nodeId));
+        JsonObject rules = new JsonObject();
+        rules.add("all_of", required);
+        screen().apply(new EditorOperation.SetNodeField(nodeId, "requires", rules), true);
+        select(nodeId);
+    }
+
+    public static void scrollThePanelToTheEnd() {
+        EditorScreen screen = screen();
+        for (int step = 0; step < 30; step++) {
+            screen.mouseScrolled(screen.width - 40, screen.height / 2.0, -1);
+        }
+    }
+
+    public static void renameTheRequiredSkill(String nodeId) {
+        screen().apply(new EditorOperation.SetNodeField(anotherSkill(nodeId), "name", new JsonPrimitive("Renamed Skill")), false);
+    }
+
+    private static String anotherSkill(String nodeId) {
+        return graph().ids().stream().filter(id -> !id.equals(nodeId)).sorted().findFirst().orElseThrow();
     }
 
     public static void applyImagesPreview(String anchorId) {

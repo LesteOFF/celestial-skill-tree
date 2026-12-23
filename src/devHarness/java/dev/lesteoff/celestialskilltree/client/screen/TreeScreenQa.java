@@ -94,6 +94,13 @@ public final class TreeScreenQa {
 
     public static void showHelp(SkillTreeScreen screen) {
         screen.panel = SkillTreeScreen.Panel.HELP;
+        requireReusedText(screen);
+    }
+
+    private static void requireReusedText(SkillTreeScreen screen) {
+        if (screen.panel.isModal() && screen.panelLines() != screen.panelLines()) {
+            throw new IllegalStateException("the text of panel " + screen.panel + " is written again on every frame");
+        }
     }
 
     public static void openClassList(SkillTreeScreen screen) {
@@ -230,6 +237,7 @@ public final class TreeScreenQa {
 
     public static void refund(SkillTreeScreen screen, String nodeId) {
         screen.openRefundPanel(nodeId);
+        requireReusedText(screen);
         screen.statesDirty = false;
     }
 
@@ -347,5 +355,45 @@ public final class TreeScreenQa {
 
     public static boolean patronsOpen(Screen screen) {
         return screen instanceof CommunityScreen community && community.modal() == CommunityScreen.Modal.PATRONS;
+    }
+
+    public static boolean askToRemoveWithDependents(SkillTreeScreen screen, String nodeId, String dependentId) {
+        setup(screen, List.of(nodeId, dependentId), false, false);
+        screen.refreshStatesIfDirty();
+        screen.toggle(nodeId, false);
+        return screen.panel == SkillTreeScreen.Panel.DEPENDENTS;
+    }
+
+    public static boolean asksAboutDependents(SkillTreeScreen screen) {
+        return screen.panel == SkillTreeScreen.Panel.DEPENDENTS;
+    }
+
+    public static void hoverFirstClass(SkillTreeScreen screen) {
+        openClassList(screen);
+        screen.simulatedMouseX = screen.hud.classList().centerX();
+        screen.simulatedMouseY = screen.hud.classList().rowCenterY(0);
+    }
+
+    public static boolean isHoveringClassList(SkillTreeScreen screen) {
+        return screen.hud.classList().contains(screen.simulatedMouseX, screen.simulatedMouseY);
+    }
+
+    public static String selectedStar(CommunityScreen community) {
+        return community.selected;
+    }
+
+    public static boolean switchingStarDisarmsDonateAll(CommunityScreen community, String otherStar) {
+        String before = community.selected;
+        community.donationBar.disarm();
+        community.donationBar.donateAll();
+        boolean armed = community.donationBar.armed();
+        community.select(otherStar);
+        boolean disarmed = !community.donationBar.armed();
+        community.select(before);
+        return armed && disarmed;
+    }
+
+    public static boolean searchHasFocus(SkillTreeScreen screen) {
+        return screen.hud.search().isFocused() || screen.getFocused() == screen.hud.search();
     }
 }

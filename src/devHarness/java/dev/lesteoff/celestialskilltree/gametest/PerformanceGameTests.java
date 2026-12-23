@@ -1,0 +1,132 @@
+package dev.lesteoff.celestialskilltree.gametest;
+
+import com.google.gson.JsonPrimitive;
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.TreeOrigin;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.editor.EditorCodec;
+import dev.lesteoff.celestialskilltree.editor.EditorDocument;
+import dev.lesteoff.celestialskilltree.editor.EditorOperation;
+import dev.lesteoff.celestialskilltree.editor.TreeFolder;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeConversion;
+import dev.lesteoff.celestialskilltree.network.Payloads;
+import dev.lesteoff.celestialskilltree.server.CommunityTree;
+import dev.lesteoff.celestialskilltree.server.EditorSessions;
+import dev.lesteoff.celestialskilltree.server.SkillService;
+import dev.lesteoff.celestialskilltree.server.TreeViewers;
+import net.minecraft.gametest.framework.GameTest;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.ServerOpListEntry;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.AddReloadListenerEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
+import net.minecraftforge.gametest.PrefixGameTestTemplate;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+
+@PrefixGameTestTemplate(false)
+public final class PerformanceGameTests {
+    private static final String COMMUNITY_BATCH = "community_sync";
+    private static final String APPLY_BATCH = "editor_apply";
+    private static final String HUB = "celestialskilltree:new_class/hub";
+    private static final String HUB_FILE = "classes/new_class.json";
+    private static final int DONATIONS = 10;
+    private static final int DONORS = 8;
+    private static final int TWO_SECONDS = 45;
+    private static final int OWNER_LEVEL = 4;
+
+    private PerformanceGameTests() {
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = COMMUNITY_BATCH, timeoutTicks = 200)
+    public static void manyDonationsSendOneMessageToWhoIsLooking(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            String star = CommunityTree.stars().get(0).id();
+            scenario.communityProgress(Map.of(star, 0L));
+            ServerPlayer watching = scenario.player();
+            ServerPlayer playing = scenario.player();
+            scenario.after(TWO_SECONDS, () -> {
+                TreeViewers.watchCommunity(watching);
+                for (long xp = 1; xp <= DONATIONS; xp++) {
+                    scenario.communityProgress(Map.of(star, xp));
+                }
+                scenario.after(TWO_SECONDS, () -> {
+                    List<Payloads.CommunityProgressSync> received = EditorNetworkGameTests.sent(watching, Payloads.CommunityProgressSync::decode);
+                    scenario.same(2, received.size(), "one message for opening the screen and one for " + DONATIONS + " donations in a row");
+                    scenario.same(DONATIONS, received.get(received.size() - 1).community().progress(star).orElseThrow().donated(), "the last total arrives");
+                    scenario.same(0, EditorNetworkGameTests.sent(playing, Payloads.CommunityProgressSync::decode).size(), "messages to who has the screen closed");
+                });
+            });
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = COMMUNITY_BATCH)
+    public static void theFullRankingOnlyGoesToWhoIsLooking(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            String star = CommunityTree.stars().get(0).id();
+            for (int donor = 0; donor < DONORS; donor++) {
+                String name = "qa_donor_" + donor;
+                WorldSkillData.of(scenario.server()).credit(UUID.nameUUIDFromBytes(name.getBytes(StandardCharsets.UTF_8)), name, star, 1);
+            }
+            ServerPlayer player = scenario.player();
+            Payloads.Community closed = SkillService.community(player);
+            TreeViewers.watchCommunity(player);
+            Payloads.Community open = SkillService.community(player);
+            scenario.same(Payloads.Community.SHORT_RANKING, closed.ranking().size(), "names with the screen closed");
+            scenario.check(open.ranking().size() >= DONORS, "every name with the screen open: " + open.ranking().size());
+            scenario.same(open.patronCount(), closed.patronCount(), "the donor count is always right");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = APPLY_BATCH, timeoutTicks = 2400)
+    public static void applyingInstallsTheTreeWithoutReloadingTheServer(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            Path pack = TreeFolder.folder();
+            TreeFolderGameTests.deleteRecursively(pack);
+            ServerPlayer player = scenario.player();
+            scenario.server().getPlayerList().getOps().add(new ServerOpListEntry(player.getGameProfile(), OWNER_LEVEL, false));
+            try {
+                TreeFolderGameTests.writeRawFiles(pack, HandTreeConversion.fromScratch());
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+            scenario.check(EditorSessions.claim(player).isEmpty(), "holds the editor");
+            EditorDocument document = TreeFolder.currentDocument(scenario.server()).orElseThrow();
+            document.apply(new EditorOperation.SetField(HUB_FILE, "/nodes/0/name", new JsonPrimitive("Renamed")));
+            int graphsBefore = EditorNetworkGameTests.sent(player, Payloads.GraphSync::decode).size();
+            AtomicInteger reloads = new AtomicInteger();
+            Consumer<AddReloadListenerEvent> countReload = event -> reloads.incrementAndGet();
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.NORMAL, false, AddReloadListenerEvent.class, countReload);
+            Payloads.EditorResult result = EditorSessions.apply(player, new Payloads.EditorApply(UUID.randomUUID(), SkillTreeManager.revision(),
+                    EditorCodec.pack(EditorDocument.toText(document.changedFiles()))));
+            String installed = SkillTreeManager.graph().flatMap(graph -> graph.node(HUB)).map(node -> node.nameKey()).orElse("");
+            scenario.after(TWO_SECONDS, () -> {
+                MinecraftForge.EVENT_BUS.unregister(countReload);
+                int graphsSent = EditorNetworkGameTests.sent(player, Payloads.GraphSync::decode).size() - graphsBefore;
+                int documentsSent = EditorNetworkGameTests.sent(player, Payloads.EditorOpen::decode).size();
+                EditorSessions.release(player);
+                scenario.server().getPlayerList().getOps().remove(player.getGameProfile());
+                TreeFolderGameTests.deleteRecursively(pack);
+                TreeFolderGameTests.deleteRecursively(TreeFolder.backups());
+                WorldSkillData.of(scenario.server()).setTreeOrigin(TreeOrigin.DRAWN);
+                TreeFolderGameTests.whenDone(scenario, TreeFolderGameTests.reload(scenario.server()), () -> {
+                    scenario.check(result.ok(), "applied: " + result.errors());
+                    scenario.same("Renamed", installed, "the new tree is active right away");
+                    scenario.same(0, reloads.get(), "full server reloads");
+                    scenario.same(1, graphsSent, "trees sent to the player");
+                    scenario.same(1, documentsSent, "documents sent back to the editor");
+                });
+            });
+        });
+    }
+}
