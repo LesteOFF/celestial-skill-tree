@@ -180,11 +180,36 @@ public final class HandTreeOperations {
         return found;
     }
 
-    public static void moveNode(Map<String, JsonObject> files, String id, Vec2 to) {
-        if (files == null || id == null || to == null) {
+    public static void moveNodes(Map<String, JsonObject> files, Set<String> ids, Vec2 by) {
+        ids.forEach(id -> nodeObject(files, id).ifPresent(node -> movePoint(arrayOrNull(node, "position"), by)));
+        for (String path : classPaths(files)) {
+            JsonArray links = arrayOrNull(files.get(path), "links");
+            if (links == null) {
+                continue;
+            }
+            links.asList().stream().filter(JsonElement::isJsonObject).map(JsonElement::getAsJsonObject)
+                    .filter(link -> joins(link, ids)).map(link -> arrayOrNull(link, "curve")).filter(Objects::nonNull)
+                    .forEach(curve -> curve.asList().stream().filter(JsonElement::isJsonArray)
+                            .forEach(point -> movePoint(point.getAsJsonArray(), by)));
+        }
+    }
+
+    private static boolean joins(JsonObject link, Set<String> ids) {
+        String a = text(link, "a");
+        String b = text(link, "b");
+        return a != null && b != null && ids.contains(a) && ids.contains(b);
+    }
+
+    private static void movePoint(JsonArray point, Vec2 by) {
+        if (point == null || point.size() != 2 || !isNumber(point.get(0)) || !isNumber(point.get(1))) {
             return;
         }
-        nodeObject(files, id).ifPresent(node -> node.add("position", HandTreeJson.serializeVec2(to)));
+        point.set(0, new JsonPrimitive(point.get(0).getAsDouble() + by.x()));
+        point.set(1, new JsonPrimitive(point.get(1).getAsDouble() + by.y()));
+    }
+
+    private static boolean isNumber(JsonElement element) {
+        return element.isJsonPrimitive() && element.getAsJsonPrimitive().isNumber();
     }
 
     public static void setNodeField(Map<String, JsonObject> files, String id, String field, JsonElement value) {
@@ -247,10 +272,9 @@ public final class HandTreeOperations {
     }
 
     public static void addLink(Map<String, JsonObject> files, HandTree.HandLink link) {
-        if (files == null || link == null) {
+        if (files == null || link == null || linkObject(files, link.a(), link.b()).isPresent()) {
             return;
         }
-        removeLinkEntries(files, link.a(), link.b());
         String target = linkTargetFile(files, link.a(), link.b());
         array(files.computeIfAbsent(target, key -> HandTreeJson.emptyClassFile()), "links").add(HandTreeJson.serializeLink(link));
         pruneEmptyNoClassFile(files);

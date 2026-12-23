@@ -19,8 +19,6 @@ import java.util.zip.GZIPOutputStream;
 public final class EditorCodec {
     public static final int MAX_PACKED_BYTES = 900 * 1024;
     public static final int MAX_DOCUMENT_BYTES = 16 * 1024 * 1024;
-    public static final int MAX_CHANGED_BYTES = 2 * 1024 * 1024;
-    public static final int MAX_FILE_BYTES = 128 * 1024;
     private static final int CHUNK = 8192;
 
     private EditorCodec() {

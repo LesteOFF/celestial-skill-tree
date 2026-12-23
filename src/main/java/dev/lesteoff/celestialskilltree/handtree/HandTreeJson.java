@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.JsonFields;
@@ -43,6 +44,8 @@ public final class HandTreeJson {
     public static final List<String> SHAPES = List.of("lesser", "notable", "major", "keystone", "class", "gateway");
     private static final Pattern LEGENDARY_SHAPE = Pattern.compile("legendary_[a-z0-9_]+");
     public static final int MAX_COLOR = 0xFFFFFF;
+    public static final double MIN_NODE_SIZE = 0.01;
+    public static final double MAX_NODE_SIZE = 100;
     private static final String FRAGMENT_SOURCE = "clipboard";
     public static final Set<String> LINK_STYLES = Set.of("path", SkillConnection.RING_STYLE, SkillConnection.PORTAL_STYLE);
     private static final String DEFAULT_LINK_STYLE = "path";
@@ -230,6 +233,15 @@ public final class HandTreeJson {
         if (links.size() > GraphParser.MAX_CONNECTIONS) {
             report.error(TREE_FILE, "links", "at most " + GraphParser.MAX_CONNECTIONS + " links");
         }
+        if (classes.size() > GraphCodec.MAX_CLASSES) {
+            report.error(TREE_FILE, "classes", "at most " + GraphCodec.MAX_CLASSES + " classes");
+        }
+        if (images.size() > GraphCodec.MAX_IMAGES) {
+            report.error(TREE_FILE, "images", "at most " + GraphCodec.MAX_IMAGES + " images");
+        }
+        if (nodes.stream().flatMap(node -> node.exclusiveWith().stream()).distinct().count() > GraphCodec.MAX_GROUPS) {
+            report.error(TREE_FILE, "exclusive_with", "at most " + GraphCodec.MAX_GROUPS + " groups");
+        }
 
         return Optional.of(new HandTree(version.orElse(HandTree.VERSION), classes, nodes, links, images, startView));
     }
@@ -261,6 +273,7 @@ public final class HandTreeJson {
         }
         List<HandTree.HandClass> classes = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
+        Set<String> takenFiles = new HashSet<>(Set.of(NO_CLASS_FILE));
         JsonArray entries = array.get();
         for (int i = 0; i < entries.size(); i++) {
             if (!entries.get(i).isJsonObject()) {
@@ -272,6 +285,9 @@ public final class HandTreeJson {
             boolean usableId = id != null && seenIds.add(id);
             if (id != null && !usableId) {
                 entry.error("id", "duplicate class '" + id + "'");
+            }
+            if (usableId && !takenFiles.add(classFile(id))) {
+                entry.error("id", "class file '" + classFile(id) + "' already belongs to another class");
             }
             String name = requireString(entry, "name", GraphParser.MAX_TEXT);
             Optional<Integer> color = requireInt(entry, "color");
@@ -375,8 +391,8 @@ public final class HandTreeJson {
         JsonArray effects = optionalArray(entry, "effects");
 
         double size = optionalDouble(entry, "size", 1.0);
-        if (Double.isFinite(size) && size <= 0.0) {
-            entry.error("size", "must be > 0");
+        if (Double.isFinite(size) && !isNodeSize(size)) {
+            entry.error("size", "must be within " + MIN_NODE_SIZE + ".." + MAX_NODE_SIZE);
         }
 
         Optional<String> shape = optionalString(entry, "shape", GraphParser.MAX_TEXT);
@@ -414,7 +430,7 @@ public final class HandTreeJson {
                 Math.clamp(cost, 0, GraphParser.MAX_COST),
                 Math.clamp(maxRank, SkillNodeDefinition.SINGLE_RANK, SkillNodeDefinition.MAX_RANK),
                 effects,
-                size > 0.0 ? size : 1.0,
+                isNodeSize(size) ? size : 1.0,
                 shape.filter(HandTreeJson::isShape),
                 color.filter(HandTreeJson::isColor),
                 exclusiveWith,
@@ -428,6 +444,10 @@ public final class HandTreeJson {
 
     private static boolean isColor(int color) {
         return color >= 0 && color <= MAX_COLOR;
+    }
+
+    private static boolean isNodeSize(double size) {
+        return size >= MIN_NODE_SIZE && size <= MAX_NODE_SIZE;
     }
 
     private static boolean isNeighbourMultiplier(double multiplier) {

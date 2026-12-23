@@ -69,4 +69,12 @@ class EffectSchemaTest {
         assertEquals("amount", amount.name());
         assertTrue(amount.accepts(100) && !amount.accepts(101) && !amount.accepts(0));
     }
+
+    @Test
+    void healPercentTakesAShareOfTheHealth() {
+        List<EffectSchema.Field> fields = EffectSchema.ACTIONS.get("heal_percent");
+        assertEquals(List.of("amount"), fields.stream().map(EffectSchema.Field::name).toList());
+        EffectSchema.Field amount = fields.get(0);
+        assertTrue(amount.accepts(1) && !amount.accepts(1.1) && !amount.accepts(0));
+    }
 }

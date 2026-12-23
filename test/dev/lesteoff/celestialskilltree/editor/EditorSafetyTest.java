@@ -59,7 +59,7 @@ class EditorSafetyTest {
         EditorDocument document = EditorDocumentTest.starter();
         for (int added = 0; added < 2; added++) {
             HandTree tree = HandTreeOperations.tree(document).orElseThrow();
-            document.apply(new EditorOperation.AddNode(EntryTemplates.emptyNode(tree, Optional.of(CLASS_ID), new Vec2(80, 0))));
+            document.apply(new EditorOperation.AddNode(EntryTemplates.emptyNode(tree, Optional.of(CLASS_ID), new Vec2(80, 0), "New")));
             document.apply(new EditorOperation.SetField(CLASS_PATH, "/nodes/" + (2 + added) + "/size", new JsonPrimitive("1,5")));
         }
         assertEquals(4, HandTreeOperations.tree(document).orElseThrow().nodes().stream().map(HandTree.HandNode::id).distinct().count());

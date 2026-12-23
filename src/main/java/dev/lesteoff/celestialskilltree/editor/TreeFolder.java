@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.data.McKnownIds;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.SkillTreeReloadListener;
 import dev.lesteoff.celestialskilltree.generation.CatalogSources;
+import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.handtree.HandTree;
@@ -26,6 +27,7 @@ import net.neoforged.fml.loading.FMLPaths;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -55,7 +57,7 @@ public final class TreeFolder {
     public record Check(Optional<SkillGraphSnapshot> graph, ValidationReport report) {
     }
 
-    public record Result(List<String> written, ValidationReport report) {
+    public record Result(List<String> written, ValidationReport report, boolean loaded) {
     }
 
     private TreeFolder() {
@@ -151,6 +153,9 @@ public final class TreeFolder {
             return new Check(Optional.empty(), report);
         }
         Optional<SkillGraphSnapshot> graph = HandTreeAssembler.assemble(tree.get(), McKnownIds.INSTANCE, report);
+        if (graph.isPresent() && GraphCodec.encode(graph.get()).length > GraphCodec.MAX_BYTES) {
+            report.error(SOURCE, HandTreeJson.TREE_FILE, "the tree is too large to send to players");
+        }
         return new Check(report.hasErrors() ? Optional.empty() : graph, report);
     }
 
@@ -217,8 +222,8 @@ public final class TreeFolder {
             return refused(check.report());
         }
 
-        GeneratedTree.switchToDefault(server);
-        return new Result(List.copyOf(written), check.report());
+        boolean loaded = !GeneratedTree.switchToDefault(server).hasErrors();
+        return new Result(List.copyOf(written), check.report(), loaded);
     }
 
     private static void backUp(Path root) throws IOException {
@@ -239,17 +244,22 @@ public final class TreeFolder {
         pruneBackups();
     }
 
-    private static void pruneBackups() throws IOException {
-        List<Path> old;
+    private static void pruneBackups() {
         try (Stream<Path> list = Files.list(backups())) {
-            old = list.filter(Files::isDirectory).sorted(Comparator.reverseOrder()).skip(KEPT_BACKUPS).toList();
+            list.filter(Files::isDirectory).sorted(Comparator.reverseOrder()).skip(KEPT_BACKUPS).toList()
+                    .forEach(TreeFolder::deleteBackup);
+        } catch (IOException | UncheckedIOException failure) {
+            CelestialSkillTree.LOGGER.warn("[skill editor] could not list the old backups: {}", failure.toString());
         }
-        for (Path folder : old) {
-            try (Stream<Path> walk = Files.walk(folder)) {
-                for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
-                    Files.delete(path);
-                }
+    }
+
+    private static void deleteBackup(Path backup) {
+        try (Stream<Path> walk = Files.walk(backup)) {
+            for (Path path : walk.sorted(Comparator.reverseOrder()).toList()) {
+                Files.delete(path);
             }
+        } catch (IOException | UncheckedIOException failure) {
+            CelestialSkillTree.LOGGER.warn("[skill editor] could not delete the old backup {}: {}", backup, failure.toString());
         }
     }
 
@@ -339,7 +349,7 @@ public final class TreeFolder {
     }
 
     private static Result refused(ValidationReport report) {
-        return new Result(List.of(), report);
+        return new Result(List.of(), report, false);
     }
 
     private static String key(ResourceLocation location) {

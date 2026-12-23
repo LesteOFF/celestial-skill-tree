@@ -13,6 +13,7 @@ import java.util.Optional;
 public final class LocalIssues {
     private static final String NODE_PREFIX = "skill_nodes/";
     private static final String TREE_PREFIX = "skill_trees/";
+    private static final String REQUIREMENTS = "requirements";
 
     public record Located(String path, String pointer, ValidationReport.Issue issue) {
         public boolean isError() {
@@ -68,6 +69,7 @@ public final class LocalIssues {
             return "";
         }
         String trimmed = field.endsWith(".") ? field.substring(0, field.length() - 1) : field;
-        return "/" + trimmed.replaceAll("\\[(\\d+)]", ".$1").replace('.', '/');
+        String inFile = trimmed.startsWith(REQUIREMENTS) ? "requires" + trimmed.substring(REQUIREMENTS.length()) : trimmed;
+        return "/" + inFile.replaceAll("\\[(\\d+)]", ".$1").replace('.', '/');
     }
 }

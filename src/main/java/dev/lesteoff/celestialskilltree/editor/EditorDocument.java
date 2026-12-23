@@ -139,21 +139,24 @@ public final class EditorDocument {
         applyRepeating(field, List.of(field.path(), field.pointer()));
     }
 
-    public void nudge(List<EditorOperation.MoveNode> moves) {
-        Set<String> moved = moves.stream().map(EditorOperation.MoveNode::id).collect(Collectors.toUnmodifiableSet());
-        applyRepeating(new EditorOperation.Batch(List.copyOf(moves)), moved);
+    public void nudge(EditorOperation.MoveNodes move) {
+        applyRepeating(move, move.ids());
     }
 
     private void applyRepeating(EditorOperation operation, Object target) {
         Map<String, Optional<JsonObject>> before = snapshotAll();
-        if (target.equals(repeating)) {
+        boolean continuing = target.equals(repeating);
+        if (continuing) {
             undo.pop().before().forEach(before::put);
         }
-        change(operation, before);
-        repeating = target;
+        boolean changed = change(operation, before);
+        repeating = changed ? target : null;
+        if (continuing && !changed) {
+            version++;
+        }
     }
 
-    private void change(EditorOperation operation, Map<String, Optional<JsonObject>> beforeAll) {
+    private boolean change(EditorOperation operation, Map<String, Optional<JsonObject>> beforeAll) {
         operation.applyTo(current);
         Map<String, Optional<JsonObject>> before = new HashMap<>();
         Map<String, Optional<JsonObject>> after = new HashMap<>();
@@ -167,12 +170,16 @@ public final class EditorDocument {
                 after.put(path, next.map(JsonObject::deepCopy));
             }
         }
+        if (before.isEmpty()) {
+            return false;
+        }
         undo.push(new Step(before, after));
         if (undo.size() > MAX_UNDO_STEPS) {
             undo.removeLast();
         }
         redo.clear();
         version++;
+        return true;
     }
 
     public void endTyping() {

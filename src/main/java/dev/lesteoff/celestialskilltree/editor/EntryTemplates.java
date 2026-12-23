@@ -48,39 +48,38 @@ public final class EntryTemplates {
         return classId.substring(classId.indexOf(':') + 1);
     }
 
-    public static HandTree.HandNode emptyNode(HandTree tree, Optional<String> classId, Vec2 position) {
+    public static HandTree.HandNode emptyNode(HandTree tree, Optional<String> classId, Vec2 position, String name) {
         String id = HandTreeOperations.nextId(tree, base(classId, "skill"));
-        return node(id, NodeType.MINOR, classId, position, "New skill", "", DEFAULT_ICON, new JsonArray(), NodeTraits.NO_MULTIPLIER);
+        return node(id, NodeType.MINOR, classId, position, name, "", DEFAULT_ICON, new JsonArray(), NodeTraits.NO_MULTIPLIER);
     }
 
-    public static HandTree.HandNode nodeWithEffect(HandTree tree, Optional<String> classId, Vec2 position, JsonObject effect) {
+    public static HandTree.HandNode nodeWithEffect(HandTree tree, Optional<String> classId, Vec2 position, String name, JsonObject effect) {
         String id = HandTreeOperations.nextId(tree, base(classId, "skill"));
         JsonArray effects = new JsonArray();
         if (effect != null) {
             effects.add(effect.deepCopy());
         }
-        return node(id, NodeType.MINOR, classId, position, "New skill", "", EffectSchema.iconOf(effect), effects, NodeTraits.NO_MULTIPLIER);
+        return node(id, NodeType.MINOR, classId, position, name, "", EffectSchema.iconOf(effect), effects, NodeTraits.NO_MULTIPLIER);
     }
 
-    public static HandTree.HandNode keystoneNode(HandTree tree, Optional<String> classId, Vec2 position) {
+    public static HandTree.HandNode keystoneNode(HandTree tree, Optional<String> classId, Vec2 position, String name, String text) {
         String id = HandTreeOperations.nextId(tree, base(classId, "keystone"));
         JsonArray effects = new JsonArray();
         effects.add(effect());
-        return node(id, NodeType.KEYSTONE, classId, position, "New keystone", "Describe what this keystone does.", DEFAULT_ICON,
-                effects, NodeTraits.NO_MULTIPLIER);
+        return node(id, NodeType.KEYSTONE, classId, position, name, text, DEFAULT_ICON, effects, NodeTraits.NO_MULTIPLIER);
     }
 
-    public static HandTree.HandNode blackHoleNode(HandTree tree, Optional<String> classId, Vec2 position) {
+    public static HandTree.HandNode blackHoleNode(HandTree tree, Optional<String> classId, Vec2 position, String name) {
         String id = HandTreeOperations.nextId(tree, base(classId, "black_hole"));
-        return node(id, NodeType.NOTABLE, classId, position, "Black hole", "", BLACK_HOLE_ICON, new JsonArray(), BLACK_HOLE_MULTIPLIER);
+        return node(id, NodeType.NOTABLE, classId, position, name, "", BLACK_HOLE_ICON, new JsonArray(), BLACK_HOLE_MULTIPLIER);
     }
 
-    public static HandTree.HandNode rootNode(HandTree tree, Optional<String> classId, Vec2 position) {
+    public static HandTree.HandNode rootNode(HandTree tree, Optional<String> classId, Vec2 position, String name) {
         String id = HandTreeOperations.nextId(tree, base(classId, "hub"));
-        return node(id, NodeType.ROOT, classId, position, "Starting node", "", DEFAULT_ICON, new JsonArray(), NodeTraits.NO_MULTIPLIER);
+        return node(id, NodeType.ROOT, classId, position, name, "", DEFAULT_ICON, new JsonArray(), NodeTraits.NO_MULTIPLIER);
     }
 
-    public static HandTree.HandClass newClass(HandTree tree) {
+    public static HandTree.HandClass newClass(HandTree tree, String name) {
         Set<String> used = new HashSet<>();
         if (tree != null) {
             for (HandTree.HandClass handClass : tree.classes()) {
@@ -89,7 +88,7 @@ public final class EntryTemplates {
         }
         String id = uniqueId(EditorDocument.NAMESPACE + ":new_class", used::contains);
         int color = HandTreeConversion.CLASS_COLORS.get(used.size() % HandTreeConversion.CLASS_COLORS.size());
-        return new HandTree.HandClass(id, "New class", color, DEFAULT_ICON);
+        return new HandTree.HandClass(id, name, color, DEFAULT_ICON);
     }
 
     public static HandTree.HandImage newImage(HandTree tree, String texture, Vec2 position) {

@@ -136,6 +136,7 @@ public final class EffectSchema {
     private static Map<String, List<Field>> actions() {
         Map<String, List<Field>> actions = new LinkedHashMap<>();
         amounts(actions, MAX_HEAL, "heal", "cheat_death", "burst", "smite_target", "chaos_target");
+        amounts(actions, MAX_HEAL_SHARE, "heal_percent");
         amounts(actions, MAX_MANA_RESTORE, "restore_mana", "blood_for_mana");
         amounts(actions, MAX_GUST_RADIUS, "gust", "pull");
         amounts(actions, MAX_LAUNCH_SPEED, "launch_target", "lunge");

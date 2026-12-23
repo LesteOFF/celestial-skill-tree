@@ -8,7 +8,6 @@ import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeOperations;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -27,8 +26,8 @@ class EditorSpeedTest {
         return HandTreeOperations.tree(document).orElseThrow();
     }
 
-    private static List<EditorOperation.MoveNode> moves(double x, String... ids) {
-        return List.of(ids).stream().map(id -> new EditorOperation.MoveNode(id, new Vec2(x, 0))).toList();
+    private static EditorOperation.MoveNodes stepRight(String... ids) {
+        return new EditorOperation.MoveNodes(Set.of(ids), new Vec2(1, 0));
     }
 
     private static int undoSteps(EditorDocument document) {
@@ -78,7 +77,7 @@ class EditorSpeedTest {
     void onlyTouchedSkillsAreMarkedAsEdited() {
         EditorDocument document = EditorDocumentTest.starter();
         assertEquals(Set.of(), document.editedNodes());
-        document.nudge(moves(41, SPARK));
+        document.nudge(stepRight(SPARK));
         assertEquals(Set.of(SPARK), document.editedNodes());
         assertSame(document.editedNodes(), document.editedNodes());
         document.undo();
@@ -90,7 +89,7 @@ class EditorSpeedTest {
         EditorDocument document = EditorDocumentTest.starter();
         Map<String, JsonObject> before = document.files();
         for (int step = 1; step <= 30; step++) {
-            document.nudge(moves(40 + step, SPARK));
+            document.nudge(stepRight(SPARK));
         }
         assertEquals(70, tree(document).nodes().get(1).position().x());
         assertTrue(document.undo());
@@ -103,11 +102,11 @@ class EditorSpeedTest {
     @Test
     void anotherSelectionOrEditStartsANewUndoStep() {
         EditorDocument document = EditorDocumentTest.starter();
-        document.nudge(moves(41, SPARK));
-        document.nudge(moves(1, HUB));
-        document.nudge(moves(2, HUB, SPARK));
+        document.nudge(stepRight(SPARK));
+        document.nudge(stepRight(HUB));
+        document.nudge(stepRight(HUB, SPARK));
         document.apply(new EditorOperation.SetField(CLASS_PATH, "/nodes/1/name", new JsonPrimitive("Other")));
-        document.nudge(moves(3, HUB, SPARK));
+        document.nudge(stepRight(HUB, SPARK));
         assertEquals(5, undoSteps(document));
     }
 
