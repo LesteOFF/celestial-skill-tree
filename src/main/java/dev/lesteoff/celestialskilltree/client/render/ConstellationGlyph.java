@@ -1,7 +1,9 @@
 package dev.lesteoff.celestialskilltree.client.render;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 public final class ConstellationGlyph {
@@ -9,6 +11,7 @@ public final class ConstellationGlyph {
     private static final int EXTRA_STARS = 3;
     private static final double MIN_SPACING = 0.45;
     private static final int PLACEMENT_ATTEMPTS = 40;
+    private static final Map<String, ConstellationGlyph> DRAWN = new HashMap<>();
 
     private record Star(double x, double y, double brightness) {
     }
@@ -20,6 +23,10 @@ public final class ConstellationGlyph {
     }
 
     public static ConstellationGlyph of(String seed) {
+        return DRAWN.computeIfAbsent(seed, ConstellationGlyph::place);
+    }
+
+    private static ConstellationGlyph place(String seed) {
         Random random = new Random(seed.hashCode() * 31L + 7);
         List<Star> stars = new ArrayList<>();
         int count = MIN_STARS + random.nextInt(EXTRA_STARS);
