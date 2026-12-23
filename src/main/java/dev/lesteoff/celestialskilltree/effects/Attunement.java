@@ -132,14 +132,30 @@ public record Attunement(double offenseDoublings, double survivalDoublings, Sett
 
     private SkillEffect restrained(SkillEffect.Trigger trigger) {
         SkillEffect.Action action = trigger.action();
-        if (action.type().equals("heal")) {
-            return with(trigger, resized(action, percentSurvival()), UNLIMITED_HEAL_COOLDOWN_TICKS);
+        int cooldownTicks = cooldownTicks(trigger);
+        if (isHeal(action)) {
+            return with(trigger, resized(action, percentSurvival()), cooldownTicks);
         }
-        if (action.type().equals("self_effect") && action.effect().equals(SATURATION)) {
+        if (isMeal(action)) {
             int amplifier = (int) Math.min(action.amplifier(), survivalDoublings / DOUBLINGS_PER_MEAL_LEVEL);
-            return with(trigger, with(action, action.durationTicks(), amplifier), UNLIMITED_MEAL_COOLDOWN_TICKS);
+            return with(trigger, with(action, action.durationTicks(), amplifier), cooldownTicks);
         }
-        return with(trigger, resized(action, actionFactor(action.type())), 0);
+        return with(trigger, resized(action, actionFactor(action.type())), cooldownTicks);
+    }
+
+    public static int cooldownTicks(SkillEffect.Trigger trigger) {
+        if (trigger.cooldownTicks() > 0) {
+            return trigger.cooldownTicks();
+        }
+        return isHeal(trigger.action()) ? UNLIMITED_HEAL_COOLDOWN_TICKS : isMeal(trigger.action()) ? UNLIMITED_MEAL_COOLDOWN_TICKS : 0;
+    }
+
+    private static boolean isHeal(SkillEffect.Action action) {
+        return action.type().equals("heal");
+    }
+
+    private static boolean isMeal(SkillEffect.Action action) {
+        return action.type().equals("self_effect") && action.effect().equals(SATURATION);
     }
 
     private SkillEffect.Action prolonged(SkillEffect.Action action) {

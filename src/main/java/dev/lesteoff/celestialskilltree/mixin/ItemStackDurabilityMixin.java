@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.mixin;
 
 import dev.lesteoff.celestialskilltree.effects.LegendaryEffects;
+import dev.lesteoff.celestialskilltree.effects.MiningEvents;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
@@ -19,7 +20,8 @@ public abstract class ItemStackDurabilityMixin {
             at = @At("HEAD"), cancellable = true)
     private void celestialskilltree$preventDurabilityLoss(int damage, ServerLevel level, LivingEntity entity,
                                                           Consumer<Item> onBreak, CallbackInfo callback) {
-        if (damage > 0 && entity instanceof ServerPlayer player && LegendaryEffects.preventsDurabilityLoss(player)) {
+        if (damage > 0 && entity instanceof ServerPlayer player
+                && (LegendaryEffects.preventsDurabilityLoss(player) || MiningEvents.preservesTool(player, (ItemStack) (Object) this))) {
             callback.cancel();
         }
     }

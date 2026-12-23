@@ -40,6 +40,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<Difficulty>> DIFFICULTY = TYPES.register("difficulty",
             () -> AttachmentType.builder(() -> new Difficulty()).serialize(StateCodecs.DIFFICULTY).copyOnDeath().build());
 
+    public static final Supplier<AttachmentType<Map<String, Integer>>> PERPETUAL_EFFECTS = TYPES.register("perpetual_effects",
+            () -> AttachmentType.builder((Supplier<Map<String, Integer>>) HashMap::new)
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(map -> (Map<String, Integer>) new HashMap<>(map), Map::copyOf))
+                    .build());
+
     private ModAttachments() {
     }
 

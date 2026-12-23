@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
+import dev.lesteoff.celestialskilltree.mixin.LastHurtAccessor;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
@@ -48,6 +49,7 @@ public final class CombatEvents {
     private static final double MIN_DAMAGE_MULTIPLIER = 0.05;
     private static final double MAX_TAKEN_MULTIPLIER = 3.0;
     private static final double NO_SHOT_DISTANCE = -1;
+    private static final int PROTECTED_ABOVE_TICKS = 10;
     private static final Map<UUID, Long> VANILLA_CRIT_TICK = new HashMap<>();
 
     private CombatEvents() {
@@ -108,8 +110,13 @@ public final class CombatEvents {
                 new Payloads.RicochetTrail(shotOrigin(arrow), event.getRayTraceResult().getLocation()));
     }
 
-    private static LivingEntity livingAttacker(DamageSource source) {
-        return source.getEntity() instanceof LivingEntity attacker ? attacker : null;
+    private static LivingEntity livingAttacker(DamageSource source, ServerPlayer victim) {
+        return source.getEntity() instanceof LivingEntity attacker && attacker != victim ? attacker : null;
+    }
+
+    private static boolean absorbedByLastHit(LivingEntity victim, DamageSource source, float amount) {
+        return victim.invulnerableTime > PROTECTED_ABOVE_TICKS && !source.is(DamageTypeTags.BYPASSES_COOLDOWN)
+                && amount <= ((LastHurtAccessor) victim).celestialskilltree$lastHurt();
     }
 
     private static double modifierSum(ServerPlayer player, DamageSource source, boolean dealt,
@@ -182,14 +189,25 @@ public final class CombatEvents {
     }
 
     private static boolean defend(LivingIncomingDamageEvent event, ServerPlayer defender, DamageSource source) {
-        if (dodges(defender, source)) {
+        reduceDamage(event, defender, source);
+        if (!absorbedByLastHit(defender, source, event.getAmount()) && dodges(defender, source)) {
             event.setCanceled(true);
+            protectAfterDodge(event, defender);
             defender.level().playSound(null, defender.blockPosition(), SoundEvents.PLAYER_ATTACK_NODAMAGE, SoundSource.PLAYERS, 0.8f, 1.4f);
             LegendaryEffects.onPlayerDodge(defender);
-            Triggers.fire(defender, "on_dodge", livingAttacker(source));
+            Triggers.fire(defender, "on_dodge", livingAttacker(source, defender));
             return false;
         }
-        EffectEngine.DamageContext context = new EffectEngine.DamageContext(livingAttacker(source), shotDistance(source, defender));
+        return true;
+    }
+
+    private static void protectAfterDodge(LivingIncomingDamageEvent event, ServerPlayer defender) {
+        defender.invulnerableTime = event.getContainer().getPostAttackInvulnerabilityTicks();
+        ((LastHurtAccessor) defender).celestialskilltree$setLastHurt(event.getAmount());
+    }
+
+    private static void reduceDamage(LivingIncomingDamageEvent event, ServerPlayer defender, DamageSource source) {
+        EffectEngine.DamageContext context = new EffectEngine.DamageContext(livingAttacker(source, defender), shotDistance(source, defender));
         double multiplier = 1.0 + modifierSum(defender, source, false, context);
         if (source.is(ModTags.MAGIC)) {
             multiplier -= EffectEngine.attributeValue(defender, ModAttributes.MAGIC_RESISTANCE);
@@ -199,8 +217,13 @@ public final class CombatEvents {
             double clamped = Math.max(MIN_DAMAGE_MULTIPLIER, Math.min(MAX_TAKEN_MULTIPLIER, multiplier));
             event.setAmount((float) (event.getAmount() * clamped));
         }
-        event.setAmount(LegendaryEffects.absorbDamageWithMana(defender, event.getAmount()));
-        return true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onDamagePre(LivingDamageEvent.Pre event) {
+        if (event.getEntity() instanceof ServerPlayer defender) {
+            event.setNewDamage(LegendaryEffects.absorbDamageWithMana(defender, event.getNewDamage()));
+        }
     }
 
     private static boolean dodges(ServerPlayer defender, DamageSource source) {
@@ -221,13 +244,19 @@ public final class CombatEvents {
             bonus += meleeBonus(attacker);
         } else if (projectile(source, attacker)) {
             bonus += projectileBonus(attacker, source, distance);
-            LegendaryEffects.tryMarkHeadshot(attacker, victim, source);
         }
         if (isSpell || source.is(ModTags.MAGIC)) {
             bonus += LegendaryEffects.leylineMagicDamageBonus(attacker);
         }
-        bonus += LegendaryEffects.targetStreakBonus(attacker, victim);
-        float amount = (float) (event.getAmount() * Math.max(MIN_DAMAGE_MULTIPLIER, 1.0 + bonus));
+        float plainAmount = withBonus(event.getAmount(), bonus);
+        if (absorbedByLastHit(victim, source, plainAmount)) {
+            event.setAmount(plainAmount);
+            return;
+        }
+        if (projectile(source, attacker)) {
+            LegendaryEffects.tryMarkHeadshot(attacker, victim, source);
+        }
+        float amount = withBonus(event.getAmount(), bonus + LegendaryEffects.targetStreakBonus(attacker, victim));
         if (isMelee) {
             amount = LegendaryEffects.consumeStoredMeleeDamage(attacker, amount);
         }
@@ -241,6 +270,10 @@ public final class CombatEvents {
             amount = Math.max(amount, victim.getHealth() + victim.getAbsorptionAmount() + 100f);
         }
         event.setAmount(amount);
+    }
+
+    private static float withBonus(float amount, double bonus) {
+        return (float) (amount * Math.max(MIN_DAMAGE_MULTIPLIER, 1.0 + bonus));
     }
 
     private static double meleeBonus(ServerPlayer attacker) {
@@ -304,8 +337,8 @@ public final class CombatEvents {
         }
         DamageSource source = event.getSource();
         if (source.getEntity() instanceof ServerPlayer attacker && attacker != victim) {
-            LegendaryEffects.finishExecute(victim, source);
-            afterDealingDamage(attacker, victim, source, event.getNewDamage());
+            float dealt = LegendaryEffects.finishExecute(victim, event.getNewDamage());
+            afterDealingDamage(attacker, victim, source, dealt);
         }
         if (victim instanceof ServerPlayer hurt && hurt.isAlive()) {
             afterTakingDamage(hurt, source, event.getNewDamage());
@@ -327,7 +360,7 @@ public final class CombatEvents {
 
     private static void afterTakingDamage(ServerPlayer hurt, DamageSource source, float taken) {
         LegendaryEffects.onPlayerDamaged(hurt, source, taken);
-        Triggers.fire(hurt, "on_hurt", livingAttacker(source));
+        Triggers.fire(hurt, "on_hurt", livingAttacker(source, hurt));
         float threshold = hurt.getMaxHealth() * LOW_HEALTH_TRIGGER_FRACTION;
         float after = hurt.getHealth();
         if (after + taken >= threshold && after < threshold) {
@@ -339,7 +372,7 @@ public final class CombatEvents {
     public static void onShieldBlock(LivingShieldBlockEvent event) {
         if (event.getBlocked() && event.getEntity() instanceof ServerPlayer player) {
             LegendaryEffects.onShieldBlock(player, event.getBlockedDamage());
-            Triggers.fire(player, "on_block", livingAttacker(event.getDamageSource()));
+            Triggers.fire(player, "on_block", livingAttacker(event.getDamageSource(), player));
         }
     }
 

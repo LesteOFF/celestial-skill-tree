@@ -30,8 +30,11 @@ public final class Triggers {
     public static final String ON_FISH = "celestialskilltree:on_fish";
     public static final String ON_BREED = "celestialskilltree:on_breed";
     public static final String ON_COOK = "celestialskilltree:on_cook";
+    private static final double EMPTY_MANA_SHARE = 0.05;
     private static final String BLINK = "blink_behind_target";
     private static final String CHEAT_DEATH = "cheat_death";
+    private static final String GROW_AREA = "grow_area";
+    private static final int ONCE_PER_TICK = 1;
     private static final Set<String> NEEDING_A_LIVING_TARGET = Set.of("target_effect", "ignite_target", "blink_behind_target", "web_target",
             "launch_target", "smite_target", "chaos_target");
 
@@ -47,6 +50,13 @@ public final class Triggers {
 
     public static void registerAction(String type, ActionHandler handler) {
         EXTRA_ACTIONS.put(type, handler);
+    }
+
+    public static void fireIfManaRanOut(ServerPlayer player, double before, double after, double max) {
+        double empty = max * EMPTY_MANA_SHARE;
+        if (before > empty && after <= empty) {
+            fire(player, ON_MANA_EMPTY, null);
+        }
     }
 
     public static void fire(ServerPlayer player, String trigger, LivingEntity target) {
@@ -76,14 +86,19 @@ public final class Triggers {
             boolean nowhereToLand = !targetMissing && candidate.action().type().equals(BLINK) && !BoonActions.canBlinkBehind(player, target);
             boolean conditionHolds = candidate.condition().map(condition -> EffectEngine.holds(player, condition, context)).orElse(true);
             boolean fires = !targetMissing && !nowhereToLand && conditionHolds
-                    && ModAttachments.cooldowns(player).tryUse(keyed.key(), now, candidate.cooldownTicks());
-            if (fires && SkillEvents.allows(new SkillEvents.TriggerFiring(player, trigger, candidate.action().type(), target))) {
+                    && ModAttachments.cooldowns(player).isReady(keyed.key(), now)
+                    && SkillEvents.allows(new SkillEvents.TriggerFiring(player, trigger, candidate.action().type(), target));
+            if (fires && ModAttachments.cooldowns(player).tryUse(keyed.key(), now, waitAfter(candidate))) {
                 run(player, candidate.action(), target, keyed.key());
                 if (candidate.action().type().equals(CHEAT_DEATH)) {
                     rescuer = source;
                 }
             }
         }
+    }
+
+    private static int waitAfter(SkillEffect.Trigger trigger) {
+        return trigger.action().type().equals(GROW_AREA) ? Math.max(ONCE_PER_TICK, trigger.cooldownTicks()) : trigger.cooldownTicks();
     }
 
     private static String sourceOf(CompiledBuild.Keyed<SkillEffect.Trigger> keyed) {
@@ -116,7 +131,7 @@ public final class Triggers {
             case "smite_target" -> BoonActions.smite(player, target, action.amount());
             case CHEAT_DEATH -> BoonActions.cheatDeath(player, action.amount());
             case "raise_ally" -> BoonActions.raiseAlly(player, action, target);
-            case "grow_area" -> BoonActions.growArea(player, action.amount());
+            case GROW_AREA -> BoonActions.growArea(player, action.amount());
             case "grant_experience" -> player.giveExperiencePoints((int) action.amount());
             default -> {
                 ActionHandler extra = EXTRA_ACTIONS.get(action.type());

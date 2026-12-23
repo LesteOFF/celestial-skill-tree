@@ -52,8 +52,10 @@ public final class BossRewards {
         int fragments = ServerConfig.BOSS_FRAGMENTS.get();
         boolean rewarded = fragments > 0 && !boss.level().isClientSide() && boss.getType().is(ModTags.FIRST_KILL_FRAGMENT);
         Set<UUID> fighters = new HashSet<>(Optional.ofNullable(PARTICIPANTS.remove(boss)).orElse(Set.of()));
-        if (rewarded && isRealPlayer(event.getSource().getEntity())) {
+        if (isRealPlayer(event.getSource().getEntity())) {
             fighters.add(event.getSource().getEntity().getUUID());
+        }
+        if (rewarded) {
             fighters.stream().map(boss.getServer().getPlayerList()::getPlayer).filter(Objects::nonNull)
                     .forEach(fighter -> reward(fighter, boss, fragments));
         }

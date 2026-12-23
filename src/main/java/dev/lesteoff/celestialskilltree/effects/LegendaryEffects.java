@@ -21,6 +21,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.NeutralMob;
 import net.minecraft.world.entity.OwnableEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -75,6 +76,9 @@ public final class LegendaryEffects {
     private record TargetStreak(UUID targetId, int hits, long lastTick) {
     }
 
+    private record PendingExecution(long tick, float healthBefore) {
+    }
+
     private record LeylineState(Vec3 lastPos, long stillSince, Vec3 center, ResourceKey<Level> dimension,
                                 boolean active, long lastParticles) {
     }
@@ -91,7 +95,7 @@ public final class LegendaryEffects {
     private static final Map<UUID, Long> CLEANSE_IMMUNE_UNTIL = new HashMap<>();
     private static final Map<UUID, BreakStreak> BREAK_STREAKS = new HashMap<>();
     private static final Set<UUID> REFLECTING = new HashSet<>();
-    private static final Set<UUID> PENDING_EXECUTE = new HashSet<>();
+    private static final Map<UUID, PendingExecution> PENDING_EXECUTIONS = new HashMap<>();
     private static final Set<UUID> RECASTING = new HashSet<>();
 
     private LegendaryEffects() {
@@ -149,7 +153,11 @@ public final class LegendaryEffects {
         long now = attacker.serverLevel().getGameTime();
         int window = momentum.get().durationTicks();
         TargetStreak previous = TARGET_STREAKS.get(attacker.getUUID());
-        int hits = previous != null && previous.targetId().equals(victim.getUUID()) && now - previous.lastTick() <= window
+        boolean sameTarget = previous != null && previous.targetId().equals(victim.getUUID());
+        if (previous != null && !sameTarget && previous.lastTick() == now) {
+            return 0.0;
+        }
+        int hits = sameTarget && now - previous.lastTick() <= window
                 ? previous.hits() + 1
                 : 1;
         TARGET_STREAKS.put(attacker.getUUID(), new TargetStreak(victim.getUUID(), hits, now));
@@ -270,30 +278,38 @@ public final class LegendaryEffects {
             return false;
         }
         if (victim.getHealth() < maxHealth * execute.get().amount()) {
-            PENDING_EXECUTE.add(victim.getUUID());
+            long now = victim.level().getGameTime();
+            PENDING_EXECUTIONS.values().removeIf(stale -> stale.tick() != now);
+            PENDING_EXECUTIONS.put(victim.getUUID(), new PendingExecution(now, victim.getHealth()));
             return true;
         }
         return false;
     }
 
-    public static void finishExecute(LivingEntity victim, DamageSource source) {
-        if (PENDING_EXECUTE.remove(victim.getUUID()) && victim.isAlive()) {
-            victim.setHealth(0f);
-            victim.die(source);
+    public static float finishExecute(LivingEntity victim, float dealt) {
+        PendingExecution execution = PENDING_EXECUTIONS.remove(victim.getUUID());
+        if (execution == null || execution.tick() != victim.level().getGameTime()) {
+            return dealt;
         }
+        if (victim.isAlive()) {
+            victim.setHealth(0f);
+        }
+        return Math.min(dealt, execution.healthBefore());
     }
 
     public static void onShieldBlock(ServerPlayer player, float blockedDamage) {
         EffectEngine.build(player).special("block_absorption").ifPresent(special -> {
             float absorption = safeCappedDamage((float) (blockedDamage * special.amount()), player.getMaxHealth(), special.cap());
             if (absorption > 0f) {
-                float target = Math.max(player.getAbsorptionAmount(), absorption);
+                float current = player.getAbsorptionAmount();
                 AttributeInstance maxAbsorption = player.getAttribute(Attributes.MAX_ABSORPTION);
                 if (maxAbsorption != null) {
-                    maxAbsorption.addOrUpdateTransientModifier(new AttributeModifier(SHIELD_WALL_ID, target,
-                            AttributeModifier.Operation.ADD_VALUE));
+                    AttributeModifier earlierBlock = maxAbsorption.getModifier(SHIELD_WALL_ID);
+                    double stillHeld = earlierBlock == null ? 0.0 : Math.min(earlierBlock.amount(), current);
+                    maxAbsorption.addOrUpdateTransientModifier(new AttributeModifier(SHIELD_WALL_ID,
+                            Math.max(stillHeld, absorption), AttributeModifier.Operation.ADD_VALUE));
                 }
-                player.setAbsorptionAmount(target);
+                player.setAbsorptionAmount(Math.max(current, absorption));
             }
         });
     }
@@ -544,6 +560,9 @@ public final class LegendaryEffects {
         if (!build.hasSpecial("dodge_stacks")) {
             resetDodgeStacks(player);
         }
+        if (!build.hasSpecial("perpetual_potion")) {
+            ConsumptionEvents.endPerpetualEffects(player);
+        }
         syncOverdrive(player);
         tickLeyline(player);
         build.special("taunt").ifPresent(special -> applyTaunt(player, special.amount()));
@@ -594,11 +613,11 @@ public final class LegendaryEffects {
             if (instance == null) {
                 return;
             }
-            if (active) {
-                instance.addOrUpdateTransientModifier(new AttributeModifier(LEYLINE_MANA_REGEN_ID, 1.0,
-                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
-            } else {
+            if (!active) {
                 instance.removeModifier(LEYLINE_MANA_REGEN_ID);
+            } else if (!instance.hasModifier(LEYLINE_MANA_REGEN_ID)) {
+                instance.addTransientModifier(new AttributeModifier(LEYLINE_MANA_REGEN_ID, 1.0,
+                        AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
             }
         });
     }
@@ -685,9 +704,13 @@ public final class LegendaryEffects {
             return;
         }
         for (Mob mob : player.level().getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(radius),
-                entity -> entity instanceof Enemy && entity.isAlive() && !isTamed(entity))) {
+                entity -> entity instanceof Enemy && entity.isAlive() && entity.getTarget() != player && !isTamed(entity) && !isCalm(entity))) {
             mob.setTarget(player);
         }
+    }
+
+    private static boolean isCalm(Mob mob) {
+        return mob instanceof NeutralMob neutral && !neutral.isAngry();
     }
 
     private static boolean isTamed(Mob mob) {

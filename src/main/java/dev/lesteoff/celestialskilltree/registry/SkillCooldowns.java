@@ -20,9 +20,13 @@ public final class SkillCooldowns {
         this.expiry = new HashMap<>(m);
     }
 
-    public boolean tryUse(String key, long now, int cooldownTicks) {
+    public boolean isReady(String key, long now) {
         Long until = expiry.get(key);
-        if (until != null && until > now) {
+        return until == null || until <= now;
+    }
+
+    public boolean tryUse(String key, long now, int cooldownTicks) {
+        if (!isReady(key, now)) {
             return false;
         }
         if (expiry.size() >= MAX_ENTRIES) {
