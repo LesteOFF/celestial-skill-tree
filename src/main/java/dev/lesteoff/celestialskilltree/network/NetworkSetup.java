@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 public final class NetworkSetup {
-    public static final String VERSION = "20";
+    public static final String VERSION = "21";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             new ResourceLocation(CelestialSkillTree.MODID, "main"), () -> VERSION, VERSION::equals, VERSION::equals);
     private static int nextId;
@@ -38,6 +38,8 @@ public final class NetworkSetup {
         toServer(Payloads.ToggleNode.class, Payloads.ToggleNode::encode, Payloads.ToggleNode::decode, SkillRequests::onToggle);
         toServer(Payloads.DonateXp.class, Payloads.DonateXp::encode, Payloads.DonateXp::decode, SkillRequests::onDonate);
         toServer(Payloads.TreeViewing.class, Payloads.TreeViewing::encode, Payloads.TreeViewing::decode, TreeViewers::onViewing);
+        toServer(Payloads.CommunityViewing.class, Payloads.CommunityViewing::encode, Payloads.CommunityViewing::decode,
+                TreeViewers::onCommunityViewing);
         toServer(Payloads.UseBoon.class, Payloads.UseBoon::encode, Payloads.UseBoon::decode, SkillRequests::onUseBoon);
         toServer(Payloads.EditorApplyPart.class, Payloads.EditorApplyPart::encode, Payloads.EditorApplyPart::decode, EditorSessions::onApplyPart);
         toServer(Payloads.EditorStart.class, Payloads.EditorStart::encode, Payloads.EditorStart::decode, EditorSessions::onStart);

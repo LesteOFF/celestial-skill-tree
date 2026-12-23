@@ -88,11 +88,15 @@ public final class SkillRequests {
             request.reject(RejectReason.RATE_LIMITED);
             return Optional.empty();
         }
+        if (!player.isAlive()) {
+            request.reject(RejectReason.STALE_STATE_REVISION);
+            return Optional.empty();
+        }
         return Optional.of(request);
     }
 
     public static void onUseBoon(Payloads.UseBoon message, ServerPlayer player) {
-        if (withinRateLimit(player)) {
+        if (player.isAlive() && withinRateLimit(player)) {
             Triggers.fire(player, Triggers.ON_BOON_KEY, null);
         }
     }

@@ -86,13 +86,21 @@ final class CommunityDonationBar {
         return Math.max(widestName, font.width(GuiText.of("community.no_target")));
     }
 
-    private void donateAll() {
-        if (Util.getMillis() < donateAllArmedUntil) {
+    boolean armed() {
+        return Util.getMillis() < donateAllArmedUntil;
+    }
+
+    void donateAll() {
+        if (armed()) {
             donateAllArmedUntil = 0;
             donate.accept(Integer.MAX_VALUE);
         } else {
             donateAllArmedUntil = Util.getMillis() + CONFIRM_WINDOW_MILLIS;
         }
+    }
+
+    void disarm() {
+        donateAllArmedUntil = 0;
     }
 
     int top() {
@@ -114,9 +122,8 @@ final class CommunityDonationBar {
     void update(Component target, boolean canDonate) {
         this.target = target;
         buttons.forEach(button -> button.active = canDonate);
-        boolean armed = Util.getMillis() < donateAllArmedUntil;
-        donateAll.setMessage(GuiText.of(armed ? "community.donate_all_confirm" : "community.donate_all")
-                .withStyle(armed ? ChatFormatting.YELLOW : ChatFormatting.RESET));
+        donateAll.setMessage(GuiText.of(armed() ? "community.donate_all_confirm" : "community.donate_all")
+                .withStyle(armed() ? ChatFormatting.YELLOW : ChatFormatting.RESET));
     }
 
     void renderPanel(GuiGraphics graphics) {
