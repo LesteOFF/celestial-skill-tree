@@ -6,6 +6,7 @@ import dev.lesteoff.celestialskilltree.graph.TestGraphs;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 import static dev.lesteoff.celestialskilltree.graph.TestGraphs.id;
@@ -19,9 +20,13 @@ class RankTest {
     private static final int MAX_RANK = 3;
 
     private static SkillGraphSnapshot graph() {
+        return graph(MAX_RANK);
+    }
+
+    private static SkillGraphSnapshot graph(int maxRank) {
         TestGraphs layout = new TestGraphs().sector("a");
         layout.minor("a/m1", "a");
-        layout.node("a/r1", "a", "notable", RANKED_COST).addProperty("max_rank", MAX_RANK);
+        layout.node("a/r1", "a", "notable", RANKED_COST).addProperty("max_rank", maxRank);
         layout.minor("a/m2", "a");
         layout.chain("a/hub", "a/m1", "a/r1", "a/m2");
         return layout.build();
@@ -67,6 +72,23 @@ class RankTest {
         assertFalse(result.ok());
         assertEquals(RejectReason.ALREADY_ALLOCATED, result.rejection().orElseThrow().reason());
         assertFalse(AllocationService.canRankUp(graph, state, id("a/r1")));
+    }
+
+    @Test
+    void levelsAboveANewLowerLimitAreRefunded() {
+        PlayerSkillState state = learned(graph(), "a/hub", "a/m1", "a/r1", "a/r1", "a/r1", "a/m2");
+        int before = state.availablePoints();
+        SkillGraphSnapshot lowered = graph(1);
+
+        Reconciler.Report report = Reconciler.reconcile(state, lowered, Map.of());
+
+        assertEquals(List.of(id("a/r1")), report.lowered());
+        assertEquals(List.of(), report.removed());
+        assertEquals(2 * RANKED_COST, report.refunded());
+        assertEquals(1, state.rank(id("a/r1")));
+        assertEquals(before + 2 * RANKED_COST, state.availablePoints());
+        assertTrue(state.ledgerHolds());
+        assertFalse(Reconciler.reconcile(state, lowered, Map.of()).changed(), "refunds happen exactly once");
     }
 
     @Test

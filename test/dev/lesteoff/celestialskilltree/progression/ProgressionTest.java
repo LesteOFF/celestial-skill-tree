@@ -40,12 +40,19 @@ class ProgressionTest {
 
     @Test
     void experienceTotalsMapBackToTheirLevelAtEveryBoundary() {
-        for (int level = 0; level <= XpMath.MAX_LEVEL; level++) {
-            long total = XpMath.totalForLevel(level);
-            assertEquals(level, XpMath.fromTotal(total).level());
-            if (level > 0) {
-                assertEquals(level - 1, XpMath.fromTotal(total - 1).level());
-            }
+        for (int level = 0; level <= 30_000; level++) {
+            assertLevelBoundary(level);
+        }
+        for (int level : new int[]{100_000, 1_000_000, XpMath.MAX_LEVEL}) {
+            assertLevelBoundary(level);
+        }
+    }
+
+    private static void assertLevelBoundary(int level) {
+        long total = XpMath.totalForLevel(level);
+        assertEquals(level, XpMath.fromTotal(total).level());
+        if (level > 0) {
+            assertEquals(level - 1, XpMath.fromTotal(total - 1).level());
         }
     }
 

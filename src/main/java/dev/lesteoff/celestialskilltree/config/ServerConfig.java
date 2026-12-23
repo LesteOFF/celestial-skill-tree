@@ -108,7 +108,7 @@ public final class ServerConfig {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Skill point purchases with vanilla experience").push("progression");
         XP_PURCHASE_ENABLED = builder.comment("Allow 'Buy Skill Point' with raw vanilla XP").define("xpPurchaseEnabled", true);
-        POINT_LIMIT = builder.comment("Maximum points a player can earn through purchases (and grants without override)")
+        POINT_LIMIT = builder.comment("Maximum points a player can have in total, bought and granted together (only grants with override go past it)")
                 .defineInRange("pointLimit", 10_000, 1, 10_000);
         CURVE_BASE = builder.comment("nextPointCost(p) = ceil((base + linear*p + quadratic*p^2) * (1 - discount)), p = points bought so far")
                 .defineInRange("curveBase", 100, 1, 1_000_000);
@@ -116,7 +116,7 @@ public final class ServerConfig {
         CURVE_QUADRATIC = builder.defineInRange("curveQuadratic", 2, 0, 1_000_000);
         CURVE_DISCOUNT = builder.comment("Global discount fraction, 0.0 - 0.9").defineInRange("curveDiscount", 0.0, 0.0, 0.9);
         builder.pop();
-        builder.comment("Point cost per node type; -1 keeps the cost written in the tree data").push("costs");
+        builder.comment("Point cost per node type; -1 keeps the cost written in the tree data. Any other value also replaces the costs set in the tree editor").push("costs");
         COST_MINOR = builder.defineInRange("minor", -1, -1, 100);
         COST_NOTABLE = builder.defineInRange("notable", -1, -1, 100);
         COST_KEYSTONE = builder.defineInRange("keystone", -1, -1, 100);

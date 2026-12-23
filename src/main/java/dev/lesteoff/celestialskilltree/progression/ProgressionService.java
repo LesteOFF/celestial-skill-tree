@@ -25,7 +25,7 @@ public final class ProgressionService {
         long balance = xpBalance;
         Optional<RejectReason> reason = Optional.empty();
         while (bought < count && reason.isEmpty()) {
-            reason = rejection(first + bought, balance, settings);
+            reason = rejection(first + bought, state.totalPoints() + bought, balance, settings);
             if (reason.isEmpty()) {
                 balance -= settings.curve().cost(first + bought);
                 bought++;
@@ -39,7 +39,7 @@ public final class ProgressionService {
 
     public static PurchaseResult purchasePoint(PlayerSkillState state, long xpBalance, Settings settings) {
         int cost = settings.curve().cost(state.purchasedPoints());
-        Optional<RejectReason> reason = rejection(state.purchasedPoints(), xpBalance, settings);
+        Optional<RejectReason> reason = rejection(state.purchasedPoints(), state.totalPoints(), xpBalance, settings);
         if (reason.isPresent()) {
             return new PurchaseResult(false, reason, cost, xpBalance, xpBalance);
         }
@@ -47,11 +47,11 @@ public final class ProgressionService {
         return new PurchaseResult(true, Optional.empty(), cost, xpBalance, xpBalance - cost);
     }
 
-    private static Optional<RejectReason> rejection(int purchased, long xpBalance, Settings settings) {
+    private static Optional<RejectReason> rejection(int purchased, int total, long xpBalance, Settings settings) {
         if (!settings.xpPurchaseEnabled()) {
             return Optional.of(RejectReason.PROGRESSION_DISABLED);
         }
-        if (purchased >= settings.pointLimit()) {
+        if (total >= settings.pointLimit()) {
             return Optional.of(RejectReason.POINT_LIMIT_REACHED);
         }
         return xpBalance < settings.curve().cost(purchased) ? Optional.of(RejectReason.INSUFFICIENT_XP) : Optional.empty();

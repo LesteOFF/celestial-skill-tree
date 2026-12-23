@@ -243,6 +243,18 @@ public final class PlayerSkillState {
         return allocation.paidCost();
     }
 
+    int trimRank(String id, int maxRank) {
+        Allocation allocation = allocations.get(id);
+        if (allocation.rank() <= maxRank) {
+            return 0;
+        }
+        int returned = Math.ceilDiv(allocation.paidCost() * (allocation.rank() - maxRank), allocation.rank());
+        allocations.put(id, new Allocation(id, maxRank, allocation.paidCost() - returned, allocation.acquisitionIndex()));
+        availablePoints += returned;
+        lifetimeRefunded += returned;
+        return returned;
+    }
+
     void forfeit(String id) {
         Allocation forfeited = allocations.remove(id);
         if (forfeited != null) {
