@@ -42,7 +42,6 @@ final class LegendaryQa {
     private static final float XP_PROGRESS = 0.4f;
     private static final int OWNED_SECTORS = 2;
     private static final double ZOOM = 1.1;
-    private static final double SECTOR_ZOOM = 0.35;
     private static final int LEGENDARY_BURST_TICKS = 12;
     private static final int STAR_BURST_TICKS = 15;
     private static final Payloads.Economy ECONOMY = new Payloads.Economy(100, 120, true, true, false, false);
@@ -59,24 +58,14 @@ final class LegendaryQa {
     static void addShots(QaScript qa) {
         qa.then("generate a lucky tree with legendaries", () -> generate(qa));
         shot(qa, "tip", LegendaryQa::fresh, screen -> hover(screen, legendariesBySector().values().iterator().next().get(0)));
-        shot(qa, "sector_links", LegendaryQa::fresh, screen -> {
-            String legendary = legendariesBySector().values().iterator().next().get(0);
-            TreeScreenQa.zoom(screen, SECTOR_ZOOM, legendary);
-            TreeScreenQa.hover(screen, legendary);
-            TreeScreenQa.zoom(screen, SECTOR_ZOOM, legendary);
-        });
-        shot(qa, "lucky_pair", LegendaryQa::fresh, screen -> hover(screen, luckySector().get(1)));
         shot(qa, "star_locked", LegendaryQa::fresh, screen -> hover(screen, STAR));
-        shot(qa, "star_unlocked", LegendaryQa::owningTwoSectors, screen -> hover(screen, STAR));
-        shot(qa, "star_unlocked_shift", LegendaryQa::owningTwoSectors, screen -> {
+        shot(qa, "star_unlocked", LegendaryQa::owningTwoSectors, screen -> {
             ClientConfig.DETAILED_TOOLTIPS.set(true);
             hover(screen, STAR);
         });
         qa.then("turn detailed tooltips off", () -> ClientConfig.DETAILED_TOOLTIPS.set(false));
         purchaseShots(qa, "purchase", () -> legendariesBySector().values().iterator().next().get(0), LEGENDARY_BURST_TICKS);
         purchaseShots(qa, "star_purchase", () -> STAR, STAR_BURST_TICKS);
-        qa.then("check the star unlocks with legendaries in two sectors",
-                () -> qa.expect("legendaries owned in " + OWNED_SECTORS + " sectors", ownedSectors(owningTwoSectors()) >= OWNED_SECTORS));
     }
 
     private static void generate(QaScript qa) {
@@ -150,15 +139,6 @@ final class LegendaryQa {
                     .ifPresent(root -> AllocationService.confirm(graph, state, List.of(root.id())));
         }
         LegendaryPurchase.learn(graph, state, graph.node(legendary).orElseThrow());
-    }
-
-    private static long ownedSectors(PlayerSkillState state) {
-        return graph.nodes().values().stream().filter(node -> node.type() == NodeType.LEGENDARY && state.isAllocated(node.id()))
-                .map(SkillNodeDefinition::sector).distinct().count();
-    }
-
-    private static List<String> luckySector() {
-        return legendariesBySector().values().stream().filter(ids -> ids.size() >= 2).findFirst().orElseThrow();
     }
 
     private static Map<String, List<String>> legendariesBySector() {

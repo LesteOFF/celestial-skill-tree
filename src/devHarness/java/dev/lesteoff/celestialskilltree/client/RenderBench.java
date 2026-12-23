@@ -96,6 +96,7 @@ public final class RenderBench {
             qa.step("measure " + scene.name(), RenderBench::startRecording, () -> renderNanos.size() >= FRAMES, MEASURE_TIMEOUT_TICKS);
             qa.then("report " + scene.name(), () -> report(qa, scene));
         }
+        qa.then("report single calls", () -> TreeScreenQa.callTimes((SkillTreeScreen) Minecraft.getInstance().screen).forEach(qa::note));
         return qa;
     }
 

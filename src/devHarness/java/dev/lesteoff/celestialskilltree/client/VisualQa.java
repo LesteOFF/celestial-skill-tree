@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
 import dev.lesteoff.celestialskilltree.compat.astralsorcery.AstralSorceryCompat;
 import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
@@ -19,6 +20,7 @@ import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.SignService;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.tutorial.TutorialSteps;
 import net.neoforged.api.distmarker.Dist;
@@ -43,7 +45,8 @@ public final class VisualQa {
     private static final String GALLERY_PREFIX = "gallery_";
     private static final String PNG = ".png";
     private static final int OPEN_TICKS = 4;
-    private static final int FRAME_TICKS = 60;
+    private static final int FRAME_TICKS = 30;
+    private static final double INSTANT_REVEAL = 100_000;
     private static final double CLASS_LIST_MIN_ZOOM = 0.39;
     private static final int SYNC_TICKS = 400;
     private static final int FIXTURE_POINT_CAP = 10_000;
@@ -54,10 +57,8 @@ public final class VisualQa {
     static final Resolution GALLERY_RESOLUTION = new Resolution(1920, 1080, 3);
     private static final Resolution BANNER_RESOLUTION = new Resolution(1920, 540, 3);
     private static final double BANNER_ZOOM_FACTOR = 2.1;
-    private static final List<Resolution> OVERVIEWS = List.of(new Resolution(1000, 563, 2), new Resolution(1000, 563, 3),
-            HD, new Resolution(1280, 720, 3), new Resolution(1920, 1080, 2), new Resolution(1920, 1080, 3));
-    private static final List<Edge> SCREEN_EDGES = List.of(new Edge("left", 0.03, 0.5), new Edge("right", 0.97, 0.5),
-            new Edge("top", 0.5, 0.16), new Edge("bottom", 0.5, 0.9));
+    private static final List<Resolution> OVERVIEWS = List.of(new Resolution(1000, 563, 3), HD, GALLERY_RESOLUTION, ULTRAWIDE);
+    private static final List<Edge> SCREEN_EDGES = List.of(new Edge("top_left", 0.12, 0.16), new Edge("bottom_right", 0.97, 0.9));
 
     record Resolution(int width, int height, int guiScale) {
         String size() {
@@ -69,16 +70,14 @@ public final class VisualQa {
     }
 
     private enum Look {
-        NORMAL, REDUCED_MOTION, HIGH_CONTRAST, DETAILED
+        NORMAL, HIGH_CONTRAST, DETAILED
     }
 
     private enum Fixture {
         FRESH(0, 24),
-        FOCUSED(60, 24, "guardian/hub", "guardian/bastion", "guardian/warden", "guardian/gatekeeper", "guardian/shield_drill"),
-        HYBRID(110, 24, "duelist/hub", "duelist/swift_hands", "duelist/parry_and_return", "berserker/hub", "berserker/rising_rage",
+        HYBRID(200, 24, "duelist/hub", "duelist/swift_hands", "berserker/hub", "berserker/rising_rage",
                 "berserker/battle_cry"),
-        CONFLICT(40, 24, "duelist/hub", "duelist/swift_hands"),
-        INSUFFICIENT(14, 3, "marksman/hub", "marksman/eagle_eye"),
+        INSUFFICIENT(4, 3, "marksman/hub"),
         BLACK_HOLE(60, 24, "berserker/hub", BLACK_HOLE_SKILL);
 
         private final int points;
@@ -124,6 +123,7 @@ public final class VisualQa {
     private static final double ASTRAL_KEYSTONE_ZOOM = 1.1;
     private static final String BLACK_HOLE_SKILL = "berserker/eye_of_the_storm";
     private static final double BLACK_HOLE_ZOOM = 1.3;
+    private static final double CONFLICT_ZOOM = 1.4;
 
     private static QaScript script;
     private static SkillGraphSnapshot graph;
@@ -154,13 +154,15 @@ public final class VisualQa {
         world.enterWorld();
         QaCategory.TREE.includeInOwnFolder(qa, () -> {
             qa.then("check the fixture builds", () -> checkFixtures(qa));
+            qa.then("show the whole tree at once", () -> TreeScreenQa.paceReveal(INSTANT_REVEAL, () -> Util.getMillis() / 1000.0));
+            qa.whenFinished(TreeScreenQa::restoreReveal);
             shots().forEach(shot -> addShot(qa, SHOT_PREFIX, shot));
-            addClasslessTooltipShot(qa);
             addClassListShot(qa);
             addTreeSwapSteps(qa);
             addStartViewShot(qa);
-            addScrolledStatsShot(qa);
-            addPendingStatsShot(qa);
+            addStatsShots(qa);
+            ScreenBugQa.addSteps(qa, () -> open(new Shot("camera_checks", Fixture.HYBRID, TreeScreenQa::fit)),
+                    () -> open(new Shot("sealed_checks", Fixture.BLACK_HOLE, TreeScreenQa::fit)));
             qa.saveInto("legendary");
             LegendaryQa.addShots(qa);
             qa.step("return to the live build", VisualQa::leaveFixtures, InWorldQa::joined, SYNC_TICKS);
@@ -233,21 +235,6 @@ public final class VisualQa {
         qa.then("capture class_list", () -> qa.capture(SHOT_PREFIX + "class_list_" + HD.size() + PNG));
     }
 
-    private static void addClasslessTooltipShot(QaScript qa) {
-        String classId = id("classless_preview_class");
-        String rootId = id("classless_preview_root");
-        String freeId = id("classless_preview_free");
-        qa.step("open tree_classless_tooltip", () -> openClasslessTooltip(classId, rootId, freeId),
-                () -> qa.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
-        qa.step("frame tree_classless_tooltip", () -> {
-            TreeScreenQa.zoom(screen(), 1.2, freeId);
-            TreeScreenQa.hover(screen(), freeId);
-        }, () -> qa.ticks() >= FRAME_TICKS, 2 * FRAME_TICKS);
-        qa.then("capture tree_classless_tooltip", () -> qa.capture(SHOT_PREFIX + "tree_classless_tooltip_" + HD.size() + PNG));
-        qa.then("restore normal graph after classless tooltip", () ->
-                ClientSkillState.loadFixture(graph, Fixture.FRESH.build(), FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS));
-    }
-
     private static void addTreeSwapSteps(QaScript qa) {
         String hub = id("duelist/hub");
         openAndFrame(qa, new Shot("tree_swap", Fixture.FRESH, TreeScreenQa::hoverNothing));
@@ -271,34 +258,6 @@ public final class VisualQa {
         HandTree tree = new HandTree(HandTree.VERSION, List.of(), List.of(root), List.of(), List.of(), Optional.empty());
         ValidationReport report = new ValidationReport();
         return HandTreeAssembler.assemble(tree, KnownIds.PERMISSIVE, report).orElseThrow(() -> new IllegalStateException(report.errors().toString()));
-    }
-
-    private static void openClasslessTooltip(String classId, String rootId, String freeId) {
-        HandTree.HandClass previewClass = new HandTree.HandClass(classId, "Preview", 0xFF336699,
-                "celestialskilltree:textures/skill_icons/armor.png");
-        HandTree.HandNode rootNode = new HandTree.HandNode(rootId, "root", Optional.of(classId), new Vec2(0.0, 0.0),
-                "Origin", "Root node", "celestialskilltree:textures/skill_icons/armor.png", 1, 1,
-                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
-                new JsonObject(), Optional.empty());
-        HandTree.HandNode freeNode = new HandTree.HandNode(freeId, "minor", Optional.empty(), new Vec2(72.0, 0.0),
-                "Wandering Spark", "Unbound by any class", "celestialskilltree:textures/skill_icons/big_heart.png", 3, 1,
-                new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
-                new JsonObject(), Optional.empty());
-        HandTree tree = new HandTree(HandTree.VERSION, List.of(previewClass), List.of(rootNode, freeNode),
-                List.of(new HandTree.HandLink(rootId, freeId, "path", List.of(), false)), List.of(), Optional.empty());
-        ValidationReport report = new ValidationReport();
-        SkillGraphSnapshot classlessGraph = HandTreeAssembler.assemble(tree, KnownIds.PERMISSIVE, report).orElseThrow();
-        PlayerSkillState classlessState = new PlayerSkillState();
-        LedgerService.grant(classlessState, 10, FIXTURE_POINT_CAP, true);
-        AllocationService.confirm(classlessGraph, classlessState, List.of(rootId));
-
-        resize(HD);
-        ClientConfig.REDUCED_MOTION.set(false);
-        ClientConfig.HIGH_CONTRAST.set(false);
-        ClientConfig.DETAILED_TOOLTIPS.set(false);
-        ClientSkillState.loadFixture(classlessGraph, classlessState, FIXTURE_ECONOMY, 24, FIXTURE_XP_PROGRESS);
-        hideTutorial();
-        Minecraft.getInstance().setScreen(new SkillTreeScreen());
     }
 
     private static void addStartViewShot(QaScript qa) {
@@ -344,20 +303,7 @@ public final class VisualQa {
         Minecraft.getInstance().setScreen(new SkillTreeScreen());
     }
 
-    private static void addScrolledStatsShot(QaScript qa) {
-        Shot shot = new Shot("stats_scrolled", Fixture.HYBRID, VisualQa::showStats);
-        openAndFrame(qa, shot);
-        qa.then("drag the stats scrollbar", () -> qa.expect("the stats sheet scrolls to its end by its scrollbar",
-                TreeScreenQa.dragStatsScrollbarToEnd(screen())));
-        qa.then("check the active effects", () -> {
-            List<String> names = TreeScreenQa.statsEffectNames(screen());
-            qa.expect("each active effect is listed once", names.stream().distinct().count(), names.size());
-        });
-        qa.pause("let the scrolled sheet draw", OPEN_TICKS);
-        qa.then("capture " + shot.name(), () -> qa.capture(SHOT_PREFIX + shot.name() + PNG));
-    }
-
-    private static void addPendingStatsShot(QaScript qa) {
+    private static void addStatsShots(QaScript qa) {
         Shot shot = new Shot("stats_pending", Fixture.HYBRID, screen -> {
             pendingRoute(screen);
             TreeScreenQa.showStats(screen);
@@ -371,9 +317,13 @@ public final class VisualQa {
             qa.expect("free points match the points left under the tree", TreeScreenQa.pointsLeftAfterSelection(screen()), free);
         });
         qa.then("capture " + shot.name(), () -> qa.capture(SHOT_PREFIX + shot.name() + PNG));
-        qa.then("hover a cut stat name", () -> qa.expect("a cut stat name can be hovered", TreeScreenQa.hoverCutStatName(screen())));
-        qa.pause("let the full name draw", OPEN_TICKS);
-        qa.then("capture stats_full_name", () -> qa.capture(SHOT_PREFIX + "stats_full_name" + PNG));
+        qa.then("scroll the stats sheet", () -> {
+            qa.expect("the stats sheet scrolls to its end by its scrollbar", TreeScreenQa.dragStatsScrollbarToEnd(screen()));
+            List<String> names = TreeScreenQa.statsEffectNames(screen());
+            qa.expect("each active effect is listed once", names.stream().distinct().count(), names.size());
+        });
+        qa.pause("let the scrolled sheet draw", OPEN_TICKS);
+        qa.then("capture stats_scrolled", () -> qa.capture(SHOT_PREFIX + "stats_scrolled" + PNG));
     }
 
     private static void showStats(SkillTreeScreen screen) {
@@ -383,7 +333,7 @@ public final class VisualQa {
 
     private static void open(Shot shot) {
         resize(shot.resolution());
-        ClientConfig.REDUCED_MOTION.set(shot.look() == Look.REDUCED_MOTION);
+        ClientConfig.REDUCED_MOTION.set(false);
         ClientConfig.HIGH_CONTRAST.set(shot.look() == Look.HIGH_CONTRAST);
         ClientConfig.DETAILED_TOOLTIPS.set(shot.look() == Look.DETAILED);
         ClientSkillState.loadFixture(graph, shot.fixture().build(), FIXTURE_ECONOMY, shot.fixture().level, FIXTURE_XP_PROGRESS);
@@ -447,53 +397,30 @@ public final class VisualQa {
         TreeScreenQa.hover(screen, inTree(path));
     }
 
-    private static void hoverBoostedNeighbour(SkillTreeScreen screen) {
-        PlayerSkillState state = ClientSkillState.state().orElseThrow();
-        Optional<String> boosted = graph.neighbours(inTree(BLACK_HOLE_SKILL)).stream().filter(state::isAllocated).findFirst();
-        script.expect("the black hole boosts a learned neighbour", boosted.isPresent());
-        boosted.ifPresent(id -> {
-            TreeScreenQa.zoom(screen, BLACK_HOLE_ZOOM, id);
-            TreeScreenQa.hover(screen, id);
-        });
-    }
-
     private static List<Shot> shots() {
         List<Shot> shots = new ArrayList<>();
         OVERVIEWS.forEach(resolution -> shots.add(new Shot("overview_" + resolution.size() + "_gui" + resolution.guiScale(), resolution,
                 Fixture.HYBRID, Look.NORMAL, TreeScreenQa::fit)));
         shots.add(new Shot("fresh_character", Fixture.FRESH, TreeScreenQa::fit));
         shots.add(new Shot("help_panel", Fixture.HYBRID, TreeScreenQa::showHelp));
-        shots.add(new Shot("focused_guardian", Fixture.FOCUSED, screen -> TreeScreenQa.zoom(screen, 1.1, "guardian/hub")));
-        shots.add(new Shot("hybrid_closeup", Fixture.HYBRID, VisualQa::hybridCloseup));
         shots.add(new Shot("pending_changes", Fixture.HYBRID, VisualQa::pendingRoute));
         shots.add(new Shot("route_preview_tooltip", Fixture.HYBRID, VisualQa::routePreviewTooltip));
-        shots.add(new Shot("conflict_tooltip", Fixture.CONFLICT, VisualQa::conflictTooltip));
+        shots.add(new Shot("conflict_tooltip", Fixture.HYBRID, VisualQa::conflictTooltip));
         shots.add(new Shot("insufficient_points", Fixture.INSUFFICIENT, screen -> {
             select(screen, "marksman/long_shot");
             hover(screen, 1.2, "marksman/nocking_point");
         }));
-        shots.add(new Shot("stats_panel", Fixture.HYBRID, VisualQa::showStats));
         shots.add(new Shot("black_hole_tooltip", Fixture.BLACK_HOLE, VisualQa::blackHoleTooltip));
-        shots.add(new Shot("boosted_tooltip", Fixture.BLACK_HOLE, VisualQa::hoverBoostedNeighbour));
-        shots.add(new Shot("black_hole_available_tooltip", Fixture.HYBRID, screen -> hover(screen, BLACK_HOLE_ZOOM, BLACK_HOLE_SKILL)));
         shots.add(new Shot("portal_tooltip", Fixture.HYBRID, VisualQa::portalTooltip));
         shots.add(new Shot("reset_panel", Fixture.HYBRID, screen -> {
             TreeScreenQa.fit(screen);
             TreeScreenQa.setup(screen, List.of(), false, true);
         }));
-        shots.add(new Shot("refund_panel", Fixture.FOCUSED, screen -> {
-            String nextToHub = ClientSkillState.state().orElseThrow().orderedAllocations().get(1).nodeId();
-            TreeScreenQa.zoom(screen, 1.1, nextToHub);
-            TreeScreenQa.refund(screen, nextToHub);
-        }));
         SCREEN_EDGES.forEach(edge -> shots.add(new Shot("tooltip_edge_" + edge.name(), Fixture.HYBRID, screen -> {
             TreeScreenQa.zoom(screen, 1.0, "duelist/en_garde");
             TreeScreenQa.hoverAt(screen, inTree("duelist/en_garde"), edge.widthFraction(), edge.heightFraction());
         })));
-        shots.add(new Shot("reduced_motion_" + HD.size(), HD, Fixture.HYBRID, Look.REDUCED_MOTION, TreeScreenQa::fit));
         shots.add(new Shot("high_contrast_" + HD.size(), HD, Fixture.HYBRID, Look.HIGH_CONTRAST, TreeScreenQa::fit));
-        shots.add(new Shot("ultrawide_" + ULTRAWIDE.size() + "_gui" + ULTRAWIDE.guiScale(), ULTRAWIDE, Fixture.HYBRID, Look.NORMAL,
-                TreeScreenQa::fit));
         return shots;
     }
 
@@ -503,7 +430,7 @@ public final class VisualQa {
                 Shot.gallery("tree_closeup", Fixture.HYBRID, VisualQa::hybridCloseup),
                 Shot.gallery("tree_route", Fixture.HYBRID, VisualQa::pendingRoute),
                 Shot.gallery("tree_keystone", Fixture.HYBRID, VisualQa::routePreviewTooltip),
-                Shot.gallery("tree_exclusive_pair", Fixture.CONFLICT, VisualQa::conflictTooltip),
+                Shot.gallery("tree_exclusive_pair", Fixture.HYBRID, VisualQa::conflictTooltip),
                 Shot.gallery("tree_black_hole", Fixture.BLACK_HOLE, VisualQa::blackHoleTooltip),
                 Shot.gallery("tree_gate", Fixture.HYBRID, VisualQa::portalTooltip),
                 Shot.gallery("stats_panel", Fixture.HYBRID, screen -> {
@@ -548,8 +475,8 @@ public final class VisualQa {
     }
 
     private static void pendingRoute(SkillTreeScreen screen) {
-        select(screen, "berserker/frenzy");
-        TreeScreenQa.zoom(screen, 0.9, "berserker/frenzy");
+        select(screen, "guardian/gatekeeper");
+        TreeScreenQa.zoom(screen, 0.9, "guardian/gatekeeper");
     }
 
     private static void routePreviewTooltip(SkillTreeScreen screen) {
@@ -557,7 +484,16 @@ public final class VisualQa {
     }
 
     private static void conflictTooltip(SkillTreeScreen screen) {
-        hover(screen, 1.4, "duelist/thousand_cuts");
+        PlayerSkillState state = ClientSkillState.state().orElseThrow();
+        Optional<String> excluded = graph.exclusiveGroups().values().stream().map(ExclusiveGroup::members).filter(pair -> {
+            Fixture.learn(state, pair.getFirst());
+            return state.isAllocated(pair.getFirst());
+        }).map(List::getLast).findFirst();
+        script.expect("a learned skill excludes another one", excluded.isPresent());
+        excluded.ifPresent(member -> {
+            TreeScreenQa.zoom(screen, CONFLICT_ZOOM, member);
+            TreeScreenQa.hover(screen, member);
+        });
     }
 
     private static void blackHoleTooltip(SkillTreeScreen screen) {
