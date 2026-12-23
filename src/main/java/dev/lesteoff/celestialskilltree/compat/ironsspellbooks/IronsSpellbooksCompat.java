@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.server.Discoveries;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
+import net.minecraft.server.TickTask;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraftforge.event.entity.living.LivingEvent;
@@ -135,7 +136,13 @@ public final class IronsSpellbooksCompat {
     }
 
     private static void restoreMana(ServerPlayer player, SkillEffect.Action action) {
-        Object magicData = Reflection.callStatic(MAGIC_DATA, "getPlayerMagicData", player);
-        Reflection.call(magicData, "addMana", (float) action.amount());
+        afterTheCurrentManaChange(player, () -> {
+            Object magicData = Reflection.callStatic(MAGIC_DATA, "getPlayerMagicData", player);
+            Reflection.call(magicData, "addMana", (float) action.amount());
+        });
+    }
+
+    private static void afterTheCurrentManaChange(ServerPlayer player, Runnable change) {
+        player.server.tell(new TickTask(player.server.getTickCount(), () -> OptionalEvents.guard(MOD_ID, change)));
     }
 }

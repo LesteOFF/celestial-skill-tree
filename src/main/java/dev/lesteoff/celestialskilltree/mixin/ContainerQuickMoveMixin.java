@@ -32,6 +32,6 @@ public abstract class ContainerQuickMoveMixin {
 
     @Inject(method = "doClick", at = @At("RETURN"))
     private void celestialskilltree$endClick(int slotId, int button, ClickType clickType, Player player, CallbackInfo callback) {
-        CookingEvents.resumeAll();
+        CookingEvents.finishClick();
     }
 }

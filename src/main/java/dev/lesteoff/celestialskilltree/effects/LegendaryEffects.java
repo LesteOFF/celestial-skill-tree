@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.effects.food.CookedFoodTag;
 import dev.lesteoff.celestialskilltree.effects.food.EnrichedFoodTag;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
+import dev.lesteoff.celestialskilltree.mixin.ArrowPickupItem;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.core.particles.ParticleTypes;
@@ -14,6 +15,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectCategory;
 import net.minecraft.world.effect.MobEffectInstance;
@@ -178,7 +180,9 @@ public final class LegendaryEffects {
             return;
         }
         arrow.setPierceLevel(FULL_PIERCE_LEVEL);
-        arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        if (((ArrowPickupItem) arrow).celestialskilltree$pickupItem().is(ItemTags.ARROWS)) {
+            arrow.pickup = AbstractArrow.Pickup.CREATIVE_ONLY;
+        }
     }
 
     public static void onGetProjectile(LivingGetProjectileEvent event) {
@@ -505,7 +509,7 @@ public final class LegendaryEffects {
                 .filter(special -> breeder.getRandom().nextDouble() < special.amount()).isPresent();
     }
 
-    public static void applyDoubleCook(ServerPlayer cook, ItemStack stack) {
+    public static void applyMasterChef(ServerPlayer cook, ItemStack stack, boolean doublesPortion) {
         Optional<SkillEffect.Special> masterChef = EffectEngine.build(cook).special("double_cook");
         if (masterChef.isEmpty() || !stack.isEdible()) {
             return;
@@ -516,7 +520,9 @@ public final class LegendaryEffects {
         if (CookedFoodTag.read(stack).isEmpty()) {
             CookedFoodTag.write(stack, CookedFood.of(0, List.of()));
         }
-        cook.getInventory().placeItemBackInInventory(stack.copy());
+        if (doublesPortion) {
+            cook.getInventory().placeItemBackInInventory(stack.copy());
+        }
     }
 
     public static void syncPlayer(ServerPlayer player) {
