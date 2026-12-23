@@ -2,10 +2,12 @@ package dev.lesteoff.celestialskilltree.handtree;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.graph.NodeTraits;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public record HandTree(
@@ -16,6 +18,7 @@ public record HandTree(
         List<HandImage> images,
         Optional<String> startView) {
     public static final int VERSION = 1;
+    static final List<String> REQUIRED_SKILL_RULES = List.of("all_of", "any_of");
     public static final HandTree EMPTY = new HandTree(VERSION, List.of(), List.of(), List.of(), List.of(), Optional.empty());
 
     public HandTree {
@@ -70,6 +73,19 @@ public record HandTree(
         public HandNode placed(String newId, Optional<String> newClassId, Vec2 newPosition) {
             return new HandNode(newId, kind, newClassId, newPosition, name, text, icon, cost, maxRank, effects, size, shape, color,
                     exclusiveWith, hiddenUntil, toggleable, neighbourMultiplier, requires, mirrorOf);
+        }
+
+        public HandNode relinked(Map<String, String> newIds, Map<String, String> newGroups) {
+            JsonObject newRequires = requires.deepCopy();
+            for (String rule : REQUIRED_SKILL_RULES) {
+                if (newRequires.get(rule) instanceof JsonArray required) {
+                    required.asList().replaceAll(term -> term instanceof JsonPrimitive primitive && newIds.containsKey(primitive.getAsString())
+                            ? new JsonPrimitive(newIds.get(primitive.getAsString())) : term);
+                }
+            }
+            return new HandNode(id, kind, classId, position, name, text, icon, cost, maxRank, effects, size, shape, color,
+                    exclusiveWith.map(group -> newGroups.getOrDefault(group, group)), hiddenUntil, toggleable, neighbourMultiplier,
+                    newRequires, mirrorOf.map(original -> newIds.getOrDefault(original, original)));
         }
 
         public HandNode(String id, String kind, Optional<String> classId, Vec2 position, String name, String text, String icon,

@@ -46,7 +46,7 @@ final class EditorPreview {
         }
         cachedVersion = document.version();
         ValidationReport nextReport = new ValidationReport();
-        Optional<HandTree> parsed = HandTreeJson.parse(document.files(), nextReport);
+        Optional<HandTree> parsed = HandTreeJson.parseLenient(document.files(), nextReport);
         if (parsed.isEmpty()) {
             if (!nextReport.hasErrors()) {
                 nextReport.error(HandTreeJson.TREE_FILE, "", "missing " + HandTreeJson.TREE_FILE);

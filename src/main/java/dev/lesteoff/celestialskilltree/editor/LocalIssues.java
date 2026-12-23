@@ -50,7 +50,7 @@ public final class LocalIssues {
         if (source.startsWith(NODE_PREFIX)) {
             String nodeId = source.substring(NODE_PREFIX.length());
             if (document != null) {
-                Optional<HandTreeOperations.Location> location = HandTreeOperations.locateNode(document.files(), nodeId);
+                Optional<HandTreeOperations.Location> location = document.locateNode(nodeId);
                 if (location.isPresent()) {
                     return new Located(location.get().path(), "/nodes/" + location.get().index() + pointer(issue.field()), issue);
                 }
