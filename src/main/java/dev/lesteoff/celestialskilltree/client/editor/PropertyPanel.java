@@ -20,6 +20,7 @@ import dev.lesteoff.celestialskilltree.editor.ReadableIds;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeJson;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
 import net.minecraft.Util;
@@ -89,7 +90,9 @@ final class PropertyPanel {
     private static final String EFFECTS = "/effects";
     private static final String FIELD_KEY = "gui.celestialskilltree.editor.field.";
     private static final String REQUIRES = "/requires";
-    private static final int TAG_LIST_MAX_LENGTH = 512;
+    private static final String EXCLUSIVE = "exclusive_with";
+    private static final Set<String> PERCENT_TYPES = Set.of("damage_modifier", "heal_percent");
+    private static final int TAG_LIST_MAX_LENGTH = 32_767;
     private static final Field CLASS_POINTS_FIELD = new Field("class_points", Kind.INTEGER, 0, GraphParser.MAX_NODES, false, List.of(), true);
     private static final Field ALL_OF_FIELD = new Field("all_of", Kind.TEXT, 0, 0, false, List.of(), true);
     private static final Field ANY_OF_FIELD = new Field("any_of", Kind.TEXT, 0, 0, false, List.of(), true);
@@ -247,6 +250,10 @@ final class PropertyPanel {
         groupDraft = new GroupEffectDraft(Set.copyOf(targetIds), root, onApply, onCancel);
         scroll = 0;
         rebuild();
+    }
+
+    boolean editsGroup(Set<String> ids) {
+        return groupDraft != null && groupDraft.targetIds().equals(ids);
     }
 
     void hide() {
@@ -959,7 +966,7 @@ final class PropertyPanel {
                 continue;
             }
             String pointer = rulePointer(target, rule);
-            String key = target.path() + pointer;
+            String key = ruleKey(target, rule);
             boolean set = value(target.path(), pointer).isPresent();
             if (!set && !pendingRules.contains(key)) {
                 available.add(rule);
@@ -967,7 +974,9 @@ final class PropertyPanel {
             }
             boolean open = !set || expanded.contains(key);
             row(ruleRow(target, rule, pointer, key));
-            if (open) {
+            if (open && rule.equals(EXCLUSIVE)) {
+                exclusiveRows(target);
+            } else if (open) {
                 row(REQUIRE_FIELDS.containsKey(rule) ? requiresRow(target, REQUIRE_FIELDS.get(rule))
                         : fieldRow(target, target.path(), pointer, fieldOf(target, rule).orElseThrow(), NEST));
             }
@@ -978,6 +987,59 @@ final class PropertyPanel {
         }
     }
 
+    private void exclusiveRows(Target target) {
+        shownFields.add(EXCLUSIVE);
+        HandTree tree = currentTree();
+        for (String partner : GroupActions.partnersOf(tree, target.id())) {
+            row(partnerRow(partner, () -> host.apply(GroupActions.leaveExclusive(currentTree(), partner), true)));
+        }
+        row(buttonRow(add(new IconButton(0, 0, inner() - NEST, CONTROL, IconButton.Icon.sprite(EditorIcons.PLUS), EditorGui.text("choose_skill"),
+                pressed -> pickPartner(target.id(), pressed)).style(IconButton.Style.LINK)), NEST));
+    }
+
+    private HandTree currentTree() {
+        return host.document().tree().orElse(HandTree.EMPTY);
+    }
+
+    private void pickPartner(String nodeId, AbstractWidget anchor) {
+        HandTree tree = currentTree();
+        List<String> partners = GroupActions.partnersOf(tree, nodeId);
+        Map<String, String> icons = new LinkedHashMap<>();
+        tree.nodes().stream()
+                .filter(node -> node.mirrorOf().isEmpty() && !NodeType.ROOT.serializedName().equals(node.kind()))
+                .filter(node -> !node.id().equals(nodeId) && !partners.contains(node.id()))
+                .forEach(node -> icons.put(node.id(), node.icon()));
+        host.pick(EditorGui.text("rule.exclusive_with.title"), List.copyOf(icons.keySet()), false,
+                (graphics, id, x, y) -> IconPreview.draw(graphics, icons.get(id), x, y, EditorIcons.SIZE), this::skillName,
+                anchor.getX(), anchor.getY() + CONTROL, picked -> host.apply(GroupActions.joinExclusive(currentTree(), nodeId, picked), true));
+    }
+
+    private Row partnerRow(String partner, Runnable onRemove) {
+        IconButton open = add(new IconButton(0, 0, inner() - NEST - SMALL - 2, CONTROL, IconButton.Icon.NONE, Component.literal(skillName(partner)),
+                pressed -> host.selectNode(partner)));
+        open.setTooltip(Tooltip.create(Component.literal(partner)));
+        IconButton remove = add(IconButton.square(SMALL, EditorIcons.CLOSE, EditorGui.text("remove"), pressed -> onRemove.run())
+                .style(IconButton.Style.GHOST));
+        return new Row() {
+            public int height() {
+                return ROW;
+            }
+
+            public void place(int x, int y, boolean visible) {
+                open.setX(x + NEST);
+                open.setY(y + 2);
+                open.visible = visible;
+                remove.setX(x + inner() - SMALL);
+                remove.setY(y + 2);
+                remove.visible = visible;
+            }
+
+            public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
+                guides(graphics, x, y, height(), NEST);
+            }
+        };
+    }
+
     private static boolean paintRuleIcon(GuiGraphics graphics, String rule, int x, int y) {
         EditorIcons.draw(graphics, EditorIcons.line(RULE_ICONS.get(rule)), x, y);
         return true;
@@ -985,6 +1047,16 @@ final class PropertyPanel {
 
     private static String rulePointer(Target target, String rule) {
         return REQUIRE_FIELDS.containsKey(rule) ? target.pointer() + REQUIRES + "/" + rule : target.field(rule);
+    }
+
+    private static String ruleKey(Target target, String rule) {
+        return "rule " + target.id() + " " + rule;
+    }
+
+    private Optional<String> ruleIssue(Target target, String pointer) {
+        Optional<String> own = issueAt(target.path(), pointer).or(() -> issueAtPrefix(target.path(), pointer + "/"));
+        String requires = target.pointer() + REQUIRES;
+        return pointer.startsWith(requires + "/") ? own.or(() -> issueAt(target.path(), requires)) : own;
     }
 
     private void pickRule(Target target, List<String> available, AbstractWidget anchor) {
@@ -997,7 +1069,7 @@ final class PropertyPanel {
                         setField(target.path(), pointer, new JsonPrimitive(true));
                         return;
                     }
-                    pendingRules.add(target.path() + pointer);
+                    pendingRules.add(ruleKey(target, rule));
                     rebuild();
                 });
     }
@@ -1005,10 +1077,12 @@ final class PropertyPanel {
     private void removeRule(Target target, String pointer, String key) {
         pendingRules.remove(key);
         expanded.remove(key);
-        if (value(target.path(), pointer).isPresent()) {
-            setField(target.path(), pointer, null);
-        } else {
+        if (value(target.path(), pointer).isEmpty()) {
             rebuild();
+        } else if (pointer.equals(target.field(EXCLUSIVE))) {
+            host.apply(GroupActions.leaveExclusive(currentTree(), target.id()), true);
+        } else {
+            setField(target.path(), pointer, null);
         }
     }
 
@@ -1048,7 +1122,11 @@ final class PropertyPanel {
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
                 graphics.fill(x, y + 1, x + inner(), y + height() - 1, CARD_FILL);
-                graphics.renderOutline(x, y + 1, inner(), height() - 2, CARD_LINE);
+                Optional<String> issue = ruleIssue(target, pointer);
+                graphics.renderOutline(x, y + 1, inner(), height() - 2, issue.isPresent() ? EditorGui.ERROR : CARD_LINE);
+                if (issue.isPresent() && mouseX >= x && mouseX < x + inner() && mouseY >= y && mouseY < y + height()) {
+                    host.setTooltipForNextRenderPass(font.split(Component.literal(issue.get()), 200));
+                }
                 int lineY = y + 6;
                 for (FormattedCharSequence line : lines) {
                     graphics.drawString(font, line, x + 5, lineY, set ? Palette.TEXT : EditorGui.MUTED, false);
@@ -1067,11 +1145,18 @@ final class PropertyPanel {
         String plain = raw.isJsonPrimitive() ? raw.getAsString() : raw.toString();
         return switch (rule) {
             case "toggleable" -> EditorGui.text(raw.isJsonPrimitive() && raw.getAsBoolean() ? "rule.toggleable" : "rule.toggleable.off");
-            case "all_of", "any_of", "exclusive_with" -> EditorGui.text("rule." + rule, skillNames(raw));
+            case "all_of", "any_of" -> EditorGui.text("rule." + rule, skillNames(raw));
+            case EXCLUSIVE -> exclusiveSentence(target.id());
             case "shape" -> EditorGui.text("rule.shape", EditorGui.text("frame." + (HandTreeJson.SHAPES.contains(plain) ? plain : "legendary")));
             case "hidden_until" -> EditorGui.text("rule.hidden_until", ReadableIds.of(plain));
             default -> EditorGui.text("rule." + rule, plain);
         };
+    }
+
+    private Component exclusiveSentence(String nodeId) {
+        List<String> partners = GroupActions.partnersOf(currentTree(), nodeId);
+        return partners.isEmpty() ? EditorGui.text("rule.exclusive_with.title")
+                : EditorGui.text("rule.exclusive_with", String.join(", ", partners.stream().map(this::skillName).toList()));
     }
 
     private String skillNames(JsonElement raw) {
@@ -1083,13 +1168,16 @@ final class PropertyPanel {
                 terms.add(part.trim());
             }
         }
+        return String.join(", ", terms.stream().filter(term -> !term.isEmpty()).map(term -> term.startsWith("#") ? term : skillName(term)).toList());
+    }
+
+    private String skillName(String id) {
         EditorDocument document = host.document();
-        return String.join(", ", terms.stream().filter(term -> !term.isEmpty()).map(term -> term.startsWith("#") ? term
-                : document.locateNode(term)
+        return document.locateNode(id)
                 .flatMap(location -> document.file(location.path())
                         .flatMap(file -> JsonPointer.string(file, "/nodes/" + location.index() + "/name")))
                 .map(name -> EditorGui.readable(name).getString())
-                .orElseGet(() -> ReadableIds.of(term))).toList());
+                .orElseGet(() -> ReadableIds.of(id));
     }
 
     private void linkedRows(Target target) {
@@ -1106,34 +1194,34 @@ final class PropertyPanel {
             chip.setTooltip(Tooltip.create(Component.literal(node.id())));
             return chip;
         }).toList();
-        row(chipFlow(chips));
+        chipLines(chips).forEach(line -> row(chipLine(line)));
     }
 
-    private Row chipFlow(List<IconButton> chips) {
+    private List<List<IconButton>> chipLines(List<IconButton> chips) {
+        List<List<IconButton>> lines = new ArrayList<>();
+        int lineWidth = 0;
+        for (IconButton chip : chips) {
+            if (lines.isEmpty() || lineWidth + chip.getWidth() > inner()) {
+                lines.add(new ArrayList<>());
+                lineWidth = 0;
+            }
+            lines.getLast().add(chip);
+            lineWidth += chip.getWidth() + CHIP_GAP;
+        }
+        return lines;
+    }
+
+    private Row chipLine(List<IconButton> chips) {
         return new Row() {
             public int height() {
-                int lines = 1;
-                int lineWidth = 0;
-                for (IconButton chip : chips) {
-                    if (lineWidth > 0 && lineWidth + chip.getWidth() > inner()) {
-                        lines++;
-                        lineWidth = 0;
-                    }
-                    lineWidth += chip.getWidth() + CHIP_GAP;
-                }
-                return lines * (CONTROL + CHIP_GAP) + CHIP_GAP;
+                return CONTROL + CHIP_GAP;
             }
 
             public void place(int x, int y, boolean visible) {
                 int chipX = x;
-                int chipY = y + CHIP_GAP;
                 for (IconButton chip : chips) {
-                    if (chipX > x && chipX + chip.getWidth() > x + inner()) {
-                        chipX = x;
-                        chipY += CONTROL + CHIP_GAP;
-                    }
                     chip.setX(chipX);
-                    chip.setY(chipY);
+                    chip.setY(y + CHIP_GAP);
                     chip.visible = visible;
                     chipX += chip.getWidth() + CHIP_GAP;
                 }
@@ -1211,7 +1299,7 @@ final class PropertyPanel {
             }
 
             public void render(GuiGraphics graphics, Font font, int x, int y, int mouseX, int mouseY) {
-                Optional<String> issue = issueAt(path, pointer).or(() -> issueAtPrefix(path, pointer + "/"));
+                Optional<String> issue = ruleIssue(target, pointer);
                 boolean error = issue.isPresent();
                 graphics.drawString(font, EditorGui.clip(font, label.getString(), labelWidth() - 4), x, y + 6,
                         error ? EditorGui.ERROR : Palette.textDim(), false);
@@ -1453,7 +1541,7 @@ final class PropertyPanel {
         Optional<JsonElement> owner = value(path, pointer.substring(0, pointer.lastIndexOf('/')));
         String operation = owner.filter(JsonElement::isJsonObject).map(element -> element.getAsJsonObject().get("operation"))
                 .filter(JsonElement::isJsonPrimitive).map(JsonElement::getAsString).orElse("");
-        boolean percent = owner.map(PropertyPanel::typeOf).filter("damage_modifier"::equals).isPresent() || operation.startsWith("add_multiplied");
+        boolean percent = owner.map(PropertyPanel::typeOf).filter(PERCENT_TYPES::contains).isPresent() || operation.startsWith("add_multiplied");
         return percent ? Unit.PERCENT : Unit.NONE;
     }
 
@@ -1474,7 +1562,7 @@ final class PropertyPanel {
         }
         if (field.isNumeric()) {
             try {
-                double value = Double.parseDouble(trimmed);
+                double value = Double.parseDouble(trimmed.replace(',', '.'));
                 if (!Double.isFinite(value)) {
                     return new JsonPrimitive(trimmed);
                 }
@@ -1526,7 +1614,8 @@ final class PropertyPanel {
             indexedIssues = issues;
             errors = new HashMap<>();
             issues.stream().filter(LocalIssues.Located::isError)
-                    .forEach(located -> errors.putIfAbsent(located.path() + "#" + located.pointer(), located.issue().message()));
+                    .forEach(located -> errors.putIfAbsent(located.path() + "#" + located.pointer(),
+                            ReportLines.messageText(located.issue().message()).getString()));
         }
     }
 

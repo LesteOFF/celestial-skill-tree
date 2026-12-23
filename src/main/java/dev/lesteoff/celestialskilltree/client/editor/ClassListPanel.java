@@ -89,6 +89,7 @@ final class ClassListPanel {
     private EditBox renameBox;
     private String renamingClassId;
     private String renameOriginal;
+    private EditorDocument cachedDocument;
     private int cachedVersion = -1;
     private List<RowData> rows = List.of();
     private List<SkillRow> skills = List.of();
@@ -452,7 +453,7 @@ final class ClassListPanel {
 
     private void createNewClass() {
         HandTree tree = HandTreeOperations.tree(host.document()).orElse(HandTree.EMPTY);
-        host.apply(new EditorOperation.AddClass(EntryTemplates.newClass(tree)), true);
+        host.apply(new EditorOperation.AddClass(EntryTemplates.newClass(tree, EditorGui.text("default_name.class").getString())), true);
         sync();
         scroll = maxScroll();
         placeWidgets();
@@ -493,9 +494,10 @@ final class ClassListPanel {
 
     private void sync() {
         EditorDocument document = host.document();
-        if (document.version() == cachedVersion) {
+        if (document == cachedDocument && document.version() == cachedVersion) {
             return;
         }
+        cachedDocument = document;
         cachedVersion = document.version();
         HandTree tree = HandTreeOperations.tree(document).orElse(HandTree.EMPTY);
         Map<String, List<Vec2>> positions = new HashMap<>();
