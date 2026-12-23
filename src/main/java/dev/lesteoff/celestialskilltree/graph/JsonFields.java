@@ -97,7 +97,12 @@ public final class JsonFields {
             error(key, "must be a number");
             return fallback;
         }
-        return json.get(key).getAsInt();
+        double written = json.get(key).getAsDouble();
+        int value = (int) written;
+        if (value != written) {
+            warn(key, "must be a whole number: " + json.get(key) + " is read as " + value);
+        }
+        return value;
     }
 
     public int integerWithin(String key, int fallback, int min, int max) {
@@ -113,7 +118,14 @@ public final class JsonFields {
     }
 
     public boolean flag(String key, boolean fallback) {
-        return isPrimitive(key) ? json.get(key).getAsBoolean() : fallback;
+        if (!isPrimitive(key)) {
+            return fallback;
+        }
+        boolean value = json.get(key).getAsBoolean();
+        if (!json.getAsJsonPrimitive(key).isBoolean()) {
+            warn(key, "must be true or false: " + json.get(key) + " is read as " + value);
+        }
+        return value;
     }
 
     public String rawText(String key, String fallback) {

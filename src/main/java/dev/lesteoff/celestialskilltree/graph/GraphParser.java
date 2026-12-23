@@ -26,6 +26,7 @@ public final class GraphParser {
     public static String derivedId(String a, String b) {
         String first = a.compareTo(b) <= 0 ? a : b;
         String second = a.compareTo(b) <= 0 ? b : a;
-        return Ids.namespace(first) + ":edge/" + Ids.path(first).replace('/', '.') + "--" + Ids.path(second).replace('/', '.');
+        String otherMod = Ids.namespace(first).equals(Ids.namespace(second)) ? "" : Ids.namespace(second) + "/";
+        return Ids.namespace(first) + ":edge/" + Ids.path(first).replace('/', '.') + "--" + otherMod + Ids.path(second).replace('/', '.');
     }
 }

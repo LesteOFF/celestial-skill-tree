@@ -34,7 +34,7 @@ public final class SkillGraphSnapshot {
     private final double minY;
     private final double maxX;
     private final double maxY;
-    private final String fingerprint;
+    private volatile String fingerprint;
 
     public SkillGraphSnapshot(String treeId, Collection<SkillNodeDefinition> nodeDefs, List<SkillConnection> connections,
                               List<Sector> sectors, List<ExclusiveGroup> groups) {
@@ -73,7 +73,6 @@ public final class SkillGraphSnapshot {
         this.minY = nodes.values().stream().mapToDouble(node -> node.position().y()).min().orElse(0);
         this.maxX = nodes.values().stream().mapToDouble(node -> node.position().x()).max().orElse(0);
         this.maxY = nodes.values().stream().mapToDouble(node -> node.position().y()).max().orElse(0);
-        this.fingerprint = computeFingerprint();
     }
 
     private static Map<String, String> originals(Collection<SkillNodeDefinition> nodes) {
@@ -126,8 +125,7 @@ public final class SkillGraphSnapshot {
         }
         connections.stream().map(SkillConnection::toString).sorted().forEach(text -> content.append('|').append(text));
         groups.values().forEach(group -> content.append('|').append(group));
-        sectors.forEach(sector -> sector.specialization().ifPresent(profile ->
-                content.append("|specialization:").append(sector.id()).append('|').append(profile)));
+        sectors.forEach(sector -> content.append('|').append(sector));
         startView.ifPresent(id -> content.append("|start:").append(id));
         images.forEach(image -> content.append('|').append(image));
         try {
@@ -233,6 +231,9 @@ public final class SkillGraphSnapshot {
     }
 
     public String fingerprint() {
+        if (fingerprint == null) {
+            fingerprint = computeFingerprint();
+        }
         return fingerprint;
     }
 

@@ -38,6 +38,7 @@ public final class RequirementCheck {
             }
             return false;
         }
-        return !term.equals(self) && allocated.contains(term);
+        String original = graph.canonical(term);
+        return !original.equals(graph.canonical(self)) && allocated.contains(original);
     }
 }
