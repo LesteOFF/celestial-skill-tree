@@ -4,7 +4,7 @@ A Forge mod for **Minecraft Java 1.20.1** that turns your progression into a ski
 chart inside **The Astral Observatory**. Buy skill points with vanilla experience, plan a route across the
 sectors of your world, confirm it in one batch, and reshape your build with the Orb of Reconfiguration.
 
-- 6 sectors without other mods — Duelist, Guardian, Arcanist, Marksman, Artificer, Berserker — and a Mage sector when
+- 7 sectors without other mods — Duelist, Guardian, Arcanist, Marksman, Artificer, Berserker, Farmer — and a Mage sector when
   Iron's Spells 'n Spellbooks, Ars Nouveau or Malum is installed (any one of them alone brings at least six themes and
   keystones of its own). Every sector has the same shape: a hub, a straight trunk, themed branches that end in a
   notable, and up to 3 keystones at the tip. Together they form a web of up to 100 skills per sector (120 for the Mage,
