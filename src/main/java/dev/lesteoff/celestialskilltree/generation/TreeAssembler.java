@@ -127,15 +127,15 @@ public final class TreeAssembler {
         int shortcutKeystone = shortcut ? shortcutKeystoneIndex(shape, draw, groupOf) : -1;
         Slot shortcutInner = shortcutKeystone >= 0 ? shortcutInnerSlot(shape, draw) : null;
         Slot shortcutCrown = shortcutInner != null ? shape.keystones().get(shortcutKeystone) : null;
-        Map<String, Integer> copies = new HashMap<>();
+        Map<String, Placement> placements = MinorCopies.numbered(shape, draw).placements();
         for (Slot slot : shape.slots()) {
-            Placement placement = draw.placements().get(slot.key());
+            Placement placement = placements.get(slot.key());
             if (placement == null) {
                 continue;
             }
             Slot targetSlot = shortcutInner != null && slot.key().equals(shortcutInner.key()) ? shortcutCrown : slot;
             switch (placement.role()) {
-                case MINOR -> addMinor(pool, targetSlot, placement.theme().orElseThrow(), copies);
+                case MINOR -> addMinor(pool, targetSlot, placement.theme().orElseThrow(), placement.copy().orElseThrow());
                 case NOTABLE -> addNotable(pool, targetSlot, placement);
                 case GATE -> {
                     if (placement.isGenerated()) {
@@ -301,16 +301,15 @@ public final class TreeAssembler {
                 .map(entry -> entry.getValue().neighbourMultiplier()).orElse(DEFAULT_GATE_MULTIPLIER);
     }
 
-    private void addMinor(ClassPool pool, Slot slot, String skill, Map<String, Integer> copies) {
+    private void addMinor(ClassPool pool, Slot slot, String skill, String copy) {
         String classId = pool.definition().id();
-        int rank = copies.merge(skill, 1, Integer::sum);
         if (skill.equals(TreeDraw.TRUNK_SKILL)) {
-            add(slot, classId, classId + CatalogEntryParser.TRUNK_INFIX + rank, NodeType.MINOR, pool.definition().trunk(),
+            add(slot, classId, classId + CatalogEntryParser.TRUNK_INFIX + copy, NodeType.MINOR, pool.definition().trunk(),
                     NodeTraits.NONE, classId);
             return;
         }
         ThemeDefinition theme = pool.theme(skill).orElseThrow();
-        add(slot, classId, theme.id() + CatalogEntryParser.MINOR_INFIX + rank, NodeType.MINOR, theme.minor(), NodeTraits.NONE,
+        add(slot, classId, theme.id() + CatalogEntryParser.MINOR_INFIX + copy, NodeType.MINOR, theme.minor(), NodeTraits.NONE,
                 theme.id());
     }
 

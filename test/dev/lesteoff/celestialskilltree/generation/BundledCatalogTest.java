@@ -79,6 +79,10 @@ class BundledCatalogTest {
         return JsonParser.parseString(Files.readString(path, StandardCharsets.UTF_8));
     }
 
+    static Catalog catalogWith(Predicate<String> isModLoaded) {
+        return catalog(KnownIds.PERMISSIVE, isModLoaded);
+    }
+
     private static Catalog catalog(KnownIds known, Predicate<String> isModLoaded) {
         return catalog(known, isModLoaded, files("skill_themes"));
     }
