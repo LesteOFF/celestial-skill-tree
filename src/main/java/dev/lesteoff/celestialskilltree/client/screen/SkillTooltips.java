@@ -42,7 +42,8 @@ public final class SkillTooltips {
                            SkillNodeDefinition node) {
         boolean holds(String term) {
             if (!term.startsWith("#")) {
-                return state.isAllocated(term) || pending.contains(term);
+                String original = graph.canonical(term);
+                return state.isAllocated(original) || graph.canonical(pending).contains(original);
             }
             String tag = term.substring(1);
             return Stream.concat(state.allocations().keySet().stream(), pending.stream())
@@ -86,7 +87,7 @@ public final class SkillTooltips {
                                     SkillNodeDefinition shown, NodeState nodeState, int pendingCost,
                                     Optional<PathFinder.Route> route, boolean detailed) {
         SkillNodeDefinition node = graph.node(graph.canonical(shown.id())).orElse(shown);
-        Subject subject = new Subject(graph, state, graph.canonical(pending), node);
+        Subject subject = new Subject(graph, state, pending.stream().map(graph::canonical).toList(), node);
         return new TooltipCard(TooltipCard.Icon.node(GraphRenderer.frameTex(node.frame()), node.icon()),
                 titleOf(node).withStyle(nameColor(node), ChatFormatting.BOLD), subtitle(subject), badge(subject),
                 List.of(whatItDoes(subject, detailed), specialRules(subject), status(subject, nodeState, pendingCost, route)),

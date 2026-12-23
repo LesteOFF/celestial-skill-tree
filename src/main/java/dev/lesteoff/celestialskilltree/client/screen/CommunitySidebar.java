@@ -39,6 +39,7 @@ final class CommunitySidebar {
     private static final int RULE_SPACE = 2 * SECTION_GAP + 1;
     private static final int RANKING_ICON = 8;
     private static final int RANKING_LINES = Payloads.Community.SHORT_RANKING;
+    private static final int NAME_GAP = 4;
     private static final String OPEN_MARK = "▼";
     private static final String CLOSED_MARK = "▶";
 
@@ -61,7 +62,7 @@ final class CommunitySidebar {
         }
     }
 
-    private record Box(int x, int y, int width, int height) {
+    record Box(int x, int y, int width, int height) {
         boolean contains(double pointX, double pointY) {
             return pointX >= x && pointX < x + width && pointY >= y && pointY < y + height;
         }
@@ -75,9 +76,10 @@ final class CommunitySidebar {
     private SkillButton starButton;
     private SkillButton rankingButton;
     private SkillButton seeAllButton;
+    private Runnable openPatrons;
     private Box dock = new Box(0, 0, 0, 0);
     private Box card = new Box(0, 0, 0, 0);
-    private Box ranking = new Box(0, 0, 0, 0);
+    Box ranking =new Box(0, 0, 0, 0);
     private int panelsX;
     private int bottomLimit;
 
@@ -97,6 +99,7 @@ final class CommunitySidebar {
 
     void layout(Font font, int screenWidth, Consumer<AbstractWidget> add, Runnable fit, Runnable openHelp, Runnable openPatrons) {
         this.font = font;
+        this.openPatrons = openPatrons;
         int dockX = onLeft() ? TreeHud.EDGE : screenWidth - TreeHud.EDGE - TreeHud.TOP_HEIGHT;
         panelsX = onLeft() ? dockX + TreeHud.TOP_HEIGHT + TreeHud.ISLAND_GAP : dockX - TreeHud.ISLAND_GAP - PANEL_WIDTH;
         starButton = dockButton(HudSprites.COMMUNITY_STAR,"community.star_panel", CommunitySidebar::toggleStar, add);
@@ -151,7 +154,11 @@ final class CommunitySidebar {
             return true;
         }
         if (ranking.height() > 0 && header(ranking, GLASS_PADDING, LINE_HEIGHT).contains(mouseX, mouseY)) {
-            toggleRanking();
+            if (seeAllButton.visible) {
+                toggleRanking();
+            } else {
+                openPatrons.run();
+            }
             return true;
         }
         return contains(mouseX, mouseY);
@@ -190,7 +197,7 @@ final class CommunitySidebar {
         List<Row> effect = new ArrayList<>();
         font.split(Component.translatable(CommunityTier.descriptionKey(star.id())), width)
                 .forEach(line -> effect.add(new Line(line, Component.empty())));
-        return List.of(effect, progressRows(star, width), patronRows(star));
+        return List.of(effect, progressRows(star, width), patronRows(star, width));
     }
 
     private List<Row> progressRows(Payloads.TierInfo star, int width) {
@@ -240,7 +247,7 @@ final class CommunitySidebar {
         return Optional.of(GuiText.of("community.rivals", names).withStyle(ChatFormatting.LIGHT_PURPLE));
     }
 
-    private List<Row> patronRows(Payloads.TierInfo star) {
+    private List<Row> patronRows(Payloads.TierInfo star, int width) {
         List<Row> rows = new ArrayList<>();
         rows.add(new Line(GuiText.of("community.star_patrons").withStyle(ChatFormatting.GOLD).getVisualOrderText(), Component.empty()));
         List<Payloads.Patron> patrons = CommunityConstellation.community().progress(star.id())
@@ -250,10 +257,15 @@ final class CommunitySidebar {
         }
         for (int i = 0; i < patrons.size(); i++) {
             Payloads.Patron patron = patrons.get(i);
-            Component name = Component.literal((i + 1) + ". ").append(patronName(patron));
-            rows.add(new Line(name.getVisualOrderText(), Component.literal(GuiText.number(patron.xp())).withStyle(ChatFormatting.GRAY)));
+            String xp = GuiText.number(patron.xp());
+            String name = nameBeside(xp, (i + 1) + ". " + patronName(patron).getString(), width);
+            rows.add(new Line(Component.literal(name).getVisualOrderText(), Component.literal(xp).withStyle(ChatFormatting.GRAY)));
         }
         return rows;
+    }
+
+    private String nameBeside(String xp, String name, int width) {
+        return GuiText.fitted(font, name, width - font.width(xp) - NAME_GAP);
     }
 
     static Component patronName(Payloads.Patron patron) {
@@ -359,9 +371,9 @@ final class CommunitySidebar {
         }
         for (int i = 0; i < Math.min(RANKING_LINES, ranking.size()); i++) {
             Payloads.Patron patron = ranking.get(i);
-            MutableComponent name = Component.literal((i + 1) + ". " + (i == 0 ? "✦ " : "") + patron.name());
-            graphics.drawString(font, name.withStyle(i == 0 ? ChatFormatting.GOLD : ChatFormatting.WHITE), left, y, Palette.TEXT, true);
             String xp = GuiText.number(patron.xp());
+            MutableComponent name = Component.literal(nameBeside(xp, (i + 1) + ". " + (i == 0 ? "✦ " : "") + patron.name(), width));
+            graphics.drawString(font, name.withStyle(i == 0 ? ChatFormatting.GOLD : ChatFormatting.WHITE), left, y, Palette.TEXT, true);
             graphics.drawString(font, xp, left + width - font.width(xp), y, Palette.textDim(), true);
             y += LINE_HEIGHT;
         }

@@ -99,8 +99,19 @@ final class PendingSelection {
         return request;
     }
 
+    void confirmed(Collection<String> request) {
+        for (String nodeId : request) {
+            if (!nodes.remove(nodeId)) {
+                ranks.computeIfPresent(nodeId, (id, count) -> count > 1 ? count - 1 : null);
+            }
+        }
+        history.clear();
+        undone.clear();
+    }
+
     void retainValid(SkillGraphSnapshot graph, PlayerSkillState state) {
         nodes.removeIf(id -> !graph.contains(id) || state.isAllocated(id));
+        nodes.removeAll(AllocationService.expand(graph, state, nodes).rejected().keySet());
         ranks.entrySet().removeIf(marked -> !graph.contains(marked.getKey())
                 || !state.isAllocated(marked.getKey()) && !nodes.contains(marked.getKey())
                 || marked.getValue() > AllocationService.rankRoom(graph, state, marked.getKey()));

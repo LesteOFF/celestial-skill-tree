@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
@@ -47,10 +48,7 @@ final class SparkRoutes {
     }
 
     private static List<Vec2> path(SkillGraphSnapshot graph, SkillConnection connection, String target) {
-        List<Vec2> path = new ArrayList<>();
-        path.add(graph.nodes().get(connection.a()).position());
-        path.addAll(connection.points());
-        path.add(graph.nodes().get(connection.b()).position());
+        List<Vec2> path = GraphRenderer.pathPoints(graph, connection);
         return connection.b().equals(target) ? path : path.reversed();
     }
 

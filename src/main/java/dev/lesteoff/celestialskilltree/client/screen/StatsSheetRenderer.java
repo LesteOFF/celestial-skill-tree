@@ -72,7 +72,9 @@ final class StatsSheetRenderer {
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             sign.ifPresentOrElse(own -> drawGlyph(graphics, own.id(), left, top),
                     () -> graphics.blitSprite(HudSprites.SIGN, left, top, HEADER_ICON, HEADER_ICON));
-            graphics.drawString(font, player.copy().withStyle(ChatFormatting.BOLD), left + HEADER_TEXT_LEFT, top, Palette.GOLD, true);
+            int nameWidth = INNER_WIDTH - HEADER_TEXT_LEFT - font.width(badge) - COLUMN_GAP;
+            graphics.drawString(font, GuiText.fitted(font, player.copy().withStyle(ChatFormatting.BOLD), nameWidth),
+                    left + HEADER_TEXT_LEFT, top, Palette.GOLD, true);
             graphics.drawString(font, badge, left + INNER_WIDTH - font.width(badge), top, Palette.textDim(), true);
             sign.ifPresent(own -> graphics.drawString(font, own.name(), left + HEADER_TEXT_LEFT, top + LINE_HEIGHT - 1, Palette.VIOLET, true));
         }
