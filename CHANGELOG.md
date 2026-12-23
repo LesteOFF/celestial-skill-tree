@@ -1,5 +1,152 @@
 # Changelog
 
+## [2.2.1]
+
+Fixes for combat, skills, the tree and community screens, skill texts, tree generation, custom trees, the tree editor
+and commands.
+
+### Changes
+
+- Skills that react to running out of mana now activate when your mana drops to 5% or less, instead of exactly zero.
+- After a dodge you get the same short protection as after a normal hit. Slimes and other mobs that hurt on touch no
+  longer hit you right after you dodge them, and standing inside one does not stack dodge bonuses.
+- Mana Shield counts the damage left after armor, so it spends less mana when you wear armor.
+- The point limit (`pointLimit`) counts bought and granted points together. Before, buying ignored the points you got
+  from Star Fragments, so the order decided how many you could have. Nobody loses points they already have.
+- Skill prices in the server config also apply to a tree made in the editor, replacing the prices set there. Leave them
+  at -1 to keep the editor's prices.
+- Skills that shared a name with another skill have new names. What they do is the same, and you keep the ones you own.
+  - Legendaries: Momentum is now Hit Combo, Shield Wall is Overshield, Iron Will is Tank, Eagle Eye is Sniper, Bloodlust
+    is Killstreak, Arcane Surge is Out of Mana, Deep Delver is Strip Mine and Twin Births is Double Spawn.
+  - The Arcanist's Steady Hand is now Extended Buff.
+- In the tree editor:
+  - When the tree changed on the server while you were editing, Apply offers to apply your version over it. The version it
+    replaces goes to `tree_backups`.
+  - To make skills exclude each other, pick them from a list. Before, you typed a group name, and writing another skill's
+    name there did nothing. Skills that exclude each other form one group, so adding one more blocks it with all of them.
+  - The right-click menu groups its appearance and test progress options, and scrolls when it does not fit the screen.
+  - The 128 KB limit per sector is gone. Only the whole tree has a limit now, and the report warns you from 80% of it.
+  - Problems in the report and the names of new skills and sectors follow the game's language.
+  - The size field accepts the same range as the game, from 0.01 to 100. Before, anything above 3 turned red but was still
+    accepted.
+- Bonuses that depend on a condition now respect the limits in the server config. Fortress, for example, no longer goes
+  past the damage reduction limit.
+- When a skill's maximum level goes down, you get back the points spent on the levels above it.
+- Gaia's Step grows the field once when you harvest many crops at the same moment, for example with another mod's area
+  harvest. Before, it grew the field once for every crop, which could make the server stutter.
+
+### Performance
+
+- Typing in the tree's search box no longer stutters after the first letter.
+- Buying and marking skills costs the server much less, mainly in worlds where many players have donated XP.
+- Joining a world calculates your skills once instead of twice, and saving the config no longer sends the tree again to
+  players who already have it.
+- Leyline, Taunting Presence and empty Community Basins do less work while they are active.
+- `/celestialskilltree player <player> node unlock random` no longer freezes the server when it unlocks many skills.
+- The tree editor checks for overlapping skills much faster in big trees.
+
+### Fixed
+
+- Hit Combo (Momentum) lost its bonus whenever your sword swept a second enemy.
+- Clicking fast on an enemy filled Hit Combo and spent First Blood with hits that dealt no damage.
+- Mana Shield spent mana on hits that did not hurt you, such as standing in lava between two burns or blocking with a
+  shield.
+- Life steal healed far too much when Executioner finished an enemy. It now counts only the health the enemy had left.
+- An execution cancelled by another mod could kill the enemy later, even at full health.
+- Taunting Presence angered endermen and zombified piglins that were calm.
+- Effects made endless by Perpetual Brew stayed after you gave the skill back. They now go back to the potion's normal
+  duration. Endless effects from potions you drank before this version stay until you die or drink milk.
+- One error inside another mod, such as a spell repeated by Twin Cast, turned off every skill for that mod until the
+  server restarted.
+- A boss that died to poison, fire or anything else without an owner gave no Star Fragments. Everyone who fought it now
+  gets their first-kill reward.
+- Overshield (Shield Wall) kept the extra hearts of a golden apple after its effect ended.
+- Your own explosions and other damage you cause to yourself no longer make you the target of your skills, such as being
+  set on fire or caught in a web.
+- Damage stored by Boiling Blood, and other combat counters, carried over after you died.
+- Tool Preservation never saved a tool on its last use.
+- In some packs, the tree grew or a skill beside a black hole changed the first time the world was reopened.
+- In worlds with an extra legendary, adding a magic mod could move that legendary to another sector.
+- The Star of World gave no bonuses of its own in worlds that started with a tree made in the editor.
+- `/celestialskilltree tree use_default confirm` reported success even when the tree had errors. It now lists the errors
+  and keeps the current tree.
+- A broken datapack file stopped a tree made in the editor from loading, even though that tree does not use it.
+- Renaming a sector did not reach players, even after they rejoined.
+- Marking a mirrored copy as owned in the editor gave the skill's effect twice.
+- A skill that required a mirrored copy could never be unlocked.
+- `node unlock` with `grant_cost` left one extra point when it unlocked a player's free first root.
+- `node unlock random` could stop early in trees with mirrored copies.
+- A huge number in the community XP command erased the star's progress. The command now accepts up to 1 billion.
+- Skills you marked while the server was still confirming a purchase lost their mark.
+- Giving back a skill left marks on skills you could no longer reach. Undo could also bring back marks from an old tree.
+- The tooltip counted only one of the extra levels you had marked.
+- Mirrored copies could not be unlearned, leveled up or unmarked, and showed level 0. Turning a skill off through its
+  copy said it was turned on.
+- Clicking a skill sealed by a black hole did nothing. It now tells you why it is blocked.
+- With the interface hidden (F1), a question could open without being drawn and block every click.
+- The camera ignored zoom, movement and Home while it was flying to a sector.
+- The opening animation could play again when you zoomed in.
+- The spark of a new skill left the line on curved paths.
+- The eclipse followed you to the Nether and the End for a few seconds.
+- In a short window, clicking the community ranking made it disappear. It now opens the full list.
+- Long player names covered the XP beside them, and "Maximum" did not fit in the XP bar.
+- The right and middle mouse buttons pressed the buttons of open windows.
+- Six legendary skills did not say that they heal only once every 4 seconds. Detailed descriptions now show this wait on
+  every skill that has it.
+- Mother's Lure said it works near you. It works within 12 blocks of the target.
+- Descriptions showed internal ids instead of the names of dimensions, biomes, creatures and freezing damage.
+- The effects of many legendaries, such as Executioner and Leyline, showed an internal code instead of their text in
+  detailed descriptions and in the tree editor.
+- The message about your second birth sign appeared every time you joined.
+- Using a Star Fragment at the point limit showed a message meant for admins.
+- A mob killed by Executioner could count as dying twice, giving its kill rewards twice.
+- A Constellated mob left the radar team when its area unloaded or it changed dimension.
+- Machines that act in your name, such as an auto clicker, used your skills.
+- You dropped a Fallen Star even when another mod saved you from dying.
+- Buying points or donating XP above level 21,863 cut your level down to that number.
+- While the game was frozen with `/tick freeze`, the tree stopped answering after a few clicks.
+- Legendaries of a sector that is merged into another one could never be drawn.
+- `points set max` took points away from players above the limit.
+- `world community set all` lit stars that exclude each other. It now skips the second one and tells you.
+- `world stop` said it had stopped an event that Astral Sorcery controls. It now tells you it cannot.
+- In the tree editor:
+  - When a broken datapack stopped the new tree from loading, Apply still said it had worked.
+  - Apply overwrote files changed by hand while the editor was open. It now asks first.
+  - Two sectors could be saved to the same file, and one of them was lost.
+  - A tree with too many sectors, images or exclusive groups was accepted, but players could not open it.
+  - An old backup open in another program stopped every save.
+  - Changing the interface scale with a list or menu open left it in the wrong place.
+  - A rule with an error, such as a required skill that does not exist, did not turn red.
+  - Long lists of required skills were cut at 512 characters.
+  - A rule you had started to fill in could move to another skill after you deleted one.
+  - "Linked to" disappeared in small windows when a skill had many links.
+  - Number fields refused a decimal comma, such as `1,5`.
+  - The "heal percent" action had no amount field, so it was never accepted.
+  - The last option of a list was out of reach in a small window.
+  - The report kept showing problems you had already fixed.
+  - Moving skills left the curves between them behind, and linking skills that were already linked straightened their
+    curve.
+  - A path to a skill that starts hidden was not drawn.
+  - The sector list kept the old names after Reload.
+  - Undoing a new skill while linking from it could leave a broken path.
+  - Setting a value that was already there cleared Redo.
+  - With several skills selected, pressing an arrow key closed the effect form you were filling in.
+  - Marking a skill you had not applied yet as owned said it worked, but did nothing. The option now asks you to apply
+    first.
+  - Renaming a skill with the panel hidden blocked every shortcut.
+  - Tooltips of buttons under an open list showed on top of it.
+  - Esc while dragging closed the editor. It now cancels the drag.
+
+### For pack authors
+
+- The tree is no longer rejected when a skill links to two skills with the same name from different mods.
+- A trigger skill cancelled by a script (`TriggerFiring`) no longer goes on cooldown, and the event only runs when the skill
+  is ready.
+- New warnings in the log and in `/celestialskilltree validate`:
+  - a skill requires skills that exclude each other, so nobody can buy it;
+  - `exclusive_with` points to a keystone that does not exist or is in another sector;
+  - a datapack has the wrong kind of value, such as `"toggleable": "yes"` or `"tier": 2.9`. It is still read as before.
+
 ## [2.2.0]
 
 Your world's seed now picks legendary skills and can give each sector a specialization. The Star of World sits
