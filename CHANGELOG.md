@@ -38,6 +38,7 @@ at the center of the tree. We also redrew the icons on the tree and community sc
 - The server config also has `[star_of_world]`, with `enabled`, `sectorShare` (how much each keystone copies, default
   `0.025`), `blockedAttributes` (attributes the star never draws, default `neoforge:creative_flight`) and `serverName`.
 - Mage legendaries need Iron's Spells 'n Spellbooks or Ars Nouveau, like the rest of the Mage sector.
+- The tree screen has a small surprise in December. It leaves by itself in early January.
 - Final Flourish, a Duelist legendary, needs Better Combat because it reacts to that mod's combos.
 
 ### Changes
