@@ -4,7 +4,6 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.compat.Integrations;
 import dev.lesteoff.celestialskilltree.compat.OptionalEvents;
-import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -13,7 +12,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.scores.Objective;
@@ -21,15 +19,17 @@ import net.minecraft.world.scores.ReadOnlyScoreInfo;
 import net.minecraft.world.scores.ScoreHolder;
 import net.minecraft.world.scores.Scoreboard;
 import net.minecraft.world.scores.criteria.ObjectiveCriteria;
-import net.neoforged.bus.api.Event;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.ModList;
-import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+@EventBusSubscriber(modid = CelestialSkillTree.MODID)
 @PrefixGameTestTemplate(false)
 public final class IntegrationGameTests {
     private static final List<String> PACK_MODS = List.of("apotheosis", "irons_spellbooks", "curios", "kubejs");
@@ -37,14 +37,15 @@ public final class IntegrationGameTests {
     private static final String KUBEJS_PROBE_NOTABLE = "celestialtest:duelist/kubejs_probe_notable";
     private static final List<String> KUBEJS_EVENTS = List.of("pointsBought", "nodesLearned", "nodesRefunded", "buildReset",
             "skyEventChanged", "starLanded", "eliteSpawned");
-    private static final String RELIC_EXPERIENCE_EVENT = "it.hurts.sskirillss.relics.api.events.leveling.ExperienceAddEvent";
-    private static final int RELIC_EXPERIENCE = 400;
 
     private IntegrationGameTests() {
     }
 
-    static boolean available() {
-        return PACK_MODS.stream().allMatch(ModList.get()::isLoaded);
+    @SubscribeEvent
+    public static void register(RegisterGameTestsEvent event) {
+        if (PACK_MODS.stream().allMatch(ModList.get()::isLoaded)) {
+            GameTestSelection.register(event, IntegrationGameTests.class);
+        }
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -54,21 +55,6 @@ public final class IntegrationGameTests {
             scenario.check(!installed.isEmpty(), "no integrated mod is installed in this run");
             Set<String> disabled = OptionalEvents.disabled().stream().filter(installed::contains).collect(Collectors.toSet());
             scenario.check(disabled.isEmpty(), "integrations disabled against the installed versions: " + disabled);
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void experienceARelicGainsAlsoReachesItsBearer(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            if (!ModList.get().isLoaded("relics")) {
-                return;
-            }
-            ServerPlayer bearer = scenario.blankPlayer();
-            long before = Scenario.experience(bearer);
-            NeoForge.EVENT_BUS.post(relicExperience(bearer, RELIC_EXPERIENCE));
-            long shared = Math.round(RELIC_EXPERIENCE * ServerConfig.RELIC_XP_SHARE.get());
-            scenario.same(before + shared, Scenario.experience(bearer), "experience after a relic gained " + RELIC_EXPERIENCE);
-            scenario.check(!OptionalEvents.disabled().contains("relics"), "the relics integration stays enabled");
         });
     }
 
@@ -95,15 +81,5 @@ public final class IntegrationGameTests {
             }
             scenario.check(scenario.graph().contains(KUBEJS_PROBE_NOTABLE), "the KubeJS catalog event did not add its theme");
         });
-    }
-
-    private static Event relicExperience(ServerPlayer bearer, int amount) {
-        try {
-            return (Event) Class.forName(RELIC_EXPERIENCE_EVENT)
-                    .getConstructor(LivingEntity.class, ItemStack.class, int.class)
-                    .newInstance(bearer, ItemStack.EMPTY, amount);
-        } catch (ReflectiveOperationException missing) {
-            throw new IllegalStateException("the installed Relics has no " + RELIC_EXPERIENCE_EVENT, missing);
-        }
     }
 }

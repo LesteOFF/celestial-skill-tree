@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Guardião · Celestial Skill Tree Wiki</title>
+    <meta name="description" content="Armadura, vida e escudos. O setor de quem leva o golpe e continua em pé.">
+    <meta name="theme-color" content="#0f131c">
+    <link rel="alternate" hreflang="en" href="../../sectors/guardian.html">
+    <link rel="icon" href="../../assets/ui/logo.png">
+    <link rel="stylesheet" href="../../assets/wiki.css?v=0f48263e">
+  </head>
+  <body style="--accent:#6f9bff">
+    <a class="skip" href="#content">Ir para o conteúdo</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="topbar">
+      <button type="button" class="button button--small" data-menu aria-expanded="false" aria-controls="side">Páginas da wiki</button>
+      <a class="topbar__name" href="../index.html">Celestial Skill Tree</a>
+    </div>
+    <div class="shell">
+      <aside class="side" id="side">
+        <a class="brand" href="../index.html">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/ui/logo.png">
+            <img src="../../assets/ui/logo-anim.webp" width="56" height="56" alt="">
+          </picture>
+          <span><strong>Celestial Skill Tree</strong><small>Wiki 2.2.1</small></span>
+        </a>
+        <label class="sr" for="filter">Filtrar páginas</label>
+        <input id="filter" type="search" placeholder="Filtrar páginas" data-filter>
+        <nav class="pages" aria-label="Páginas da wiki">
+          <details open>
+            <summary><span>Setores</span></summary>
+            <ul>
+              <li>
+                <a href="../sectors/duelist.html">
+                  <img class="px" src="../../assets/icons/hub_duelist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Duelista</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/guardian.html" aria-current=page>
+                  <img class="px" src="../../assets/icons/hub_guardian.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Guardião</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/arcanist.html">
+                  <img class="px" src="../../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Arcanista</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/marksman.html">
+                  <img class="px" src="../../assets/icons/hub_marksman.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Atirador</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/artificer.html">
+                  <img class="px" src="../../assets/icons/hub_artificer.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Artífice</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/berserker.html">
+                  <img class="px" src="../../assets/icons/hub_berserker.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Berserker</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/farmer.html">
+                  <img class="px" src="../../assets/icons/hub_colonist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Fazendeiro</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/mage.html">
+                  <img class="px" src="../../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Mago</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>A árvore</span></summary>
+            <ul>
+              <li><a href="../play/how-to-play.html"><span>Como jogar</span></a></li>
+              <li><a href="../play/how-to-play.html#stars"><span>Tipos de estrela</span></a></li>
+              <li><a href="../play/skills.html"><span>Todas as habilidades</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Modpacks e servidores</span></summary>
+            <ul>
+              <li><a href="../guides/modpacks.html"><span>Por onde começo?</span></a></li>
+              <li><a href="../guides/editor.html"><span>Desenhar a sua árvore</span></a></li>
+              <li><a href="../guides/config.html"><span>Preços, limites e eventos</span></a></li>
+              <li><a href="../guides/datapack.html"><span>Adicionar ou tirar habilidades</span></a></li>
+              <li><a href="../guides/scripts.html"><span>Scripts (KubeJS)</span></a></li>
+              <li><a href="../guides/commands.html"><span>Comandos</span></a></li>
+              <li><a href="../guides/modpacks.html#problems"><span>Algo deu errado</span></a></li>
+              <li><a href="../guides/modpacks.html#compatibility"><span>Versões e mods</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Céu e comida</span></summary>
+            <ul>
+              <li><a href="../play/sky.html#events"><span>Eventos do céu</span></a></li>
+              <li><a href="../play/sky.html#fragments"><span>Fragmentos de Estrela</span></a></li>
+              <li><a href="../play/sky.html#signs"><span>Signos de nascimento</span></a></li>
+              <li><a href="../play/sky.html#community"><span>Constelação compartilhada</span></a></li>
+              <li><a href="../play/sky.html#food"><span>Comida e temperos</span></a></li>
+            </ul>
+          </details>
+        </nav>
+        <p class="side__empty" data-filter-empty hidden>Nenhuma página com esse nome.</p>
+        <a class="button button--quiet" lang="en" hreflang="en" href="../../sectors/guardian.html">English</a>
+      </aside>
+      <div class="main">
+        <header class="hero">
+          <canvas class="hero__stars" data-stars aria-hidden="true"></canvas>
+          <div class="hero__text">
+            <nav aria-label="Caminho">
+              <ol class="crumbs">
+                <li><a href="../index.html">Wiki</a></li>
+                <li><a href="../index.html#sectors">Setores</a></li>
+                <li aria-current="page">Guardião</li>
+              </ol>
+            </nav>
+            <h1>Guardião</h1>
+            <p class="hero__summary">Armadura, vida e escudos. O setor de quem leva o golpe e continua em pé.</p>
+            <ul class="meta"><li>14 notáveis</li><li>21 keystones</li><li>Atualizado em dezembro de 2026</li></ul>
+          </div>
+          <figure class="framed">
+            <div class="framed__view">
+              <div class="emblem emblem--hub">
+                <canvas data-mini="guardian" aria-hidden="true"></canvas>
+                <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                  <img class="px" src="../../assets/icons/hub_guardian.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                </span>
+              </div>
+            </div>
+            <figcaption>Guardião</figcaption>
+          </figure>
+          <nav class="tabs" aria-label="Áreas da wiki">
+            <a href="../index.html">
+              <img class="px" src="../../assets/ui/chart.png" width="16" height="16" alt="">
+              <span>Início</span>
+            </a>
+            <a href="../play/how-to-play.html">
+              <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+              <span>Como jogar</span>
+            </a>
+            <a href="../index.html#sectors" aria-current=true>
+              <img class="px" src="../../assets/ui/classes.png" width="16" height="16" alt="">
+              <span>Setores</span>
+            </a>
+            <a href="../play/skills.html">
+              <img class="px" src="../../assets/ui/search.png" width="16" height="16" alt="">
+              <span>Habilidades</span>
+            </a>
+            <a href="../guides/modpacks.html">
+              <img class="px" src="../../assets/ui/stats.png" width="16" height="16" alt="">
+              <span>Modpacks e servidores</span>
+            </a>
+            <a href="../play/sky.html">
+              <img class="px" src="../../assets/ui/sign.png" width="16" height="16" alt="">
+              <span>Céu</span>
+            </a>
+          </nav>
+        </header>
+        <div class="columns">
+          <main id="content">
+            <section class="block" id="chart" data-title="Explore o setor" data-count="">
+              <header class="block__head"><h2>Explore o setor</h2></header>
+              <p class="lead">Esta é uma árvore de verdade, desenhada pelo mod para um mundo de exemplo com Iron's Spells, Ars Nouveau e Malum instalados.</p>
+              <div class="chart" data-chart>
+                <div class="picker">
+                  <h3>Lendária no topo</h3>
+                  <p>Cada mundo sorteia uma destas seis para a ponta do setor. Escolha outra para ver no mapa. Mais ou menos 1 mundo em 10 tem um setor com duas.</p>
+                  <div class="tips" role="group" aria-label="Lendária no topo">
+                    <button type="button" class="tip" data-legendary="66" aria-pressed="false">
+                      <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_fortress.png),url(../../assets/frames/legendary/legendary_guardian_fortress.png)">
+                        <img class="px" src="../../assets/icons/legendary_guardian_fortress.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Fortaleza</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="67" aria-pressed="false">
+                      <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_iron_will.png),url(../../assets/frames/legendary/legendary_guardian_iron_will.png)">
+                        <img class="px" src="../../assets/icons/legendary_guardian_iron_will.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Tank</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="68" aria-pressed="false">
+                      <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_last_bastion.png),url(../../assets/frames/legendary/legendary_guardian_last_bastion.png)">
+                        <img class="px" src="../../assets/icons/legendary_guardian_last_bastion.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Último Bastião</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="69" aria-pressed="true">
+                      <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_shield_wall.png),url(../../assets/frames/legendary/legendary_guardian_shield_wall.png)">
+                        <img class="px" src="../../assets/icons/legendary_guardian_shield_wall.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Overshield</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="70" aria-pressed="false">
+                      <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_star_thorns.png),url(../../assets/frames/legendary/legendary_guardian_star_thorns.png)">
+                        <img class="px" src="../../assets/icons/legendary_guardian_star_thorns.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Espinhos Estelares</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="71" aria-pressed="false">
+                      <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_taunting_presence.png),url(../../assets/frames/legendary/legendary_guardian_taunting_presence.png)">
+                        <img class="px" src="../../assets/icons/legendary_guardian_taunting_presence.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Presença Provocadora</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="chart__stage">
+                  <div class="chart__sky">
+                    <canvas tabindex="0" role="application" aria-label="Mapa estelar do setor Guardião. As setas andam entre as habilidades, Enter acende a rota."></canvas>
+                    <div class="tooltip" data-tooltip hidden></div>
+                    <div class="chart__tools">
+                      <button type="button" data-zoom="in" aria-label="Aproximar">+</button>
+                      <button type="button" data-zoom="out" aria-label="Afastar">−</button>
+                      <button type="button" data-zoom="fit" aria-label="Ver o setor inteiro">
+                        <img class="px" src="../../assets/ui/fit.png" width="16" height="16" alt="">
+                      </button>
+                    </div>
+                  </div>
+                  <div class="card" data-card>
+                    <h3>Como usar este mapa</h3>
+                    <ol class="card__guide">
+                      <li>Aponte uma estrela para ver o que ela faz.</li>
+                      <li>Clique para acender o caminho mais barato e ver os valores que ela pode ter.</li>
+                      <li>Arraste para mover. Use os botões, ou Ctrl com a roda, para dar zoom.</li>
+                    </ol>
+                  </div>
+                </div>
+                <div class="picker">
+                  <h3>Mostrar o caminho até uma keystone</h3>
+                  <div class="chips" role="group" aria-label="Keystones">
+                    <button type="button" class="chip" data-route="120" aria-pressed="false">
+                      <img class="px" src="../../assets/icons/keystone_bastion.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Bastião</span>
+                    </button>
+                    <button type="button" class="chip" data-route="122" aria-pressed="false">
+                      <img class="px" src="../../assets/icons/pillar.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Muralha de Ferro</span>
+                    </button>
+                    <button type="button" class="chip" data-route="112" aria-pressed="false">
+                      <img class="px" src="../../assets/icons/keystone_living_aegis.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Égide Viva</span>
+                    </button>
+                    <button type="button" class="chip" data-route="105" aria-pressed="false">
+                      <img class="px" src="../../assets/icons/raised_shield.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Escudo Móvel</span>
+                    </button>
+                    <button type="button" class="chip" data-route="109" aria-pressed="false">
+                      <img class="px" src="../../assets/icons/keystone_rooted_stance.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Postura Enraizada</span>
+                    </button>
+                  </div>
+                  <details class="more">
+                    <summary>Mais 16 que este mapa não tem</summary>
+                    <p>Quase todas precisam de outro mod. Escolha uma para ver o que ela pede.</p>
+                    <div class="chips">
+                      <button type="button" class="chip" data-skill="45" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/raised_shield.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Baluarte de Armara</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="46" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/pillar.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Fardo de Atlas</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="48" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/luck.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Guardião de Amuletos</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="49" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/big_heart.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Determinação de Cristal</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="50" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/school_ice_ward.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Frio da Frostmaw</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="52" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/root.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Correntes do Krampus</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="53" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/health.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Couro do Leviatã</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="55" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/heart_plus.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Marca da Vida</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="57" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/plate.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Escamas da Naga</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="58" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/raised_shield.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Guarda Fantasma</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="59" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/luck.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Portador de Anéis</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="61" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/keystone_bastion.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Determinação do Slider</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="62" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/heart_plus.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Estigma da Carne</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="63" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/last_stand.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Rancor Imortal</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="64" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/armor.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Pele de Yeti</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="65" aria-pressed="false">
+                        <img class="px" src="../../assets/icons/health.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Ossos de Ymir</span>
+                      </button>
+                    </div>
+                  </details>
+                </div>
+                <p class="sr" aria-live="polite" data-announce></p>
+              </div>
+              <dialog class="card card--dialog" data-dialog autofocus aria-label="Detalhes da habilidade"></dialog>
+              <script type="application/json" id="chart-data">{"assets":"../../assets/","color":"#6f9bff","nodes":[[0,-682,0,41,-1,0],[0,-772,1,35,0,0],[0,-862,1,42,1,0],[0,-952,1,1,2,0],[0,-1042,1,20,3,0],[-80,-949,1,13,3,0],[80,-949,1,14,3,0],[-159,-939,1,4,5,0],[159,-939,1,2,6,0],[0,-1132,1,12,4,0],[237,-922,1,32,8,0],[-237,-922,1,24,7,0],[-40,-1222,1,11,9,0],[-120,-1216,1,22,12,0],[40,-1222,1,2,12,0],[-314,-899,1,31,11,0],[314,-899,1,0,10,0],[120,-1216,3,3,14,0],[-199,-1206,1,42,13,0],[-278,-1190,1,1,18,0],[199,-1206,1,0,17,0],[250,-1258,3,19,17,1],[-355,-1170,1,26,19,0],[278,-1190,1,35,20,0],[-431,-1144,1,20,22,0],[355,-1170,3,36,21,0],[264,-1326,1,26,21,0],[277,-1395,1,13,26,0],[431,-1144,1,4,25,0],[278,-1466,1,27,27,0],[199,-1479,1,26,29,0],[357,-1449,1,24,29,0],[434,-1428,1,42,31,0],[120,-1488,3,21,30,0],[208,-1543,1,14,30,0],[217,-1608,1,14,34,0],[510,-1403,1,1,32,0],[40,-1492,1,20,33,0],[0,-1552,3,43,33,1],[225,-1672,2,17,35,0],[-40,-1492,1,31,37,0],[-120,-1488,3,39,38,0],[0,-1622,1,32,38,0],[0,-1692,1,22,42,0],[-199,-1479,1,0,41,0],[0,-1762,1,22,43,0],[-278,-1466,1,12,44,0],[-208,-1543,1,14,44,0],[-80,-1760,1,35,45,0],[80,-1760,1,1,45,0],[-357,-1449,1,1,46,0],[-217,-1608,1,14,47,0],[160,-1755,1,24,49,0],[83,-1825,1,35,49,0],[-160,-1755,1,31,48,0],[-434,-1428,1,13,50,0],[-225,-1672,2,15,51,0],[239,-1746,3,16,52,0],[-239,-1746,1,27,54,0],[-168,-1845,1,24,54,0],[86,-1890,1,35,53,0],[-510,-1403,1,22,55,0],[-175,-1924,5,44,59,0],[-318,-1733,1,12,58,0],[-248,-1810,1,32,58,0],[89,-1955,2,37,60,0],[318,-1733,1,26,57,0],[370,-1784,3,43,57,1],[-397,-1717,1,20,63,0],[-257,-1875,1,32,64,0],[397,-1717,1,32,66,0],[-474,-1697,1,4,68,0],[-266,-1939,2,33,69,0],[474,-1697,3,34,67,0],[384,-1853,1,27,67,0],[-551,-1674,1,2,71,0],[398,-1921,1,12,74,0],[-626,-1647,1,11,75,0],[551,-1674,1,42,73,0],[397,-1993,1,26,76,0],[626,-1647,1,0,78,0],[319,-2007,1,2,79,0],[476,-1976,1,31,79,0],[239,-2018,1,20,81,0],[553,-1956,1,11,82,0],[629,-1932,1,13,84,0],[160,-2026,1,22,83,0],[705,-1906,1,24,85,0],[80,-2031,1,27,86,0],[0,-2032,1,4,88,0],[83,-2096,1,14,88,0],[-80,-2031,2,40,89,0],[85,-2161,1,14,90,0],[88,-2226,2,18,92,0],[-160,-2026,1,42,91,0],[-206,-2082,3,43,91,1],[-239,-2018,1,24,94,0],[-319,-2007,2,38,95,0],[-212,-2152,1,1,95,0],[-219,-2222,1,31,98,0],[-397,-1993,1,12,97,0],[-200,-2294,1,0,99,0],[-476,-1976,1,1,100,0],[-279,-2285,1,12,101,0],[-120,-2299,1,42,101,0],[-200,-2424,4,56,101,0],[-553,-1956,1,0,102,0],[-359,-2274,1,31,103,0],[-40,-2302,1,22,104,0],[-100,-2430,4,60,104,0],[-629,-1932,1,13,106,0],[40,-2302,1,11,108,0],[0,-2432,4,54,108,0],[-437,-2260,1,4,107,0],[0,-2572,6,69,105,0],[-705,-1906,1,11,110,0],[-516,-2244,1,13,113,0],[120,-2299,1,27,111,0],[-593,-2225,1,27,116,0],[200,-2294,1,0,117,0],[100,-2430,4,47,117,0],[279,-2285,1,35,119,0],[200,-2424,4,51,119,0],[-670,-2203,1,26,118,0],[-746,-2178,1,2,123,0],[359,-2274,1,4,121,0],[-822,-2151,1,20,124,0],[437,-2260,1,32,125,0],[516,-2244,1,11,127,0],[593,-2225,1,32,128,0],[670,-2203,1,20,129,0],[746,-2178,1,35,130,0],[822,-2151,1,2,131,0]],"links":[[0,1],[1,2],[2,3],[3,4],[4,9],[9,12],[24,22],[22,19],[19,18],[18,13],[13,12],[12,14],[14,17],[17,20],[20,23],[23,25],[25,28],[61,55],[55,50],[50,46],[46,44],[44,41],[41,40],[40,37],[37,33],[33,30],[30,29],[29,31],[31,32],[32,36],[77,75],[75,71],[71,68],[68,63],[63,58],[58,54],[54,48],[48,45],[45,49],[49,52],[52,57],[57,66],[66,70],[70,73],[73,78],[78,80],[115,110],[110,106],[106,102],[102,100],[100,97],[97,96],[96,94],[94,91],[91,89],[89,88],[88,86],[86,83],[83,81],[81,79],[79,82],[82,84],[84,85],[85,87],[126,124],[124,123],[123,118],[118,116],[116,113],[113,107],[107,103],[103,101],[101,104],[104,108],[108,111],[111,117],[117,119],[119,121],[121,125],[125,127],[127,128],[128,129],[129,130],[130,131],[131,132],[15,11],[11,7],[7,5],[5,3],[3,6],[6,8],[8,10],[10,16],[17,21],[21,25],[21,26],[26,27],[27,29],[41,38],[38,33],[38,42],[42,43],[43,45],[57,67],[67,73],[67,74],[74,76],[76,79],[97,95],[95,91],[95,98],[98,99],[99,101],[54,59],[59,62],[101,105],[104,109],[108,112],[117,120],[119,122],[30,34],[34,35],[35,39],[44,47],[47,51],[51,56],[49,53],[53,60],[60,65],[58,64],[64,69],[69,72],[88,90],[90,92],[92,93],[105,114],[109,114],[112,114],[120,114],[122,114]],"skills":[{"name":"À Prova de Flechas","icon":"arrow_guard","kind":"minor","effects":[["-1,5% dano de projéteis recebido","gain"]],"variants":[["Uma estrela, sozinha",["-1,5% dano de projéteis recebido"]],["Ao lado de um buraco negro seu (×1,5)",["-2,25% dano de projéteis recebido"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["-1,88% dano de projéteis recebido"]],["7 cópias somadas, o máximo que achamos num mundo",["-10,5% dano de projéteis recebido"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 12 pontos."},{"name":"Escudo contra Explosões","icon":"bomb","kind":"minor","effects":[["+5% Resistência à Repulsão de Explosões","gain"]],"variants":[["Uma estrela, sozinha",["+5% Resistência à Repulsão de Explosões"]],["Ao lado de um buraco negro seu (×1,5)",["+7,5% Resistência à Repulsão de Explosões"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+6,25% Resistência à Repulsão de Explosões"]],["7 cópias somadas, o máximo que achamos num mundo",["+35% Resistência à Repulsão de Explosões"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 16 pontos."},{"name":"Treino de Baluarte","icon":"defense","kind":"minor","effects":[["+0,5% Redução de Dano","gain"]],"variants":[["Uma estrela, sozinha",["+0,5% Redução de Dano"]],["Ao lado de um buraco negro seu (×1,5)",["+0,75% Redução de Dano"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,63% Redução de Dano"]],["7 cópias somadas, o máximo que achamos num mundo",["+3,5% Redução de Dano"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+0,58% Redução de Dano"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 22 pontos."},{"name":"Treino de Escudo","icon":"shield","kind":"notable","effects":[["+30% Resistência à Repulsão enquanto bloqueia com escudo","gain"]],"variants":[["Uma estrela, sozinha",["+30% Resistência à Repulsão enquanto bloqueia com escudo"]],["Ao lado de um buraco negro seu (×1,5)",["+45% Resistência à Repulsão enquanto bloqueia com escudo"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+37,5% Resistência à Repulsão enquanto bloqueia com escudo"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 9 a 26 pontos."},{"name":"Proteção contra Fogo","icon":"fire_guard","kind":"minor","effects":[["-2% dano de fogo recebido","gain"]],"variants":[["Uma estrela, sozinha",["-2% dano de fogo recebido"]],["Ao lado de um buraco negro seu (×1,5)",["-3% dano de fogo recebido"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["-2,5% dano de fogo recebido"]],["7 cópias somadas, o máximo que achamos num mundo",["-14% dano de fogo recebido"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 25 pontos."},{"name":"Nascido no Gelo","icon":"school_ice","kind":"minor","effects":[["+0,4 Armadura enquanto num bioma frio","gain"]],"needs":"Precisa de Oh The Biomes We've Gone ou Oh The Trees You'll Grow ou TerraBlender","variants":[["Uma estrela, sozinha",["+0,4 Armadura enquanto num bioma frio"]],["Ao lado de um buraco negro seu (×1,5)",["+0,6 Armadura enquanto num bioma frio"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,5 Armadura enquanto num bioma frio"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+0,98 Armadura enquanto num bioma frio"]]]},{"name":"Abraço do Inverno","icon":"school_ice","kind":"notable","effects":[["+5% Redução de Dano enquanto num bioma frio","gain"]],"needs":"Precisa de Oh The Biomes We've Gone ou Oh The Trees You'll Grow ou TerraBlender","variants":[["Uma estrela, sozinha",["+5% Redução de Dano enquanto num bioma frio"]],["Ao lado de um buraco negro seu (×1,5)",["+7,5% Redução de Dano enquanto num bioma frio"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+6,25% Redução de Dano enquanto num bioma frio"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+5,75% Redução de Dano enquanto num bioma frio"]]]},{"name":"Caminhante do Gelo","icon":"school_ice","kind":"notable","effects":[["+6% Velocidade (do valor base) enquanto num bioma frio","gain"]],"needs":"Precisa de Oh The Biomes We've Gone ou Oh The Trees You'll Grow ou TerraBlender","variants":[["Uma estrela, sozinha",["+6% Velocidade (do valor base) enquanto num bioma frio"]],["Ao lado de um buraco negro seu (×1,5)",["+9% Velocidade (do valor base) enquanto num bioma frio"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+7,5% Velocidade (do valor base) enquanto num bioma frio"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+6,9% Velocidade (do valor base) enquanto num bioma frio"]]]},{"name":"Mesa Farta","icon":"healing","kind":"minor","effects":[["+2% Cura Recebida","gain"]],"needs":"Precisa de Farmer's Delight","variants":[["Uma estrela, sozinha",["+2% Cura Recebida"]],["Ao lado de um buraco negro seu (×1,5)",["+3% Cura Recebida"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+2,5% Cura Recebida"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+2,3% Cura Recebida"]]]},{"name":"Refeição Quente","icon":"healing","kind":"notable","effects":[["Quando sua vida cai abaixo de 30%, ganha Comfort I por 15s (recarga 60s)","gain"]],"needs":"Precisa de Farmer's Delight","variants":[["Uma estrela, sozinha",["Quando sua vida cai abaixo de 30%, ganha Comfort I por 15s (recarga 60s)"]]]},{"name":"Bom Apetite","icon":"healing","kind":"notable","effects":[["Após matar uma criatura, ganha Nourishment I por 20s (recarga 30s)","gain"]],"needs":"Precisa de Farmer's Delight","variants":[["Uma estrela, sozinha",["Após matar uma criatura, ganha Nourishment I por 20s (recarga 30s)"]]]},{"name":"Botas Pesadas","icon":"boot","kind":"minor","effects":[["-2% Multiplicador de Dano de Queda (do valor base)","cost"]],"variants":[["Uma estrela, sozinha",["-2% Multiplicador de Dano de Queda (do valor base)"]],["Ao lado de um buraco negro seu (×1,5)",["-3% Multiplicador de Dano de Queda (do valor base)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["-2,5% Multiplicador de Dano de Queda (do valor base)"]],["7 cópias somadas, o máximo que achamos num mundo",["-14% Multiplicador de Dano de Queda (do valor base)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 14 pontos."},{"name":"Última Resistência","icon":"last_stand","kind":"minor","effects":[["+0,8 Armadura enquanto abaixo de 50% de vida","gain"],["+1,6% Armadura (do valor total) enquanto abaixo de 50% de vida","gain"]],"variants":[["Uma estrela, sozinha",["+0,8 Armadura enquanto abaixo de 50% de vida","+1,6% Armadura (do valor total) enquanto abaixo de 50% de vida"]],["Ao lado de um buraco negro seu (×1,5)",["+1,2 Armadura enquanto abaixo de 50% de vida","+2,4% Armadura (do valor total) enquanto abaixo de 50% de vida"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+1 Armadura enquanto abaixo de 50% de vida","+2% Armadura (do valor total) enquanto abaixo de 50% de vida"]],["7 cópias somadas, o máximo que achamos num mundo",["+5,6 Armadura enquanto abaixo de 50% de vida","+11,2% Armadura (do valor total) enquanto abaixo de 50% de vida"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+1,95 Armadura enquanto abaixo de 50% de vida","+3,9% Armadura (do valor total) enquanto abaixo de 50% de vida"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 27 pontos."},{"name":"Recuperação","icon":"heart_plus","kind":"minor","effects":[["+2% Cura Recebida","gain"]],"variants":[["Uma estrela, sozinha",["+2% Cura Recebida"]],["Ao lado de um buraco negro seu (×1,5)",["+3% Cura Recebida"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+2,5% Cura Recebida"]],["7 cópias somadas, o máximo que achamos num mundo",["+14% Cura Recebida"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+2,3% Cura Recebida"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 24 pontos."},{"name":"Blindagem","icon":"armor","kind":"minor","effects":[["+0,5 Armadura","gain"],["+1% Armadura (do valor total)","gain"]],"variants":[["Uma estrela, sozinha",["+0,5 Armadura","+1% Armadura (do valor total)"]],["Ao lado de um buraco negro seu (×1,5)",["+0,75 Armadura","+1,5% Armadura (do valor total)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,63 Armadura","+1,25% Armadura (do valor total)"]],["7 cópias somadas, o máximo que achamos num mundo",["+3,5 Armadura","+7% Armadura (do valor total)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+1,22 Armadura","+2,44% Armadura (do valor total)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 6 a 7 cópias, e chegar na mais próxima custou de 1 a 26 pontos."},{"name":"Guardião do Portão","icon":"health","kind":"major","effects":[["+4 Vida Máxima (2 corações)","gain"],["+4% Vida Máxima (do valor base)","gain"]],"variants":[["Uma estrela, sozinha",["+4 Vida Máxima (2 corações)","+4% Vida Máxima (do valor base)"]],["Ao lado de um buraco negro seu (×1,5)",["+6 Vida Máxima (3 corações)","+6% Vida Máxima (do valor base)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+5 Vida Máxima (2,5 corações)","+5% Vida Máxima (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+13,93 Vida Máxima (6,96 corações)","+9,76% Vida Máxima (do valor base)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 19 a 54 pontos."},{"name":"Muralha de Escudos","icon":"shield","kind":"notable","effects":[["Após bloquear um ataque com escudo, ganha Resistência I por 3s (recarga 10s)","gain"]],"variants":[["Uma estrela, sozinha",["Após bloquear um ataque com escudo, ganha Resistência I por 3s (recarga 10s)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 9 a 37 pontos."},{"name":"Inabalável","icon":"defense","kind":"major","effects":[["+3% Redução de Dano","gain"]],"variants":[["Uma estrela, sozinha",["+3% Redução de Dano"]],["Ao lado de um buraco negro seu (×1,5)",["+4,5% Redução de Dano"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+3,75% Redução de Dano"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+3,45% Redução de Dano"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 19 a 38 pontos."},{"name":"Placas em Camadas","icon":"armor","kind":"major","effects":[["+1 Armadura","gain"]],"variants":[["Nível 1",["+1 Armadura"]],["Nível 3, o máximo",["+3 Armadura"]],["Ao lado de um buraco negro seu (×1,5)",["+1,5 Armadura"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+1,25 Armadura"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+2,44 Armadura"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 19 a 59 pontos."},{"name":"Poço Gravitacional","icon":"black_hole","kind":"black_hole","effects":[["+1 Armadura","gain"],["Buraco negro: vizinhas que você tem valem ×1,25, as outras são seladas","gain"]],"variants":[["Uma estrela, sozinha",["+1 Armadura"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+2,44 Armadura"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 11 a 11 pontos."},{"name":"Enraizado","icon":"knockback","kind":"minor","effects":[["+2% Resistência à Repulsão","gain"]],"variants":[["Uma estrela, sozinha",["+2% Resistência à Repulsão"]],["Ao lado de um buraco negro seu (×1,5)",["+3% Resistência à Repulsão"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+2,5% Resistência à Repulsão"]],["7 cópias somadas, o máximo que achamos num mundo",["+14% Resistência à Repulsão"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 14 pontos."},{"name":"Torre de Vigia","icon":"shield","kind":"notable","effects":[["Após bloquear um ataque com escudo, cura 2 de vida (1 coração) (recarga 3s)","gain"]],"variants":[["Uma estrela, sozinha",["Após bloquear um ataque com escudo, cura 2 de vida (1 coração) (recarga 3s)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["Após bloquear um ataque com escudo, cura 6,96 de vida (3,48 corações) (recarga 3s)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 9 a 34 pontos."},{"name":"Braço de Escudo","icon":"raised_shield","kind":"minor","effects":[["+0,6 Armadura enquanto bloqueia com escudo","gain"],["+1,2% Armadura (do valor total) enquanto bloqueia com escudo","gain"]],"variants":[["Uma estrela, sozinha",["+0,6 Armadura enquanto bloqueia com escudo","+1,2% Armadura (do valor total) enquanto bloqueia com escudo"]],["Ao lado de um buraco negro seu (×1,5)",["+0,9 Armadura enquanto bloqueia com escudo","+1,8% Armadura (do valor total) enquanto bloqueia com escudo"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,75 Armadura enquanto bloqueia com escudo","+1,5% Armadura (do valor total) enquanto bloqueia com escudo"]],["7 cópias somadas, o máximo que achamos num mundo",["+4,2 Armadura enquanto bloqueia com escudo","+8,4% Armadura (do valor total) enquanto bloqueia com escudo"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+1,46 Armadura enquanto bloqueia com escudo","+2,93% Armadura (do valor total) enquanto bloqueia com escudo"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 22 pontos."},{"name":"Perfect Parry","icon":"guardian_perfect_parry","kind":"notable","effects":[["Após levantar o escudo bem na hora do golpe, ganha Força II por 3s (recarga 5s)","gain"]],"variants":[["Uma estrela, sozinha",["Após levantar o escudo bem na hora do golpe, ganha Força II por 3s (recarga 5s)"]]]},{"name":"Golpe de Escudo","icon":"shield_bash","kind":"minor","effects":[["+0,04 Repulsão de Ataque","gain"],["+0,8% Repulsão de Ataque (do valor total)","gain"]],"variants":[["Uma estrela, sozinha",["+0,04 Repulsão de Ataque","+0,8% Repulsão de Ataque (do valor total)"]],["Ao lado de um buraco negro seu (×1,5)",["+0,06 Repulsão de Ataque","+1,2% Repulsão de Ataque (do valor total)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,05 Repulsão de Ataque","+1% Repulsão de Ataque (do valor total)"]],["7 cópias somadas, o máximo que achamos num mundo",["+0,28 Repulsão de Ataque","+5,6% Repulsão de Ataque (do valor total)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 15 pontos."},{"name":"Escudo do Time","icon":"guardian_team_shield","kind":"notable","effects":[["Após bloquear um ataque com escudo, você e os aliados próximos recebem Absorção I por 5s, a até 6 blocos (recarga 10s)","gain"]],"variants":[["Uma estrela, sozinha",["Após bloquear um ataque com escudo, você e os aliados próximos recebem Absorção I por 5s, a até 6 blocos (recarga 10s)"]]]},{"name":"À Prova de Magia","icon":"rune_shield","kind":"minor","effects":[["+1% Resistência Mágica","gain"]],"variants":[["Uma estrela, sozinha",["+1% Resistência Mágica"]],["Ao lado de um buraco negro seu (×1,5)",["+1,5% Resistência Mágica"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+1,25% Resistência Mágica"]],["7 cópias somadas, o máximo que achamos num mundo",["+7% Resistência Mágica"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+1,15% Resistência Mágica"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 14 pontos."},{"name":"Manter Posição","icon":"pillar","kind":"minor","effects":[["+3% Resistência à Repulsão enquanto agachado","gain"]],"variants":[["Uma estrela, sozinha",["+3% Resistência à Repulsão enquanto agachado"]],["Ao lado de um buraco negro seu (×1,5)",["+4,5% Resistência à Repulsão enquanto agachado"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+3,75% Resistência à Repulsão enquanto agachado"]],["7 cópias somadas, o máximo que achamos num mundo",["+21% Resistência à Repulsão enquanto agachado"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 17 pontos."},{"name":"Baluarte de Aredrite","icon":"armor","kind":"notable","effects":[["+2 Resistência da Armadura enquanto veste a armadura Aredrite","gain"]],"needs":"Precisa de Oathboundrelics","variants":[["Uma estrela, sozinha",["+2 Resistência da Armadura enquanto veste a armadura Aredrite"]],["Ao lado de um buraco negro seu (×1,5)",["+3 Resistência da Armadura enquanto veste a armadura Aredrite"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+2,5 Resistência da Armadura enquanto veste a armadura Aredrite"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+4,88 Resistência da Armadura enquanto veste a armadura Aredrite"]]]},{"name":"Blindagem Estelar","icon":"starlit_plating","kind":"minor","effects":[["+0,75 Armadura com Armara descoberta","gain"]],"needs":"Precisa de Astral Sorcery","variants":[["Uma estrela, sozinha",["+0,75 Armadura com Armara descoberta"]],["Ao lado de um buraco negro seu (×1,5)",["+1,13 Armadura com Armara descoberta"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,94 Armadura com Armara descoberta"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+1,83 Armadura com Armara descoberta"]]]},{"name":"Égide Ressonante","icon":"halo","kind":"notable","effects":[["+4,5 Armadura após alcançar Resonance no Astral Sorcery","gain"]],"needs":"Precisa de Astral Sorcery","variants":[["Uma estrela, sozinha",["+4,5 Armadura após alcançar Resonance no Astral Sorcery"]],["Ao lado de um buraco negro seu (×1,5)",["+6,75 Armadura após alcançar Resonance no Astral Sorcery"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+5,63 Armadura após alcançar Resonance no Astral Sorcery"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+10,98 Armadura após alcançar Resonance no Astral Sorcery"]]]},{"name":"Coração Robusto","icon":"big_heart","kind":"minor","effects":[["+1% Vida Máxima (do valor base)","gain"],["+0,5 Vida Máxima (0,25 corações)","gain"]],"variants":[["Uma estrela, sozinha",["+1% Vida Máxima (do valor base)","+0,5 Vida Máxima (0,25 corações)"]],["Ao lado de um buraco negro seu (×1,5)",["+1,5% Vida Máxima (do valor base)","+0,75 Vida Máxima (0,38 corações)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+1,25% Vida Máxima (do valor base)","+0,63 Vida Máxima (0,31 corações)"]],["7 cópias somadas, o máximo que achamos num mundo",["+7% Vida Máxima (do valor base)","+3,5 Vida Máxima (1,75 corações)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+2,44% Vida Máxima (do valor base)","+1,74 Vida Máxima (0,87 corações)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 27 pontos."},{"name":"Temperado","icon":"armor","kind":"minor","effects":[["+0,5 Resistência da Armadura","gain"],["+1% Resistência da Armadura (do valor total)","gain"]],"variants":[["Uma estrela, sozinha",["+0,5 Resistência da Armadura","+1% Resistência da Armadura (do valor total)"]],["Ao lado de um buraco negro seu (×1,5)",["+0,75 Resistência da Armadura","+1,5% Resistência da Armadura (do valor total)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,63 Resistência da Armadura","+1,25% Resistência da Armadura (do valor total)"]],["7 cópias somadas, o máximo que achamos num mundo",["+3,5 Resistência da Armadura","+7% Resistência da Armadura (do valor total)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+1,22 Resistência da Armadura","+2,44% Resistência da Armadura (do valor total)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 27 pontos."},{"name":"Santuário Interno","icon":"armor","kind":"major","effects":[["+2 Armadura","gain"],["+1 Resistência da Armadura","gain"]],"variants":[["Uma estrela, sozinha",["+2 Armadura","+1 Resistência da Armadura"]],["Ao lado de um buraco negro seu (×1,5)",["+3 Armadura","+1,5 Resistência da Armadura"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+2,5 Armadura","+1,25 Resistência da Armadura"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+4,88 Armadura","+2,44 Resistência da Armadura"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 14 a 55 pontos."},{"name":"Juramentado","icon":"armor","kind":"notable","effects":[["+3 Armadura enquanto agachado","gain"],["+6% Armadura (do valor total) enquanto agachado","gain"]],"variants":[["Uma estrela, sozinha",["+3 Armadura enquanto agachado","+6% Armadura (do valor total) enquanto agachado"]],["Ao lado de um buraco negro seu (×1,5)",["+4,5 Armadura enquanto agachado","+9% Armadura (do valor total) enquanto agachado"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+3,75 Armadura enquanto agachado","+7,5% Armadura (do valor total) enquanto agachado"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+7,32 Armadura enquanto agachado","+14,64% Armadura (do valor total) enquanto agachado"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 19 a 36 pontos."},{"name":"Vitalidade","icon":"health","kind":"minor","effects":[["+1 Vida Máxima (0,5 corações)","gain"],["+1% Vida Máxima (do valor base)","gain"]],"variants":[["Uma estrela, sozinha",["+1 Vida Máxima (0,5 corações)","+1% Vida Máxima (do valor base)"]],["Ao lado de um buraco negro seu (×1,5)",["+1,5 Vida Máxima (0,75 corações)","+1,5% Vida Máxima (do valor base)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+1,25 Vida Máxima (0,63 corações)","+1,25% Vida Máxima (do valor base)"]],["7 cópias somadas, o máximo que achamos num mundo",["+7 Vida Máxima (3,5 corações)","+7% Vida Máxima (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+3,48 Vida Máxima (1,74 corações)","+2,44% Vida Máxima (do valor base)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 4 a 7 cópias, e chegar na mais próxima custou de 1 a 39 pontos."},{"name":"Fortaleza do Farol","icon":"healing","kind":"notable","effects":[["Após sofrer dano, ganha Regeneração I por 3s (recarga 15s)","gain"]],"variants":[["Uma estrela, sozinha",["Após sofrer dano, ganha Regeneração I por 3s (recarga 15s)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 9 a 33 pontos."},{"name":"Vontade de Ferro","icon":"health","kind":"major","effects":[["+5% Vida Máxima (do valor base)","gain"],["+0,5 Vida Máxima (0,25 corações)","gain"]],"variants":[["Nível 1",["+5% Vida Máxima (do valor base)","+0,5 Vida Máxima (0,25 corações)"]],["Nível 2, o máximo",["+10% Vida Máxima (do valor base)","+1 Vida Máxima (0,5 corações)"]],["Ao lado de um buraco negro seu (×1,5)",["+7,5% Vida Máxima (do valor base)","+0,75 Vida Máxima (0,38 corações)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+6,25% Vida Máxima (do valor base)","+0,63 Vida Máxima (0,31 corações)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+12,2% Vida Máxima (do valor base)","+1,74 Vida Máxima (0,87 corações)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 19 a 51 pontos."},{"name":"Vigia","icon":"armor","kind":"major","effects":[["+10% Armadura (do valor total)","gain"],["+0,5 Armadura","gain"]],"variants":[["Uma estrela, sozinha",["+10% Armadura (do valor total)","+0,5 Armadura"]],["Ao lado de um buraco negro seu (×1,5)",["+15% Armadura (do valor total)","+0,75 Armadura"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+12,5% Armadura (do valor total)","+0,63 Armadura"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+24,4% Armadura (do valor total)","+1,22 Armadura"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 27 a 46 pontos."},{"name":"Inquebrável","icon":"defense","kind":"notable","effects":[["+10% Resistência à Repulsão","gain"],["Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 60s)","gain"]],"variants":[["Uma estrela, sozinha",["+10% Resistência à Repulsão","Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 60s)"]],["Ao lado de um buraco negro seu (×1,5)",["+15% Resistência à Repulsão","Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 60s)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+12,5% Resistência à Repulsão","Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 60s)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 9 a 32 pontos."},{"name":"Sentinela","icon":"health","kind":"major","effects":[["+2 Vida Máxima (1 coração)","gain"],["+1 Armadura","gain"]],"variants":[["Uma estrela, sozinha",["+2 Vida Máxima (1 coração)","+1 Armadura"]],["Ao lado de um buraco negro seu (×1,5)",["+3 Vida Máxima (1,5 corações)","+1,5 Armadura"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+2,5 Vida Máxima (1,25 corações)","+1,25 Armadura"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+6,96 Vida Máxima (3,48 corações)","+2,44 Armadura"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 19 a 54 pontos."},{"name":"Guardião","icon":"hub_guardian","kind":"root","effects":[["+2 Vida Máxima (1 coração)","gain"],["+2% Vida Máxima (do valor base)","gain"]],"variants":[["Uma estrela, sozinha",["+2 Vida Máxima (1 coração)","+2% Vida Máxima (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+6,96 Vida Máxima (3,48 corações)","+4,88% Vida Máxima (do valor base)"]]]},{"name":"Determinação do Guardião","icon":"hub_guardian","kind":"minor","effects":[["+0,25 Armadura","gain"],["+0,5% Armadura (do valor total)","gain"]],"variants":[["Uma estrela, sozinha",["+0,25 Armadura","+0,5% Armadura (do valor total)"]],["Ao lado de um buraco negro seu (×1,5)",["+0,38 Armadura","+0,75% Armadura (do valor total)"]],["Ao lado de Poço Gravitacional, o buraco negro próprio deste setor (×1,25)",["+0,31 Armadura","+0,63% Armadura (do valor total)"]],["7 cópias somadas, o máximo que achamos num mundo",["+1,75 Armadura","+3,5% Armadura (do valor total)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+0,61 Armadura","+1,22% Armadura (do valor total)"]]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 5 a 7 cópias, e chegar na mais próxima custou de 1 a 11 pontos."},{"name":"Portão","icon":"black_hole","kind":"black_hole","effects":[["O caminho para o próximo arco. Aprenda antes os vizinhos que quer guardar: o que ficar para trás é selado.","gain"]],"world":"A seed decide quantas existem e onde. Em 120 mundos gerados havia 2 a 3 cópias, e chegar na mais próxima custou de 19 a 24 pontos."},{"name":"Portão Astral","icon":"portal_moon","kind":"portal","effects":[["Um portal para o lado oposto da árvore.","gain"]]},{"name":"Baluarte de Armara","icon":"raised_shield","kind":"keystone","text":"Sintonizado com Armara, você é uma muralha: mais armadura e resistência a repulsão, ao custo de um pouco de velocidade.","effects":[["+4 Armadura enquanto sintonizado com Armara","gain"],["+30% Resistência à Repulsão enquanto sintonizado com Armara","gain"],["-5% Velocidade (do valor base)","cost"]],"needs":"Precisa de Astral Sorcery","variants":[["Uma estrela, sozinha",["+4 Armadura enquanto sintonizado com Armara","+30% Resistência à Repulsão enquanto sintonizado com Armara","-5% Velocidade (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+9,76 Armadura enquanto sintonizado com Armara","+30% Resistência à Repulsão enquanto sintonizado com Armara","-5% Velocidade (do valor base)"]]]},{"name":"Fardo de Atlas","icon":"pillar","kind":"keystone","text":"+3 de armadura e 30% de resistência a empurrão, mas 5% a menos de velocidade de movimento. Oculta até você usar o vestígio Atlas.","effects":[["+30% Resistência à Repulsão","gain"],["+3 Armadura","gain"],["-5% Velocidade (do valor base)","cost"]],"needs":"Precisa de Vp","variants":[["Uma estrela, sozinha",["+30% Resistência à Repulsão","+3 Armadura","-5% Velocidade (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+30% Resistência à Repulsão","+7,32 Armadura","-5% Velocidade (do valor base)"]]]},{"name":"Bastião","icon":"keystone_bastion","kind":"keystone","text":"Você tem muito mais vida, mas anda mais devagar.","effects":[["+20% Vida Máxima (do valor base)","gain"],["-8% Velocidade (do valor base)","cost"]],"variants":[["Uma estrela, sozinha",["+20% Vida Máxima (do valor base)","-8% Velocidade (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+48,8% Vida Máxima (do valor base)","-8% Velocidade (do valor base)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 37 a 60 pontos."},{"name":"Guardião de Amuletos","icon":"luck","kind":"keystone","text":"Você pode usar um amuleto a mais, mas tem menos armadura.","effects":[["+1 Charm","gain"],["-3 Armadura","cost"]],"needs":"Precisa de Curios","variants":[["Uma estrela, sozinha",["+1 Charm","-3 Armadura"]]]},{"name":"Determinação de Cristal","icon":"big_heart","kind":"keystone","text":"+2 corações e 5% a menos de dano recebido. Oculta até você usar um Crystal Heart.","effects":[["+4 Vida Máxima (2 corações)","gain"],["+5% Redução de Dano","gain"]],"needs":"Precisa de Artifacts","variants":[["Uma estrela, sozinha",["+4 Vida Máxima (2 corações)","+5% Redução de Dano"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+13,93 Vida Máxima (6,96 corações)","+5,75% Redução de Dano"]]]},{"name":"Frio da Frostmaw","icon":"school_ice_ward","kind":"keystone","text":"Aperte a tecla de Poder Oculto para rugir como a Frostmaw: todo inimigo a até 6 blocos fica congelado por 3 segundos, uma vez a cada 30 segundos. Oculta até você derrotar a Frostmaw.","effects":[["Ao apertar a tecla de Poder Oculto, os inimigos recebem Frozen I por 3s a até 6 blocos (recarga 30s)","gain"]],"needs":"Precisa de Mowzie's Mobs","variants":[["Uma estrela, sozinha",["Ao apertar a tecla de Poder Oculto, os inimigos recebem Frozen I por 3s a até 6 blocos (recarga 30s)"]]]},{"name":"Muralha de Ferro","icon":"pillar","kind":"keystone","text":"Firme no lugar: muito mais armadura, mas você anda mais devagar.","effects":[["+6 Armadura","gain"],["-10% Velocidade (do valor base)","cost"]],"variants":[["Uma estrela, sozinha",["+6 Armadura","-10% Velocidade (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+14,64 Armadura","-10% Velocidade (do valor base)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 38 a 56 pontos."},{"name":"Correntes do Krampus","icon":"root","kind":"keystone","text":"Ao ser ferido, o agressor fica preso no lugar por 3 segundos. Uma vez a cada 12 segundos. Oculta até você matar o Krampus.","effects":[["Após sofrer dano, o alvo recebe Rooted I por 3s (recarga 12s)","gain"]],"needs":"Precisa de Born in Chaos","variants":[["Uma estrela, sozinha",["Após sofrer dano, o alvo recebe Rooted I por 3s (recarga 12s)"]]]},{"name":"Couro do Leviatã","icon":"health","kind":"keystone","text":"Quando você é ferido o abismo responde: todo inimigo a até 5 blocos sofre a Queimadura Abissal do Leviatã por 5 segundos, uma vez a cada 10 segundos. Oculta até você derrotar o Leviatã.","effects":[["Após sofrer dano, os inimigos recebem Abyssal Burn I por 5s a até 5 blocos (recarga 10s)","gain"]],"needs":"Precisa de L_Ender's Cataclysm","variants":[["Uma estrela, sozinha",["Após sofrer dano, os inimigos recebem Abyssal Burn I por 5s a até 5 blocos (recarga 10s)"]]]},{"name":"Égide Viva","icon":"keystone_living_aegis","kind":"keystone","text":"Você sofre menos dano de tudo, mas seus ataques são mais fracos.","effects":[["+10% Redução de Dano","gain"],["-15% Dano de Ataque (do valor total)","cost"]],"variants":[["Uma estrela, sozinha",["+10% Redução de Dano","-15% Dano de Ataque (do valor total)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+11,5% Redução de Dano","-15% Dano de Ataque (do valor total)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 36 a 57 pontos."},{"name":"Marca da Vida","icon":"heart_plus","kind":"keystone","text":"+3 corações e 15% a mais de cura recebida. Oculta até você usar um Life Etching.","effects":[["+6 Vida Máxima (3 corações)","gain"],["+15% Cura Recebida","gain"]],"needs":"Precisa de Celestial Artifacts","variants":[["Uma estrela, sozinha",["+6 Vida Máxima (3 corações)","+15% Cura Recebida"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+20,89 Vida Máxima (10,45 corações)","+17,25% Cura Recebida"]]]},{"name":"Escudo Móvel","icon":"raised_shield","kind":"keystone","text":"Defesa em movimento: menos dano sofrido e passos mais rápidos, mas menos armadura.","effects":[["+6% Redução de Dano","gain"],["+5% Velocidade (do valor base)","gain"],["-3 Armadura","cost"]],"variants":[["Uma estrela, sozinha",["+6% Redução de Dano","+5% Velocidade (do valor base)","-3 Armadura"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+6,9% Redução de Dano","+5,75% Velocidade (do valor base)","-3 Armadura"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 35 a 59 pontos."},{"name":"Escamas da Naga","icon":"plate","kind":"keystone","text":"Você investe como a Naga: correndo, seus golpes corpo a corpo causam 30% mais dano e arremessam o alvo para longe. Oculta até você derrotar a Naga da Floresta do Crepúsculo.","effects":[["+30% dano corpo a corpo causado enquanto corre","gain"],["+2 Repulsão de Ataque enquanto corre","gain"]],"needs":"Precisa de Twilight Forest","variants":[["Uma estrela, sozinha",["+30% dano corpo a corpo causado enquanto corre","+2 Repulsão de Ataque enquanto corre"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+73,2% dano corpo a corpo causado enquanto corre","+2 Repulsão de Ataque enquanto corre"]]]},{"name":"Guarda Fantasma","icon":"raised_shield","kind":"keystone","text":"Bloquear um ataque com o escudo cura 2 corações. Uma vez a cada 5 segundos. Oculta até você matar um Knight Phantom.","effects":[["Após bloquear um ataque com escudo, cura 4 de vida (2 corações) (recarga 5s)","gain"]],"needs":"Precisa de Twilight Forest","variants":[["Uma estrela, sozinha",["Após bloquear um ataque com escudo, cura 4 de vida (2 corações) (recarga 5s)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["Após bloquear um ataque com escudo, cura 13,93 de vida (6,96 corações) (recarga 5s)"]]]},{"name":"Portador de Anéis","icon":"luck","kind":"keystone","text":"Você pode usar um anel a mais, mas perde 2 corações.","effects":[["+1 Ring","gain"],["-4 Vida Máxima (2 corações)","cost"]],"needs":"Precisa de Curios","variants":[["Uma estrela, sozinha",["+1 Ring","-4 Vida Máxima (2 corações)"]]]},{"name":"Postura Enraizada","icon":"keystone_rooted_stance","kind":"keystone","text":"É muito difícil te empurrar e você tem mais armadura, mas pula mais baixo.","effects":[["+40% Resistência à Repulsão","gain"],["+4 Armadura","gain"],["-15% Força do Salto (do valor base)","cost"]],"variants":[["Uma estrela, sozinha",["+40% Resistência à Repulsão","+4 Armadura","-15% Força do Salto (do valor base)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+40% Resistência à Repulsão","+9,76 Armadura","-15% Força do Salto (do valor base)"]]],"world":"A seed decide onde ela cai. Em 120 mundos gerados, chegar até ela custou de 38 a 57 pontos."},{"name":"Determinação do Slider","icon":"keystone_bastion","kind":"keystone","text":"Só uma picareta quebra o Slider, e agora a sua quebra todo o resto: segurando uma picareta, você causa 6 a mais de dano de ataque. Oculta até você vencer o Slider.","effects":[["+6 Dano de Ataque enquanto segura uma picareta","gain"]],"needs":"Precisa de The Aether","variants":[["Uma estrela, sozinha",["+6 Dano de Ataque enquanto segura uma picareta"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+20,89 Dano de Ataque enquanto segura uma picareta"]]]},{"name":"Estigma da Carne","icon":"heart_plus","kind":"keystone","text":"Enquanto carrega a Maldição da Carne, comida vira carne: tudo o que você come cura 3 corações, uma vez a cada 4 segundos. Oculta até você usar essa maldição.","effects":[["Depois de comer ou beber, cura 6 de vida (3 corações) (recarga 4s) enquanto usa a Maldição da Carne como acessório","gain"]],"needs":"Precisa de Curse of Pandora + Curios","variants":[["Uma estrela, sozinha",["Depois de comer ou beber, cura 6 de vida (3 corações) (recarga 4s) enquanto usa a Maldição da Carne como acessório"]]]},{"name":"Rancor Imortal","icon":"last_stand","kind":"keystone","text":"Quando sua vida fica baixa você se recusa a cair: Regeneração III e Resistência II por 5 segundos. Uma vez a cada 2 minutos. Oculta até você matar um monstro com o trait Undying.","effects":[["Quando sua vida cai abaixo de 30%, ganha Regeneração III por 5s (recarga 120s)","gain"],["Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 120s)","gain"]],"needs":"Precisa de L2Hostility","variants":[["Uma estrela, sozinha",["Quando sua vida cai abaixo de 30%, ganha Regeneração III por 5s (recarga 120s)","Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 120s)"]]]},{"name":"Pele de Yeti","icon":"armor","kind":"keystone","text":"80% a menos de dano de congelamento recebido e +4 de armadura. Quem fere você fica lento por 3 segundos, uma vez a cada 6 segundos. Oculta até você matar o Yeti do Block Factory's Bosses.","effects":[["-80% dano de congelamento recebido","gain"],["+4 Armadura","gain"],["Após sofrer dano, o alvo recebe Lentidão I por 3s (recarga 6s)","gain"]],"needs":"Precisa de Block Factory's Bosses","variants":[["Uma estrela, sozinha",["-80% dano de congelamento recebido","+4 Armadura","Após sofrer dano, o alvo recebe Lentidão I por 3s (recarga 6s)"]],["Num modpack em que os monstros são 8 vezes mais fortes",["-80% dano de congelamento recebido","+9,76 Armadura","Após sofrer dano, o alvo recebe Lentidão I por 3s (recarga 6s)"]]]},{"name":"Ossos de Ymir","icon":"health","kind":"keystone","text":"+2 corações e 20% de resistência a empurrão. Oculta até você usar a Rune of Ymir.","effects":[["+4 Vida Máxima (2 corações)","gain"],["+20% Resistência à Repulsão","gain"]],"needs":"Precisa de Gaze","variants":[["Uma estrela, sozinha",["+4 Vida Máxima (2 corações)","+20% Resistência à Repulsão"]],["Num modpack em que os monstros são 8 vezes mais fortes",["+13,93 Vida Máxima (6,96 corações)","+20% Resistência à Repulsão"]]]},{"name":"Fortaleza","icon":"legendary_guardian_fortress","kind":"legendary","frame":"legendary_guardian_fortress","text":"Enquanto agachado, você recebe 40% menos dano e regenera vida."},{"name":"Tank","icon":"legendary_guardian_iron_will","kind":"legendary","frame":"legendary_guardian_iron_will","text":"Cada ataque bloqueado com um escudo concede Absorção I. Também cura 1 coração, uma vez a cada 4 s."},{"name":"Último Bastião","icon":"legendary_guardian_last_bastion","kind":"legendary","frame":"legendary_guardian_last_bastion","text":"Um golpe fatal deixa você com 1 de vida, com Resistência IV e Absorção II por 5 s (recarga de 2 min)."},{"name":"Overshield","icon":"legendary_guardian_shield_wall","kind":"legendary","frame":"legendary_guardian_shield_wall","text":"Bloquear um ataque concede absorção igual ao dano bloqueado, até metade da sua vida máxima."},{"name":"Espinhos Estelares","icon":"legendary_guardian_star_thorns","kind":"legendary","frame":"legendary_guardian_star_thorns","text":"Reflete 100% do dano corpo a corpo recebido de volta no atacante, até o valor da sua vida máxima por golpe."},{"name":"Presença Provocadora","icon":"legendary_guardian_taunting_presence","kind":"legendary","frame":"legendary_guardian_taunting_presence","text":"Monstros hostis a até 10 blocos são atraídos a mirar somente em você."}],"kinds":{"root":"Hub inicial","minor":"Menor","major":"Menor forte","notable":"Notável","keystone":"Keystone","portal":"Portal","legendary":"Lendária","black_hole":"Buraco negro"},"costs":[0,1,2,2,3,3,5],"required":[105,109,112,120],"tip":114,"words":{"route":"{skills} habilidades, {points} pontos desde o começo","start":"A primeira estrela é grátis","values":"Valores que ela pode ter","world":"Onde ela aparece","same":"Ela tem os mesmos valores em todos os mundos.","legendary":"Cada mundo sorteia as lendárias. Esta abre depois que você tem todas as keystones ligadas a ela.","show":"Mostrar o caminho no mapa","close":"Fechar"}}</script>
+            </section>
+            <section class="block" id="how" data-title="Por onde você começa" data-count="">
+              <header class="block__head"><h2>Por onde você começa</h2></header>
+              <div class="pair">
+                <div class="panel">
+                  <h3>A estrela inicial</h3>
+                  <p>Grátis para quem começa aqui. Vindo de outro setor, custa 1 ponto.</p>
+                  <ul class="effects">
+                    <li class="gain">+2 Vida Máxima (1 coração)</li>
+                    <li class="gain">+2% Vida Máxima (do valor base)</li>
+                  </ul>
+                </div>
+                <div class="panel">
+                  <h3>Determinação do Guardião</h3>
+                  <p>A habilidade menor do tronco que liga uma órbita à outra.</p>
+                  <ul class="effects">
+                    <li class="gain">+0,25 Armadura</li>
+                    <li class="gain">+0,5% Armadura (do valor total)</li>
+                  </ul>
+                </div>
+              </div>
+              <h3>Especializações</h3>
+              <p>A seed do mundo pode dar uma especialização a este setor. Os temas dela aparecem mais vezes. No jogo, passe o mouse na estrela inicial para ver qual saiu.</p>
+              <ul class="profiles">
+                <li>
+                  <h4>Baluarte</h4>
+                  <p>Habilidades para bloquear com o escudo e empurrar inimigos.</p>
+                  <p class="with-icons">
+                    <span><img class="px" src="../../assets/icons/raised_shield.png" width="16" height="16" alt="" loading="lazy" decoding="async">Braço de Escudo</span>
+                    <span><img class="px" src="../../assets/icons/shield_bash.png" width="16" height="16" alt="" loading="lazy" decoding="async">Golpe de Escudo</span>
+                    <span><img class="px" src="../../assets/icons/defense.png" width="16" height="16" alt="" loading="lazy" decoding="async">Treino de Baluarte</span>
+                    <span><img class="px" src="../../assets/icons/pillar.png" width="16" height="16" alt="" loading="lazy" decoding="async">Manter Posição</span>
+                  </p>
+                </li>
+                <li>
+                  <h4>Fortaleza</h4>
+                  <p>Este setor favorece armadura e resistência ao empurrão.</p>
+                  <p class="with-icons">
+                    <span><img class="px" src="../../assets/icons/armor.png" width="16" height="16" alt="" loading="lazy" decoding="async">Blindagem</span>
+                    <span><img class="px" src="../../assets/icons/armor.png" width="16" height="16" alt="" loading="lazy" decoding="async">Temperado</span>
+                    <span><img class="px" src="../../assets/icons/knockback.png" width="16" height="16" alt="" loading="lazy" decoding="async">Enraizado</span>
+                    <span><img class="px" src="../../assets/icons/bomb.png" width="16" height="16" alt="" loading="lazy" decoding="async">Escudo contra Explosões</span>
+                    <span><img class="px" src="../../assets/icons/arrow_guard.png" width="16" height="16" alt="" loading="lazy" decoding="async">À Prova de Flechas</span>
+                  </p>
+                </li>
+                <li>
+                  <h4>Vitalidade</h4>
+                  <p>Este setor favorece habilidades de vida máxima e cura.</p>
+                  <p class="with-icons">
+                    <span><img class="px" src="../../assets/icons/health.png" width="16" height="16" alt="" loading="lazy" decoding="async">Vitalidade</span>
+                    <span><img class="px" src="../../assets/icons/big_heart.png" width="16" height="16" alt="" loading="lazy" decoding="async">Coração Robusto</span>
+                    <span><img class="px" src="../../assets/icons/heart_plus.png" width="16" height="16" alt="" loading="lazy" decoding="async">Recuperação</span>
+                    <span><img class="px" src="../../assets/icons/last_stand.png" width="16" height="16" alt="" loading="lazy" decoding="async">Última Resistência</span>
+                    <span><img class="px" src="../../assets/icons/healing.png" width="16" height="16" alt="" loading="lazy" decoding="async">Mesa Farta</span>
+                  </p>
+                </li>
+              </ul>
+            </section>
+            <section class="block" id="keystones" data-title="Keystones" data-count="5">
+              <header class="block__head"><h2>Keystones</h2><span class="count">5</span></header>
+              <p class="lead">Keystones são as habilidades mais fortes antes da lendária. Cada uma custa 3 pontos, fica na borda de fora, dá algo grande e cobra algo em troca. Clique num nome para ver os valores.</p>
+              <div class="scroll" tabindex="0" role="region" aria-label="Keystones">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Keystone</th>
+                      <th scope="col">O que faz</th>
+                      <th scope="col">Não combina com</th>
+                      <th scope="col">Caminho</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-bastion">
+                          <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                            <img class="px" src="../../assets/icons/keystone_bastion.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="47">Bastião</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+20% Vida Máxima (do valor base)</li>
+                          <li class="cost">-8% Velocidade (do valor base)</li>
+                        </ul>
+                      </td>
+                      <td>Nenhuma</td>
+                      <td>
+                        <button type="button" class="link" data-route="120">50 pontos</button>
+                        <br>
+                        <small>40 habilidades</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-iron_wall">
+                          <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                            <img class="px" src="../../assets/icons/pillar.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="51">Muralha de Ferro</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+6 Armadura</li>
+                          <li class="cost">-10% Velocidade (do valor base)</li>
+                        </ul>
+                      </td>
+                      <td>Escudo Móvel</td>
+                      <td>
+                        <button type="button" class="link" data-route="122">51 pontos</button>
+                        <br>
+                        <small>41 habilidades</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-living_aegis">
+                          <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                            <img class="px" src="../../assets/icons/keystone_living_aegis.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="54">Égide Viva</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+10% Redução de Dano</li>
+                          <li class="cost">-15% Dano de Ataque (do valor total)</li>
+                        </ul>
+                      </td>
+                      <td>Nenhuma</td>
+                      <td>
+                        <button type="button" class="link" data-route="112">48 pontos</button>
+                        <br>
+                        <small>38 habilidades</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-moving_shield">
+                          <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                            <img class="px" src="../../assets/icons/raised_shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="56">Escudo Móvel</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+6% Redução de Dano</li>
+                          <li class="gain">+5% Velocidade (do valor base)</li>
+                          <li class="cost">-3 Armadura</li>
+                        </ul>
+                      </td>
+                      <td>Muralha de Ferro</td>
+                      <td>
+                        <button type="button" class="link" data-route="105">46 pontos</button>
+                        <br>
+                        <small>36 habilidades</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-rooted_stance">
+                          <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                            <img class="px" src="../../assets/icons/keystone_rooted_stance.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="60">Postura Enraizada</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+40% Resistência à Repulsão</li>
+                          <li class="gain">+4 Armadura</li>
+                          <li class="cost">-15% Força do Salto (do valor base)</li>
+                        </ul>
+                      </td>
+                      <td>Nenhuma</td>
+                      <td>
+                        <button type="button" class="link" data-route="109">47 pontos</button>
+                        <br>
+                        <small>37 habilidades</small>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section class="block" id="legendaries" data-title="Lendárias" data-count="6">
+              <header class="block__head"><h2>Lendárias</h2><span class="count">6</span></header>
+              <p class="lead">A habilidade na ponta do setor. Custa 5 pontos e abre quando você tem todas as keystones ligadas a ela. Quando duas keystones não combinam, basta uma. Abra uma para ver ela no jogo.</p>
+              <div class="legendaries">
+                <details class="legendary" name="legendary" id="legendary-fortress" open>
+                  <summary>
+                    <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_fortress.png),url(../../assets/frames/legendary/legendary_guardian_fortress.png)">
+                      <img class="px" src="../../assets/icons/legendary_guardian_fortress.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Fortaleza</strong>
+                      <span>Enquanto agachado, você recebe 40% menos dano e regenera vida.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../../assets/clips/guardian-fortress.webp?v=c982bc4e" src="../../assets/clips/guardian-fortress.mp4?v=aecf4320" aria-label="O mesmo golpe tira 5 corações de quem está em pé e 3 de quem está agachado."></video>
+                    <figcaption>O mesmo golpe tira 5 corações de quem está em pé e 3 de quem está agachado.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="66">Ver no mapa</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-iron_will">
+                  <summary>
+                    <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_iron_will.png),url(../../assets/frames/legendary/legendary_guardian_iron_will.png)">
+                      <img class="px" src="../../assets/icons/legendary_guardian_iron_will.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Tank</strong>
+                      <span>Cada ataque bloqueado com um escudo concede Absorção I. Também cura 1 coração, uma vez a cada 4 s.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../../assets/clips/guardian-iron_will.webp?v=e4a619c6" src="../../assets/clips/guardian-iron_will.mp4?v=ab4a4aae" aria-label="Cada golpe parado no escudo cura 1 coração e dá corações dourados."></video>
+                    <figcaption>Cada golpe parado no escudo cura 1 coração e dá corações dourados.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="67">Ver no mapa</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-last_bastion">
+                  <summary>
+                    <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_last_bastion.png),url(../../assets/frames/legendary/legendary_guardian_last_bastion.png)">
+                      <img class="px" src="../../assets/icons/legendary_guardian_last_bastion.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Último Bastião</strong>
+                      <span>Um golpe fatal deixa você com 1 de vida, com Resistência IV e Absorção II por 5 s (recarga de 2 min).</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../../assets/clips/guardian-last_bastion.webp?v=a5009a09" src="../../assets/clips/guardian-last_bastion.mp4?v=3fd40491" aria-label="Um golpe de 50 corações deveria matar. O jogador sobrevive e ganha corações dourados."></video>
+                    <figcaption>Um golpe de 50 corações deveria matar. O jogador sobrevive e ganha corações dourados.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="68">Ver no mapa</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-shield_wall">
+                  <summary>
+                    <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_shield_wall.png),url(../../assets/frames/legendary/legendary_guardian_shield_wall.png)">
+                      <img class="px" src="../../assets/icons/legendary_guardian_shield_wall.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Overshield</strong>
+                      <span>Bloquear um ataque concede absorção igual ao dano bloqueado, até metade da sua vida máxima.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../../assets/clips/guardian-shield_wall.webp?v=017c6b19" src="../../assets/clips/guardian-shield_wall.mp4?v=3ba91bd4" aria-label="O que o escudo bloqueia vira coração dourado, até metade da sua vida."></video>
+                    <figcaption>O que o escudo bloqueia vira coração dourado, até metade da sua vida.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="69">Ver no mapa</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-star_thorns">
+                  <summary>
+                    <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_star_thorns.png),url(../../assets/frames/legendary/legendary_guardian_star_thorns.png)">
+                      <img class="px" src="../../assets/icons/legendary_guardian_star_thorns.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Espinhos Estelares</strong>
+                      <span>Reflete 100% do dano corpo a corpo recebido de volta no atacante, até o valor da sua vida máxima por golpe.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../../assets/clips/guardian-star_thorns.webp?v=97eab72d" src="../../assets/clips/guardian-star_thorns.mp4?v=76b2bee6" aria-label="O jogador nem ataca. O inimigo perde a mesma vida que tira."></video>
+                    <figcaption>O jogador nem ataca. O inimigo perde a mesma vida que tira.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="70">Ver no mapa</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-taunting_presence">
+                  <summary>
+                    <span class="node" style="background-image:url(../../assets/frames/legendary/legendary_guardian_taunting_presence.png),url(../../assets/frames/legendary/legendary_guardian_taunting_presence.png)">
+                      <img class="px" src="../../assets/icons/legendary_guardian_taunting_presence.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Presença Provocadora</strong>
+                      <span>Monstros hostis a até 10 blocos são atraídos a mirar somente em você.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../../assets/clips/guardian-taunting_presence.webp?v=e3999614" src="../../assets/clips/guardian-taunting_presence.mp4?v=b19d45dc" aria-label="Os inimigos vão atrás do aldeão. Quando a habilidade liga, todos se viram para o jogador."></video>
+                    <figcaption>Os inimigos vão atrás do aldeão. Quando a habilidade liga, todos se viram para o jogador.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="71">Ver no mapa</button>
+                </details>
+              </div>
+            </section>
+            <section class="block" id="paths" data-title="O caminho, órbita por órbita" data-count="">
+              <header class="block__head"><h2>O caminho, órbita por órbita</h2></header>
+              <p class="lead">A árvore é feita de anéis, chamados órbitas. Para ir de um ao próximo você atravessa um buraco negro. Ele fortalece as vizinhas que você já tem e tranca as que você pulou, então aprenda as que quer antes de comprar. Clique num preço para acender o caminho no mapa.</p>
+              <figure class="shot">
+                <img src="../../assets/shots/boosted.webp" width="920" height="470" alt="Scar Tissue no jogo, fortalecida pelo buraco negro ao lado" loading="lazy" decoding="async">
+                <figcaption>No jogo, uma habilidade fortalecida diz quanto e por qual buraco negro.</figcaption>
+              </figure>
+              <details class="orbit" open>
+                <summary><h3>Órbita 1</h3><span>0 habilidades maiores, 11 menores</span></summary>
+                <p>Aqui só há habilidades menores.</p>
+              </details>
+              <details class="orbit" open>
+                <summary><h3>Órbita 2</h3><span>3 habilidades maiores, 12 menores</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="3">Treino de Escudo</button></h4>
+                      <p class="kind">Notável</p>
+                      <ul class="effects">
+                        <li class="gain">+30% Resistência à Repulsão enquanto bloqueia com escudo</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="17">9 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/healing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="36">Fortaleza do Farol</button></h4>
+                      <p class="kind">Notável</p>
+                      <ul class="effects">
+                        <li class="gain">Após sofrer dano, ganha Regeneração I por 3s (recarga 15s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="25">13 pontos</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="19">Poço Gravitacional</button></h4>
+                      <p class="kind">Buraco negro</p>
+                      <ul class="effects">
+                        <li class="gain">+1 Armadura</li>
+                        <li class="gain">Buraco negro: vizinhas que você tem valem ×1,25, as outras são seladas</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="21">11 pontos</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Órbita 3</h3><span>3 habilidades maiores, 16 menores</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="21">Torre de Vigia</button></h4>
+                      <p class="kind">Notável</p>
+                      <ul class="effects">
+                        <li class="gain">Após bloquear um ataque com escudo, cura 2 de vida (1 coração) (recarga 3s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="33">17 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/defense.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="39">Inquebrável</button></h4>
+                      <p class="kind">Notável</p>
+                      <ul class="effects">
+                        <li class="gain">+10% Resistência à Repulsão</li>
+                        <li class="gain">Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 60s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="41">21 pontos</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="43">Portão</button></h4>
+                      <p class="kind">Buraco negro</p>
+                      <ul class="effects">
+                        <li class="gain">O caminho para o próximo arco. Aprenda antes os vizinhos que quer guardar: o que ficar para trás é selado.</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="38">19 pontos</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Órbita 4</h3><span>5 habilidades maiores, 21 menores</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/defense.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="17">Inabalável</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects"><li class="gain">+3% Redução de Dano</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="39">19 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="15">Guardião do Portão</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects">
+                        <li class="gain">+4 Vida Máxima (2 corações)</li>
+                        <li class="gain">+4% Vida Máxima (do valor base)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="56">26 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="16">Muralha de Escudos</button></h4>
+                      <p class="kind">Notável</p>
+                      <ul class="effects">
+                        <li class="gain">Após bloquear um ataque com escudo, ganha Resistência I por 3s (recarga 10s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="57">26 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="34">Juramentado</button></h4>
+                      <p class="kind">Notável</p>
+                      <ul class="effects">
+                        <li class="gain">+3 Armadura enquanto agachado</li>
+                        <li class="gain">+6% Armadura (do valor total) enquanto agachado</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="73">30 pontos</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="43">Portão</button></h4>
+                      <p class="kind">Buraco negro</p>
+                      <ul class="effects">
+                        <li class="gain">O caminho para o próximo arco. Aprenda antes os vizinhos que quer guardar: o que ficar para trás é selado.</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="67">28 pontos</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Órbita 5</h3><span>6 habilidades maiores, 23 menores</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="37">Vontade de Ferro</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects">
+                        <li class="gain">+5% Vida Máxima (do valor base)</li>
+                        <li class="gain">+0,5 Vida Máxima (0,25 corações)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="65">27 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/portal.png),url(../../assets/frames/portal.png)">
+                      <img class="px" src="../../assets/icons/portal_moon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="44">Portão Astral</button></h4>
+                      <p class="kind">Portal</p>
+                      <ul class="effects"><li class="gain">Um portal para o lado oposto da árvore.</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="62">28 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="33">Santuário Interno</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects">
+                        <li class="gain">+2 Armadura</li>
+                        <li class="gain">+1 Resistência da Armadura</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="72">29 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="40">Sentinela</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects">
+                        <li class="gain">+2 Vida Máxima (1 coração)</li>
+                        <li class="gain">+1 Armadura</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="91">38 pontos</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="38">Vigia</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects">
+                        <li class="gain">+10% Armadura (do valor total)</li>
+                        <li class="gain">+0,5 Armadura</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="97">42 pontos</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                      <img class="px" src="../../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="43">Portão</button></h4>
+                      <p class="kind">Buraco negro</p>
+                      <ul class="effects">
+                        <li class="gain">O caminho para o próximo arco. Aprenda antes os vizinhos que quer guardar: o que ficar para trás é selado.</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="95">40 pontos</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Órbita 6</h3><span>1 habilidades maiores, 25 menores</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                      <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="18">Placas em Camadas</button></h4>
+                      <p class="kind">Menor forte</p>
+                      <ul class="effects"><li class="gain">+1 Armadura</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="93">39 pontos</button>
+                  </li>
+                </ol>
+              </details>
+            </section>
+            <section class="block" id="themes" data-title="Todas as habilidades, por tema" data-count="19">
+              <header class="block__head"><h2>Todas as habilidades, por tema</h2><span class="count">19</span></header>
+              <p class="lead">Um tema é uma habilidade menor que se repete num ramo, mais as habilidades maiores em que o ramo pode terminar. Clique em qualquer nome para ver os valores que ela pode ter.</p>
+              <div class="themes">
+                <article class="theme" id="skill-arrow_proof">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/arrow_guard.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="0">À Prova de Flechas</button></h3>
+                      <ul class="effects"><li class="gain">-1,5% dano de projéteis recebido</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-blast_shield">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/bomb.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="1">Escudo contra Explosões</button></h3>
+                      <ul class="effects"><li class="gain">+5% Resistência à Repulsão de Explosões</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-bulwark_drill">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/defense.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="2">Treino de Baluarte</button></h3>
+                      <ul class="effects"><li class="gain">+0,5% Redução de Dano</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-shield_drill">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="3">Treino de Escudo</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">+30% Resistência à Repulsão enquanto bloqueia com escudo</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-fire_ward">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/fire_guard.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="4">Proteção contra Fogo</button></h3>
+                      <ul class="effects"><li class="gain">-2% dano de fogo recebido</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-frostborn">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/school_ice.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="5">Nascido no Gelo</button></h3>
+                      <ul class="effects"><li class="gain">+0,4 Armadura enquanto num bioma frio</li></ul>
+                      <span class="tag tag--mod">Precisa de Oh The Biomes We&#x27;ve Gone ou Oh The Trees You&#x27;ll Grow ou TerraBlender</span>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-winters_embrace">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/school_ice.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="6">Abraço do Inverno</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects"><li class="gain">+5% Redução de Dano enquanto num bioma frio</li></ul>
+                      </div>
+                    </li>
+                    <li id="skill-ice_strider">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/school_ice.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="7">Caminhante do Gelo</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">+6% Velocidade (do valor base) enquanto num bioma frio</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-hearty_table">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/healing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="8">Mesa Farta</button></h3>
+                      <ul class="effects"><li class="gain">+2% Cura Recebida</li></ul>
+                      <span class="tag tag--mod">Precisa de Farmer&#x27;s Delight</span>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-warm_meal">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/healing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="9">Refeição Quente</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Quando sua vida cai abaixo de 30%, ganha Comfort I por 15s (recarga 60s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-good_appetite">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/healing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="10">Bom Apetite</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Após matar uma criatura, ganha Nourishment I por 20s (recarga 30s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-heavy_boots">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/boot.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="11">Botas Pesadas</button></h3>
+                      <ul class="effects"><li class="cost">-2% Multiplicador de Dano de Queda (do valor base)</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-last_stand">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/last_stand.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="12">Última Resistência</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+0,8 Armadura enquanto abaixo de 50% de vida</li>
+                        <li class="gain">+1,6% Armadura (do valor total) enquanto abaixo de 50% de vida</li>
+                      </ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-mending">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/heart_plus.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="13">Recuperação</button></h3>
+                      <ul class="effects"><li class="gain">+2% Cura Recebida</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-plating">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="14">Blindagem</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+0,5 Armadura</li>
+                        <li class="gain">+1% Armadura (do valor total)</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-gatekeeper">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="15">Guardião do Portão</button></h4>
+                        <p class="kind">Menor forte</p>
+                        <ul class="effects">
+                          <li class="gain">+4 Vida Máxima (2 corações)</li>
+                          <li class="gain">+4% Vida Máxima (do valor base)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-shield_wall">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="16">Muralha de Escudos</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Após bloquear um ataque com escudo, ganha Resistência I por 3s (recarga 10s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-stalwart">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/defense.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="17">Inabalável</button></h4>
+                        <p class="kind">Menor forte</p>
+                        <ul class="effects"><li class="gain">+3% Redução de Dano</li></ul>
+                      </div>
+                    </li>
+                    <li id="skill-layered_plates">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="18">Placas em Camadas</button></h4>
+                        <p class="kind">Menor forte<span class="tag">3 níveis</span></p>
+                        <ul class="effects"><li class="gain">+1 Armadura</li></ul>
+                      </div>
+                    </li>
+                    <li id="skill-gravity_well">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="19">Poço Gravitacional</button></h4>
+                        <p class="kind">Buraco negro</p>
+                        <ul class="effects">
+                          <li class="gain">+1 Armadura</li>
+                          <li class="gain">Buraco negro: vizinhas que você tem valem ×1,25, as outras são seladas</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-rooted">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/knockback.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="20">Enraizado</button></h3>
+                      <ul class="effects"><li class="gain">+2% Resistência à Repulsão</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-watchtower">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="21">Torre de Vigia</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Após bloquear um ataque com escudo, cura 2 de vida (1 coração) (recarga 3s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-shield_arm">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/raised_shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="22">Braço de Escudo</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+0,6 Armadura enquanto bloqueia com escudo</li>
+                        <li class="gain">+1,2% Armadura (do valor total) enquanto bloqueia com escudo</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-perfect_parry">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/guardian_perfect_parry.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="23">Perfect Parry</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Após levantar o escudo bem na hora do golpe, ganha Força II por 3s (recarga 5s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-shield_bash">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/shield_bash.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="24">Golpe de Escudo</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+0,04 Repulsão de Ataque</li>
+                        <li class="gain">+0,8% Repulsão de Ataque (do valor total)</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-team_shield">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/guardian_team_shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="25">Escudo do Time</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Após bloquear um ataque com escudo, você e os aliados próximos recebem Absorção I por 5s, a até 6 blocos (recarga 10s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-spell_proof">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/rune_shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="26">À Prova de Magia</button></h3>
+                      <ul class="effects"><li class="gain">+1% Resistência Mágica</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-stand_firm">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/pillar.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="27">Manter Posição</button></h3>
+                      <ul class="effects"><li class="gain">+3% Resistência à Repulsão enquanto agachado</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-aredrite_bulwark">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="28">Baluarte de Aredrite</button></h4>
+                        <p class="kind">Notável<span class="tag tag--mod">Precisa de Oathboundrelics</span></p>
+                        <ul class="effects">
+                          <li class="gain">+2 Resistência da Armadura enquanto veste a armadura Aredrite</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-starlit_plating">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/starlit_plating.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="29">Blindagem Estelar</button></h3>
+                      <ul class="effects"><li class="gain">+0,75 Armadura com Armara descoberta</li></ul>
+                      <span class="tag tag--mod">Precisa de Astral Sorcery</span>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-resonant_aegis">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/halo.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="30">Égide Ressonante</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">+4,5 Armadura após alcançar Resonance no Astral Sorcery</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-stout_heart">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/big_heart.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="31">Coração Robusto</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+1% Vida Máxima (do valor base)</li>
+                        <li class="gain">+0,5 Vida Máxima (0,25 corações)</li>
+                      </ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-tempered">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="32">Temperado</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+0,5 Resistência da Armadura</li>
+                        <li class="gain">+1% Resistência da Armadura (do valor total)</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-inner_sanctum">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="33">Santuário Interno</button></h4>
+                        <p class="kind">Menor forte</p>
+                        <ul class="effects">
+                          <li class="gain">+2 Armadura</li>
+                          <li class="gain">+1 Resistência da Armadura</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-oathbound">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="34">Juramentado</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">+3 Armadura enquanto agachado</li>
+                          <li class="gain">+6% Armadura (do valor total) enquanto agachado</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-vitality">
+                  <header>
+                    <span class="node" style="background-image:url(../../assets/frames/minor.png),url(../../assets/frames/minor.png)">
+                      <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="35">Vitalidade</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+1 Vida Máxima (0,5 corações)</li>
+                        <li class="gain">+1% Vida Máxima (do valor base)</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-beacon_keep">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/healing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="36">Fortaleza do Farol</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">Após sofrer dano, ganha Regeneração I por 3s (recarga 15s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-iron_will">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="37">Vontade de Ferro</button></h4>
+                        <p class="kind">Menor forte<span class="tag">2 níveis</span></p>
+                        <ul class="effects">
+                          <li class="gain">+5% Vida Máxima (do valor base)</li>
+                          <li class="gain">+0,5 Vida Máxima (0,25 corações)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-sentinel">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="38">Vigia</button></h4>
+                        <p class="kind">Menor forte</p>
+                        <ul class="effects">
+                          <li class="gain">+10% Armadura (do valor total)</li>
+                          <li class="gain">+0,5 Armadura</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-unbroken">
+                      <span class="node" style="background-image:url(../../assets/frames/notable.png),url(../../assets/frames/notable.png)">
+                        <img class="px" src="../../assets/icons/defense.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="39">Inquebrável</button></h4>
+                        <p class="kind">Notável</p>
+                        <ul class="effects">
+                          <li class="gain">+10% Resistência à Repulsão</li>
+                          <li class="gain">Quando sua vida cai abaixo de 30%, ganha Resistência II por 5s (recarga 60s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-warden">
+                      <span class="node" style="background-image:url(../../assets/frames/major.png),url(../../assets/frames/major.png)">
+                        <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="40">Sentinela</button></h4>
+                        <p class="kind">Menor forte</p>
+                        <ul class="effects">
+                          <li class="gain">+2 Vida Máxima (1 coração)</li>
+                          <li class="gain">+1 Armadura</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+              </div>
+            </section>
+            <section class="block" id="modded" data-title="Keystones de outros mods" data-count="16">
+              <header class="block__head"><h2>Keystones de outros mods</h2><span class="count">16</span></header>
+              <p class="lead">Só existem com o mod instalado. As ocultas aparecem embaixo da árvore depois que você as descobre.</p>
+              <ul class="rows">
+                <li id="skill-armaras_bulwark">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/raised_shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="45">Baluarte de Armara</button></h3>
+                    <p>Sintonizado com Armara, você é uma muralha: mais armadura e resistência a repulsão, ao custo de um pouco de velocidade.</p>
+                    <p class="kind"><span class="tag tag--mod">Precisa de Astral Sorcery</span></p>
+                  </div>
+                </li>
+                <li id="skill-atlas_burden">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/pillar.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="46">Fardo de Atlas</button></h3>
+                    <p>+3 de armadura e 30% de resistência a empurrão, mas 5% a menos de velocidade de movimento. Oculta até você usar o vestígio Atlas.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Vp</span>
+                      <span class="tag">Oculta até que você vista Atlas</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-charm_keeper">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/luck.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="48">Guardião de Amuletos</button></h3>
+                    <p>Você pode usar um amuleto a mais, mas tem menos armadura.</p>
+                    <p class="kind"><span class="tag tag--mod">Precisa de Curios</span></p>
+                  </div>
+                </li>
+                <li id="skill-crystal_resolve">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/big_heart.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="49">Determinação de Cristal</button></h3>
+                    <p>+2 corações e 5% a menos de dano recebido. Oculta até você usar um Crystal Heart.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Artifacts</span>
+                      <span class="tag">Oculta até que você vista Crystal Heart</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-frostmaw_chill">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/school_ice_ward.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="50">Frio da Frostmaw</button></h3>
+                    <p>Aperte a tecla de Poder Oculto para rugir como a Frostmaw: todo inimigo a até 6 blocos fica congelado por 3 segundos, uma vez a cada 30 segundos. Oculta até você derrotar a Frostmaw.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Mowzie&#x27;s Mobs</span>
+                      <span class="tag">Oculta até você descobrir</span>
+                      <span class=tag>Pode ser desligada</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-krampus_chains">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/root.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="52">Correntes do Krampus</button></h3>
+                    <p>Ao ser ferido, o agressor fica preso no lugar por 3 segundos. Uma vez a cada 12 segundos. Oculta até você matar o Krampus.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Born in Chaos</span>
+                      <span class="tag">Oculta até que você derrote Krampus</span>
+                      <span class=tag>Pode ser desligada</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-leviathan_hide">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="53">Couro do Leviatã</button></h3>
+                    <p>Quando você é ferido o abismo responde: todo inimigo a até 5 blocos sofre a Queimadura Abissal do Leviatã por 5 segundos, uma vez a cada 10 segundos. Oculta até você derrotar o Leviatã.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de L_Ender&#x27;s Cataclysm</span>
+                      <span class="tag">Oculta até você descobrir</span>
+                      <span class=tag>Pode ser desligada</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-mark_of_life">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/heart_plus.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="55">Marca da Vida</button></h3>
+                    <p>+3 corações e 15% a mais de cura recebida. Oculta até você usar um Life Etching.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Celestial Artifacts</span>
+                      <span class="tag">Oculta até que você vista Life Etching</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-naga_scales">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/plate.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="57">Escamas da Naga</button></h3>
+                    <p>Você investe como a Naga: correndo, seus golpes corpo a corpo causam 30% mais dano e arremessam o alvo para longe. Oculta até você derrotar a Naga da Floresta do Crepúsculo.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Twilight Forest</span>
+                      <span class="tag">Oculta até você descobrir</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-phantom_guard">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/raised_shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="58">Guarda Fantasma</button></h3>
+                    <p>Bloquear um ataque com o escudo cura 2 corações. Uma vez a cada 5 segundos. Oculta até você matar um Knight Phantom.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Twilight Forest</span>
+                      <span class="tag">Oculta até que você derrote Knight Phantom</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-ring_bearer">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/luck.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="59">Portador de Anéis</button></h3>
+                    <p>Você pode usar um anel a mais, mas perde 2 corações.</p>
+                    <p class="kind"><span class="tag tag--mod">Precisa de Curios</span></p>
+                  </div>
+                </li>
+                <li id="skill-slider_resolve">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/keystone_bastion.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="61">Determinação do Slider</button></h3>
+                    <p>Só uma picareta quebra o Slider, e agora a sua quebra todo o resto: segurando uma picareta, você causa 6 a mais de dano de ataque. Oculta até você vencer o Slider.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de The Aether</span>
+                      <span class="tag">Oculta até você descobrir</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-stigma_of_flesh">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/heart_plus.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="62">Estigma da Carne</button></h3>
+                    <p>Enquanto carrega a Maldição da Carne, comida vira carne: tudo o que você come cura 3 corações, uma vez a cada 4 segundos. Oculta até você usar essa maldição.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Curse of Pandora + Curios</span>
+                      <span class="tag">Oculta até que você vista Curse Of Flesh</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-undying_spite">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/last_stand.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="63">Rancor Imortal</button></h3>
+                    <p>Quando sua vida fica baixa você se recusa a cair: Regeneração III e Resistência II por 5 segundos. Uma vez a cada 2 minutos. Oculta até você matar um monstro com o trait Undying.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de L2Hostility</span>
+                      <span class="tag">Oculta até que você derrote Undying</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-yeti_pelt">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/armor.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="64">Pele de Yeti</button></h3>
+                    <p>80% a menos de dano de congelamento recebido e +4 de armadura. Quem fere você fica lento por 3 segundos, uma vez a cada 6 segundos. Oculta até você matar o Yeti do Block Factory&#x27;s Bosses.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Block Factory&#x27;s Bosses</span>
+                      <span class="tag">Oculta até que você derrote Yeti</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-ymirs_bones">
+                  <span class="node" style="background-image:url(../../assets/frames/keystone.png),url(../../assets/frames/keystone.png)">
+                    <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="65">Ossos de Ymir</button></h3>
+                    <p>+2 corações e 20% de resistência a empurrão. Oculta até você usar a Rune of Ymir.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Precisa de Gaze</span>
+                      <span class="tag">Oculta até que você vista Rune Of Ymir</span>
+                    </p>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section class="block" id="faq" data-title="Perguntas" data-count="">
+              <header class="block__head"><h2>Perguntas</h2></header>
+              <details class="question">
+                <summary>Minha árvore vai ser igual a esta?</summary>
+                <p>Não exatamente. A seed decide onde cada habilidade cai e quantas cópias existem, então os preços e rotas desta página são de um mundo de exemplo. Uma habilidade parte dos mesmos números em todo lugar; clique no nome para ver até onde eles vão.</p>
+              </details>
+              <details class="question">
+                <summary>Por que não acho uma habilidade no meu mundo?</summary>
+                <p>Ela pode precisar de um mod que você não tem, estar oculta até ser descoberta ou ter ficado de fora de uma árvore menor. A página diz o que cada uma precisa.</p>
+              </details>
+              <details class="question">
+                <summary>Como volto atrás?</summary>
+                <p>Use um Orbe de Reconfiguração ou espere um <a href="../play/sky.html#events">eclipse</a>, quando resetar é de graça. Os pontos voltam; a experiência paga por eles, não.</p>
+              </details>
+            </section>
+            <section class="block" id="others" data-title="Outros setores" data-count="">
+              <header class="block__head"><h2>Outros setores</h2></header>
+              <ul class="sectors">
+                <li>
+                  <a class="sector" href="../sectors/duelist.html" style="--accent:#a9c4ff">
+                    <canvas data-mini="duelist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_duelist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Duelista</strong>
+                    <small>Armas leves, críticos e esquiva</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/arcanist.html" style="--accent:#c58bff">
+                    <canvas data-mini="arcanist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_arcanist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Arcanista</strong>
+                    <small>Poções e proteção mágica</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/marksman.html" style="--accent:#5fd3b4">
+                    <canvas data-mini="marksman" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_marksman.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Atirador</strong>
+                    <small>Arcos e bestas, do tiro longo e paciente ao disparo em movimento</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/artificer.html" style="--accent:#ffab66">
+                    <canvas data-mini="artificer" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_artificer.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Artífice</strong>
+                    <small>Mineração, ferramentas e exploração</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/berserker.html" style="--accent:#ff7468">
+                    <canvas data-mini="berserker" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_berserker.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Berserker</strong>
+                    <small>Armas pesadas e luta com pouca vida</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/farmer.html" style="--accent:#a4d95f">
+                    <canvas data-mini="colonist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_colonist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Fazendeiro</strong>
+                    <small>Plantação, rebanho, pesca e cozinha</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/mage.html" style="--accent:#ff93d8">
+                    <canvas data-mini="mage" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                      <img class="px" src="../../assets/icons/hub_arcanist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Mago</strong>
+                    <small>Mana, poder mágico e escolas elementais (precisa de um mod de magia)</small>
+                  </a>
+                </li>
+              </ul>
+            </section>
+          </main>
+          <aside class="rail">
+            <section class="facts">
+              <header>
+                <span class="node" style="background-image:url(../../assets/frames/root.png),url(../../assets/frames/root.png)">
+                  <img class="px" src="../../assets/icons/hub_guardian.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                </span>
+                <h2>Guardião</h2>
+              </header>
+              <dl>
+                <div><dt>Habilidades no mundo de exemplo</dt><dd>133</dd></div>
+                <div><dt>Temas</dt><dd>19</dd></div>
+                <div><dt>Notáveis</dt><dd>14</dd></div>
+                <div><dt>Menores fortes</dt><dd>7</dd></div>
+                <div><dt>Keystones</dt><dd>21</dd></div>
+                <div><dt>Lendárias</dt><dd>6</dd></div>
+                <div><dt>Especializações</dt><dd>3</dd></div>
+                <div><dt>Precisa de</dt><dd>Nenhum outro mod</dd></div>
+              </dl>
+              <p class="facts__id"><code>celestialskilltree:guardian</code></p>
+            </section>
+            <nav class="toc" aria-label="Nesta página">
+              <h2>Nesta página</h2>
+              <ol data-toc></ol>
+            </nav>
+          </aside>
+        </div>
+        <footer class="foot">
+          <p>Nomes, números e ícones das habilidades vêm dos arquivos da versão 2.2.1. A maioria dos ícones foi redesenhada a partir de <a href="https://game-icons.net">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>): Lorc, Delapouite, Skoll, Carl Olsen, Sbed, Caro Asercion, DarkZaitzev, Zeromancer.</p>
+        </footer>
+      </div>
+    </div>
+    <script src="../../assets/tree.js?v=f3343490" defer></script>
+    <script src="../../assets/card.js?v=52d841b2" defer></script>
+    <script src="../../assets/chart.js?v=2375fafd" defer></script>
+    <script src="../../assets/wiki.js?v=8276ef6d" defer></script>
+  </body>
+</html>

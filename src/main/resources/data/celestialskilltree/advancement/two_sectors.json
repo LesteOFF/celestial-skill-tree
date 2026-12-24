@@ -1,0 +1,25 @@
+{
+  "parent": "celestialskilltree:first_skill",
+  "display": {
+    "icon": {
+      "id": "minecraft:compass"
+    },
+    "title": {
+      "translate": "advancements.celestialskilltree.two_sectors.title"
+    },
+    "description": {
+      "translate": "advancements.celestialskilltree.two_sectors.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "two_sectors": {
+      "trigger": "celestialskilltree:milestone",
+      "conditions": {
+        "milestone": "two_sectors"
+      }
+    }
+  }
+}

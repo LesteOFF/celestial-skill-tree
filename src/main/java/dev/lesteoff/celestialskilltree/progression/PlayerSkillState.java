@@ -243,6 +243,18 @@ public final class PlayerSkillState {
         return allocation.paidCost();
     }
 
+    int trimRank(String id, int maxRank) {
+        Allocation allocation = allocations.get(id);
+        if (allocation.rank() <= maxRank) {
+            return 0;
+        }
+        int returned = Math.ceilDiv(allocation.paidCost() * (allocation.rank() - maxRank), allocation.rank());
+        allocations.put(id, new Allocation(id, maxRank, allocation.paidCost() - returned, allocation.acquisitionIndex()));
+        availablePoints += returned;
+        lifetimeRefunded += returned;
+        return returned;
+    }
+
     void forfeit(String id) {
         Allocation forfeited = allocations.remove(id);
         if (forfeited != null) {
@@ -254,6 +266,23 @@ public final class PlayerSkillState {
     void reclaim(String id, int rank, int paidCost) {
         allocations.put(id, new Allocation(id, rank, paidCost, nextAcquisition++));
         netGrantedPoints += paidCost;
+    }
+
+    public void grantForEditor(String id, boolean asStartingRoot) {
+        if (!allocations.containsKey(id)) {
+            reclaim(id, 1, 0);
+        }
+        if (asStartingRoot && startingRoot == null) {
+            startingRoot = id;
+        }
+        bumpRevision();
+    }
+
+    public void revokeForEditor(String id) {
+        if (allocations.containsKey(id)) {
+            refund(id);
+            bumpRevision();
+        }
     }
 
     void rename(String from, String to) {
@@ -269,7 +298,7 @@ public final class PlayerSkillState {
         }
     }
 
-    void setStartingRoot(String id) {
+    public void setStartingRoot(String id) {
         this.startingRoot = id;
     }
 

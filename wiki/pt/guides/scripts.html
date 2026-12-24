@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scripts (KubeJS) · Celestial Skill Tree Wiki</title>
+    <meta name="description" content="KubeJS é outro mod, que roda pequenos scripts. Use para reagir ao que os jogadores fazem na árvore.">
+    <meta name="theme-color" content="#0f131c">
+    <link rel="alternate" hreflang="en" href="../../guides/scripts.html">
+    <link rel="icon" href="../../assets/ui/logo.png">
+    <link rel="stylesheet" href="../../assets/wiki.css?v=0f48263e">
+  </head>
+  <body>
+    <a class="skip" href="#content">Ir para o conteúdo</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="topbar">
+      <button type="button" class="button button--small" data-menu aria-expanded="false" aria-controls="side">Páginas da wiki</button>
+      <a class="topbar__name" href="../index.html">Celestial Skill Tree</a>
+    </div>
+    <div class="shell">
+      <aside class="side" id="side">
+        <a class="brand" href="../index.html">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/ui/logo.png">
+            <img src="../../assets/ui/logo-anim.webp" width="56" height="56" alt="">
+          </picture>
+          <span><strong>Celestial Skill Tree</strong><small>Wiki 2.2.1</small></span>
+        </a>
+        <label class="sr" for="filter">Filtrar páginas</label>
+        <input id="filter" type="search" placeholder="Filtrar páginas" data-filter>
+        <nav class="pages" aria-label="Páginas da wiki">
+          <details>
+            <summary><span>Setores</span></summary>
+            <ul>
+              <li>
+                <a href="../sectors/duelist.html">
+                  <img class="px" src="../../assets/icons/hub_duelist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Duelista</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/guardian.html">
+                  <img class="px" src="../../assets/icons/hub_guardian.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Guardião</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/arcanist.html">
+                  <img class="px" src="../../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Arcanista</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/marksman.html">
+                  <img class="px" src="../../assets/icons/hub_marksman.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Atirador</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/artificer.html">
+                  <img class="px" src="../../assets/icons/hub_artificer.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Artífice</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/berserker.html">
+                  <img class="px" src="../../assets/icons/hub_berserker.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Berserker</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/farmer.html">
+                  <img class="px" src="../../assets/icons/hub_colonist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Fazendeiro</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/mage.html">
+                  <img class="px" src="../../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Mago</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>A árvore</span></summary>
+            <ul>
+              <li><a href="../play/how-to-play.html"><span>Como jogar</span></a></li>
+              <li><a href="../play/how-to-play.html#stars"><span>Tipos de estrela</span></a></li>
+              <li><a href="../play/skills.html"><span>Todas as habilidades</span></a></li>
+            </ul>
+          </details>
+          <details open>
+            <summary><span>Modpacks e servidores</span></summary>
+            <ul>
+              <li><a href="../guides/modpacks.html"><span>Por onde começo?</span></a></li>
+              <li><a href="../guides/editor.html"><span>Desenhar a sua árvore</span></a></li>
+              <li><a href="../guides/config.html"><span>Preços, limites e eventos</span></a></li>
+              <li><a href="../guides/datapack.html"><span>Adicionar ou tirar habilidades</span></a></li>
+              <li><a href="../guides/scripts.html" aria-current=page><span>Scripts (KubeJS)</span></a></li>
+              <li><a href="../guides/commands.html"><span>Comandos</span></a></li>
+              <li><a href="../guides/modpacks.html#problems"><span>Algo deu errado</span></a></li>
+              <li><a href="../guides/modpacks.html#compatibility"><span>Versões e mods</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Céu e comida</span></summary>
+            <ul>
+              <li><a href="../play/sky.html#events"><span>Eventos do céu</span></a></li>
+              <li><a href="../play/sky.html#fragments"><span>Fragmentos de Estrela</span></a></li>
+              <li><a href="../play/sky.html#signs"><span>Signos de nascimento</span></a></li>
+              <li><a href="../play/sky.html#community"><span>Constelação compartilhada</span></a></li>
+              <li><a href="../play/sky.html#food"><span>Comida e temperos</span></a></li>
+            </ul>
+          </details>
+        </nav>
+        <p class="side__empty" data-filter-empty hidden>Nenhuma página com esse nome.</p>
+        <a class="button button--quiet" lang="en" hreflang="en" href="../../guides/scripts.html">English</a>
+      </aside>
+      <div class="main">
+        <header class="hero">
+          <canvas class="hero__stars" data-stars aria-hidden="true"></canvas>
+          <div class="hero__text">
+            <nav aria-label="Caminho">
+              <ol class="crumbs">
+                <li><a href="../index.html">Wiki</a></li>
+                <li><a href="../guides/modpacks.html">Modpacks e servidores</a></li>
+                <li aria-current="page">Scripts (KubeJS)</li>
+              </ol>
+            </nav>
+            <h1>Scripts (KubeJS)</h1>
+            <p class="hero__summary">KubeJS é outro mod, que roda pequenos scripts. Use para reagir ao que os jogadores fazem na árvore.</p>
+            <ul class="meta"><li>Avançado</li><li>Você precisa: o mod KubeJS</li></ul>
+          </div>
+          <figure class="framed">
+            <div class="framed__view">
+              <img src="../../assets/shots/legendary.webp" width="1000" height="538" alt="" loading="eager" decoding="async">
+            </div>
+            <figcaption>No jogo</figcaption>
+          </figure>
+          <nav class="tabs" aria-label="Áreas da wiki">
+            <a href="../index.html">
+              <img class="px" src="../../assets/ui/chart.png" width="16" height="16" alt="">
+              <span>Início</span>
+            </a>
+            <a href="../play/how-to-play.html">
+              <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+              <span>Como jogar</span>
+            </a>
+            <a href="../index.html#sectors">
+              <img class="px" src="../../assets/ui/classes.png" width="16" height="16" alt="">
+              <span>Setores</span>
+            </a>
+            <a href="../play/skills.html">
+              <img class="px" src="../../assets/ui/search.png" width="16" height="16" alt="">
+              <span>Habilidades</span>
+            </a>
+            <a href="../guides/modpacks.html" aria-current=true>
+              <img class="px" src="../../assets/ui/stats.png" width="16" height="16" alt="">
+              <span>Modpacks e servidores</span>
+            </a>
+            <a href="../play/sky.html">
+              <img class="px" src="../../assets/ui/sign.png" width="16" height="16" alt="">
+              <span>Céu</span>
+            </a>
+          </nav>
+        </header>
+        <div class="columns">
+          <main id="content">
+            <section class="block" id="first" data-title="Seu primeiro script" data-count="">
+              <header class="block__head"><h2>Seu primeiro script</h2></header>
+              <p class="lead">Com o KubeJS instalado, crie este arquivo e abra o mundo de novo. Ele dá uma maçã dourada a quem confirma habilidades novas.</p>
+              <figure class="code">
+                <figcaption>
+                  <span>kubejs/server_scripts/skill_reward.js</span>
+                  <button type="button" class="button button--small" data-copy data-done="Copiado">Copiar</button>
+                </figcaption>
+                <pre tabindex="0"><code>CelestialSkillTreeEvents.nodesLearned(event =&gt; {
+  event.player.give(&#x27;minecraft:golden_apple&#x27;)
+})</code></pre>
+              </figure>
+            </section>
+            <section class="block" id="moments" data-title="Momentos que você pode usar" data-count="">
+              <header class="block__head"><h2>Momentos que você pode usar</h2></header>
+              <p class="lead">Troque <code>nodesLearned</code> no script por qualquer um destes.</p>
+              <div class="scroll" tabindex="0" role="region" aria-label="KubeJS">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Evento</th><th scope="col">Quando roda</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td><code>nodesLearned</code></td><td>Um jogador confirmou habilidades</td></tr>
+                    <tr><td><code>nodesRefunded</code></td><td>Habilidades foram devolvidas</td></tr>
+                    <tr><td><code>pointsBought</code></td><td>Um jogador comprou pontos</td></tr>
+                    <tr><td><code>buildReset</code></td><td>A árvore de um jogador foi resetada</td></tr>
+                    <tr>
+                      <td><code>skyEventChanged</code></td>
+                      <td>Um eclipse ou chuva de estrelas começou ou terminou</td>
+                    </tr>
+                    <tr><td><code>starLanded</code></td><td>Uma estrela cadente chegou ao chão</td></tr>
+                    <tr><td><code>eliteSpawned</code></td><td>Um monstro virou Constelado</td></tr>
+                    <tr>
+                      <td><code>catalog</code></td>
+                      <td>A lista de habilidades está carregando. Adicione, mude ou tire habilidades aqui</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section class="block" id="example" data-title="Uma habilidade nova criada por script" data-count="">
+              <header class="block__head"><h2>Uma habilidade nova criada por script</h2></header>
+              <figure class="code">
+                <figcaption>
+                  <span>kubejs/server_scripts/celestialskilltree_example.js</span>
+                  <button type="button" class="button button--small" data-copy data-done="Copiado">Copiar</button>
+                </figcaption>
+                <pre tabindex="0"><code>CelestialSkillTreeEvents.pointsBought(event =&gt; {
+  event.player.tell(`Bought ${event.points} point(s) for ${event.xpSpent} XP`)
+})
+
+CelestialSkillTreeEvents.nodesLearned(event =&gt; {
+  event.player.tell(`Learned ${event.nodes.length} skill(s), ${CelestialSkillTree.availablePoints(event.player)} point(s) left`)
+  if (CelestialSkillTree.hasNode(event.player, &#x27;mypack:duelist/stick_dancer&#x27;)) {
+    event.player.tell(&#x27;Right-click a stick for a burst of speed&#x27;)
+  }
+})
+
+CelestialSkillTreeEvents.nodesRefunded(event =&gt; {
+  event.player.tell(`Refunded ${event.nodes.length} skill(s) for ${event.pointsReturned} point(s)`)
+})
+
+CelestialSkillTreeEvents.buildReset(event =&gt; {
+  event.player.tell(`Build reset: ${event.pointsReturned} point(s) back, ${CelestialSkillTree.learnedNodes(event.player).length} skill(s) left`)
+})
+
+CelestialSkillTreeEvents.skyEventChanged(event =&gt; {
+  console.info(`Sky event changed from ${event.before} to ${event.now} (binding reports ${CelestialSkillTree.skyEvent()})`)
+})
+
+CelestialSkillTreeEvents.starLanded(event =&gt; {
+  console.info(`A falling star landed at ${event.fragment.blockPosition()}`)
+})
+
+CelestialSkillTreeEvents.eliteSpawned(event =&gt; {
+  console.info(`${event.monster.type} became Constellated: ${CelestialSkillTree.isConstellated(event.monster)}`)
+})
+
+PlayerEvents.loggedIn(event =&gt; {
+  let sign = CelestialSkillTree.sign(event.player)
+  event.player.tell(sign == null ? &#x27;Your birth sign is not assigned yet&#x27; : `Your birth sign is ${sign}`)
+})
+
+ItemEvents.rightClicked(&#x27;minecraft:stick&#x27;, event =&gt; {
+  CelestialSkillTree.fireTrigger(event.player, &#x27;mypack:on_stick_used&#x27;)
+})
+
+CelestialSkillTreeEvents.catalog(event =&gt; {
+  event.rules({ nodes_per_class: 80, max_classes: 8 })
+  event.removeKeystone(&#x27;celestialskilltree:guardian/bastion&#x27;)
+  event.addTheme(&#x27;mypack:duelist/footwork&#x27;, {
+    class: &#x27;celestialskilltree:duelist&#x27;,
+    name: &#x27;Footwork&#x27;,
+    icon: &#x27;celestialskilltree:textures/skill_icons/mobility.png&#x27;,
+    minor: { effects: [{ type: &#x27;attribute&#x27;, attribute: &#x27;minecraft:generic.movement_speed&#x27;, operation: &#x27;add_multiplied_base&#x27;, amount: 0.01 }] },
+    notables: [
+      { id: &#x27;side_step&#x27;, name: &#x27;Side Step&#x27;, effects: [{ type: &#x27;attribute&#x27;, attribute: &#x27;celestialskilltree:dodge_chance&#x27;, operation: &#x27;add_value&#x27;, amount: 0.03 }] },
+      {
+        id: &#x27;stick_dancer&#x27;,
+        name: &#x27;Stick Dancer&#x27;,
+        text: &#x27;Right-clicking a stick gives you Speed for 5 seconds.&#x27;,
+        effects: [{
+          type: &#x27;trigger&#x27;,
+          trigger: &#x27;mypack:on_stick_used&#x27;,
+          cooldown_ticks: 200,
+          action: { type: &#x27;self_effect&#x27;, effect: &#x27;minecraft:speed&#x27;, duration_ticks: 100, amplifier: 0 }
+        }]
+      }
+    ]
+  })
+})</code></pre>
+              </figure>
+              <p>Mods em Java podem ouvir os mesmos momentos, e cancelar alguns, pelas classes de <code>SkillEvents</code>.</p>
+            </section>
+            <section class="block" id="guides" data-title="Outros guias" data-count="">
+              <header class="block__head"><h2>Outros guias</h2></header>
+              <ul class="index-list">
+                <li>
+                  <a href="../guides/editor.html">
+                    <strong>Desenhar a sua árvore</strong>
+                    <span>Um editor dentro do jogo: clique, arraste e aperte Aplicar. Depois copie uma pasta para o modpack.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/config.html">
+                    <strong>Preços, limites e eventos</strong>
+                    <span>Pontos mais baratos, reset grátis, árvore menor, sem eclipses. É uma linha para cada.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/commands.html">
+                    <strong>Comandos</strong>
+                    <span>Dê pontos, resete uma build ou comece um eclipse digitando no chat.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/datapack.html">
+                    <strong>Adicionar ou tirar habilidades</strong>
+                    <span>Cada mundo continua sorteando a própria árvore. Você escolhe o que pode sair nela.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/modpacks.html#problems">
+                    <strong>Algo deu errado</strong>
+                    <span>Os problemas mais comuns e como resolver cada um</span>
+                  </a>
+                </li>
+              </ul>
+            </section>
+          </main>
+          <aside class="rail">
+            <nav class="toc" aria-label="Nesta página">
+              <h2>Nesta página</h2>
+              <ol data-toc></ol>
+            </nav>
+          </aside>
+        </div>
+        <footer class="foot">
+          <p>Nomes, números e ícones das habilidades vêm dos arquivos da versão 2.2.1. A maioria dos ícones foi redesenhada a partir de <a href="https://game-icons.net">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>): Lorc, Delapouite, Skoll, Carl Olsen, Sbed, Caro Asercion, DarkZaitzev, Zeromancer.</p>
+        </footer>
+      </div>
+    </div>
+    <script src="../../assets/wiki.js?v=8276ef6d" defer></script>
+  </body>
+</html>

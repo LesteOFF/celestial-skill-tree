@@ -1,5 +1,7 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
@@ -22,11 +24,20 @@ final class SparkRoutes {
         Set<String> lit = new HashSet<>(litBefore);
         List<Spark> sparks = new ArrayList<>();
         for (String nodeId : confirmed) {
+            SkillNodeDefinition target = graph.nodes().get(nodeId);
             litConnection(graph, lit, nodeId)
-                    .ifPresent(connection -> sparks.add(new Spark(path(graph, connection, nodeId), graph.nodes().get(nodeId))));
+                    .map(connection -> path(graph, connection, nodeId))
+                    .or(() -> unlinkedStarPath(target))
+                    .ifPresent(path -> sparks.add(new Spark(path, target)));
             lit.add(nodeId);
         }
         return sparks;
+    }
+
+    private static Optional<List<Vec2>> unlinkedStarPath(SkillNodeDefinition target) {
+        return Optional.ofNullable(target)
+                .filter(node -> node.type() == NodeType.STAR)
+                .map(node -> List.of(node.position()));
     }
 
     private static Optional<SkillConnection> litConnection(SkillGraphSnapshot graph, Set<String> lit, String nodeId) {
@@ -37,10 +48,7 @@ final class SparkRoutes {
     }
 
     private static List<Vec2> path(SkillGraphSnapshot graph, SkillConnection connection, String target) {
-        List<Vec2> path = new ArrayList<>();
-        path.add(graph.nodes().get(connection.a()).position());
-        path.addAll(connection.points());
-        path.add(graph.nodes().get(connection.b()).position());
+        List<Vec2> path = GraphRenderer.pathPoints(graph, connection);
         return connection.b().equals(target) ? path : path.reversed();
     }
 

@@ -26,10 +26,22 @@ public final class MiningEvents {
     }
 
     private record PendingWear(ItemStack stack, int damageBefore, double roll) {
+        boolean preserved(ServerPlayer player) {
+            return roll < EffectEngine.attributeValue(player, ModAttributes.TOOL_PRESERVATION);
+        }
+    }
+
+    public static boolean preservesTool(ServerPlayer player, ItemStack tool) {
+        PendingWear wear = PENDING_WEAR.get(player.getUUID());
+        return wear != null && wear.stack() == tool && wear.preserved(player);
+    }
+
+    public static boolean isMiningTool(ItemStack stack) {
+        return stack.is(ModTags.itemTag(ServerConfig.MINING_TOOL_TAG.get()));
     }
 
     private static boolean isEligibleMiningTool(ItemStack tool, BlockState state) {
-        return tool.is(ModTags.itemTag(ServerConfig.MINING_TOOL_TAG.get())) && tool.isCorrectToolForDrops(state);
+        return isMiningTool(tool) && tool.isCorrectToolForDrops(state);
     }
 
     @SubscribeEvent
@@ -53,6 +65,7 @@ public final class MiningEvents {
             return;
         }
         Triggers.fire(player, "on_block_break", null);
+        LegendaryEffects.onBlockBroken(player);
         PendingWear previousBlock = PENDING_WEAR.remove(player.getUUID());
         if (previousBlock != null && !previousBlock.stack().isEmpty() && previousBlock.stack().getDamageValue() > previousBlock.damageBefore()) {
             settleWear(player, previousBlock);
@@ -64,7 +77,7 @@ public final class MiningEvents {
 
     private static void settleWear(ServerPlayer player, PendingWear wear) {
         double preservation = EffectEngine.attributeValue(player, ModAttributes.TOOL_PRESERVATION);
-        if (preservation > 0 && wear.roll() < preservation) {
+        if (wear.preserved(player)) {
             wear.stack().setDamageValue(wear.damageBefore());
         } else if (preservation < 0 && wear.roll() < -preservation) {
             wear.stack().hurtAndBreak(1, player.serverLevel(), player, item -> { });

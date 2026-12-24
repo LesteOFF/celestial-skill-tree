@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.ServerTickEvent;
 
 import java.util.HashMap;
 import java.util.List;
@@ -29,6 +30,8 @@ import java.util.UUID;
 @EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class CommunityTree {
     private static final String PATRON_MARK = "✦ ";
+    private static final int TICKS_BETWEEN_SYNCS = 20;
+    private static boolean progressUnsent;
 
     private CommunityTree() {
     }
@@ -66,6 +69,12 @@ public final class CommunityTree {
         return CommunityProgress.lit(stars(), progress(server));
     }
 
+    static boolean isComplete(MinecraftServer server) {
+        Map<String, Long> progress = progress(server);
+        return !stars().isEmpty() && stars().stream()
+                .noneMatch(star -> CommunityProgress.status(stars(), progress, star) == CommunityProgress.StarStatus.OPEN);
+    }
+
     public static CommunityProgress.Donation donate(ServerPlayer player, String starId, long requested) {
         if (!ServerConfig.COMMUNITY_ENABLED.get()) {
             return new CommunityProgress.Donation(0, Optional.of(RejectReason.PROGRESSION_DISABLED));
@@ -74,10 +83,13 @@ public final class CommunityTree {
         long balance = XpMath.balance(player.experienceLevel, player.experienceProgress);
         CommunityProgress.Donation donation = CommunityProgress.donate(stars(), data.communityStars(), starId, balance, requested);
         if (donation.ok()) {
+            Optional<UUID> topBefore = topPatron(player.server);
             PlayerExperience.set(player, balance - donation.accepted());
             data.credit(player.getUUID(), player.getGameProfile().getName(), starId, donation.accepted());
             setProgress(player.server, added(data.communityStars(), starId, donation.accepted()));
-            refreshPatronMarks(player.server);
+            if (!topBefore.equals(topPatron(player.server))) {
+                refreshPatronMarks(player.server);
+            }
             Milestones.reach(player, Milestones.DONATION);
         }
         return donation;
@@ -103,6 +115,12 @@ public final class CommunityTree {
         setProgress(server, with(progress(server), starId, Math.max(0, xp)));
     }
 
+    public static void reset(MinecraftServer server) {
+        setProgress(server, Map.of());
+        data(server).clearPatrons();
+        refreshPatronMarks(server);
+    }
+
     public static void setProgress(MinecraftServer server, Map<String, Long> progress) {
         WorldSkillData data = data(server);
         Set<String> litBefore = CommunityProgress.lit(stars(), data.communityStars());
@@ -110,14 +128,26 @@ public final class CommunityTree {
         Set<String> litNow = CommunityProgress.lit(stars(), progress);
         stars().stream().filter(star -> litNow.contains(star.id()) && !litBefore.contains(star.id()))
                 .forEach(star -> announce(server, star));
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            if (litNow.equals(litBefore)) {
-                SkillService.send(player, new Payloads.CommunityProgressSync(SkillService.community(player)));
-            } else {
+        progressUnsent = true;
+        if (!litNow.equals(litBefore)) {
+            server.getPlayerList().getPlayers().forEach(player -> {
                 EffectEngine.refresh(player);
                 SkillService.sendState(player);
-            }
+                Milestones.checkCommunity(player);
+            });
         }
+    }
+
+    @SubscribeEvent
+    public static void onServerTick(ServerTickEvent.Post event) {
+        if (progressUnsent && event.getServer().getTickCount() % TICKS_BETWEEN_SYNCS == 0) {
+            progressUnsent = false;
+            event.getServer().getPlayerList().getPlayers().stream().filter(TreeViewers::watchesCommunity).forEach(CommunityTree::sendProgress);
+        }
+    }
+
+    static void sendProgress(ServerPlayer player) {
+        SkillService.send(player, new Payloads.CommunityProgressSync(SkillService.community(player)));
     }
 
     private static void announce(MinecraftServer server, CommunityTier star) {
@@ -138,7 +168,11 @@ public final class CommunityTree {
     }
 
     public static Optional<UUID> topPatron(MinecraftServer server) {
-        return CommunityProgress.ranking(patrons(server)).stream().findFirst();
+        return ranking(server).stream().findFirst();
+    }
+
+    static List<UUID> ranking(MinecraftServer server) {
+        return data(server).ranking();
     }
 
     private static void refreshPatronMarks(MinecraftServer server) {

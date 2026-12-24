@@ -9,9 +9,11 @@ import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.registry.ModCriteria;
 import dev.lesteoff.celestialskilltree.registry.ModDataMaps;
+import dev.lesteoff.celestialskilltree.registry.ModDataComponents;
 import dev.lesteoff.celestialskilltree.registry.ModEntities;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import dev.lesteoff.celestialskilltree.registry.ModBlocks;
+import dev.lesteoff.celestialskilltree.registry.ModMobEffects;
 import dev.lesteoff.celestialskilltree.registry.ModSounds;
 import dev.lesteoff.celestialskilltree.server.FluidXpWallet;
 import dev.lesteoff.celestialskilltree.server.XpWallets;
@@ -28,11 +30,13 @@ public final class CelestialSkillTree {
 
     public CelestialSkillTree(IEventBus modBus, ModContainer container) {
         ModAttributes.register(modBus);
+        ModDataComponents.register(modBus);
         ModAttachments.register(modBus);
         ModBlocks.register(modBus);
         ModItems.register(modBus);
         ModEntities.register(modBus);
         ModSounds.register(modBus);
+        ModMobEffects.register(modBus);
         ModCriteria.register(modBus);
         ModDataMaps.register(modBus);
         modBus.addListener(NetworkSetup::register);

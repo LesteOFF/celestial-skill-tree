@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "specialization.celestialskilltree.marksman.ranger",
+  "description": "specialization.celestialskilltree.marksman.ranger.description",
+  "themes": [
+    "celestialskilltree:marksman/running_shot",
+    "celestialskilltree:marksman/hunters_stride",
+    "celestialskilltree:marksman/bow_handling",
+    "celestialskilltree:marksman/keen_reflexes"
+  ]
+}

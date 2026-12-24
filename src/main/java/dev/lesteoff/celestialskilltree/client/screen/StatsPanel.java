@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.effects.AttributeAliases;
+import dev.lesteoff.celestialskilltree.effects.AttributeBenefit;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
@@ -11,6 +12,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -158,7 +160,11 @@ public final class StatsPanel {
             new Row(Group.UTILITY, ModAttributes.MINING_SPEED, "mining", Format.PERCENT, true),
             new Row(Group.UTILITY, ModAttributes.TOOL_PRESERVATION, "tools", Format.PERCENT, true),
             new Row(Group.UTILITY, ModAttributes.POTION_DURATION, "potion", Format.PERCENT, false),
-            new Row(Group.UTILITY, ModAttributes.HARVEST_BONUS, "leaf", Format.PERCENT, false));
+            new Row(Group.UTILITY, ModAttributes.HARVEST_BONUS, "leaf", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.COOKING_QUALITY, "leaf", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.OFFSPRING_BONUS, "leaf", Format.PERCENT, false),
+            new Row(Group.UTILITY, ModAttributes.SEASONING_SLOTS, "leaf", Format.NUMBER, false),
+            new Row(Group.UTILITY, ModAttributes.SEASONING_DURATION, "potion", Format.PERCENT, false));
 
     private StatsPanel() {
     }
@@ -188,12 +194,42 @@ public final class StatsPanel {
             stat(player, row, deltas.getOrDefault(attribute, 0.0))
                     .ifPresent(stat -> groups.computeIfAbsent(row.group(), unused -> new ArrayList<>()).add(stat));
         }
-        unlisted.forEach((attribute, delta) -> holder(attribute).ifPresent(holder -> stat(player,
-                new Row(Group.UTILITY, holder, iconFor(attribute), attribute.startsWith(MOD_PREFIX) ? Format.PERCENT : Format.NUMBER, false), delta)
+        unlisted.forEach((attribute, delta) -> holder(attribute).ifPresent(holder -> stat(player, unlistedRow(attribute, holder), delta)
                 .ifPresent(stat -> groups.computeIfAbsent(Group.UTILITY, unused -> new ArrayList<>()).add(stat))));
         List<StatsSheet.Section> sections = new ArrayList<>();
         groups.forEach((group, stats) -> sections.add(new StatsSheet.Section(text(group.name().toLowerCase(Locale.ROOT)), stats)));
         return sections;
+    }
+
+    static List<Component> pendingGains(Player player, SkillGraphSnapshot graph, Collection<String> pending) {
+        if (player == null) {
+            return List.of();
+        }
+        List<Component> gains = new ArrayList<>();
+        Map<String, Double> unlisted = new TreeMap<>(pendingDeltas(player, graph, pending));
+        ROWS.forEach(row -> Optional.ofNullable(unlisted.remove(resolved(row.attribute())))
+                .flatMap(delta -> gain(player, row, delta)).ifPresent(gains::add));
+        unlisted.forEach((attribute, delta) -> holder(attribute)
+                .flatMap(holder -> gain(player, unlistedRow(attribute, holder), delta)).ifPresent(gains::add));
+        return gains;
+    }
+
+    private static Optional<Component> gain(Player player, Row row, double delta) {
+        if (Math.abs(delta) <= NEGLIGIBLE) {
+            return Optional.empty();
+        }
+        double current = current(player, row);
+        boolean helps = AttributeBenefit.benefit(row.attribute().getRegisteredName(), delta) > 0;
+        return Optional.of(Component.literal(bonus(row.format(), current + delta, current) + " ").append(label(row))
+                .withStyle(helps ? ChatFormatting.GREEN : ChatFormatting.RED));
+    }
+
+    private static Row unlistedRow(String attribute, Holder<Attribute> holder) {
+        return new Row(Group.UTILITY, holder, iconFor(attribute), attribute.startsWith(MOD_PREFIX) ? Format.PERCENT : Format.NUMBER, false);
+    }
+
+    static long countSpecialEffects(SkillGraphSnapshot graph, Collection<String> pending) {
+        return pending.stream().distinct().flatMap(id -> graph.node(id).stream()).filter(StatsPanel::hasConditionalEffect).count();
     }
 
     private static String iconFor(String attribute) {
@@ -204,10 +240,18 @@ public final class StatsPanel {
         return ICON_BY_ATTRIBUTE.getOrDefault(attribute, OTHER_ICON);
     }
 
+    private static boolean isOwn(Row row) {
+        return row.attribute().getRegisteredName().startsWith(MOD_PREFIX);
+    }
+
+    private static double current(Player player, Row row) {
+        return isOwn(row) ? value(player, row.attribute()) : rawValue(player, Optional.of(row.attribute()));
+    }
+
     private static Optional<StatsSheet.Stat> stat(Player player, Row row, double pendingDelta) {
         AttributeInstance instance = player.getAttribute(row.attribute());
-        boolean own = row.attribute().getRegisteredName().startsWith(MOD_PREFIX);
-        double current = own ? value(player, row.attribute()) : instance == null ? 0 : instance.getValue();
+        boolean own = isOwn(row);
+        double current = current(player, row);
         double baseline = own ? row.attribute().value().getDefaultValue() : instance == null ? 0 : AttributeMath.withoutTree(instance);
         boolean changedByTree = Math.abs(current - baseline) > NEGLIGIBLE;
         boolean previewed = Math.abs(pendingDelta) > NEGLIGIBLE;

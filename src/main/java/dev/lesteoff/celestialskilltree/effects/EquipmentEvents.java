@@ -34,8 +34,15 @@ public final class EquipmentEvents {
 
     @SubscribeEvent
     public static void onPlayerTick(PlayerTickEvent.Post event) {
-        if (event.getEntity() instanceof ServerPlayer player && player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
+        if (player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
+            Stillness.watch(player);
             EffectEngine.updateConditionals(player);
+            LegendaryEffects.syncPlayer(player);
+        } else if (EffectEngine.build(player).hasSpecial("leyline")) {
+            LegendaryEffects.tickLeyline(player);
         }
     }
 }

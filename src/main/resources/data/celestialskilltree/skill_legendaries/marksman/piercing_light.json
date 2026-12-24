@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "skill.celestialskilltree.legendary.marksman.piercing_light.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_marksman_piercing_light.png",
+  "frame": "legendary_marksman_piercing_light",
+  "effects": [
+    {
+      "type": "piercing_arrows"
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.marksman.piercing_light.text"
+}

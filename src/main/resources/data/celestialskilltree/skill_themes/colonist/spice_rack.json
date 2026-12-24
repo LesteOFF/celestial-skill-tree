@@ -1,0 +1,77 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.spice_rack",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_spice_rack.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:cooking_quality",
+        "operation": "add_value",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "spicy",
+      "name": "skill.celestialskilltree.colonist.spicy.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_spicy.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "spicy",
+          "effect": "minecraft:strength",
+          "duration_ticks": 600,
+          "amplifier": 0
+        }
+      ]
+    },
+    {
+      "id": "comforting",
+      "name": "skill.celestialskilltree.colonist.comforting.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_comforting.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "comforting",
+          "effect": "minecraft:regeneration",
+          "duration_ticks": 200,
+          "amplifier": 0
+        }
+      ]
+    },
+    {
+      "id": "nourishing",
+      "name": "skill.celestialskilltree.colonist.nourishing.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_nourishing.png",
+      "requires_mod": "farmersdelight",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "nourishing",
+          "effect": "farmersdelight:nourishment",
+          "duration_ticks": 1200,
+          "amplifier": 0
+        }
+      ]
+    },
+    {
+      "id": "slow_simmer",
+      "name": "skill.celestialskilltree.colonist.slow_simmer.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_slow_simmer.png",
+      "max_rank": 3,
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:seasoning_duration",
+          "operation": "add_value",
+          "amount": 0.15
+        }
+      ]
+    }
+  ]
+}

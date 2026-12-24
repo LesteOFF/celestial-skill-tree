@@ -1,0 +1,54 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.deep_waters",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_deep_waters.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.luck",
+        "operation": "add_value",
+        "amount": 0.05
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "tide_reader",
+      "name": "skill.celestialskilltree.colonist.tide_reader.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_tide_reader.png",
+      "unless_mod": "aquaculture",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_fish",
+          "cooldown_ticks": 400,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:dolphins_grace",
+            "duration_ticks": 200,
+            "amplifier": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "aquaculturist",
+      "name": "skill.celestialskilltree.colonist.aquaculturist.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_aquaculturist.png",
+      "requires_mod": "aquaculture",
+      "effects": [
+        {
+          "type": "conditional_attribute",
+          "attribute": "minecraft:generic.luck",
+          "operation": "add_value",
+          "amount": 0.3,
+          "condition": {
+            "type": "holding",
+            "tag": "c:tools/fishing_rod"
+          }
+        }
+      ]
+    }
+  ]
+}

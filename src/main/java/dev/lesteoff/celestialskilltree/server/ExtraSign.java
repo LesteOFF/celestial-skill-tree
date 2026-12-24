@@ -4,6 +4,7 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
+import dev.lesteoff.celestialskilltree.effects.ExtraEffects;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
@@ -53,7 +54,7 @@ public final class ExtraSign {
         if (!isActive(player)) {
             return Map.of();
         }
-        return of(state).map(sign -> Map.of(SOURCE_PREFIX + sign.id(), sign.allEffects())).orElse(Map.of());
+        return of(state).map(sign -> Map.of(SOURCE_PREFIX + sign.id(), ExtraEffects.signEffects(sign, state))).orElse(Map.of());
     }
 
     public static Optional<SkillSign> of(PlayerSkillState state) {
@@ -95,6 +96,10 @@ public final class ExtraSign {
             return;
         }
         EffectEngine.refresh(player);
+        if (before == null) {
+            return;
+        }
+        SkillService.sendState(player);
         of(ModAttachments.state(player)).ifPresent(sign -> player.sendSystemMessage(Component.translatable(
                 active ? "message.celestialskilltree.extra_sign.gained" : "message.celestialskilltree.extra_sign.lost",
                 Component.translatable(SkillSign.nameKey(sign.id()))).withStyle(ChatFormatting.AQUA)));

@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.graph.Ids;
+import dev.lesteoff.celestialskilltree.effects.AttributeBenefit;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.text.EffectPhrases;
@@ -16,6 +17,7 @@ import net.neoforged.neoforge.common.PercentageAttribute;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class SkillTexts {
     public record EffectLine(EffectPhrases.Tone tone, MutableComponent text) {
@@ -66,8 +68,32 @@ public final class SkillTexts {
     }
 
     public static List<EffectLine> effectLines(SkillNodeDefinition node) {
-        return node.effects().stream().map(effect -> new EffectLine(EffectPhrases.tone(effect),
+        List<EffectLine> lines = node.effects().stream().map(effect -> new EffectLine(tone(effect),
                 Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))))).toList();
+        if (!node.ranked()) {
+            return lines;
+        }
+        List<EffectLine> topRank = node.effects().stream().filter(SkillEffect.Seasoning.class::isInstance)
+                .map(effect -> ((SkillEffect.Seasoning) effect).atRank(node.maxRank()))
+                .map(seasoning -> new EffectLine(EffectPhrases.tone(seasoning), GuiText.of("at_rank", node.maxRank(),
+                        RENDERER.line(EffectPhrases.describe(seasoning, SkillTexts::isFraction))))).toList();
+        return Stream.concat(lines.stream(), topRank.stream()).toList();
+    }
+
+    private static EffectPhrases.Tone tone(SkillEffect effect) {
+        return switch (effect) {
+            case SkillEffect.Attribute attribute -> signed(AttributeBenefit.benefit(attribute.attribute(), attribute.amount()));
+            case SkillEffect.ConditionalAttribute conditional -> signed(AttributeBenefit.benefit(conditional.attribute(), conditional.amount()));
+            default -> EffectPhrases.tone(effect);
+        };
+    }
+
+    private static EffectPhrases.Tone signed(double benefit) {
+        return benefit < 0 ? EffectPhrases.Tone.COST : EffectPhrases.Tone.GAIN;
+    }
+
+    public static EffectLine effectLine(SkillEffect effect) {
+        return new EffectLine(tone(effect), Component.literal(RENDERER.line(EffectPhrases.describe(effect, SkillTexts::isFraction))));
     }
 
     private static MutableComponent exactEffects(SkillNodeDefinition node) {

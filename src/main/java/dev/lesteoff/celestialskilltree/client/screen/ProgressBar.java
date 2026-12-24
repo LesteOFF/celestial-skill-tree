@@ -11,7 +11,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 
 final class ProgressBar {
-    static final String WIDEST_LABEL = "100%";
+    private static final String WIDEST_LABEL = "100%";
     private static final int TRACK_HEIGHT = 5;
     private static final int FILL_INSET = 1;
     private static final int LABEL_GAP = 4;
@@ -29,10 +29,10 @@ final class ProgressBar {
         }
         Payloads.Economy economy = ClientSkillState.economy();
         long balance = ClientSkillState.xpBalance();
-        boolean atLimit = state.purchasedPoints() >= economy.pointLimit();
+        boolean atLimit = state.totalPoints() >= economy.pointLimit();
         double fraction = atLimit ? 1.0 : Math.min(1.0, balance / (double) Math.max(1, economy.nextPointCost()));
         Component progress = atLimit ? GuiText.of("maximum") : Component.literal((int) Math.floor(fraction * 100) + "%");
-        int trackRight = right - font.width(WIDEST_LABEL) - LABEL_GAP;
+        int trackRight = right - Math.max(font.width(WIDEST_LABEL), font.width(progress)) - LABEL_GAP;
         drawTrack(graphics, left, trackRight, centerY - TRACK_HEIGHT / 2, fraction);
         graphics.drawString(font, progress, trackRight + LABEL_GAP, centerY - TEXT_HEIGHT / 2, Palette.GOLD, true);
         boolean hovered = mouseX >= left && mouseX < right && Math.abs(mouseY - centerY) <= TEXT_HEIGHT;

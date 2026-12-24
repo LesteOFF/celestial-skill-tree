@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:berserker",
+  "name": "specialization.celestialskilltree.berserker.warlord",
+  "description": "specialization.celestialskilltree.berserker.warlord.description",
+  "themes": [
+    "celestialskilltree:berserker/thick_hide",
+    "celestialskilltree:berserker/battle_hardened",
+    "celestialskilltree:berserker/pain_tolerance",
+    "celestialskilltree:berserker/unstoppable",
+    "celestialskilltree:berserker/bloodthirst"
+  ]
+}

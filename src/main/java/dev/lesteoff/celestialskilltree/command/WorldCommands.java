@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.entity.FallingStar;
 import dev.lesteoff.celestialskilltree.graph.CommunityTier;
 import dev.lesteoff.celestialskilltree.progression.CommunityProgress;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
+import dev.lesteoff.celestialskilltree.progression.SkyEventSchedule;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.server.CommunityTree;
 import dev.lesteoff.celestialskilltree.server.SkyEvents;
@@ -25,7 +26,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobSpawnType;
 import net.minecraft.world.entity.monster.Monster;
 
-import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 final class WorldCommands {
@@ -59,9 +60,17 @@ final class WorldCommands {
     }
 
     static int skyEvent(CommandContext<CommandSourceStack> context, SkyEvent event, boolean start) {
-        SkyEvents.force(context.getSource().getServer(), start ? event : SkyEvent.NONE);
+        MinecraftServer server = context.getSource().getServer();
+        SkyEvents.force(server, start ? event : SkyEvent.NONE);
+        if (!start && SkyEvents.current() == event) {
+            context.getSource().sendFailure(Component.translatable("command.celestialskilltree.sky.controlled"));
+            return 0;
+        }
         String messageKey = "command.celestialskilltree." + event.id() + (start ? ".start" : ".stop");
-        context.getSource().sendSuccess(() -> Component.translatable(messageKey), true);
+        String endKey = "command.celestialskilltree.sky.until_"
+                + (SkyEventSchedule.endsAtDusk(event, server.overworld().getDayTime()) ? "dusk" : "sunrise");
+        context.getSource().sendSuccess(() -> start ? Component.translatable(messageKey).append(" ").append(Component.translatable(endKey))
+                : Component.translatable(messageKey), true);
         return 1;
     }
 
@@ -76,26 +85,48 @@ final class WorldCommands {
 
     static int community(CommandContext<CommandSourceStack> context, boolean add) {
         String starId = ResourceLocationArgument.getId(context, "star").toString();
-        if (CommunityProgress.find(CommunityTree.stars(), starId).isEmpty()) {
+        Optional<CommunityTier> star = CommunityProgress.find(CommunityTree.stars(), starId);
+        if (star.isEmpty()) {
             context.getSource().sendFailure(Component.translatable("command.celestialskilltree.community.unknown", starId));
             return 0;
         }
-        setStar(context, starId, add);
+        return setStar(context, star.get(), add) ? 1 : 0;
+    }
+
+    static int communityResetWarning(CommandContext<CommandSourceStack> context) {
+        context.getSource().sendFailure(Component.translatable("command.celestialskilltree.community.reset_warning"));
+        return 0;
+    }
+
+    static int communityReset(CommandContext<CommandSourceStack> context) {
+        CommunityTree.reset(context.getSource().getServer());
+        context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.community.reset"), true);
         return 1;
     }
 
     static int communityAll(CommandContext<CommandSourceStack> context, boolean add) {
-        List<CommunityTier> stars = CommunityTree.stars();
-        stars.forEach(star -> setStar(context, star.id(), add));
-        return stars.size();
+        int changed = 0;
+        for (CommunityTier star : CommunityTree.stars()) {
+            if (setStar(context, star, add)) {
+                changed++;
+            }
+        }
+        return changed;
     }
 
-    private static void setStar(CommandContext<CommandSourceStack> context, String starId, boolean add) {
+    private static boolean setStar(CommandContext<CommandSourceStack> context, CommunityTier star, boolean add) {
         MinecraftServer server = context.getSource().getServer();
+        Map<String, Long> progress = CommunityTree.progress(server);
+        Component name = Component.translatable(CommunityTier.nameKey(star.id()));
         long xp = LongArgumentType.getLong(context, "xp");
-        long total = add ? CommunityTree.progress(server).getOrDefault(starId, 0L) + xp : xp;
-        CommunityTree.setStar(server, starId, total);
-        context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.community",
-                Component.translatable(CommunityTier.nameKey(starId)), total), true);
+        long total = add ? CommunityProgress.donated(star, progress) + xp : xp;
+        boolean rivalLit = CommunityProgress.status(CommunityTree.stars(), progress, star) == CommunityProgress.StarStatus.EXCLUDED;
+        if (rivalLit && total >= star.xpRequired()) {
+            context.getSource().sendFailure(Component.translatable("command.celestialskilltree.community.excluded", name));
+            return false;
+        }
+        CommunityTree.setStar(server, star.id(), total);
+        context.getSource().sendSuccess(() -> Component.translatable("command.celestialskilltree.community", name, total), true);
+        return true;
     }
 }

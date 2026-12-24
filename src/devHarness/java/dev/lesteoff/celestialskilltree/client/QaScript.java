@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
 
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -28,6 +29,8 @@ final class QaScript {
     private final List<Step> steps = new ArrayList<>();
     private final List<String> report = new ArrayList<>();
     private final List<String> screenshots = new ArrayList<>();
+    private final List<Runnable> cleanups = new ArrayList<>();
+    private String folder = "";
     private int index;
     private int ticks;
     private int checks;
@@ -43,6 +46,10 @@ final class QaScript {
 
     void step(String name, Runnable action, BooleanSupplier done, int timeoutTicks) {
         steps.add(new Step(name, action, done, timeoutTicks));
+    }
+
+    void whenFinished(Runnable cleanup) {
+        cleanups.add(cleanup);
     }
 
     void then(String name, Runnable action) {
@@ -92,10 +99,24 @@ final class QaScript {
         note("FAIL " + what + difference);
     }
 
+    void saveInto(String folderName) {
+        then("save the screenshots in " + folderName, () -> folder = folderName);
+    }
+
     void capture(String fileName) {
         Minecraft minecraft = Minecraft.getInstance();
-        screenshots.add(fileName);
-        Screenshot.grab(minecraft.gameDirectory, fileName, minecraft.getMainRenderTarget(), message -> { });
+        createScreenshotFolder();
+        String path = folder.isEmpty() ? fileName : folder + "/" + fileName;
+        screenshots.add(path);
+        Screenshot.grab(minecraft.gameDirectory, path, minecraft.getMainRenderTarget(), message -> { });
+    }
+
+    private void createScreenshotFolder() {
+        try {
+            Files.createDirectories(gameDirectory().resolve(SCREENSHOT_DIRECTORY).resolve(folder));
+        } catch (IOException unwritable) {
+            throw new UncheckedIOException(unwritable);
+        }
     }
 
     void tick() {
@@ -148,7 +169,16 @@ final class QaScript {
         report.add(0, "RESULT: " + verdict + " (" + checks + " checks, " + failures + " failures)");
         CelestialSkillTree.LOGGER.info("{}: {}", title, report.get(0));
         write();
+        cleanups.forEach(this::runCleanup);
         Minecraft.getInstance().stop();
+    }
+
+    private void runCleanup(Runnable cleanup) {
+        try {
+            cleanup.run();
+        } catch (RuntimeException failure) {
+            CelestialSkillTree.LOGGER.error("{} cleanup failed", title, failure);
+        }
     }
 
     private boolean writtenDuringThisRun(String fileName) {

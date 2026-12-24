@@ -84,7 +84,7 @@ final class SoulList {
         int nameRight = active ? right - ACTIVE_MARK - PAD : right;
         int nameTop = y + (ROW_HEIGHT - 1 - LINE_GAP - font.lineHeight) / 2 + 1;
         String name = font.plainSubstrByWidth(SoulLook.name(species, soul).getString(), nameRight - textLeft);
-        graphics.drawString(font, name, textLeft, nameTop, valid ? Palette.TEXT : Palette.FAINT, true);
+        graphics.drawString(font, name, textLeft, nameTop, valid ? Palette.TEXT : Palette.faint(), true);
         graphics.drawString(font, status(species, soul, rules, valid), textLeft, nameTop + LINE_GAP, statusColor(species, soul, valid), true);
         if (active) {
             SummonHud.sprite(graphics, HudSprites.ATTEMPT_FULL, right - ACTIVE_MARK, y + (ROW_HEIGHT - 1 - ACTIVE_MARK) / 2, ACTIVE_MARK,
@@ -105,7 +105,7 @@ final class SoulList {
 
     private static int statusColor(String species, Soul soul, boolean valid) {
         if (!valid) {
-            return Palette.FAINT;
+            return Palette.faint();
         }
         if (ClientSouls.cooldownSeconds(species) > 0) {
             return Palette.textDim();

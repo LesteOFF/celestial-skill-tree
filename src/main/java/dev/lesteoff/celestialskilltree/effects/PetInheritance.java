@@ -62,7 +62,7 @@ public final class PetInheritance {
     }
 
     private static Map<AttributeModifier, AttributeInstance> wantedModifiers(LivingEntity pet, ServerPlayer owner) {
-        double share = ServerConfig.PET_TREE_SHARE.get();
+        double share = LegendaryEffects.petInheritanceShare(owner, ServerConfig.PET_TREE_SHARE.get());
         Map<AttributeModifier, AttributeInstance> wanted = new HashMap<>();
         EffectEngine.build(owner).attributeSums().forEach((key, sum) -> {
             AttributeInstance instance = INHERITED.contains(key.attribute()) ? instanceOf(pet, key.attribute()) : null;

@@ -103,7 +103,7 @@ public final class SummonHud {
         int textTop = top + (SEAL - font.lineHeight) / 2 + 1;
         for (int index = 0; index < shown.size(); index++) {
             if (index > 0) {
-                graphics.drawString(font, SEPARATOR, textLeft, textTop, Palette.FAINT, true);
+                graphics.drawString(font, SEPARATOR, textLeft, textTop, Palette.faint(), true);
                 textLeft += font.width(SEPARATOR) + CHIP_GAP;
             }
             Component name = Component.translatable(shown.get(index).name());
@@ -205,7 +205,7 @@ public final class SummonHud {
         int trackWidth = prompt.attemptsMax() * (ATTEMPT + ATTEMPT_GAP) - ATTEMPT_GAP;
         int timerTop = attemptsTop + ATTEMPT + TIMER_DROP;
         int remaining = Math.round(trackWidth * Math.min(1f, ticksLeft / (float) promptLength));
-        graphics.fill(x, timerTop, x + trackWidth, timerTop + 1, Palette.FAINT);
+        graphics.fill(x, timerTop, x + trackWidth, timerTop + 1, Palette.faint());
         graphics.fill(x, timerTop, x + remaining, timerTop + 1, Palette.VIOLET);
     }
 

@@ -12,6 +12,18 @@ public final class WorldClock {
         return Math.floorDiv(dayTime, TICKS_PER_DAY);
     }
 
+    public static long moment(long day, long dayTime) {
+        return sunrise(day) + timeOfDay(dayTime);
+    }
+
+    public static long sunrise(long day) {
+        return day * TICKS_PER_DAY;
+    }
+
+    public static long dusk(long day) {
+        return sunrise(day) + NIGHT_START;
+    }
+
     public static boolean isDaylight(long dayTime) {
         return timeOfDay(dayTime) < NIGHT_START;
     }

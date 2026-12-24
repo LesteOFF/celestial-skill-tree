@@ -18,5 +18,25 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "team_shield",
+      "name": "skill.celestialskilltree.guardian.team_shield.name",
+      "icon": "celestialskilltree:textures/skill_icons/guardian_team_shield.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_block",
+          "cooldown_ticks": 200,
+          "action": {
+            "type": "ally_effect",
+            "effect": "minecraft:absorption",
+            "duration_ticks": 100,
+            "amplifier": 0,
+            "amount": 6
+          }
+        }
+      ]
+    }
+  ]
 }

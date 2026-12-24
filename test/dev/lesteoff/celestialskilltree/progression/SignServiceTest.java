@@ -86,6 +86,15 @@ class SignServiceTest {
     }
 
     @Test
+    void aSignGrowsEveryTwentyFiveSkillsUpToTheThirdLevel() {
+        assertEquals(1, SignService.level(0));
+        assertEquals(1, SignService.level(24));
+        assertEquals(2, SignService.level(25));
+        assertEquals(3, SignService.level(50));
+        assertEquals(3, SignService.level(400));
+    }
+
+    @Test
     void rerollAlwaysLandsOnAnotherSignAndLogsIt() {
         PlayerSkillState state = new PlayerSkillState();
         SignService.set(state, "a");
@@ -133,5 +142,15 @@ class SignServiceTest {
 
     private static boolean isBuiltIn(String attribute) {
         return attribute.startsWith("minecraft:") || attribute.startsWith("celestialskilltree:");
+    }
+
+    @Test
+    void aSignIdTooLongForTheNetworkIsReported() {
+        for (int length : List.of(64, 65)) {
+            String id = "celestialskilltree:" + "s".repeat(length - "celestialskilltree:".length());
+            ValidationReport report = new ValidationReport();
+            new SignParser(EVERYTHING_KNOWN, EVERY_MOD).parse(Map.of(id, JsonParser.parseString("{}")), report);
+            assertEquals(length > 64, report.errors().toString().contains("longer than 64"), report.errors().toString());
+        }
     }
 }

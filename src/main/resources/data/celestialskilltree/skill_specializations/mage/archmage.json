@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:mage",
+  "name": "specialization.celestialskilltree.mage.archmage",
+  "description": "specialization.celestialskilltree.mage.archmage.description",
+  "themes": [
+    "celestialskilltree:mage/spell_focus",
+    "celestialskilltree:mage/glyph_power",
+    "celestialskilltree:mage/fire_magic",
+    "celestialskilltree:mage/ice_magic",
+    "celestialskilltree:mage/lightning_magic"
+  ]
+}

@@ -30,7 +30,7 @@ final class KeyCaps {
         graphics.fill(left + 1, top + 1, left + width - 1, top + HEIGHT - 2, FACE);
         graphics.fill(left + 1, top + 1, left + width - 1, top + 2, LIGHT);
         graphics.drawString(font, label, left + (width - font.width(label)) / 2 + 1, top + (HEIGHT - 2 - font.lineHeight) / 2 + 2,
-                ready ? Palette.TEXT : Palette.FAINT, false);
+                ready ? Palette.TEXT : Palette.faint(), false);
         return width;
     }
 }

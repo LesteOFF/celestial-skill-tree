@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,6 +50,18 @@ class ClassCatalogsTest {
         return tree.graph().nodes().values().stream().filter(node -> node.type() == type).count();
     }
 
+    private static Set<String> notablesInTheCatalog() {
+        return catalogFiles().values().stream().map(JsonElement::getAsJsonObject).filter(file -> file.has("notables"))
+                .flatMap(theme -> theme.getAsJsonArray("notables").asList().stream())
+                .map(notable -> notable.getAsJsonObject().get("name").getAsString()).collect(Collectors.toSet());
+    }
+
+    private static Set<String> notablesIn(ClassTree tree) {
+        return tree.graph().nodes().values().stream().filter(node -> !node.id().contains("/gate_"))
+                .filter(node -> node.type() == NodeType.NOTABLE || node.type() == NodeType.MAJOR)
+                .map(SkillNodeDefinition::nameKey).collect(Collectors.toSet());
+    }
+
     @Test
     void summonerIsGeneratedLikeASectorOfTheMainTree() {
         ClassTree tree = summoner();
@@ -55,8 +69,8 @@ class ClassCatalogsTest {
         assertEquals(10, tree.unlockCost());
         assertEquals(1, tree.graph().roots().size());
         assertEquals(5, count(tree, NodeType.KEYSTONE));
-        assertEquals(21, count(tree, NodeType.NOTABLE));
-        assertEquals(70, count(tree, NodeType.MINOR));
+        assertEquals(notablesInTheCatalog(), notablesIn(tree));
+        assertEquals(82, count(tree, NodeType.MINOR));
         assertEquals(0, count(tree, NodeType.PORTAL));
     }
 

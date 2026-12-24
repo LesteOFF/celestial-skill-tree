@@ -47,7 +47,7 @@ final class TreeView {
     void render(GuiGraphics graphics, int width, int height, SkillGraphSnapshot graph, Map<String, NodeState> states,
                 Predicate<SkillNodeDefinition> affordable, ClassTreeSkin skin, Optional<String> hovered, double time) {
         graphics.enableScissor(0, top, width, height);
-        GraphRenderer.edges(graphics, graph, camera, states::get, Set.of(), GraphRenderer.Fade.NONE);
+        GraphRenderer.edges(graphics, graph, camera, states::get, Set.of(), hovered.orElse(null), GraphRenderer.Fade.NONE);
         for (SkillNodeDefinition node : graph.nodes().values()) {
             boolean focused = hovered.filter(node.id()::equals).isPresent();
             GraphRenderer.node(sprites, node.withLook(skin.icon(node), skin.frame(node)), camera, states.get(node.id()),

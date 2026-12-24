@@ -64,6 +64,42 @@
     {
       "id": "quark:flamerang",
       "required": false
+    },
+    {
+      "id": "silentgear:hammer",
+      "required": false
+    },
+    {
+      "id": "silentgear:prospector_hammer",
+      "required": false
+    },
+    {
+      "id": "silentgear:crude_hammer",
+      "required": false
+    },
+    {
+      "id": "silentgear:paxel",
+      "required": false
+    },
+    {
+      "id": "silentgear:excavator",
+      "required": false
+    },
+    {
+      "id": "silentgear:mattock",
+      "required": false
+    },
+    {
+      "id": "silentgear:saw",
+      "required": false
+    },
+    {
+      "id": "silentgear:sickle",
+      "required": false
+    },
+    {
+      "id": "silentgear:shears",
+      "required": false
     }
   ]
 }

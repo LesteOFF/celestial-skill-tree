@@ -29,8 +29,10 @@ public final class PathFinder {
     private PathFinder() {
     }
 
-    public static Optional<Route> route(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
-                                        String target) {
+    public static Optional<Route> route(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> asked,
+                                        String shownTarget) {
+        Collection<String> pending = graph.canonical(asked);
+        String target = graph.canonical(shownTarget);
         if (!graph.contains(target) || state.isAllocated(target) || pending.contains(target)) {
             return Optional.empty();
         }
@@ -43,6 +45,25 @@ public final class PathFinder {
         Set<String> blocked = blockedByExclusiveChoices(graph, held);
         blocked.addAll(sealedOrUndiscovered(graph, state, pending));
         Map<String, String> previous = cheapestPaths(graph, held, blocked, target, costs);
+        return resolve(graph, state, pending, held, costs, previous, target);
+    }
+
+    public static Map<String, Integer> validCosts(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> targets) {
+        Set<String> held = state.allocations().keySet();
+        Map<String, Integer> costs = new HashMap<>();
+        Set<String> blocked = blockedByExclusiveChoices(graph, held);
+        blocked.addAll(sealedOrUndiscovered(graph, state, List.of()));
+        Map<String, String> previous = cheapestPaths(graph, held, blocked, null, costs);
+        Map<String, Integer> valid = new HashMap<>();
+        for (String target : graph.canonical(targets)) {
+            resolve(graph, state, List.of(), held, costs, previous, target).filter(Route::valid)
+                    .ifPresent(route -> valid.put(target, route.cost()));
+        }
+        return valid;
+    }
+
+    private static Optional<Route> resolve(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
+                                           Set<String> held, Map<String, Integer> costs, Map<String, String> previous, String target) {
         if (!costs.containsKey(target)) {
             return Optional.empty();
         }
@@ -76,7 +97,7 @@ public final class PathFinder {
                 break;
             }
             for (String next : reachableFrom(graph, current.nodeId())) {
-                if (blocked.contains(next)) {
+                if (blocked.contains(next) || crossesAGate(graph, previous.get(current.nodeId()), current.nodeId(), next)) {
                     continue;
                 }
                 boolean free = held.contains(next) || graph.portalDestination(current.nodeId()).filter(next::equals).isPresent();
@@ -89,6 +110,10 @@ public final class PathFinder {
             }
         }
         return previous;
+    }
+
+    private static boolean crossesAGate(SkillGraphSnapshot graph, String cameFrom, String gate, String next) {
+        return cameFrom != null && graph.amplifies(gate, cameFrom) && graph.amplifies(gate, next);
     }
 
     private static Set<String> blockedByExclusiveChoices(SkillGraphSnapshot graph, Set<String> held) {

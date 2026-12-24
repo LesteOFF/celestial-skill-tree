@@ -53,7 +53,6 @@ final class StatsSheetRenderer {
     private static final int COUNT_GAP = 3;
     private static final float ABOVE_WIDGETS = 400;
     private static final String ARROW = " → ";
-    private static final String ELLIPSIS = "…";
     private static final String TIMES = "×";
 
     private interface Line {
@@ -73,7 +72,9 @@ final class StatsSheetRenderer {
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             sign.ifPresentOrElse(own -> drawGlyph(graphics, own.id(), left, top),
                     () -> graphics.blitSprite(HudSprites.SIGN, left, top, HEADER_ICON, HEADER_ICON));
-            graphics.drawString(font, player.copy().withStyle(ChatFormatting.BOLD), left + HEADER_TEXT_LEFT, top, Palette.GOLD, true);
+            int nameWidth = INNER_WIDTH - HEADER_TEXT_LEFT - font.width(badge) - COLUMN_GAP;
+            graphics.drawString(font, GuiText.fitted(font, player.copy().withStyle(ChatFormatting.BOLD), nameWidth),
+                    left + HEADER_TEXT_LEFT, top, Palette.GOLD, true);
             graphics.drawString(font, badge, left + INNER_WIDTH - font.width(badge), top, Palette.textDim(), true);
             sign.ifPresent(own -> graphics.drawString(font, own.name(), left + HEADER_TEXT_LEFT, top + LINE_HEIGHT - 1, Palette.VIOLET, true));
         }
@@ -134,7 +135,7 @@ final class StatsSheetRenderer {
 
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             graphics.drawString(font, title, left, top, Palette.HEADING, true);
-            graphics.drawString(font, aside, left + INNER_WIDTH - font.width(aside), top, Palette.FAINT, true);
+            graphics.drawString(font, aside, left + INNER_WIDTH - font.width(aside), top, Palette.faint(), true);
         }
     }
 
@@ -167,11 +168,11 @@ final class StatsSheetRenderer {
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             GraphRenderer.draw(graphics, stat.icon(), left + ICON_SIZE / 2.0, top + TEXT_HEIGHT / 2.0 - 0.5, ICON_SIZE / 2.0);
             drawValue(graphics, font, left + INNER_WIDTH - TREE_COLUMN, top);
-            String label = fitted(font, stat.label().getString(), labelSpace(font));
+            String label = GuiText.fitted(font, stat.label().getString(), labelSpace(font));
             graphics.drawString(font, label, left + LABEL_LEFT, top, Palette.textDim(), true);
             String bonus = stat.treeBonus().orElse("–");
             graphics.drawString(font, bonus, left + INNER_WIDTH - font.width(bonus), top,
-                    stat.treeBonus().isPresent() ? Palette.GAIN : Palette.FAINT, true);
+                    stat.treeBonus().isPresent() ? Palette.GAIN : Palette.faint(), true);
         }
 
         boolean labelCut(Font font) {
@@ -194,10 +195,6 @@ final class StatsSheetRenderer {
             }
             x -= font.width(stat.value());
             graphics.drawString(font, stat.value(), x, top, Palette.TEXT, true);
-        }
-
-        private static String fitted(Font font, String text, int width) {
-            return font.width(text) <= width ? text : font.plainSubstrByWidth(text, width - font.width(ELLIPSIS)) + ELLIPSIS;
         }
     }
 

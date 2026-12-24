@@ -1,7 +1,7 @@
 package dev.lesteoff.celestialskilltree.progression;
 
 public final class XpMath {
-    public static final int MAX_LEVEL = 21_863;
+    public static final int MAX_LEVEL = 100_000_000;
 
     private XpMath() {
     }

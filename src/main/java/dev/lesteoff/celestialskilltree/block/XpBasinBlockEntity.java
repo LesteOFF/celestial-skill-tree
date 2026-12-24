@@ -7,11 +7,14 @@ import dev.lesteoff.celestialskilltree.server.CommunityTree;
 import dev.lesteoff.celestialskilltree.server.FluidXpWallet;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.Containers;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -95,6 +98,9 @@ public final class XpBasinBlockEntity extends BlockEntity {
     }
 
     private void donate(Level level, int perPoint) {
+        if (tank.isEmpty() && absorbedMb < perPoint) {
+            return;
+        }
         if (CommunityTree.remaining(level.getServer()) * perPoint > absorbedMb) {
             absorbedMb += tank.drain(ServerConfig.BASIN_MB_PER_TICK.get(), FluidAction.EXECUTE).getAmount();
         }
@@ -117,6 +123,20 @@ public final class XpBasinBlockEntity extends BlockEntity {
                 : Component.translatable("message.celestialskilltree.stellar_condenser.status", absorbedMb / perPoint,
                 ServerConfig.CONDENSER_XP_PER_FRAGMENT.get(), tank.getFluidAmount() / perPoint);
         player.displayClientMessage(status, true);
+    }
+
+    void storeExperienceIn(ItemStack stack) {
+        long storedMb = tank.getFluidAmount() + absorbedMb;
+        if (storedMb > 0) {
+            CompoundTag tag = new CompoundTag();
+            tag.putLong(ABSORBED_KEY, storedMb);
+            BlockItem.setBlockEntityData(stack, getType(), tag);
+        }
+    }
+
+    static long experienceIn(ItemStack stack) {
+        CustomData stored = stack.get(DataComponents.BLOCK_ENTITY_DATA);
+        return stored == null ? 0 : stored.copyTag().getLong(ABSORBED_KEY) / Math.max(1, ServerConfig.LIQUID_XP_MB_PER_POINT.get());
     }
 
     void dropContents() {

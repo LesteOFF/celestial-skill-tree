@@ -1,0 +1,35 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.rod_and_reel",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_rod_and_reel.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.luck",
+        "operation": "add_value",
+        "amount": 0.05
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "quick_reel",
+      "name": "skill.celestialskilltree.colonist.quick_reel.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_quick_reel.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_fish",
+          "cooldown_ticks": 300,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:speed",
+            "duration_ticks": 200,
+            "amplifier": 0
+          }
+        }
+      ]
+    }
+  ]
+}

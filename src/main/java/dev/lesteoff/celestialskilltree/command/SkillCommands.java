@@ -11,6 +11,9 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.generation.TreeLimits;
+import dev.lesteoff.celestialskilltree.generation.TreeRules;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.DiscoveryService;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
@@ -40,6 +43,7 @@ public final class SkillCommands {
     private static final int MAX_AVAILABLE = 100_000;
     private static final int MAX_AUDIT_LINES = 100;
     private static final int MAX_RANDOM_UNLOCKS = 200;
+    private static final long MAX_COMMUNITY_XP = 1_000_000_000L;
     private static final SuggestionProvider<CommandSourceStack> NODES = (context, builder) -> SharedSuggestionProvider.suggest(
             SkillTreeManager.graph().map(graph -> graph.ids().stream().toList()).orElse(List.of()), builder);
     private static final SuggestionProvider<CommandSourceStack> DISCOVERY_KEYS = (context, builder) -> SharedSuggestionProvider.suggest(
@@ -110,9 +114,27 @@ public final class SkillCommands {
                         .then(Commands.literal("constellated").executes(WorldCommands::constellate))
                         .then(owner("community")
                                 .then(communityXp("set", false))
-                                .then(communityXp("add", true))))
+                                .then(communityXp("add", true))
+                                .then(Commands.literal("reset").executes(WorldCommands::communityResetWarning)
+                                        .then(Commands.literal("confirm").executes(WorldCommands::communityReset)))))
+                .then(owner("tree")
+                        .then(Commands.literal("size").executes(TreeCommands::showLimits)
+                                .then(Commands.literal("reset").executes(context -> TreeCommands.setSize(context, WorldSkillData.NO_LIMIT)))
+                                .then(Commands.argument("skills", IntegerArgumentType.integer(TreeRules.MIN_NODES_PER_CLASS, TreeRules.MAX_NODES_PER_CLASS))
+                                        .executes(context -> TreeCommands.setSize(context, IntegerArgumentType.getInteger(context, "skills")))))
+                        .then(Commands.literal("rings").executes(TreeCommands::showLimits)
+                                .then(Commands.literal("reset").executes(context -> TreeCommands.setRings(context, WorldSkillData.NO_LIMIT)))
+                                .then(Commands.argument("orbits", IntegerArgumentType.integer(TreeLimits.MIN_RINGS, TreeLimits.MAX_RINGS))
+                                        .executes(context -> TreeCommands.setRings(context, IntegerArgumentType.getInteger(context, "orbits")))))
+                        .then(Commands.literal("use_default").executes(TreeCommands::useDefaultWarning)
+                                .then(Commands.literal("confirm").executes(TreeCommands::useDefault)))
+                        .then(Commands.literal("reset").executes(TreeCommands::resetWarning)
+                                .then(Commands.literal("confirm").executes(TreeCommands::reset))))
+                .then(owner("editor").executes(EditorCommands::toggle))
                 .then(owner("regenerate").executes(TreeCommands::regenerateWarning)
-                        .then(Commands.literal("confirm").executes(TreeCommands::regenerate))));
+                        .then(Commands.literal("confirm").executes(TreeCommands::regenerate)))
+                .then(owner("legendaries").executes(TreeCommands::legendariesWarning)
+                        .then(Commands.literal("confirm").executes(TreeCommands::addLegendaries))));
         event.getDispatcher().register(Commands.literal(SHORT_ALIAS).redirect(root));
     }
 
@@ -144,7 +166,7 @@ public final class SkillCommands {
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Long> xp() {
-        return Commands.argument("xp", LongArgumentType.longArg(0));
+        return Commands.argument("xp", LongArgumentType.longArg(0, MAX_COMMUNITY_XP));
     }
 
     private static RequiredArgumentBuilder<CommandSourceStack, Integer> pointsArgument(String name, int min, int max,

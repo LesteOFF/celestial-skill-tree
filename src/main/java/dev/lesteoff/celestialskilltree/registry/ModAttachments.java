@@ -52,6 +52,11 @@ public final class ModAttachments {
     public static final Supplier<AttachmentType<AllyMark>> ALLY = TYPES.register("ally",
             () -> AttachmentType.builder(() -> AllyMark.NONE).build());
 
+    public static final Supplier<AttachmentType<Map<String, Integer>>> PERPETUAL_EFFECTS = TYPES.register("perpetual_effects",
+            () -> AttachmentType.builder((Supplier<Map<String, Integer>>) HashMap::new)
+                    .serialize(Codec.unboundedMap(Codec.STRING, Codec.INT).xmap(map -> (Map<String, Integer>) new HashMap<>(map), Map::copyOf))
+                    .build());
+
     private ModAttachments() {
     }
 

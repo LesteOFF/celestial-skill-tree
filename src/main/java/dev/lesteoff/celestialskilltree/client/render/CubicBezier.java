@@ -1,5 +1,10 @@
 package dev.lesteoff.celestialskilltree.client.render;
 
+import dev.lesteoff.celestialskilltree.graph.Vec2;
+
+import java.util.ArrayList;
+import java.util.List;
+
 public final class CubicBezier {
     public static final CubicBezier PICO = new CubicBezier(0.825, 0, 0.15, 1);
     public static final CubicBezier PICO_SUAVE = new CubicBezier(0.695, 0, 0.29, 1);
@@ -41,6 +46,29 @@ public final class CubicBezier {
 
     public double ease(double progress, double from, double to) {
         return ease((progress - from) / (to - from));
+    }
+
+    public static Vec2 point(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, double t) {
+        double u = 1.0 - t;
+        double u2 = u * u;
+        double t2 = t * t;
+        double w0 = u2 * u;
+        double w1 = 3.0 * u2 * t;
+        double w2 = 3.0 * u * t2;
+        double w3 = t2 * t;
+        return new Vec2(
+                w0 * p0.x() + w1 * p1.x() + w2 * p2.x() + w3 * p3.x(),
+                w0 * p0.y() + w1 * p1.y() + w2 * p2.y() + w3 * p3.y()
+        );
+    }
+
+    public static List<Vec2> sample(Vec2 p0, Vec2 p1, Vec2 p2, Vec2 p3, int steps) {
+        int count = Math.max(1, steps);
+        List<Vec2> points = new ArrayList<>(count + 1);
+        for (int i = 0; i <= count; i++) {
+            points.add(point(p0, p1, p2, p3, (double) i / count));
+        }
+        return List.copyOf(points);
     }
 
     private double parameterAt(double x) {

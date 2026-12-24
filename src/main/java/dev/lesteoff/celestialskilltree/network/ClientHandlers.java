@@ -4,11 +4,15 @@ import dev.lesteoff.celestialskilltree.client.ClientClassState;
 import dev.lesteoff.celestialskilltree.client.ClientScreens;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.ClientViewers;
+import dev.lesteoff.celestialskilltree.client.LegendaryHud;
 import dev.lesteoff.celestialskilltree.client.PlayerGestures;
 import dev.lesteoff.celestialskilltree.client.summon.AriseScene;
 import dev.lesteoff.celestialskilltree.client.summon.BossCorpses;
 import dev.lesteoff.celestialskilltree.client.summon.ClientSouls;
 import dev.lesteoff.celestialskilltree.client.summon.CorpseEcho;
+import dev.lesteoff.celestialskilltree.client.editor.EditorState;
+import dev.lesteoff.celestialskilltree.client.render.RageBurst;
+import dev.lesteoff.celestialskilltree.client.render.RicochetTrail;
 
 final class ClientHandlers {
     private ClientHandlers() {
@@ -28,6 +32,18 @@ final class ClientHandlers {
 
     static void result(Payloads.TransactionResult transactionResult) {
         ClientSkillState.onResult(transactionResult);
+    }
+
+    static void legendaryCounts(Payloads.LegendaryCounts counts) {
+        LegendaryHud.show(counts.textBySpecial());
+    }
+
+    static void rageBurst(Payloads.RageBurst burst) {
+        RageBurst.draw(burst.center());
+    }
+
+    static void ricochet(Payloads.RicochetTrail trail) {
+        RicochetTrail.draw(trail.start(), trail.end());
     }
 
     static void gesture(Payloads.Gesture gesture) {
@@ -88,5 +104,25 @@ final class ClientHandlers {
 
     static void ariseEnd(SoulPayloads.AriseEnd end) {
         AriseScene.stop(end.playerId());
+    }
+
+    static void editorOpen(Payloads.EditorOpen open) {
+        EditorState.onOpen(open);
+    }
+
+    static void editorChooseStart() {
+        EditorState.onChooseStart();
+    }
+
+    static void editorConfirmSwitch() {
+        EditorState.onConfirmSwitch();
+    }
+
+    static void editorClose() {
+        EditorState.onExit();
+    }
+
+    static void editorResult(Payloads.EditorResult result) {
+        EditorState.onResult(result);
     }
 }

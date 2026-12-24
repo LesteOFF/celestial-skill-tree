@@ -1,0 +1,13 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "skill.celestialskilltree.legendary.colonist.twin_births.name",
+  "text": "skill.celestialskilltree.legendary.colonist.twin_births.text",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_colonist_twin_births.png",
+  "frame": "legendary_colonist_twin_births",
+  "effects": [
+    {
+      "type": "twin_birth",
+      "amount": 0.5
+    }
+  ]
+}

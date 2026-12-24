@@ -4,6 +4,8 @@ import dev.lesteoff.celestialskilltree.classes.Milestones;
 import dev.lesteoff.celestialskilltree.effects.Attunement;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
 import dev.lesteoff.celestialskilltree.progression.ExtractionOdds;
+import dev.lesteoff.celestialskilltree.generation.TreeLimits;
+import dev.lesteoff.celestialskilltree.generation.TreeRules;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
 import dev.lesteoff.celestialskilltree.progression.SoulRules;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
@@ -29,6 +31,8 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue COST_KEYSTONE;
     public static final ModConfigSpec.IntValue COST_ROOT;
     public static final ModConfigSpec.BooleanValue KEEP_ON_DEATH;
+    public static final ModConfigSpec.IntValue TREE_SIZE;
+    public static final ModConfigSpec.IntValue TREE_RINGS;
     public static final ModConfigSpec.BooleanValue ORB_REQUIRED_FOR_RESET;
     public static final ModConfigSpec.BooleanValue ALLOW_NODE_REFUNDS;
     public static final ModConfigSpec.BooleanValue ORB_REQUIRED_FOR_NODE_REFUND;
@@ -40,6 +44,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.DoubleValue ATTUNEMENT_MAX_PERCENT_FACTOR;
     public static final ModConfigSpec.DoubleValue ATTUNEMENT_MAX_FLAT_FACTOR;
     public static final ModConfigSpec.DoubleValue CAP_CRIT_CHANCE;
+    public static final ModConfigSpec.DoubleValue CAP_PROJECTILE_CRIT_CHANCE;
     public static final ModConfigSpec.DoubleValue CAP_DODGE_CHANCE;
     public static final ModConfigSpec.DoubleValue CAP_LIFESTEAL;
     public static final ModConfigSpec.DoubleValue CAP_DAMAGE_REDUCTION;
@@ -83,6 +88,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue REDIRECT_TO_APOTHIC_ATTRIBUTES;
     public static final ModConfigSpec.BooleanValue REDIRECT_TO_PUFFISH_ATTRIBUTES;
     public static final ModConfigSpec.BooleanValue REDIRECT_TO_L2_DAMAGE_TRACKER;
+    public static final ModConfigSpec.BooleanValue REDIRECT_CRIT_AND_DODGE;
     public static final ModConfigSpec.EnumValue<EliteMobs.Stacking> ELITE_STACKING;
     public static final ModConfigSpec.BooleanValue ECLIPSE_MONSTERS_SPAWN;
     public static final ModConfigSpec.BooleanValue ECLIPSE_FOLLOWS_ASTRAL_SORCERY;
@@ -124,12 +130,21 @@ public final class ServerConfig {
     public static final ModConfigSpec.IntValue FOCUS_RANGE;
     public static final ModConfigSpec.IntValue MONARCH_DOMAIN_RADIUS;
     public static final ModConfigSpec.ConfigValue<List<? extends String>> BOSS_SOULS;
+    public static final ModConfigSpec.DoubleValue QUALITY_STEP;
+    public static final List<ModConfigSpec.DoubleValue> COOKED_HEAL;
+    public static final List<ModConfigSpec.DoubleValue> COOKED_FOOD;
+    public static final List<ModConfigSpec.DoubleValue> SEASONING_DURATION;
+    public static final ModConfigSpec.BooleanValue LEGENDARIES_ENABLED;
+    public static final ModConfigSpec.BooleanValue STAR_ENABLED;
+    public static final ModConfigSpec.DoubleValue STAR_SECTOR_SHARE;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> STAR_BLOCKED_ATTRIBUTES;
+    public static final ModConfigSpec.ConfigValue<String> STAR_SERVER_NAME;
 
     static {
         ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
         builder.comment("Skill point purchases with vanilla experience").push("progression");
         XP_PURCHASE_ENABLED = builder.comment("Allow 'Buy Skill Point' with raw vanilla XP").define("xpPurchaseEnabled", true);
-        POINT_LIMIT = builder.comment("Maximum points a player can earn through purchases (and grants without override)")
+        POINT_LIMIT = builder.comment("Maximum points a player can have in total, bought and granted together (only grants with override go past it)")
                 .defineInRange("pointLimit", 10_000, 1, 10_000);
         CURVE_BASE = builder.comment("nextPointCost(p) = ceil((base + linear*p + quadratic*p^2) * (1 - discount)), p = points bought so far")
                 .defineInRange("curveBase", 100, 1, 1_000_000);
@@ -137,15 +152,26 @@ public final class ServerConfig {
         CURVE_QUADRATIC = builder.defineInRange("curveQuadratic", 2, 0, 1_000_000);
         CURVE_DISCOUNT = builder.comment("Global discount fraction, 0.0 - 0.9").defineInRange("curveDiscount", 0.0, 0.0, 0.9);
         builder.pop();
-        builder.comment("Point cost per node type; -1 keeps the cost written in the tree data").push("costs");
+        builder.comment("Point cost per node type; -1 keeps the cost written in the tree data. Any other value also replaces the costs set in the tree editor").push("costs");
         COST_MINOR = builder.defineInRange("minor", -1, -1, 100);
         COST_NOTABLE = builder.defineInRange("notable", -1, -1, 100);
         COST_KEYSTONE = builder.defineInRange("keystone", -1, -1, 100);
         COST_ROOT = builder.comment("Cost of additional roots reached through the graph (the starting root is always free)")
                 .defineInRange("root", -1, -1, 100);
         builder.pop();
+        builder.push("tree");
+        TREE_SIZE = builder.comment("Most skills per sector for new and existing worlds; 0 means no limit. A smaller tree leaves out",
+                        "strong minors first, then notables of themes that have more than one; black holes, keystones and the",
+                        "last notable of each theme always stay. A world can change it with /celestialskilltree tree size")
+                .defineInRange("sizePerSector", 0, 0, TreeRules.MAX_NODES_PER_CLASS);
+        TREE_RINGS = builder.comment("Orbits per sector, counting the inner ring; 0 means as many as the skills need. 1 to 3 count as 4, the smallest tree.",
+                        "Fewer orbits leave skills out the same way as sizePerSector. A world can change it with /celestialskilltree tree rings")
+                .defineInRange("rings", 0, 0, TreeLimits.MAX_RINGS);
+        builder.pop();
         builder.push("lifecycle");
-        KEEP_ON_DEATH = builder.comment("Keep skill progression after death").define("keepOnDeath", true);
+        KEEP_ON_DEATH = builder.comment("Keep skill progression after death. When false, a death erases the skills, the points,",
+                        "the zodiac sign and the discoveries, and the price of the next point starts over")
+                .define("keepOnDeath", true);
         ORB_REQUIRED_FOR_RESET = builder.comment("Players need an Orb of Reconfiguration to reset (operators can always use the command)")
                 .define("orbRequiredForReset", true);
         ALLOW_NODE_REFUNDS = builder.comment("Allow refunding a single skill (together with the allocations that depend on it) without a full reset")
@@ -172,6 +198,8 @@ public final class ServerConfig {
         builder.pop();
         builder.comment("Caps on what the tree itself grants; equipment and other mods are never clamped").push("caps");
         CAP_CRIT_CHANCE = builder.defineInRange("critChance", 0.5, 0.0, 1.0);
+        CAP_PROJECTILE_CRIT_CHANCE = builder.comment("Critical chance used by arrows and other projectiles; 0 keeps critical hits to melee and spells")
+                .defineInRange("projectileCritChance", 0.25, 0.0, 1.0);
         CAP_DODGE_CHANCE = builder.defineInRange("dodgeChance", 0.3, 0.0, 0.9);
         CAP_LIFESTEAL = builder.defineInRange("lifesteal", 0.1, 0.0, 1.0);
         CAP_DAMAGE_REDUCTION = builder.defineInRange("damageReduction", 0.4, 0.0, 0.9);
@@ -332,16 +360,18 @@ public final class ServerConfig {
                         () -> "20:0.05:10", value -> value instanceof String text && Milestones.isValid(text));
         builder.pop();
         builder.comment("Optional mod integrations").push("integrations");
-        REDIRECT_TO_APOTHIC_ATTRIBUTES = builder.comment("With Apothic Attributes installed, skills that grant critical chance, critical damage, dodge,",
-                        "lifesteal, mining speed and healing received raise the Apothic attribute instead of this mod's own,",
-                        "so each stat is rolled once and shown as one number")
+        REDIRECT_TO_APOTHIC_ATTRIBUTES = builder.comment("With Apothic Attributes installed, skills that grant lifesteal, mining speed and healing",
+                        "received raise the Apothic attribute instead of this mod's own. For critical hits and dodge, see redirectCritAndDodge")
                 .define("redirectToApothicAttributes", true);
         REDIRECT_TO_PUFFISH_ATTRIBUTES = builder.comment("With Pufferfish's Attributes installed, skills that grant lifesteal, mining speed, healing received and",
                         "projectile damage raise the Pufferfish attribute instead of this mod's own; Apothic Attributes wins where both overlap")
                 .define("redirectToPuffishAttributes", true);
         REDIRECT_TO_L2_DAMAGE_TRACKER = builder.comment("With L2DamageTracker installed and Apothic Attributes absent, skills that grant critical chance and",
-                        "critical damage raise its Weapon Crit Rate and Weapon Crit Damage instead of this mod's own")
+                        "critical damage raise its Weapon Crit Rate and Weapon Crit Damage instead of this mod's own. Needs redirectCritAndDodge")
                 .define("redirectToL2DamageTracker", true);
+        REDIRECT_CRIT_AND_DODGE = builder.comment("Also send critical chance, critical damage and dodge to Apothic Attributes or L2DamageTracker.",
+                        "Off by default: when the other mod rolls them, skills that react to a critical hit or a dodge never activate")
+                .define("redirectCritAndDodge", false);
         ELITE_STACKING = builder.comment("EXCLUSIVE: a monster that Champions or L2Hostility already made special is never Constellated too.",
                         "STACK: the rolls are independent and one monster may be all of them")
                 .defineEnum("eliteStacking", EliteMobs.Stacking.EXCLUSIVE);
@@ -350,10 +380,40 @@ public final class ServerConfig {
         ASTRAL_CONSTELLATION_FRAGMENTS = builder.comment("With Astral Sorcery installed, Star Fragments given for each constellation memorized; 0 turns it off")
                 .defineInRange("astralConstellationFragments", 1, 0, 64);
         builder.pop();
+        builder.comment("Colonist sector: food a player cooks may come out with a quality of 1 to 3 stars").push("colonist");
+        QUALITY_STEP = builder.comment("Each star past the first is rolled with the previous chance times this")
+                .defineInRange("qualityStep", 0.5, 0.05, 1.0);
+        COOKED_HEAL = perStar(builder, "heal", "Health restored when eating food of each quality", 20.0, 1.0, 2.0, 4.0);
+        COOKED_FOOD = perStar(builder, "food", "Extra hunger points from food of each quality", 20.0, 0.0, 1.0, 2.0);
+        SEASONING_DURATION = perStar(builder, "seasoningDuration", "Multiplier on a seasoning's duration for each quality", 10.0, 1.0, 1.5, 2.0);
+        builder.pop();
+        builder.comment("Seed-drawn legendary nodes at the outer tip of each sector").push("legendaries");
+        LEGENDARIES_ENABLED = builder.comment("Enable legendary nodes drawn by the world seed").define("enabled", true);
+        builder.pop();
+        builder.comment("Central Star of World node").push("star_of_world");
+        STAR_ENABLED = builder.comment("Enable the Star of World node at the center of the tree").define("enabled", true);
+        STAR_SECTOR_SHARE = builder.comment("Fraction of each sector's purchased attribute bonuses copied once the player holds at least one ordinary keystone in that sector")
+                .defineInRange("sectorShare", 0.025, 0.0, 1.0);
+        STAR_BLOCKED_ATTRIBUTES = builder.comment("Attribute ids that can never be rolled as initial bonuses on the Star of World")
+                .defineListAllowEmpty("blockedAttributes", List.of("neoforge:creative_flight"), () -> "", ServerConfig::isResourceId);
+        STAR_SERVER_NAME = builder.comment("Name shown as 'Star of <name>' on dedicated servers; empty uses 'World'")
+                .define("serverName", "");
+        builder.pop();
         SPEC = builder.build();
     }
 
     private ServerConfig() {
+    }
+
+    private static List<ModConfigSpec.DoubleValue> perStar(ModConfigSpec.Builder builder, String name, String comment, double max,
+                                                           double oneStar, double twoStars, double threeStars) {
+        return List.of(builder.comment(comment).defineInRange(name + "OneStar", oneStar, 0.0, max),
+                builder.defineInRange(name + "TwoStars", twoStars, 0.0, max),
+                builder.defineInRange(name + "ThreeStars", threeStars, 0.0, max));
+    }
+
+    public static double perStar(List<ModConfigSpec.DoubleValue> values, int quality, double unrated) {
+        return quality <= 0 ? unrated : values.get(Math.min(quality, values.size()) - 1).get();
     }
 
     public static ProgressionService.Settings progression() {

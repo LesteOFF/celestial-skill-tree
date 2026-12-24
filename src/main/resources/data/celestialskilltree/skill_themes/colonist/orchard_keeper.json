@@ -1,0 +1,51 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.orchard_keeper",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_orchard_keeper.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "minecraft:generic.luck",
+        "operation": "add_value",
+        "amount": 0.03
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "orchard_bounty",
+      "name": "skill.celestialskilltree.colonist.orchard_bounty.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_orchard_bounty.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_harvest",
+          "cooldown_ticks": 600,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:luck",
+            "duration_ticks": 600,
+            "amplifier": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "light",
+      "name": "skill.celestialskilltree.colonist.light.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_light.png",
+      "max_rank": 2,
+      "effects": [
+        {
+          "type": "seasoning",
+          "id": "light",
+          "effect": "minecraft:speed",
+          "duration_ticks": 900,
+          "amplifier": 0,
+          "item_tag": "celestialskilltree:light_meals"
+        }
+      ]
+    }
+  ]
+}

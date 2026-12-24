@@ -25,6 +25,25 @@
           "amount": 0.05
         }
       ]
+    },
+    {
+      "id": "kite",
+      "unless_mod": "malum",
+      "name": "skill.celestialskilltree.mage.kite.name",
+      "icon": "celestialskilltree:textures/skill_icons/mage_kite.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_spell_cast",
+          "cooldown_ticks": 200,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:speed",
+            "duration_ticks": 60,
+            "amplifier": 0
+          }
+        }
+      ]
     }
   ]
 }

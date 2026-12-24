@@ -1,0 +1,833 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Céu e sistemas · Celestial Skill Tree Wiki</title>
+    <meta name="description" content="O que acontece fora do mapa: eclipses, estrelas cadentes, seu signo, a constelação que o servidor acende junto e o que o Fazendeiro cozinha.">
+    <meta name="theme-color" content="#0f131c">
+    <link rel="alternate" hreflang="en" href="../../play/sky.html">
+    <link rel="icon" href="../../assets/ui/logo.png">
+    <link rel="stylesheet" href="../../assets/wiki.css?v=0f48263e">
+  </head>
+  <body>
+    <a class="skip" href="#content">Ir para o conteúdo</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="topbar">
+      <button type="button" class="button button--small" data-menu aria-expanded="false" aria-controls="side">Páginas da wiki</button>
+      <a class="topbar__name" href="../index.html">Celestial Skill Tree</a>
+    </div>
+    <div class="shell">
+      <aside class="side" id="side">
+        <a class="brand" href="../index.html">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="../../assets/ui/logo.png">
+            <img src="../../assets/ui/logo-anim.webp" width="56" height="56" alt="">
+          </picture>
+          <span><strong>Celestial Skill Tree</strong><small>Wiki 2.2.1</small></span>
+        </a>
+        <label class="sr" for="filter">Filtrar páginas</label>
+        <input id="filter" type="search" placeholder="Filtrar páginas" data-filter>
+        <nav class="pages" aria-label="Páginas da wiki">
+          <details>
+            <summary><span>Setores</span></summary>
+            <ul>
+              <li>
+                <a href="../sectors/duelist.html">
+                  <img class="px" src="../../assets/icons/hub_duelist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Duelista</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/guardian.html">
+                  <img class="px" src="../../assets/icons/hub_guardian.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Guardião</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/arcanist.html">
+                  <img class="px" src="../../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Arcanista</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/marksman.html">
+                  <img class="px" src="../../assets/icons/hub_marksman.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Atirador</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/artificer.html">
+                  <img class="px" src="../../assets/icons/hub_artificer.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Artífice</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/berserker.html">
+                  <img class="px" src="../../assets/icons/hub_berserker.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Berserker</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/farmer.html">
+                  <img class="px" src="../../assets/icons/hub_colonist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Fazendeiro</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/mage.html">
+                  <img class="px" src="../../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Mago</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>A árvore</span></summary>
+            <ul>
+              <li><a href="../play/how-to-play.html"><span>Como jogar</span></a></li>
+              <li><a href="../play/how-to-play.html#stars"><span>Tipos de estrela</span></a></li>
+              <li><a href="../play/skills.html"><span>Todas as habilidades</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Modpacks e servidores</span></summary>
+            <ul>
+              <li><a href="../guides/modpacks.html"><span>Por onde começo?</span></a></li>
+              <li><a href="../guides/editor.html"><span>Desenhar a sua árvore</span></a></li>
+              <li><a href="../guides/config.html"><span>Preços, limites e eventos</span></a></li>
+              <li><a href="../guides/datapack.html"><span>Adicionar ou tirar habilidades</span></a></li>
+              <li><a href="../guides/scripts.html"><span>Scripts (KubeJS)</span></a></li>
+              <li><a href="../guides/commands.html"><span>Comandos</span></a></li>
+              <li><a href="../guides/modpacks.html#problems"><span>Algo deu errado</span></a></li>
+              <li><a href="../guides/modpacks.html#compatibility"><span>Versões e mods</span></a></li>
+            </ul>
+          </details>
+          <details open>
+            <summary><span>Céu e comida</span></summary>
+            <ul>
+              <li><a href="../play/sky.html#events"><span>Eventos do céu</span></a></li>
+              <li><a href="../play/sky.html#fragments"><span>Fragmentos de Estrela</span></a></li>
+              <li><a href="../play/sky.html#signs"><span>Signos de nascimento</span></a></li>
+              <li><a href="../play/sky.html#community"><span>Constelação compartilhada</span></a></li>
+              <li><a href="../play/sky.html#food"><span>Comida e temperos</span></a></li>
+            </ul>
+          </details>
+        </nav>
+        <p class="side__empty" data-filter-empty hidden>Nenhuma página com esse nome.</p>
+        <a class="button button--quiet" lang="en" hreflang="en" href="../../play/sky.html">English</a>
+      </aside>
+      <div class="main">
+        <header class="hero">
+          <canvas class="hero__stars" data-stars aria-hidden="true"></canvas>
+          <div class="hero__text">
+            <nav aria-label="Caminho">
+              <ol class="crumbs">
+                <li><a href="../index.html">Wiki</a></li>
+                <li aria-current="page">Céu e sistemas</li>
+              </ol>
+            </nav>
+            <h1>Céu e sistemas</h1>
+            <p class="hero__summary">O que acontece fora do mapa: eclipses, estrelas cadentes, seu signo, a constelação que o servidor acende junto e o que o Fazendeiro cozinha.</p>
+            <ul class="meta"><li>5 seções</li><li>Versão 2.2.1</li><li>Atualizado em dezembro de 2026</li></ul>
+          </div>
+          <figure class="framed">
+            <div class="framed__view">
+              <img src="../../assets/shots/eclipse.webp" width="1100" height="619" alt="Um eclipse sobre uma vila" loading="eager" decoding="async">
+            </div>
+            <figcaption>Eclipse</figcaption>
+          </figure>
+          <nav class="tabs" aria-label="Áreas da wiki">
+            <a href="../index.html">
+              <img class="px" src="../../assets/ui/chart.png" width="16" height="16" alt="">
+              <span>Início</span>
+            </a>
+            <a href="../play/how-to-play.html">
+              <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+              <span>Como jogar</span>
+            </a>
+            <a href="../index.html#sectors">
+              <img class="px" src="../../assets/ui/classes.png" width="16" height="16" alt="">
+              <span>Setores</span>
+            </a>
+            <a href="../play/skills.html">
+              <img class="px" src="../../assets/ui/search.png" width="16" height="16" alt="">
+              <span>Habilidades</span>
+            </a>
+            <a href="../guides/modpacks.html">
+              <img class="px" src="../../assets/ui/stats.png" width="16" height="16" alt="">
+              <span>Modpacks e servidores</span>
+            </a>
+            <a href="../play/sky.html" aria-current=true>
+              <img class="px" src="../../assets/ui/sign.png" width="16" height="16" alt="">
+              <span>Céu</span>
+            </a>
+          </nav>
+        </header>
+        <div class="columns">
+          <main id="content">
+            <section class="block" id="events" data-title="Eventos do céu" data-count="2">
+              <header class="block__head"><h2>Eventos do céu</h2><span class="count">2</span></header>
+              <div class="events">
+                <article class="event">
+                  <img src="../../assets/shots/eclipse.webp" width="1100" height="619" alt="Um eclipse sobre uma vila" loading="lazy" decoding="async">
+                  <div>
+                    <h3>Eclipse</h3>
+                    <span class="tag tag--gain">Mais ou menos a cada 20 dias</span>
+                    <ul>
+                      <li>Monstros andam de dia e os mortos-vivos não queimam</li>
+                      <li>Não dá para dormir e pular</li>
+                      <li>Resetar a árvore é de graça até ele acabar</li>
+                    </ul>
+                  </div>
+                </article>
+                <article class="event">
+                  <img src="../../assets/shots/star-shower.webp" width="1100" height="619" alt="Estrelas cadentes cruzando o céu da noite" loading="lazy" decoding="async">
+                  <div>
+                    <h3>Chuva de estrelas</h3>
+                    <span class="tag tag--gain">Mais ou menos a cada 12 dias</span>
+                    <ul>
+                      <li>Dura a noite inteira</li>
+                      <li>Cerca de 4 estrelas por minuto perto de cada jogador</li>
+                      <li>Cada uma deixa um Fragmento de Estrela</li>
+                    </ul>
+                  </div>
+                </article>
+              </div>
+              <p>Olhe por um telescópio numa noite limpa para ler quantos dias faltam para o próximo de cada um.</p>
+              <p>Com o Astral Sorcery instalado, os dois seguem por padrão os eclipses daquele mod.</p>
+            </section>
+            <section class="block" id="fragments" data-title="Fragmentos de Estrela" data-count="">
+              <header class="block__head"><h2>Fragmentos de Estrela</h2></header>
+              <p class="lead">Use um para ganhar um ponto de habilidade.</p>
+              <ul class="rows">
+                <li>
+                  <img class="px" src="../../assets/ui/fallen_star.png" width="48" height="48" alt="">
+                  <div><h3>Estrelas cadentes</h3><p>Cruzam o céu à noite e deixam um fragmento onde caem.</p></div>
+                </li>
+                <li>
+                  <img class="px" src="../../assets/ui/living_fragment.png" width="48" height="48" alt="">
+                  <div>
+                    <h3>Monstros Constelados</h3>
+                    <p>2% dos monstros. São mais fortes e deixam um fragmento quando um jogador os mata.</p>
+                  </div>
+                </li>
+                <li>
+                  <img class="px" src="../../assets/ui/star_fragment.png" width="48" height="48" alt="">
+                  <div><h3>Primeira morte de cada chefe</h3><p>Dois fragmentos, uma vez por chefe.</p></div>
+                </li>
+                <li>
+                  <img class="px" src="../../assets/ui/star_fragment.png" width="48" height="48" alt="">
+                  <div>
+                    <h3>Baús e pesca noturna</h3>
+                    <p>Baús de estruturas podem ter um, e o mar também depois que escurece.</p>
+                  </div>
+                </li>
+              </ul>
+              <figure class="shot">
+                <img src="../../assets/shots/constellated.webp" width="720" height="540" alt="Um Stray Constelado numa floresta escura" loading="lazy" decoding="async">
+                <figcaption>Um monstro Constelado tem o nome roxo. Esta imagem foi clareada; no jogo era noite.</figcaption>
+              </figure>
+              <h3>Mudar a build</h3>
+              <div class="recipe">
+                <div class="recipe__grid" role="img" aria-label="Ametistas em cima e dos lados de um olho de ender, barra de ouro embaixo">
+                  <span class="slot"></span>
+                  <span class="slot">
+                    <img class="px" src="../../assets/ui/amethyst_shard.png" width="48" height="48" alt="" title="Fragmento de Ametista">
+                  </span>
+                  <span class="slot"></span>
+                  <span class="slot">
+                    <img class="px" src="../../assets/ui/amethyst_shard.png" width="48" height="48" alt="" title="Fragmento de Ametista">
+                  </span>
+                  <span class="slot">
+                    <img class="px" src="../../assets/ui/ender_eye.png" width="48" height="48" alt="" title="Olho de Ender">
+                  </span>
+                  <span class="slot">
+                    <img class="px" src="../../assets/ui/amethyst_shard.png" width="48" height="48" alt="" title="Fragmento de Ametista">
+                  </span>
+                  <span class="slot"></span>
+                  <span class="slot">
+                    <img class="px" src="../../assets/ui/gold_ingot.png" width="48" height="48" alt="" title="Barra de Ouro">
+                  </span>
+                  <span class="slot"></span>
+                </div>
+                <div class="recipe__result">
+                  <img class="px" src="../../assets/ui/orb_of_reconfiguration.png" width="64" height="64" alt="">
+                  <strong>Orbe de Reconfiguração</strong>
+                  <p>3× Fragmento de Ametista, 1× Olho de Ender, 1× Barra de Ouro</p>
+                  <p>Use para resetar a árvore e receber os pontos de volta.</p>
+                </div>
+              </div>
+              <p>Com o Ice and Fire a receita também pede duas escamas de dragão. Com o Astral Sorcery o orbe não é usado.</p>
+            </section>
+            <section class="block" id="signs" data-title="Signos de nascimento" data-count="12">
+              <header class="block__head"><h2>Signos de nascimento</h2><span class="count">12</span></header>
+              <p class="lead">Você recebe um na primeira vez que entra num mundo e fica com ele até depois de um reset. Estas são as mesmas constelações que o jogo desenha.</p>
+              <figure class="shot">
+                <img src="../../assets/shots/signs.webp" width="1000" height="620" alt="O mapa de nascimento no jogo, com O Espelho como signo do jogador" loading="lazy" decoding="async">
+              </figure>
+              <p>O bônus dobra com 25 habilidades e triplica com 50.</p>
+              <ul class="signs">
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-19.7,-8.2 -18.0,-29.2 -1.2,-39.1 20.5,22.2 -10.9,38.0 -24.7,17.3" pathLength="1"/>
+                    <rect x="-23.3" y="-11.8" width="7.3" height="7.3"/>
+                    <rect x="-21.7" y="-32.9" width="7.3" height="7.3"/>
+                    <rect x="-4.7" y="-42.6" width="6.9" height="6.9"/>
+                    <rect x="17.2" y="18.9" width="6.7" height="6.7"/>
+                    <rect x="-13.9" y="34.9" width="6.1" height="6.1"/>
+                    <rect x="-28.5" y="13.5" width="7.8" height="7.8"/>
+                  </svg>
+                  <h3>A Bigorna</h3>
+                  <p>+1 de Armadura.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-11.1,-24.6 16.5,-26.7 38.5,-6.7 14.9,32.7 -12.5,4.0" pathLength="1"/>
+                    <rect x="-14.9" y="-28.4" width="7.6" height="7.6"/>
+                    <rect x="13.0" y="-30.1" width="7.0" height="7.0"/>
+                    <rect x="35.4" y="-9.7" width="6.1" height="6.1"/>
+                    <rect x="12.2" y="30.0" width="5.3" height="5.3"/>
+                    <rect x="-15.8" y="0.8" width="6.5" height="6.5"/>
+                  </svg>
+                  <h3>O Arqueiro</h3>
+                  <p>+5% de Dano de Projéteis.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-20.2,-0.1 -5.2,-18.4 18.9,-28.1 26.9,6.5 21.5,27.0 -33.2,15.6" pathLength="1"/>
+                    <rect x="-24.1" y="-4.0" width="7.8" height="7.8"/>
+                    <rect x="-7.7" y="-20.9" width="5.0" height="5.0"/>
+                    <rect x="15.6" y="-31.4" width="6.6" height="6.6"/>
+                    <rect x="23.5" y="3.2" width="6.7" height="6.7"/>
+                    <rect x="18.5" y="24.0" width="6.0" height="6.0"/>
+                    <rect x="-36.3" y="12.5" width="6.2" height="6.2"/>
+                  </svg>
+                  <h3>O Cálice</h3>
+                  <p>+8% de Cura Recebida.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-16.4,-19.9 2.0,-14.8 7.1,-37.0 34.3,-8.9 36.1,14.6 12.4,20.2 -28.7,25.0" pathLength="1"/>
+                    <rect x="-19.6" y="-23.1" width="6.3" height="6.3"/>
+                    <rect x="-0.8" y="-17.6" width="5.5" height="5.5"/>
+                    <rect x="3.2" y="-40.8" width="7.7" height="7.7"/>
+                    <rect x="31.8" y="-11.4" width="5.0" height="5.0"/>
+                    <rect x="33.6" y="12.1" width="5.0" height="5.0"/>
+                    <rect x="9.2" y="17.0" width="6.3" height="6.3"/>
+                    <rect x="-32.5" y="21.2" width="7.6" height="7.6"/>
+                  </svg>
+                  <h3>O Cometa</h3>
+                  <p>+3% de Velocidade de Movimento.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-20.8,-22.1 -2.4,-21.2 28.2,-11.8 25.0,10.7 4.0,29.3 -15.8,23.1 -37.4,9.6" pathLength="1"/>
+                    <rect x="-24.6" y="-25.9" width="7.7" height="7.7"/>
+                    <rect x="-6.1" y="-24.9" width="7.4" height="7.4"/>
+                    <rect x="25.7" y="-14.2" width="4.9" height="4.9"/>
+                    <rect x="21.5" y="7.2" width="7.0" height="7.0"/>
+                    <rect x="1.4" y="26.7" width="5.3" height="5.3"/>
+                    <rect x="-19.4" y="19.5" width="7.2" height="7.2"/>
+                    <rect x="-41.2" y="5.9" width="7.5" height="7.5"/>
+                  </svg>
+                  <h3>A Brasa</h3>
+                  <p>+4% de Dano de Ataque.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-24.0,-14.5 -14.4,-31.7 15.2,-35.8 39.3,0.4 3.0,29.8 -14.9,24.3 -34.7,5.8" pathLength="1"/>
+                    <rect x="-27.4" y="-17.9" width="6.7" height="6.7"/>
+                    <rect x="-17.4" y="-34.7" width="6.0" height="6.0"/>
+                    <rect x="12.2" y="-38.8" width="6.0" height="6.0"/>
+                    <rect x="36.8" y="-2.0" width="4.9" height="4.9"/>
+                    <rect x="-0.8" y="26.0" width="7.7" height="7.7"/>
+                    <rect x="-18.1" y="21.2" width="6.3" height="6.3"/>
+                    <rect x="-38.6" y="1.9" width="7.7" height="7.7"/>
+                  </svg>
+                  <h3>A Presa</h3>
+                  <p>+8% de Dano com Pouca Vida.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-18.8,-23.7 -1.3,-12.4 10.3,-30.1 26.7,-12.4 34.7,13.2 21.6,30.3 -31.8,1.7" pathLength="1"/>
+                    <rect x="-22.5" y="-27.4" width="7.5" height="7.5"/>
+                    <rect x="-4.4" y="-15.5" width="6.1" height="6.1"/>
+                    <rect x="6.6" y="-33.7" width="7.3" height="7.3"/>
+                    <rect x="23.1" y="-15.9" width="7.1" height="7.1"/>
+                    <rect x="30.9" y="9.4" width="7.5" height="7.5"/>
+                    <rect x="18.2" y="26.9" width="6.9" height="6.9"/>
+                    <rect x="-35.0" y="-1.4" width="6.3" height="6.3"/>
+                  </svg>
+                  <h3>O Vendaval</h3>
+                  <p>+3% de Velocidade de Ataque.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-25.4,-11.6 11.7,-29.8 31.1,-7.1 30.4,15.8 10.1,34.8 -14.5,24.6 -34.4,4.8" pathLength="1"/>
+                    <rect x="-29.1" y="-15.4" width="7.5" height="7.5"/>
+                    <rect x="8.5" y="-32.9" width="6.4" height="6.4"/>
+                    <rect x="28.1" y="-10.1" width="6.0" height="6.0"/>
+                    <rect x="27.6" y="13.0" width="5.6" height="5.6"/>
+                    <rect x="6.5" y="31.1" width="7.3" height="7.3"/>
+                    <rect x="-17.2" y="21.8" width="5.6" height="5.6"/>
+                    <rect x="-38.0" y="1.2" width="7.2" height="7.2"/>
+                  </svg>
+                  <h3>A Lanterna</h3>
+                  <p>+8% de Velocidade de Mineração.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-30.7,-13.4 -13.5,-34.6 4.0,-19.5 38.0,-11.1 15.0,31.7 -14.2,17.6 -35.7,6.4" pathLength="1"/>
+                    <rect x="-33.4" y="-16.0" width="5.3" height="5.3"/>
+                    <rect x="-17.5" y="-38.6" width="7.9" height="7.9"/>
+                    <rect x="0.4" y="-23.1" width="7.2" height="7.2"/>
+                    <rect x="35.0" y="-14.0" width="5.9" height="5.9"/>
+                    <rect x="11.1" y="27.8" width="7.8" height="7.8"/>
+                    <rect x="-17.7" y="14.0" width="7.1" height="7.1"/>
+                    <rect x="-39.4" y="2.8" width="7.2" height="7.2"/>
+                  </svg>
+                  <h3>O Espelho</h3>
+                  <p>+8% de Resistência Mágica.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-19.3,-23.6 10.5,-33.0 25.4,-13.6 29.5,12.0 -20.8,13.1" pathLength="1"/>
+                    <rect x="-22.2" y="-26.6" width="5.9" height="5.9"/>
+                    <rect x="7.5" y="-36.0" width="6.0" height="6.0"/>
+                    <rect x="21.8" y="-17.2" width="7.3" height="7.3"/>
+                    <rect x="26.3" y="8.8" width="6.4" height="6.4"/>
+                    <rect x="-24.0" y="9.8" width="6.5" height="6.5"/>
+                  </svg>
+                  <h3>A Agulha</h3>
+                  <p>+3% de Chance de Crítico.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-34.4,-16.1 2.3,-16.5 30.5,-23.5 20.5,8.4 23.1,27.6 -30.6,22.2 -26.2,0.0" pathLength="1"/>
+                    <rect x="-37.5" y="-19.2" width="6.2" height="6.2"/>
+                    <rect x="-1.2" y="-20.0" width="7.0" height="7.0"/>
+                    <rect x="27.6" y="-26.3" width="5.6" height="5.6"/>
+                    <rect x="17.8" y="5.8" width="5.2" height="5.2"/>
+                    <rect x="19.3" y="23.8" width="7.6" height="7.6"/>
+                    <rect x="-34.6" y="18.2" width="8.0" height="8.0"/>
+                    <rect x="-30.1" y="-3.9" width="7.8" height="7.8"/>
+                  </svg>
+                  <h3>O Carvalho</h3>
+                  <p>+2 de Vida Máxima.</p>
+                </li>
+                <li>
+                  <svg class="glyph" viewBox="-48 -48 96 96" aria-hidden="true">
+                    <polyline points="-3.7,-38.1 33.3,-16.1 36.3,12.9 9.2,21.1 1.7,39.8 -20.4,4.6" pathLength="1"/>
+                    <rect x="-6.3" y="-40.7" width="5.2" height="5.2"/>
+                    <rect x="30.4" y="-19.0" width="6.0" height="6.0"/>
+                    <rect x="32.7" y="9.3" width="7.3" height="7.3"/>
+                    <rect x="5.5" y="17.4" width="7.4" height="7.4"/>
+                    <rect x="-1.7" y="36.4" width="6.7" height="6.7"/>
+                    <rect x="-23.7" y="1.2" width="6.6" height="6.6"/>
+                  </svg>
+                  <h3>O Frasco</h3>
+                  <p>+6% de Duração de Poções.</p>
+                </li>
+              </ul>
+            </section>
+            <section class="block" id="community" data-title="Constelação compartilhada" data-count="10">
+              <header class="block__head"><h2>Constelação compartilhada</h2><span class="count">10</span></header>
+              <p class="lead">Todo mundo no servidor doa XP para acender estas estrelas, e cada uma ajuda a todos. Quando duas são rivais, acender uma fecha a outra para sempre.</p>
+              <figure class="shot">
+                <img src="../../assets/shots/community.webp" width="1280" height="720" alt="A constelação compartilhada no jogo, com três estrelas acesas" loading="lazy" decoding="async">
+                <figcaption>As douradas estão acesas. As azuis já podem receber XP. O cadeado quer dizer que falta uma estrela antes dela, e o X vermelho, que uma rival foi acesa primeiro. Você doa na barra de baixo.</figcaption>
+              </figure>
+              <div class="scroll" tabindex="0" role="region" aria-label="Constelação compartilhada">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Estrela</th>
+                      <th scope="col">Bônus</th>
+                      <th scope="col">XP</th>
+                      <th scope="col">Fecha</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/health.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Centelha</strong>
+                        </span>
+                      </td>
+                      <td>+1 de Vida Máxima para todos.</td>
+                      <td>2.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/mining.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Lareira</strong>
+                        </span>
+                      </td>
+                      <td>+3% de Velocidade de Mineração para todos.</td>
+                      <td>6.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/tools.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Forja</strong>
+                        </span>
+                      </td>
+                      <td>+5% de Velocidade de Mineração para todos.</td>
+                      <td>8.000</td>
+                      <td>Caçada</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Caçada</strong>
+                        </span>
+                      </td>
+                      <td>+10% de Dano Crítico para todos.</td>
+                      <td>8.000</td>
+                      <td>Forja</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/boot.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Farol</strong>
+                        </span>
+                      </td>
+                      <td>+2% de Velocidade de Movimento para todos.</td>
+                      <td>12.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/lifesteal.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Lua de Sangue</strong>
+                        </span>
+                      </td>
+                      <td>+2% de Roubo de Vida para todos.</td>
+                      <td>15.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/crystal.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Veio Profundo</strong>
+                        </span>
+                      </td>
+                      <td>+10% de Preservação de Ferramentas para todos.</td>
+                      <td>15.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/shield.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Baluarte</strong>
+                        </span>
+                      </td>
+                      <td>+3% de Redução de Dano para todos.</td>
+                      <td>20.000</td>
+                      <td>Miragem</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Miragem</strong>
+                        </span>
+                      </td>
+                      <td>+3% de Chance de Esquiva para todos.</td>
+                      <td>20.000</td>
+                      <td>Baluarte</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/zenith.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Zênite</strong>
+                        </span>
+                      </td>
+                      <td>+2 de Vida Máxima e +10% de Cura Recebida para todos.</td>
+                      <td>30.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/community_step_assist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Step Assist</strong>
+                        </span>
+                      </td>
+                      <td>Subir blocos inteiros sem pular, para todos.</td>
+                      <td>35.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/community_big_lungs.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Pulmão de Aço</strong>
+                        </span>
+                      </td>
+                      <td>Prender a respiração por cerca do dobro do tempo, para todos.</td>
+                      <td>40.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/community_parkour.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Parkour</strong>
+                        </span>
+                      </td>
+                      <td>Cair 2 blocos a mais sem levar dano, para todos.</td>
+                      <td>40.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/community_riptide.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Correnteza</strong>
+                        </span>
+                      </td>
+                      <td>+25% de Eficiência de Movimento na Água para todos.</td>
+                      <td>40.000</td>
+                      <td></td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/community_stealth.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Modo Furtivo</strong>
+                        </span>
+                      </td>
+                      <td>Andar mais rápido agachado, para todos.</td>
+                      <td>40.000</td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>O XP doado não volta. Quem mais doou ganha uma marca dourada na lista de jogadores.</p>
+            </section>
+            <section class="block" id="food" data-title="Comida e temperos" data-count="11">
+              <header class="block__head"><h2>Comida e temperos</h2><span class="count">11</span></header>
+              <p class="lead">As estrelas e os temperos ficam no item, então dá para cozinhar para outra pessoa.</p>
+              <p>Tire comida de uma bancada, fornalha, defumador ou estação de cozinha de outro mod com habilidades de Fazendeiro, e ela pode sair com estrelas.</p>
+              <figure class="shot">
+                <img src="../../assets/shots/food.webp" width="1000" height="330" alt="A mesma batata nas qualidades Homemade, Well-made e Masterwork" loading="lazy" decoding="async">
+              </figure>
+              <div class="scroll" tabindex="0" role="region" aria-label="Qualidade">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Qualidade</th>
+                      <th scope="col">Vida extra</th>
+                      <th scope="col">Fome extra</th>
+                      <th scope="col">Temperos duram</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+                          <strong>Caseiro</strong>
+                        </span>
+                      </td>
+                      <td>+1</td>
+                      <td>0</td>
+                      <td>×1</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+                          <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+                          <strong>Bem-feito</strong>
+                        </span>
+                      </td>
+                      <td>+2</td>
+                      <td>+1</td>
+                      <td>×1,5</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+                          <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+                          <img class="px" src="../../assets/ui/star_full.png" width="16" height="16" alt="">
+                          <strong>Primoroso</strong>
+                        </span>
+                      </td>
+                      <td>+4</td>
+                      <td>+2</td>
+                      <td>×2</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <h3>Temperos</h3>
+              <p>Até 2 por prato, ou 3 com a keystone Grande Chef. No nível 2, efeitos com nível sobem um e duram dois terços do tempo; os outros duram o dobro.</p>
+              <div class="scroll" tabindex="0" role="region" aria-label="Temperos">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Tempero</th>
+                      <th scope="col">Efeito</th>
+                      <th scope="col">Dura</th>
+                      <th scope="col">Comida</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_spicy.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Apimentado</strong>
+                        </span>
+                      </td>
+                      <td>Força I</td>
+                      <td>30 s</td>
+                      <td>Qualquer uma</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_comforting.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Reconfortante</strong>
+                        </span>
+                      </td>
+                      <td>Regeneração I</td>
+                      <td>10 s</td>
+                      <td>Qualquer uma</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_hearty.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Farto</strong>
+                        </span>
+                      </td>
+                      <td>Absorção I</td>
+                      <td>30 s</td>
+                      <td>Qualquer uma</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_warming.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Aquecido</strong>
+                        </span>
+                      </td>
+                      <td>Resistência ao Fogo</td>
+                      <td>30 s</td>
+                      <td>Qualquer uma</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_nourishing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Nutritivo</strong>
+                        </span>
+                      </td>
+                      <td>Nourishment (Farmer&#x27;s Delight)</td>
+                      <td>60 s</td>
+                      <td>Qualquer uma</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_refreshing.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Refrescante</strong>
+                        </span>
+                      </td>
+                      <td>Respiração Aquática</td>
+                      <td>30 s</td>
+                      <td>Peixe assado</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_light.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Leve</strong>
+                        </span>
+                      </td>
+                      <td>Velocidade I</td>
+                      <td>45 s</td>
+                      <td>Frutas, vegetais e bagas</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_sweet.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Adocicado</strong>
+                        </span>
+                      </td>
+                      <td>Pressa I</td>
+                      <td>30 s</td>
+                      <td>Biscoitos, tortas, doces e mel</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_bright.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Iluminado</strong>
+                        </span>
+                      </td>
+                      <td>Visão Noturna</td>
+                      <td>60 s</td>
+                      <td>Cenouras e comida dourada</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_smoked.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Defumado</strong>
+                        </span>
+                      </td>
+                      <td>Resistência I</td>
+                      <td>20 s</td>
+                      <td>Carne assada</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named">
+                          <img class="px" src="../../assets/icons/colonist_feathered.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          <strong>Emplumado</strong>
+                        </span>
+                      </td>
+                      <td>Queda Lenta</td>
+                      <td>15 s</td>
+                      <td>Frango, ovos e torta de abóbora</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p><a href="../sectors/farmer.html">Ver o setor Fazendeiro</a></p>
+            </section>
+          </main>
+          <aside class="rail">
+            <nav class="toc" aria-label="Nesta página">
+              <h2>Nesta página</h2>
+              <ol data-toc></ol>
+            </nav>
+          </aside>
+        </div>
+        <footer class="foot">
+          <p>Nomes, números e ícones das habilidades vêm dos arquivos da versão 2.2.1. A maioria dos ícones foi redesenhada a partir de <a href="https://game-icons.net">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>): Lorc, Delapouite, Skoll, Carl Olsen, Sbed, Caro Asercion, DarkZaitzev, Zeromancer.</p>
+        </footer>
+      </div>
+    </div>
+    <script src="../../assets/wiki.js?v=8276ef6d" defer></script>
+  </body>
+</html>

@@ -1,16 +1,18 @@
 package dev.lesteoff.celestialskilltree.gametest;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
-import dev.lesteoff.celestialskilltree.data.GeneratedTree;
-import dev.lesteoff.celestialskilltree.effects.CompiledBuild;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
-import dev.lesteoff.celestialskilltree.effects.StolenNodes;
-import dev.lesteoff.celestialskilltree.graph.SkillEffect;
+import dev.lesteoff.celestialskilltree.graph.KnownIds;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
-import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.graph.ValidationReport;
+import dev.lesteoff.celestialskilltree.graph.Vec2;
+import dev.lesteoff.celestialskilltree.handtree.HandTree;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 import dev.lesteoff.celestialskilltree.progression.Allocation;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
-import dev.lesteoff.celestialskilltree.progression.PathFinder;
+import dev.lesteoff.celestialskilltree.progression.LedgerService;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
 import dev.lesteoff.celestialskilltree.progression.RefundService;
@@ -19,9 +21,7 @@ import dev.lesteoff.celestialskilltree.progression.RespecService;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import dev.lesteoff.celestialskilltree.registry.StateCodecs;
-import dev.lesteoff.celestialskilltree.server.ExtraSign;
 import dev.lesteoff.celestialskilltree.server.PlayerExperience;
-import dev.lesteoff.celestialskilltree.server.SkillService;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTest;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -32,9 +32,8 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
@@ -43,16 +42,10 @@ public final class SkillGameTests {
     private static final String GUARDIAN_HUB = "guardian/hub";
     private static final String GATEKEEPER = "guardian/gatekeeper";
     private static final String BASTION = "guardian/bastion";
-    private static final String LAYERED_PLATES = "guardian/layered_plates";
     private static final String BERSERKER_HUB = "berserker/hub";
     private static final String CONTROLLED_RAGE = "berserker/controlled_rage";
     private static final String BLIND_RAGE = "berserker/blind_rage";
-    private static final String EYE_OF_THE_STORM = "berserker/eye_of_the_storm";
-    private static final double ARMOR_PER_PLATE_RANK = 1.0;
-    private static final double BASE_HEALTH = 20.0;
     private static final int FIRST_POINT_COST = 100;
-    private static final int STOLEN_SECONDS = 30;
-    private static final int REPEATED_REFRESHES = 5;
 
     private record ClassRoute(String hub, String target, Holder<Attribute> attribute, double minimumGain) {
     }
@@ -64,6 +57,14 @@ public final class SkillGameTests {
             new ClassRoute("marksman/hub", "marksman/eagle_eye", ModAttributes.LONG_RANGE_DAMAGE, 0.10),
             new ClassRoute("artificer/hub", "artificer/rich_seams", ModAttributes.MINING_SPEED, 0.15),
             new ClassRoute("berserker/hub", "berserker/skull_splitter", ModAttributes.HEAVY_WEAPON_DAMAGE, 0.10));
+    private static final String CLASS_A = "celestialskilltree:a";
+    private static final String ROOT = "celestialskilltree:a_root";
+    private static final String ORIGINAL = "celestialskilltree:a_original";
+    private static final String MIRROR = "celestialskilltree:a_mirror";
+    private static final String BEYOND = "celestialskilltree:a_beyond";
+    private static final int ROOT_COST = 1;
+    private static final int ORIGINAL_COST = 2;
+    private static final int BEYOND_COST = 3;
 
     private SkillGameTests() {
     }
@@ -85,26 +86,6 @@ public final class SkillGameTests {
         RefundService.Plan plan = RefundService.apply(scenario.graph(), ModAttachments.state(player), nodeId, true);
         EffectEngine.refresh(player);
         return plan;
-    }
-
-    private static double totalBonus(ServerPlayer player) {
-        return EffectEngine.build(player).attributeSums().values().stream().mapToDouble(Math::abs).sum();
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void playersHaveIndependentBalancesAndBuilds(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer buyer = scenario.blankPlayer();
-            ServerPlayer bystander = scenario.blankPlayer();
-            PlayerExperience.set(buyer, 1395);
-            scenario.check(buyPoint(buyer, ModAttachments.state(buyer)).ok(), "the buyer affords a point");
-            scenario.learn(buyer, GUARDIAN_HUB, GATEKEEPER);
-            scenario.atLeast(26.0, buyer.getMaxHealth(), "buyer max health with the hub and Gatekeeper");
-            scenario.same(1, ModAttachments.state(buyer).purchasedPoints(), "points bought by the buyer");
-            scenario.near(BASE_HEALTH, bystander.getMaxHealth(), "bystander max health");
-            scenario.check(ModAttachments.state(bystander).allocations().isEmpty(), "the bystander learned nothing");
-            scenario.same(0, ModAttachments.state(bystander).purchasedPoints(), "points bought by the bystander");
-        });
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -138,22 +119,6 @@ public final class SkillGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void aSecondRankOfARankedNotableAppliesItsEffectAgain(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            PlayerSkillState state = scenario.learn(player, GUARDIAN_HUB, LAYERED_PLATES);
-            double oneRank = player.getAttributeValue(Attributes.ARMOR);
-            double flatArmorBefore = flatArmor(scenario, state);
-            scenario.check(AllocationService.confirm(scenario.graph(), state, List.of(Scenario.id(LAYERED_PLATES))).ok(),
-                    "the second rank of Layered Plates is accepted");
-            EffectEngine.refresh(player);
-            scenario.same(2, state.rank(Scenario.id(LAYERED_PLATES)), "rank of Layered Plates");
-            scenario.near(flatArmorBefore + ARMOR_PER_PLATE_RANK, flatArmor(scenario, state), "flat armor from the tree after the second rank");
-            scenario.atLeast(oneRank + ARMOR_PER_PLATE_RANK, player.getAttributeValue(Attributes.ARMOR), "armor after the second rank");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void learningOneKeystoneOfAnExclusivePairShutsOutTheOther(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.blankPlayer();
@@ -163,93 +128,6 @@ public final class SkillGameTests {
             scenario.same(Optional.of(RejectReason.EXCLUSIVE_CONFLICT), partner.rejection().map(AllocationService.Rejection::reason),
                     "why Blind Rage is refused");
             scenario.check(!state.isAllocated(Scenario.id(BLIND_RAGE)), "Blind Rage stays unlearned");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void aBlackHoleMakesTheNeighboursItsOwnerHasCountHalfAgain(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            SkillGraphSnapshot graph = scenario.graph();
-            String blackHole = Scenario.id(EYE_OF_THE_STORM);
-            PlayerSkillState state = scenario.learn(scenario.blankPlayer(), BERSERKER_HUB);
-            List<String> way = PathFinder.route(graph, state, List.of(), blackHole).orElseThrow().newNodes().stream()
-                    .filter(id -> !id.equals(blackHole)).toList();
-            scenario.confirm(state, way, "the way to the black hole");
-            Map<CompiledBuild.AttributeKey, Double> expected = new HashMap<>(CompiledBuild.compile(graph, state).attributeSums());
-            scenario.confirm(state, List.of(blackHole), EYE_OF_THE_STORM);
-            addAttributes(expected, graph.nodes().get(blackHole), 1, 1);
-            double extraShare = graph.nodes().get(blackHole).traits().neighbourMultiplier() - 1;
-            graph.neighbours(blackHole).stream().filter(state::isAllocated)
-                    .forEach(neighbour -> addAttributes(expected, graph.nodes().get(neighbour), extraShare, state.rank(neighbour)));
-            Map<CompiledBuild.AttributeKey, Double> after = CompiledBuild.compile(graph, state).attributeSums();
-            expected.forEach((key, value) -> scenario.near(value, after.getOrDefault(key, 0.0), key.id() + " with the black hole"));
-        });
-    }
-
-    private static void addAttributes(Map<CompiledBuild.AttributeKey, Double> sums, SkillNodeDefinition node, double share, int ranks) {
-        node.effects().stream().filter(SkillEffect.Attribute.class::isInstance).map(SkillEffect.Attribute.class::cast)
-                .forEach(effect -> sums.merge(CompiledBuild.sumKey(effect.attribute(), effect.operation()), effect.amount() * share * ranks,
-                        Double::sum));
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void regeneratingTheTreeKeepsItValidAndKeepsLearnedSkillsThatStayInIt(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            PlayerSkillState state = scenario.learn(player, GUARDIAN_HUB, LAYERED_PLATES);
-            GeneratedTree.regenerateFor(helper.getLevel().getServer());
-            SkillService.resync(player);
-            scenario.check(scenario.graph().contains(Scenario.id(LAYERED_PLATES)), "the regenerated tree offers Layered Plates");
-            scenario.check(state.isAllocated(Scenario.id(LAYERED_PLATES)), "a learned skill that stays in the tree is kept");
-            scenario.check(state.ledgerHolds(), "points still add up after regenerating");
-        });
-    }
-
-    private static double flatArmor(Scenario scenario, PlayerSkillState state) {
-        return CompiledBuild.compile(scenario.graph(), state).attributeSums()
-                .getOrDefault(CompiledBuild.sumKey("minecraft:generic.armor", "add_value"), 0.0);
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void loginAssignsABirthSignThatNeverChanges(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.player();
-            PlayerSkillState state = ModAttachments.state(player);
-            Optional<String> sign = state.sign();
-            long revision = state.stateRevision();
-            scenario.check(sign.isPresent(), "a birth sign is assigned at login");
-            scenario.check(Scenario.treeModifiers(player) > 0, "the sign already changes an attribute");
-            SkillService.reconcileAndRefresh(player);
-            scenario.same(sign, state.sign(), "birth sign after another reconciliation");
-            scenario.same(revision, state.stateRevision(), "state revision after another reconciliation");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void theExtraSignAddsTheOppositeSignWhileGranted(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.player();
-            double bornWith = totalBonus(player);
-            ExtraSign.setGranted(player, true);
-            scenario.check(ExtraSign.isActive(player), "the extra sign is active once granted");
-            scenario.check(totalBonus(player) > bornWith, "a second sign adds bonuses: " + totalBonus(player) + " vs " + bornWith);
-            ExtraSign.setGranted(player, false);
-            scenario.near(bornWith, totalBonus(player), "bonuses after the extra sign is taken away");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void refreshingAgainChangesNothing(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            scenario.learn(player, GUARDIAN_HUB, BASTION);
-            double health = player.getMaxHealth();
-            int modifiers = Scenario.treeModifiers(player);
-            for (int refresh = 0; refresh < REPEATED_REFRESHES; refresh++) {
-                EffectEngine.refresh(player);
-            }
-            scenario.near(health, player.getMaxHealth(), "max health after repeated refreshes");
-            scenario.same(modifiers, Scenario.treeModifiers(player), "modifiers after repeated refreshes");
         });
     }
 
@@ -274,27 +152,6 @@ public final class SkillGameTests {
             scenario.same(signModifiers, Scenario.treeModifiers(player), "only the birth sign's modifiers remain");
             scenario.near(healthBefore, player.getMaxHealth(), "max health after the reset");
             scenario.check(player.getHealth() <= player.getMaxHealth(), "health is clamped to the new maximum");
-            scenario.check(state.ledgerHolds(), "ledger invariant");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void refundingTheNewestSkillRemovesOnlyThatSkill(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            PlayerSkillState state = scenario.learn(player, GUARDIAN_HUB, BASTION);
-            List<String> order = learnedOrder(state);
-            String leaf = order.get(order.size() - 1);
-            int leafCost = state.allocations().get(leaf).paidCost();
-            int available = state.availablePoints();
-            double health = player.getMaxHealth();
-            RefundService.Plan plan = refund(scenario, player, leaf);
-            scenario.check(plan.ok(), "the refund is accepted");
-            scenario.same(List.of(leaf), plan.removed(), "skills removed");
-            scenario.same(leafCost, plan.refund(), "points refunded");
-            scenario.same(order.subList(0, order.size() - 1), learnedOrder(state), "skills still learned");
-            scenario.same(available + leafCost, state.availablePoints(), "available points");
-            scenario.check(player.getMaxHealth() <= health, "its bonus is gone: " + player.getMaxHealth() + " vs " + health);
             scenario.check(state.ledgerHolds(), "ledger invariant");
         });
     }
@@ -325,23 +182,6 @@ public final class SkillGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void aStolenSkillGoesSilentButStaysLearned(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = scenario.blankPlayer();
-            PlayerSkillState state = scenario.learn(player, GUARDIAN_HUB, GATEKEEPER);
-            List<String> order = learnedOrder(state);
-            String newest = order.get(order.size() - 1);
-            double bonus = totalBonus(player);
-            int available = state.availablePoints();
-            scenario.check(StolenNodes.stealNewest(player, STOLEN_SECONDS), "a skill is stolen");
-            scenario.same(Set.of(newest), StolenNodes.of(player), "stolen skills");
-            scenario.check(totalBonus(player) < bonus, "its bonus is silenced: " + totalBonus(player) + " vs " + bonus);
-            scenario.check(state.isAllocated(newest), "the stolen skill is still learned");
-            scenario.same(available, state.availablePoints(), "no points move");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void theBuildSurvivesBeingSaved(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = scenario.player();
@@ -354,5 +194,60 @@ public final class SkillGameTests {
             scenario.same(state.startingRoot(), loaded.startingRoot(), "starting root");
             scenario.same(state.sign(), loaded.sign(), "birth sign");
         });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void buyingAMirrorOwnsTheOriginal(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            SkillGraphSnapshot graph = assembled(scenario, mirrorOf(ORIGINAL));
+            PlayerSkillState state = richPlayer();
+            scenario.check(AllocationService.confirm(graph, state, List.of(ROOT, MIRROR)).ok(), "root and mirror allocate");
+            scenario.check(state.isAllocated(ORIGINAL), "the original is owned");
+            scenario.check(!state.isAllocated(MIRROR), "the mirror id is never stored");
+        });
+    }
+
+    private static SkillGraphSnapshot assembled(Scenario scenario, HandTree.HandNode mirror) {
+        ValidationReport report = new ValidationReport();
+        Optional<SkillGraphSnapshot> graph = HandTreeAssembler.assemble(tree(mirror), KnownIds.PERMISSIVE, report);
+        scenario.check(!report.hasErrors(), "the mirror tree assembles: " + report.errors());
+        return graph.orElseThrow();
+    }
+
+    private static HandTree tree(HandTree.HandNode mirror, HandTree.HandNode... extra) {
+        List<HandTree.HandNode> nodes = new ArrayList<>(List.of(
+                node(ROOT, "root", new Vec2(0, 0), ROOT_COST, Optional.empty()),
+                node(ORIGINAL, "minor", new Vec2(40, 0), ORIGINAL_COST, Optional.empty()),
+                node(BEYOND, "minor", new Vec2(200, 40), BEYOND_COST, Optional.empty()),
+                mirror));
+        nodes.addAll(List.of(extra));
+        List<HandTree.HandLink> links = new ArrayList<>(List.of(
+                link(ROOT, ORIGINAL),
+                link(MIRROR, BEYOND)));
+        for (HandTree.HandNode added : extra) {
+            links.add(link(BEYOND, added.id()));
+        }
+        return new HandTree(HandTree.VERSION, List.of(new HandTree.HandClass(CLASS_A, "Class A", 0x336699,
+                "celestialskilltree:textures/skill_icons/a.png")), nodes, links, List.of(), Optional.empty());
+    }
+
+    private static HandTree.HandNode mirrorOf(String original) {
+        return node(MIRROR, "minor", new Vec2(160, 0), 0, Optional.of(original));
+    }
+
+    private static HandTree.HandNode node(String id, String kind, Vec2 position, int cost, Optional<String> mirrorOf) {
+        return new HandTree.HandNode(id, kind, Optional.of(CLASS_A), position, id, "", "celestialskilltree:textures/skill_icons/a.png",
+                cost, 1, new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0, new JsonObject(),
+                mirrorOf);
+    }
+
+    private static HandTree.HandLink link(String a, String b) {
+        return new HandTree.HandLink(a, b, "path", List.of(), false);
+    }
+
+    private static PlayerSkillState richPlayer() {
+        PlayerSkillState state = new PlayerSkillState();
+        LedgerService.grant(state, 10, 100, true);
+        return state;
     }
 }

@@ -2,6 +2,9 @@ package dev.lesteoff.celestialskilltree.client;
 
 import com.mojang.blaze3d.platform.Window;
 import com.mojang.datafixers.util.Pair;
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.client.editor.EditorDemo;
+import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
 import dev.lesteoff.celestialskilltree.client.render.CubicBezier;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.TreeScreenQa;
@@ -37,7 +40,7 @@ final class MediaQa {
     private static final String REPORT_FILE = "celestialskilltree_media.txt";
     private static final String STILL_PREFIX = "media_";
     private static final String PNG = ".png";
-    private static final long MEDIA_SEED = 20261205L;
+    static final long MEDIA_SEED = 20261205L;
     private static final int RENDER_DISTANCE = 12;
     private static final int FIELD_OF_VIEW = 85;
     private static final int SEARCH_RADIUS = 4000;
@@ -90,6 +93,7 @@ final class MediaQa {
     static QaScript plan() {
         QaScript qa = new QaScript("Media", REPORT_FILE, InWorldQa::situation);
         QaCategory.checkRequested(qa);
+        qa.saveInto("media");
         new InWorldQa(qa).enterWorld(WorldPresets.NORMAL, MEDIA_SEED);
         MediaQa media = new MediaQa(qa);
         qa.then("set up the camera", MediaQa::setUpCamera);
@@ -97,11 +101,12 @@ final class MediaQa {
         QaCategory.ECLIPSE.include(media::addEclipseScenes);
         QaCategory.SHOWCASE.include(media::addConstellatedScene);
         QaCategory.TREE.include(media::addTreeScenes);
+        QaCategory.EDITOR.include(media::addEditorScene);
         qa.pause("let the frames reach the disk", 40);
         return qa;
     }
 
-    private static void setUpCamera() {
+    static void setUpCamera() {
         VisualQa.resize(VisualQa.GALLERY_RESOLUTION);
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.setScreen(null);
@@ -216,11 +221,37 @@ final class MediaQa {
                 route.stream().allMatch(ClientSkillState.state().orElseThrow()::isAllocated)));
     }
 
+    private void addEditorScene() {
+        EditorDemo[] demo = new EditorDemo[1];
+        script.then("show the editor at the usual size", () -> {
+            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().options.hideGui = false;
+            InWorldQa.prepareWindow();
+        });
+        script.step("open the editor", () -> InWorldQa.command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen,
+                RECORD_TIMEOUT_TICKS);
+        script.step("start from the current tree", EditorQa::chooseFromCurrent, EditorQa::isOpen, RECORD_TIMEOUT_TICKS);
+        script.step("frame the demo", () -> {
+            EditorQa.endTour();
+            demo[0] = EditorDemo.around(EditorQa.notable());
+        }, () -> script.ticks() >= OPEN_TICKS, 2 * OPEN_TICKS);
+        script.step("record the editor demo", () -> FrameRecorder.start("editor_demo", EditorDemo.FRAMES, 1), () -> {
+            demo[0].tick();
+            return FrameRecorder.done();
+        }, RECORD_TIMEOUT_TICKS);
+        expectFrames("editor_demo", EditorDemo.FRAMES);
+        script.step("leave the editor without applying", () -> {
+            Minecraft.getInstance().setScreen(null);
+            InWorldQa.command(CelestialSkillTree.MODID + " editor");
+            InWorldQa.command(CelestialSkillTree.MODID + " tree reset confirm");
+        }, () -> !EditorQa.isOpen(), RECORD_TIMEOUT_TICKS);
+    }
+
     private void parkCursorStep() {
         script.step("move the cursor off the stars", MediaQa::parkCursor, () -> script.ticks() >= CURSOR_SETTLE_TICKS, 2 * CURSOR_SETTLE_TICKS);
     }
 
-    private static void parkCursor() {
+    static void parkCursor() {
         Window window = Minecraft.getInstance().getWindow();
         GLFW.glfwSetCursorPos(window.getWindow(), window.getScreenWidth() - 1, window.getScreenHeight() / 2.0);
     }
@@ -236,7 +267,7 @@ final class MediaQa {
         return (SkillTreeScreen) Minecraft.getInstance().screen;
     }
 
-    private static List<String> keystoneRoute() {
+    static List<String> keystoneRoute() {
         SkillGraphSnapshot graph = ClientSkillState.graph().orElseThrow();
         PlayerSkillState state = ClientSkillState.state().orElseThrow();
         return graph.nodes().values().stream()
@@ -271,7 +302,7 @@ final class MediaQa {
                 FrameRecorder.frameCount(name)));
     }
 
-    private static void teleportToBiome(ResourceKey<Biome> biome, double above, float yaw, float pitch) {
+    static void teleportToBiome(ResourceKey<Biome> biome, double above, float yaw, float pitch) {
         InWorldQa.onServerPlayer(player -> {
             ServerLevel level = player.serverLevel();
             Pair<BlockPos, Holder<Biome>> found = level.findClosestBiome3d(holder -> holder.is(biome), player.blockPosition(),

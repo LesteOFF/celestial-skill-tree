@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Add or remove skills · Celestial Skill Tree Wiki</title>
+    <meta name="description" content="The mod draws each tree from a list of skills. A datapack changes that list, and every world still gets a different tree.">
+    <meta name="theme-color" content="#0f131c">
+    <link rel="alternate" hreflang="pt-BR" href="../pt/guides/datapack.html">
+    <link rel="icon" href="../assets/ui/logo.png">
+    <link rel="stylesheet" href="../assets/wiki.css?v=0f48263e">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="topbar">
+      <button type="button" class="button button--small" data-menu aria-expanded="false" aria-controls="side">Wiki pages</button>
+      <a class="topbar__name" href="../index.html">Celestial Skill Tree</a>
+    </div>
+    <div class="shell">
+      <aside class="side" id="side">
+        <a class="brand" href="../index.html">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="../assets/ui/logo.png">
+            <img src="../assets/ui/logo-anim.webp" width="56" height="56" alt="">
+          </picture>
+          <span><strong>Celestial Skill Tree</strong><small>Wiki 2.2.1</small></span>
+        </a>
+        <label class="sr" for="filter">Filter pages</label>
+        <input id="filter" type="search" placeholder="Filter pages" data-filter>
+        <nav class="pages" aria-label="Wiki pages">
+          <details>
+            <summary><span>Sectors</span></summary>
+            <ul>
+              <li>
+                <a href="../sectors/duelist.html">
+                  <img class="px" src="../assets/icons/hub_duelist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Duelist</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/guardian.html">
+                  <img class="px" src="../assets/icons/hub_guardian.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Guardian</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/arcanist.html">
+                  <img class="px" src="../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Arcanist</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/marksman.html">
+                  <img class="px" src="../assets/icons/hub_marksman.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Marksman</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/artificer.html">
+                  <img class="px" src="../assets/icons/hub_artificer.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Artificer</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/berserker.html">
+                  <img class="px" src="../assets/icons/hub_berserker.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Berserker</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/farmer.html">
+                  <img class="px" src="../assets/icons/hub_colonist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Farmer</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/mage.html">
+                  <img class="px" src="../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Mage</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>The tree</span></summary>
+            <ul>
+              <li><a href="../play/how-to-play.html"><span>How to play</span></a></li>
+              <li><a href="../play/how-to-play.html#stars"><span>Kinds of star</span></a></li>
+              <li><a href="../play/skills.html"><span>All skills</span></a></li>
+            </ul>
+          </details>
+          <details open>
+            <summary><span>Modpacks and servers</span></summary>
+            <ul>
+              <li><a href="../guides/modpacks.html"><span>Where do I start?</span></a></li>
+              <li><a href="../guides/editor.html"><span>Draw your own tree</span></a></li>
+              <li><a href="../guides/config.html"><span>Prices, limits and events</span></a></li>
+              <li><a href="../guides/datapack.html" aria-current=page><span>Add or remove skills</span></a></li>
+              <li><a href="../guides/scripts.html"><span>Scripts (KubeJS)</span></a></li>
+              <li><a href="../guides/commands.html"><span>Commands</span></a></li>
+              <li><a href="../guides/modpacks.html#problems"><span>Something went wrong</span></a></li>
+              <li><a href="../guides/modpacks.html#compatibility"><span>Versions and mods</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Sky and food</span></summary>
+            <ul>
+              <li><a href="../play/sky.html#events"><span>Sky events</span></a></li>
+              <li><a href="../play/sky.html#fragments"><span>Star Fragments</span></a></li>
+              <li><a href="../play/sky.html#signs"><span>Birth signs</span></a></li>
+              <li><a href="../play/sky.html#community"><span>Shared constellation</span></a></li>
+              <li><a href="../play/sky.html#food"><span>Food and seasonings</span></a></li>
+            </ul>
+          </details>
+        </nav>
+        <p class="side__empty" data-filter-empty hidden>No page with that name.</p>
+        <a class="button button--quiet" lang="pt-BR" hreflang="pt-BR" href="../pt/guides/datapack.html">Português</a>
+      </aside>
+      <div class="main">
+        <header class="hero">
+          <canvas class="hero__stars" data-stars aria-hidden="true"></canvas>
+          <div class="hero__text">
+            <nav aria-label="Breadcrumbs">
+              <ol class="crumbs">
+                <li><a href="../index.html">Wiki</a></li>
+                <li><a href="../guides/modpacks.html">Modpacks and servers</a></li>
+                <li aria-current="page">Add or remove skills</li>
+              </ol>
+            </nav>
+            <h1>Add or remove skills</h1>
+            <p class="hero__summary">The mod draws each tree from a list of skills. A datapack changes that list, and every world still gets a different tree.</p>
+            <ul class="meta"><li>Medium</li><li>You need: a datapack with JSON files</li></ul>
+          </div>
+          <figure class="framed">
+            <div class="framed__view">
+              <img src="../assets/shots/two-worlds.webp" width="1000" height="562" alt="" loading="eager" decoding="async">
+            </div>
+            <figcaption>In the game</figcaption>
+          </figure>
+          <nav class="tabs" aria-label="Wiki areas">
+            <a href="../index.html">
+              <img class="px" src="../assets/ui/chart.png" width="16" height="16" alt="">
+              <span>Home</span>
+            </a>
+            <a href="../play/how-to-play.html">
+              <img class="px" src="../assets/ui/star_full.png" width="16" height="16" alt="">
+              <span>How to play</span>
+            </a>
+            <a href="../index.html#sectors">
+              <img class="px" src="../assets/ui/classes.png" width="16" height="16" alt="">
+              <span>Sectors</span>
+            </a>
+            <a href="../play/skills.html">
+              <img class="px" src="../assets/ui/search.png" width="16" height="16" alt="">
+              <span>All skills</span>
+            </a>
+            <a href="../guides/modpacks.html" aria-current=true>
+              <img class="px" src="../assets/ui/stats.png" width="16" height="16" alt="">
+              <span>Modpacks and servers</span>
+            </a>
+            <a href="../play/sky.html">
+              <img class="px" src="../assets/ui/sign.png" width="16" height="16" alt="">
+              <span>Sky</span>
+            </a>
+          </nav>
+        </header>
+        <div class="columns">
+          <main id="content">
+            <section class="block" id="steps" data-title="Step by step" data-count="4 steps">
+              <header class="block__head"><h2>Step by step</h2><span class="count">4 steps</span></header>
+              <ol class="guide">
+                <li>
+                  <h3>Make the pack folder</h3>
+                  <p>A datapack is a folder with a <code>pack.mcmeta</code> file and a <code>data</code> folder. Put yours in the <code>datapacks</code> folder of the world. Use 48 as the format on 1.21.1 and 15 on 1.20.1.</p>
+                  <figure class="code">
+                    <figcaption>
+                      <span>mypack/pack.mcmeta</span>
+                      <button type="button" class="button button--small" data-copy data-done="Copied">Copy</button>
+                    </figcaption>
+                    <pre tabindex="0"><code>{
+  &quot;pack&quot;: {
+    &quot;pack_format&quot;: 48,
+    &quot;description&quot;: &quot;My skills&quot;
+  }
+}</code></pre>
+                  </figure>
+                </li>
+                <li>
+                  <h3>Add a skill, or switch one off</h3>
+                  <p>This file adds a whole branch to the Guardian. Copy it and change the names and numbers.</p>
+                  <figure class="code">
+                    <figcaption>
+                      <span>mypack/data/examplepack/skill_themes/guardian/bramble_guard.json</span>
+                      <button type="button" class="button button--small" data-copy data-done="Copied">Copy</button>
+                    </figcaption>
+                    <pre tabindex="0"><code>{
+  &quot;class&quot;: &quot;celestialskilltree:guardian&quot;,
+  &quot;name&quot;: &quot;Bramble Guard&quot;,
+  &quot;icon&quot;: &quot;celestialskilltree:textures/skill_icons/defense.png&quot;,
+  &quot;weight&quot;: 30,
+  &quot;minor&quot;: {
+    &quot;effects&quot;: [
+      {
+        &quot;type&quot;: &quot;attribute&quot;,
+        &quot;attribute&quot;: &quot;minecraft:generic.attack_knockback&quot;,
+        &quot;operation&quot;: &quot;add_value&quot;,
+        &quot;amount&quot;: 0.05
+      }
+    ]
+  },
+  &quot;notables&quot;: [
+    {
+      &quot;id&quot;: &quot;briar_wall&quot;,
+      &quot;name&quot;: &quot;Briar Wall&quot;,
+      &quot;effects&quot;: [
+        {
+          &quot;type&quot;: &quot;damage_modifier&quot;,
+          &quot;direction&quot;: &quot;taken&quot;,
+          &quot;scope&quot;: &quot;melee&quot;,
+          &quot;amount&quot;: -0.05
+        }
+      ]
+    }
+  ]
+}</code></pre>
+                  </figure>
+                  <div class="scroll" tabindex="0" role="region" aria-label="Lines of the file">
+                    <table>
+                      <thead>
+                        <tr><th scope="col">Line</th><th scope="col">What it means</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td><code>class</code></td><td>The sector that gets it. Here, the Guardian.</td></tr>
+                        <tr><td><code>name</code>, <code>icon</code></td><td>What the player sees.</td></tr>
+                        <tr>
+                          <td><code>weight</code></td>
+                          <td>How often it is drawn next to the others. A bigger number shows up more.</td>
+                        </tr>
+                        <tr><td><code>minor</code></td><td>The small skill that repeats along the branch.</td></tr>
+                        <tr><td><code>notables</code></td><td>The bigger skills the branch can end in.</td></tr>
+                        <tr>
+                          <td><code>amount</code></td>
+                          <td>0.05 with <code>damage_modifier</code> is 5%. A negative number on damage taken is good for the player.</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <p>To remove something of the mod, repeat its path and write only this. Here, the Bastion keystone:</p>
+                  <figure class="code">
+                    <figcaption>
+                      <span>mypack/data/celestialskilltree/skill_keystones/guardian/bastion.json</span>
+                      <button type="button" class="button button--small" data-copy data-done="Copied">Copy</button>
+                    </figcaption>
+                    <pre tabindex="0"><code>{
+  &quot;disabled&quot;: true
+}</code></pre>
+                  </figure>
+                </li>
+                <li>
+                  <h3>Ask the mod to check it</h3>
+                  <p>Type both in the chat. If a file has a mistake, the answer says which file and which line of it.</p>
+                  <figure class="code">
+                    <figcaption>
+                      <span>Type in the chat</span>
+                      <button type="button" class="button button--small" data-copy data-done="Copied">Copy</button>
+                    </figcaption>
+                    <pre tabindex="0"><code>/reload
+/celestial validate</code></pre>
+                  </figure>
+                </li>
+                <li>
+                  <h3>Draw the tree again</h3>
+                  <p>New worlds already use your skills. A world that existed keeps its tree until you run this.</p>
+                  <figure class="code">
+                    <figcaption>
+                      <span>Type in the chat</span>
+                      <button type="button" class="button button--small" data-copy data-done="Copied">Copy</button>
+                    </figcaption>
+                    <pre tabindex="0"><code>/celestial regenerate confirm</code></pre>
+                  </figure>
+                </li>
+              </ol>
+            </section>
+            <section class="block" id="folders" data-title="What each folder changes" data-count="">
+              <header class="block__head"><h2>What each folder changes</h2></header>
+              <p class="lead">They all go inside <code>data/&lt;your name&gt;/</code>.</p>
+              <div class="scroll" tabindex="0" role="region" aria-label="Datapack">
+                <table>
+                  <thead>
+                    <tr><th scope="col">Folder</th><th scope="col">What it holds</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td><code>skill_themes</code></td>
+                      <td>Branches: a minor skill and the bigger ones it leads to</td>
+                    </tr>
+                    <tr><td><code>skill_keystones</code></td><td>Keystones, and which ones can't go together</td></tr>
+                    <tr><td><code>skill_legendaries</code></td><td>Legendaries and their frames</td></tr>
+                    <tr>
+                      <td><code>skill_classes</code></td>
+                      <td>Sectors: name, icon, starting star and the skill between orbits</td>
+                    </tr>
+                    <tr><td><code>skill_specializations</code></td><td>Which themes each specialization favors</td></tr>
+                    <tr>
+                      <td><code>skill_rules/main.json</code></td>
+                      <td>How many skills per sector and how many copies of each</td>
+                    </tr>
+                    <tr>
+                      <td><code>skill_layout/main.json</code></td>
+                      <td>Skills pinned in place, lines added or removed</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section class="block" id="guides" data-title="Other guides" data-count="">
+              <header class="block__head"><h2>Other guides</h2></header>
+              <ul class="index-list">
+                <li>
+                  <a href="../guides/editor.html">
+                    <strong>Draw your own tree</strong>
+                    <span>An editor inside the game: click, drag and press Apply. Then copy one folder into your modpack.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/config.html">
+                    <strong>Prices, limits and events</strong>
+                    <span>Cheaper points, free resets, a smaller tree, no eclipses. You change one line for each.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/commands.html">
+                    <strong>Commands</strong>
+                    <span>Give points, reset a build or start an eclipse by typing in the chat.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/scripts.html">
+                    <strong>Scripts (KubeJS)</strong>
+                    <span>Give a reward, send a message or add a skill with a script.</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="../guides/modpacks.html#problems">
+                    <strong>Something went wrong</strong>
+                    <span>The usual problems and how to fix each one</span>
+                  </a>
+                </li>
+              </ul>
+            </section>
+          </main>
+          <aside class="rail">
+            <nav class="toc" aria-label="On this page">
+              <h2>On this page</h2>
+              <ol data-toc></ol>
+            </nav>
+          </aside>
+        </div>
+        <footer class="foot">
+          <p>Skill names, numbers and icons come from the files of version 2.2.1. Most icons are redrawn from <a href="https://game-icons.net">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>): Lorc, Delapouite, Skoll, Carl Olsen, Sbed, Caro Asercion, DarkZaitzev, Zeromancer.</p>
+        </footer>
+      </div>
+    </div>
+    <script src="../assets/wiki.js?v=8276ef6d" defer></script>
+  </body>
+</html>

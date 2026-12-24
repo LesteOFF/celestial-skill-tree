@@ -1,0 +1,33 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "theme.celestialskilltree.colonist.quickening_hands",
+  "icon": "celestialskilltree:textures/skill_icons/colonist_quickening_hands.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:harvest_bonus",
+        "operation": "add_value",
+        "amount": 0.01
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "quickening",
+      "name": "skill.celestialskilltree.colonist.quickening.name",
+      "icon": "celestialskilltree:textures/skill_icons/colonist_quickening.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_harvest",
+          "cooldown_ticks": 200,
+          "action": {
+            "type": "grow_area",
+            "amount": 3
+          }
+        }
+      ]
+    }
+  ]
+}

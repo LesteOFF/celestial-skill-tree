@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.effects;
 
+import dev.lesteoff.celestialskilltree.effects.food.CookedFood;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 
 import java.util.Set;
@@ -26,7 +27,7 @@ public record Attunement(double offenseDoublings, double survivalDoublings, Sett
     private static final Set<String> GENTLE_WHEN_HIDDEN = Set.of("celestialskilltree:potion_duration", "minecraft:generic.luck",
             "minecraft:generic.knockback_resistance", "neoforge:swim_speed", "curseofpandora:spell_tolerance");
     private static final double MAX_HIDDEN_CHANCE_FACTOR = 2.5;
-    private static final Set<String> MOB_EFFECT_ACTIONS = Set.of("self_effect", "target_effect", "area_effect", "ignite_target");
+    private static final Set<String> MOB_EFFECT_ACTIONS = Set.of("self_effect", "target_effect", "area_effect", "ally_effect", "ignite_target");
     private static final String STRENGTH = "minecraft:strength";
     private static final String ABSORPTION = "minecraft:absorption";
     private static final String SATURATION = "minecraft:saturation";
@@ -131,14 +132,30 @@ public record Attunement(double offenseDoublings, double survivalDoublings, Sett
 
     private SkillEffect restrained(SkillEffect.Trigger trigger) {
         SkillEffect.Action action = trigger.action();
-        if (action.type().equals("heal")) {
-            return with(trigger, resized(action, percentSurvival()), UNLIMITED_HEAL_COOLDOWN_TICKS);
+        int cooldownTicks = cooldownTicks(trigger);
+        if (isHeal(action)) {
+            return with(trigger, resized(action, percentSurvival()), cooldownTicks);
         }
-        if (action.type().equals("self_effect") && action.effect().equals(SATURATION)) {
+        if (isMeal(action)) {
             int amplifier = (int) Math.min(action.amplifier(), survivalDoublings / DOUBLINGS_PER_MEAL_LEVEL);
-            return with(trigger, with(action, action.durationTicks(), amplifier), UNLIMITED_MEAL_COOLDOWN_TICKS);
+            return with(trigger, with(action, action.durationTicks(), amplifier), cooldownTicks);
         }
-        return with(trigger, resized(action, actionFactor(action.type())), 0);
+        return with(trigger, resized(action, actionFactor(action.type())), cooldownTicks);
+    }
+
+    public static int cooldownTicks(SkillEffect.Trigger trigger) {
+        if (trigger.cooldownTicks() > 0) {
+            return trigger.cooldownTicks();
+        }
+        return isHeal(trigger.action()) ? UNLIMITED_HEAL_COOLDOWN_TICKS : isMeal(trigger.action()) ? UNLIMITED_MEAL_COOLDOWN_TICKS : 0;
+    }
+
+    private static boolean isHeal(SkillEffect.Action action) {
+        return action.type().equals("heal");
+    }
+
+    private static boolean isMeal(SkillEffect.Action action) {
+        return action.type().equals("self_effect") && action.effect().equals(SATURATION);
     }
 
     private SkillEffect.Action prolonged(SkillEffect.Action action) {
@@ -147,6 +164,12 @@ public record Attunement(double offenseDoublings, double survivalDoublings, Sett
         int level = action.amplifier() + 1;
         int grown = (int) Math.min(Math.max(level, MAX_EFFECT_LEVEL), Math.round(level * levelFactor));
         return with(action, duration, grown - 1);
+    }
+
+    public CookedFood.Seasoning season(CookedFood.Seasoning seasoning) {
+        SkillEffect.Action grown = prolonged(new SkillEffect.Action("self_effect", 0, seasoning.effect(), seasoning.durationTicks(),
+                seasoning.amplifier()));
+        return new CookedFood.Seasoning(seasoning.id(), seasoning.effect(), grown.durationTicks(), grown.amplifier());
     }
 
     private static SkillEffect.Action resized(SkillEffect.Action action, double factor) {

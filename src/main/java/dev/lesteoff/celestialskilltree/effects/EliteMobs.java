@@ -144,7 +144,7 @@ public final class EliteMobs {
     }
 
     @SubscribeEvent
-    public static void onCopiedElite(EntityJoinLevelEvent event) {
+    public static void onEliteJoin(EntityJoinLevelEvent event) {
         boolean elite = !event.getLevel().isClientSide() && event.getEntity() instanceof LivingEntity living && isElite(living);
         if (!elite) {
             return;
@@ -152,7 +152,10 @@ public final class EliteMobs {
         LivingEntity living = (LivingEntity) event.getEntity();
         if (!living.getPersistentData().hasUUID(ORIGINAL_KEY)) {
             living.getPersistentData().putUUID(ORIGINAL_KEY, living.getUUID());
-        } else if (!living.getPersistentData().getUUID(ORIGINAL_KEY).equals(living.getUUID())) {
+        }
+        if (living.getPersistentData().getUUID(ORIGINAL_KEY).equals(living.getUUID())) {
+            joinRadarTeam(living);
+        } else {
             demote(living);
         }
     }
@@ -178,15 +181,6 @@ public final class EliteMobs {
         copy.getPersistentData().remove(ORIGINAL_KEY);
         copy.setCustomName(null);
         copy.setHealth(Math.min(copy.getHealth(), copy.getMaxHealth()));
-    }
-
-    @SubscribeEvent
-    public static void onReloadedElite(EntityJoinLevelEvent event) {
-        boolean reloadedElite = !event.getLevel().isClientSide() && event.loadedFromDisk()
-                && event.getEntity() instanceof LivingEntity living && isElite(living);
-        if (reloadedElite) {
-            joinRadarTeam((LivingEntity) event.getEntity());
-        }
     }
 
     @SubscribeEvent

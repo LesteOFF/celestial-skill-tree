@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client.screen;
 import dev.lesteoff.celestialskilltree.client.ClientSetup;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.TreeKeys;
+import dev.lesteoff.celestialskilltree.client.render.Palette;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.network.Payloads;
@@ -25,15 +26,43 @@ import java.util.function.Function;
 final class PanelContents {
     private static final int MAX_LISTED_NODES = 10;
     private static final List<String> MOUSE_CONTROLS = List.of("click", "shift_click", "right_click", "drag", "scroll");
-    private static final List<String> COMMUNITY_HELP = List.of("donate", "branches", "rivals", "basins", "patrons");
+    private static final List<String> COMMUNITY_HELP = List.of("donate", "branches", "rivals", "basins", "patrons", "keyboard");
+    private static final String NODE_SWATCH = "■";
+    private static final String CONFLICT_SWATCH = "✖";
+    private static final String EDGE_SWATCH = "▬";
+    private static final Component BLANK_LINE = Component.literal(" ");
+    private static final List<Legend> LEGEND = List.of(
+            new Legend(NODE_SWATCH, Palette.ALLOCATED, "allocated"),
+            new Legend(NODE_SWATCH, Palette.PENDING, "pending"),
+            new Legend(NODE_SWATCH, Palette.GOLD, "available"),
+            new Legend(NODE_SWATCH, Palette.TEXT_DIM, "locked"),
+            new Legend(CONFLICT_SWATCH, Palette.CONFLICT, "conflicting"),
+            new Legend(NODE_SWATCH, Palette.VIOLET, "sealed"),
+            new Legend(EDGE_SWATCH, Palette.ALLOCATED, "edge_owned"),
+            new Legend(EDGE_SWATCH, Palette.BRONZE, "edge_open"),
+            new Legend(EDGE_SWATCH, Palette.GOLD, "edge_route"),
+            new Legend(EDGE_SWATCH, Palette.TEXT, "edge_unlocks"));
+
+    private record Legend(String swatch, int color, String key) {
+        Component line() {
+            return Component.literal(swatch).withStyle(style -> style.withColor(color & 0xFFFFFF))
+                    .append(Component.literal(" ").append(GuiText.of("legend." + key)).withStyle(ChatFormatting.WHITE));
+        }
+    }
 
     private PanelContents() {
     }
 
     static List<Component> help() {
         List<Component> lines = new ArrayList<>();
-        lines.add(GuiText.of("help.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        lines.add(GuiText.of("help.title").withStyle(ChatFormatting.BOLD));
         MOUSE_CONTROLS.forEach(control -> lines.add(GuiText.of("help." + control)));
+        lines.add(BLANK_LINE);
+        lines.add(GuiText.of("legend.title").withStyle(ChatFormatting.BOLD));
+        LEGEND.forEach(entry -> lines.add(entry.line()));
+        lines.add(GuiText.of("legend.frames").withStyle(ChatFormatting.GRAY));
+        lines.add(BLANK_LINE);
+        lines.add(GuiText.of("help.keys").withStyle(ChatFormatting.BOLD));
         TreeKeys.ALL.forEach(mapping -> lines.add(keyLine(mapping)));
         lines.add(keyLine(ClientSetup.OPEN_KEY).append(GuiText.of("help.closes").withStyle(ChatFormatting.GRAY)));
         return lines;
@@ -41,14 +70,14 @@ final class PanelContents {
 
     static List<Component> communityHelp() {
         List<Component> lines = new ArrayList<>();
-        lines.add(GuiText.of("community.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        lines.add(GuiText.of("community.title").withStyle(ChatFormatting.BOLD));
         COMMUNITY_HELP.forEach(line -> lines.add(GuiText.of("community.help." + line)));
         return lines;
     }
 
     static List<Component> patrons(Payloads.Community community, String ownName) {
         List<Component> lines = new ArrayList<>();
-        lines.add(GuiText.of("community.patrons_title", community.patronCount()).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        lines.add(GuiText.of("community.patrons_title", community.patronCount()).withStyle(ChatFormatting.BOLD));
         List<Payloads.Patron> ranking = community.ranking();
         if (ranking.isEmpty() && community.anonymousXp() == 0) {
             lines.add(GuiText.of("community.no_patrons").withStyle(ChatFormatting.GRAY));
@@ -80,7 +109,7 @@ final class PanelContents {
     static List<Component> reset(SkillGraphSnapshot graph, PlayerSkillState state, Payloads.Economy economy) {
         RespecService.Preview preview = RespecService.preview(state);
         List<Component> lines = new ArrayList<>();
-        lines.add(GuiText.of("reset.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        lines.add(GuiText.of("reset.title").withStyle(ChatFormatting.BOLD));
         lines.add(GuiText.of("reset.refund", preview.refund(), preview.removed().size()));
         lines.add(GuiText.of("reset.keeps").withStyle(ChatFormatting.GRAY));
         listNodes(lines, preview.removed(), id -> nodeName(graph, id));
@@ -94,7 +123,7 @@ final class PanelContents {
     static List<Component> refund(SkillGraphSnapshot graph, PlayerSkillState state, RefundService.Plan plan,
                                   Payloads.Economy economy) {
         List<Component> lines = new ArrayList<>();
-        lines.add(GuiText.of("refund.title", nodeName(graph, plan.target())).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        lines.add(GuiText.of("refund.title", nodeName(graph, plan.target())).withStyle(ChatFormatting.BOLD));
         lines.add(GuiText.of("refund.body", plan.refund(), plan.removed().size()));
         if (plan.chained()) {
             lines.add(GuiText.of("refund.chain").withStyle(ChatFormatting.RED));
@@ -108,14 +137,9 @@ final class PanelContents {
         return lines;
     }
 
-    static List<Component> discard(int pendingCount, int pendingCost) {
-        return List.of(GuiText.of("discard.title").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD),
-                GuiText.of("discard.body", pendingCount, pendingCost));
-    }
-
     static List<Component> dependents(SkillGraphSnapshot graph, String removedId, Collection<String> dependents) {
         List<Component> lines = new ArrayList<>();
-        lines.add(GuiText.of("dependents.title", nodeName(graph, removedId)).withStyle(ChatFormatting.GOLD));
+        lines.add(GuiText.of("dependents.title", nodeName(graph, removedId)).withStyle(ChatFormatting.BOLD));
         dependents.stream().limit(MAX_LISTED_NODES).forEach(id -> lines.add(listed(nodeName(graph, id))));
         int released = dependents.stream().mapToInt(id -> graph.nodes().get(id).cost()).sum() + graph.nodes().get(removedId).cost();
         lines.add(GuiText.of("dependents.cost", dependents.size() + 1, released));

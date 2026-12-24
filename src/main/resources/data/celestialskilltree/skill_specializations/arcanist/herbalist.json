@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "specialization.celestialskilltree.arcanist.herbalist",
+  "description": "specialization.celestialskilltree.arcanist.herbalist.description",
+  "themes": [
+    "celestialskilltree:arcanist/restorative_brew",
+    "celestialskilltree:arcanist/emergency_draught",
+    "celestialskilltree:arcanist/vital_tonic",
+    "celestialskilltree:arcanist/starlight_remedy"
+  ]
+}

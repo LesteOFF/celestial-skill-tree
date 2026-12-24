@@ -1,0 +1,27 @@
+{
+  "class": "celestialskilltree:colonist",
+  "unless_mod": "quality_food",
+  "name": "skill.celestialskilltree.colonist.grand_chef.name",
+  "text": "skill.celestialskilltree.colonist.grand_chef.text",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_grand_chef.png",
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:cooking_quality",
+      "operation": "add_value",
+      "amount": 0.3
+    },
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:seasoning_slots",
+      "operation": "add_value",
+      "amount": 1
+    },
+    {
+      "type": "damage_modifier",
+      "direction": "dealt",
+      "scope": "all",
+      "amount": -0.1
+    }
+  ]
+}

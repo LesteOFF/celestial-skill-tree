@@ -1,0 +1,25 @@
+{
+  "parent": "celestialskilltree:legendary",
+  "display": {
+    "icon": {
+      "id": "minecraft:beacon"
+    },
+    "title": {
+      "translate": "advancements.celestialskilltree.star_of_world.title"
+    },
+    "description": {
+      "translate": "advancements.celestialskilltree.star_of_world.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "star_of_world": {
+      "trigger": "celestialskilltree:milestone",
+      "conditions": {
+        "milestone": "star_of_world"
+      }
+    }
+  }
+}

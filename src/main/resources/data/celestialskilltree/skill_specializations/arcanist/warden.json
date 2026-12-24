@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:arcanist",
+  "name": "specialization.celestialskilltree.arcanist.warden",
+  "description": "specialization.celestialskilltree.arcanist.warden.description",
+  "themes": [
+    "celestialskilltree:arcanist/warding_salts",
+    "celestialskilltree:arcanist/antidote",
+    "celestialskilltree:arcanist/fire_salve",
+    "celestialskilltree:arcanist/ironbark_brew",
+    "celestialskilltree:arcanist/grounding_salts"
+  ]
+}

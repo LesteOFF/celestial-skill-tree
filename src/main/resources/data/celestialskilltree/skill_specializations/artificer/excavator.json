@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:artificer",
+  "name": "specialization.celestialskilltree.artificer.excavator",
+  "description": "specialization.celestialskilltree.artificer.excavator.description",
+  "themes": [
+    "celestialskilltree:artificer/prospector",
+    "celestialskilltree:artificer/quick_breaker",
+    "celestialskilltree:artificer/deep_delver",
+    "celestialskilltree:artificer/miners_luck"
+  ]
+}

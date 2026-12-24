@@ -6,6 +6,9 @@ import dev.lesteoff.celestialskilltree.classes.ClassIds;
 import dev.lesteoff.celestialskilltree.client.render.FallingStarRenderer;
 import dev.lesteoff.celestialskilltree.client.render.SoulSigilModel;
 import dev.lesteoff.celestialskilltree.client.render.SoulSigilRenderer;
+import dev.lesteoff.celestialskilltree.client.editor.EditorScreen;
+import dev.lesteoff.celestialskilltree.client.editor.EditorState;
+import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SummonHud;
 import net.minecraft.resources.ResourceLocation;
@@ -81,8 +84,9 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent
-        public static void hud(RegisterGuiLayersEvent e) {
-            e.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "summoner_hud"),
+        public static void guiLayers(RegisterGuiLayersEvent e) {
+            e.registerAbove(VanillaGuiLayers.ARMOR_LEVEL, ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "legendary_counters"), LegendaryHud::render);
+            e.registerAbove(VanillaGuiLayers.HOTBAR,ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "summoner_hud"),
                     SummonHud::render);
             e.registerAboveAll(AriseHud.LAYER, AriseHud::render);
         }
@@ -105,6 +109,7 @@ public final class ClientSetup {
         private static final Set<KeyMapping> HELD = new HashSet<>();
         private static boolean viewingTree;
         private static String viewedSectorKey = "";
+        private static boolean viewingCommunity;
 
         private GameEvents() {
         }
@@ -113,12 +118,14 @@ public final class ClientSetup {
         public static void tick(ClientTickEvent.Post e) {
             Minecraft minecraft = Minecraft.getInstance();
             announceTreeView(minecraft.screen instanceof SkillTreeScreen, minecraft.screen instanceof SkillTreeScreen tree ? tree.viewedSectorKey() : "");
+            announceCommunityView(minecraft.screen instanceof CommunityScreen);
             if (minecraft.level != null && minecraft.level.getGameTime() % INTEGRATION_CHECK_TICKS == 0) {
                 CelestialGlobe.keepRegistered();
             }
+            PointReminder.tick(minecraft);
             while (OPEN_KEY.consumeClick()) {
                 if (minecraft.player != null && minecraft.screen == null) {
-                    ClientScreens.open(false);
+                    openTree(minecraft);
                 }
             }
             while (BOON_KEY.consumeClick()) {
@@ -156,6 +163,14 @@ public final class ClientSetup {
             return fresh;
         }
 
+        private static void openTree(Minecraft minecraft) {
+            if (EditorState.editing()) {
+                minecraft.setScreen(new EditorScreen());
+            } else {
+                ClientScreens.open(false);
+            }
+        }
+
         private static void announceTreeView(boolean open, String sectorKey) {
             if (open != viewingTree || !sectorKey.equals(viewedSectorKey)) {
                 viewingTree = open;
@@ -164,16 +179,28 @@ public final class ClientSetup {
             }
         }
 
+        private static void announceCommunityView(boolean open) {
+            if (open != viewingCommunity) {
+                viewingCommunity = open;
+                ClientRequests.send(new Payloads.CommunityViewing(open));
+            }
+        }
+
         @SubscribeEvent
         public static void loggedOut(ClientPlayerNetworkEvent.LoggingOut e) {
             viewingTree = false;
             viewedSectorKey = "";
+            viewingCommunity = false;
             ClientViewers.clear();
             ClientSkillState.reset();
             ClientSouls.reset();
             SummonReveal.reset();
             AriseScene.reset();
             ClientClassState.reset();
+            SkillTreeScreen.leaveWorld();
+            PointReminder.forget();
+            LegendaryHud.clear();
+            EditorState.close();
         }
     }
 }

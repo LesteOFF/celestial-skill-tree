@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.progression;
 
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
 
 import java.util.Collections;
 import java.util.HashMap;
@@ -35,7 +36,9 @@ public final class Holdings {
 
     public void add(String nodeId, int paidCost) {
         nodeIds.add(nodeId);
-        graph.node(nodeId).ifPresent(node -> sectorPoints.merge(node.sector(), paidCost, Integer::sum));
+        graph.node(nodeId)
+                .filter(node -> !HandTreeAssembler.NO_CLASS.equals(node.sector()))
+                .ifPresent(node -> sectorPoints.merge(node.sector(), paidCost, Integer::sum));
     }
 
     public boolean contains(String nodeId) {
@@ -47,6 +50,9 @@ public final class Holdings {
     }
 
     public int pointsIn(String sector) {
+        if (HandTreeAssembler.NO_CLASS.equals(sector)) {
+            return 0;
+        }
         return sectorPoints.getOrDefault(sector, 0);
     }
 
@@ -59,7 +65,7 @@ public final class Holdings {
             return Optional.empty();
         }
         return graph.neighbours(nodeId).stream().filter(this::contains)
-                .filter(neighbour -> graph.node(neighbour).filter(node -> node.traits().amplifiesNeighbours()).isPresent())
+                .filter(neighbour -> graph.amplifies(neighbour, nodeId))
                 .findFirst();
     }
 }

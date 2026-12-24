@@ -114,6 +114,6 @@ final class SoulLook {
     private static void initial(GuiGraphics graphics, Font font, String species, int left, int top) {
         String initial = type(species).map(type -> type.getDescription().getString()).orElse(species)
                 .substring(0, 1).toUpperCase(Locale.ROOT);
-        graphics.drawCenteredString(font, initial, left + SEAL / 2, top + (SEAL - font.lineHeight) / 2 + 1, Palette.FAINT);
+        graphics.drawCenteredString(font, initial, left + SEAL / 2, top + (SEAL - font.lineHeight) / 2 + 1, Palette.faint());
     }
 }

@@ -22,17 +22,17 @@ public final class MowziesMobsCompat {
     public static void register() {
         Reflection.requireTypes(SUNSTRIKE);
         Triggers.registerAction("sunstrike", (player, action) ->
-                OptionalEvents.guard(MOD_ID, () -> callSunstrike(player, action.amount())));
+                OptionalEvents.guarded(MOD_ID, false, () -> callSunstrike(player, action.amount())));
     }
 
-    private static void callSunstrike(ServerPlayer player, double range) {
+    private static boolean callSunstrike(ServerPlayer player, double range) {
         if (!(player.pick(range, 1f, false) instanceof BlockHitResult aimed) || aimed.getType() != HitResult.Type.BLOCK) {
-            return;
+            return false;
         }
         BlockPos ground = aimed.getBlockPos();
         Entity strike = (Entity) Reflection.construct(SUNSTRIKE, BuiltInRegistries.ENTITY_TYPE.get(SUNSTRIKE_TYPE), player.level(),
                 player, ground.getX(), ground.getY(), ground.getZ());
         Reflection.call(strike, "onSummon");
-        player.level().addFreshEntity(strike);
+        return player.level().addFreshEntity(strike);
     }
 }

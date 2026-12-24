@@ -3,11 +3,14 @@ package dev.lesteoff.celestialskilltree.client.screen;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
+import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
+import dev.lesteoff.celestialskilltree.progression.XpMath;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -21,7 +24,9 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Consumer;
 
 final class TreeHud {
@@ -77,9 +82,11 @@ final class TreeHud {
     private static final int XP_WIDTH = 120;
     private static final int MIN_XP_WIDTH = 50;
     private static final int TOOLTIP_WIDTH = 220;
+    private static final int GAINS_SHOWN = 10;
 
     private final Actions actions;
     private final SkyTabs tabs = new SkyTabs();
+    private final ClassList classList = new ClassList();
     private Font font;
     private SkillButton buyButton;
     private SkillButton statsButton;
@@ -130,7 +137,23 @@ final class TreeHud {
     boolean covers(double mouseX, double mouseY) {
         return searchIsland.contains(mouseX, mouseY) || dock.contains(mouseX, mouseY) || tabs.contains(mouseX, mouseY)
                 || bottomIsland.contains(mouseX, mouseY)
-                || confirmButton.visible && pendingIsland.contains(mouseX, mouseY);
+                || confirmButton.visible && pendingIsland.contains(mouseX, mouseY) || classList.contains(mouseX, mouseY);
+    }
+
+    ClassList classList() {
+        return classList;
+    }
+
+    Optional<ClassList.Row> classAt(double mouseX, double mouseY) {
+        return classList.rowAt(mouseX, mouseY);
+    }
+
+    boolean scrollClasses(double mouseX, double mouseY, double amount) {
+        if (!classList.contains(mouseX, mouseY)) {
+            return false;
+        }
+        classList.scroll(amount);
+        return true;
     }
 
     void layout(Font font, int width, int height, Consumer<AbstractWidget> add) {
@@ -165,7 +188,8 @@ final class TreeHud {
     private void addDock(Consumer<AbstractWidget> add) {
         statsButton = icon(HudSprites.STATS, "show_stats", actions::toggleStats, add);
         signButton = icon(HudSprites.SIGN, "sign", actions::openSign, add);
-        tools = List.of(statsButton, signButton, icon(HudSprites.HOME, "home", actions::home, add),
+        tools = List.of(statsButton, signButton, icon(HudSprites.CLASSES, "classes", classList::toggle, add),
+                icon(HudSprites.HOME, "home", actions::home, add),
                 icon(HudSprites.FIT, "fit", actions::fit, add), icon(HudSprites.HELP, "help", actions::toggleHelp, add));
         arrangeDock();
     }
@@ -192,9 +216,15 @@ final class TreeHud {
         bottomIsland = new Island((width - islandWidth) / 2, height - EDGE - ISLAND_HEIGHT, islandWidth, ISLAND_HEIGHT);
         int buyX = bottomIsland.x() + CONTENT_LEFT + pointsWidth + SECTION_GAP;
         buyButton = textButton(buyX, bottomIsland.y() + PAD, buyLabel,
-                () -> actions.buy(Screen.hasShiftDown() ? bulkBuyTarget() : 1), SkillButton.BUY, add);
+                this::buy, SkillButton.BUY, add);
         xpLeft = buyButton.getRight() + SECTION_GAP;
         xpRight = xpLeft + xpWidth;
+    }
+
+    void buy() {
+        if (!ClientSkillState.requestInFlight()) {
+            actions.buy(Screen.hasShiftDown() ? bulkBuyTarget() : 1);
+        }
     }
 
     private void addPendingIsland(Consumer<AbstractWidget> add) {
@@ -269,9 +299,18 @@ final class TreeHud {
         graphics.drawString(font, String.valueOf(pointsLeft), pointsX + HudSprites.ICON_SIZE + ICON_TEXT_GAP, bottomIsland.y() + TEXT_TOP,
                 pointsLeft > 0 ? Palette.GOLD : Palette.textDim(), true);
         ProgressBar.render(graphics, font, xpLeft, xpRight, bottomIsland.y() + ISLAND_HEIGHT / 2, mouseX, mouseY);
+        renderClassList(graphics, mouseX, mouseY);
         boolean overPoints = mouseX >= pointsX && mouseX < pointsX + pointsWidth && bottomIsland.contains(mouseX, mouseY);
         if (overPoints) {
             TooltipPanel.render(graphics, font, font.split(pointsTooltip, TOOLTIP_WIDTH), mouseX, mouseY);
+        }
+    }
+
+    private void renderClassList(GuiGraphics graphics, int mouseX, int mouseY) {
+        Optional<SkillGraphSnapshot> graph = ClientSkillState.graph();
+        Optional<PlayerSkillState> state = ClientSkillState.state();
+        if (graph.isPresent() && state.isPresent()) {
+            classList.render(graphics, font, graph.get(), state.get(), bottomIsland.y() - ISLAND_GAP, mouseX, mouseY);
         }
     }
 
@@ -310,7 +349,7 @@ final class TreeHud {
         pointsLeft = available - pendingCost;
         pointsTooltip = text("points_left", pointsLeft).withStyle(ChatFormatting.GOLD).append("\n")
                 .append(text("points_tooltip", available, pendingCost).withStyle(ChatFormatting.GRAY));
-        updateBuyButton(ready && !busy, state == null ? 0 : state.purchasedPoints());
+        updateBuyButton(ready && !busy, state == null ? 0 : state.purchasedPoints(), state == null ? 0 : state.totalPoints());
         updatePendingIsland(pending, pendingCost, busy, ready, available);
         statsButton.active = ready;
         tabs.refresh();
@@ -337,15 +376,31 @@ final class TreeHud {
         if (busy) {
             return text("confirm_tooltip_busy");
         }
-        return pendingCost > available ? text("confirm_tooltip_cost", pendingCost, available)
+        MutableComponent tooltip = pendingCost > available ? text("confirm_tooltip_cost", pendingCost, available)
                 : text("confirm_tooltip", pending.request().size(), pendingCost);
+        ClientSkillState.graph().ifPresent(graph -> gains(graph, pending.request()).forEach(gain -> tooltip.append("\n").append(gain)));
+        return tooltip;
     }
 
-    private void updateBuyButton(boolean idle, int purchased) {
+    private static List<Component> gains(SkillGraphSnapshot graph, List<String> pending) {
+        List<Component> lines = new ArrayList<>();
+        List<Component> gains = StatsPanel.pendingGains(Minecraft.getInstance().player, graph, pending);
+        gains.stream().limit(GAINS_SHOWN).forEach(lines::add);
+        if (gains.size() > GAINS_SHOWN) {
+            lines.add(text("and_more", gains.size() - GAINS_SHOWN).withStyle(ChatFormatting.GRAY));
+        }
+        long special = StatsPanel.countSpecialEffects(graph, pending);
+        if (special > 0) {
+            lines.add(text("confirm_tooltip_special", special).withStyle(ChatFormatting.GOLD));
+        }
+        return lines;
+    }
+
+    private void updateBuyButton(boolean idle, int purchased, int total) {
         Payloads.Economy economy = ClientSkillState.economy();
         long balance = ClientSkillState.xpBalance();
         int cost = economy.nextPointCost();
-        boolean atLimit = purchased >= economy.pointLimit();
+        boolean atLimit = total >= economy.pointLimit();
         buyButton.active = idle && economy.xpPurchaseEnabled() && !atLimit && balance >= cost;
         buyButton.setTooltip(Tooltip.create(buyTooltip(economy, balance, purchased, atLimit)));
     }
@@ -365,6 +420,10 @@ final class TreeHud {
                 .append(text("buy_tooltip", GuiText.number(cost), GuiText.number(balance), GuiText.number(Math.max(0, balance - cost))));
         if (balance < cost) {
             tooltip.append("\n").append(text("buy_tooltip_short", GuiText.number(cost - balance)).withStyle(ChatFormatting.RED));
+        } else {
+            long carried = balance - economy.walletXp();
+            tooltip.append("\n").append(text("buy_tooltip_levels", XpMath.fromTotal(carried).level(),
+                    XpMath.fromTotal(Math.max(0, carried - cost)).level()).withStyle(ChatFormatting.GREEN));
         }
         XpCurve curve = ClientSkillState.curve();
         int bulk = curve.affordableCount(purchased, balance, bulkBuyTarget());
@@ -376,7 +435,7 @@ final class TreeHud {
     }
 
     private static int bulkBuyTarget() {
-        int purchased = ClientSkillState.state().map(PlayerSkillState::purchasedPoints).orElse(0);
-        return Math.max(1, ClientSkillState.economy().pointLimit() - purchased);
+        int total = ClientSkillState.state().map(PlayerSkillState::totalPoints).orElse(0);
+        return Math.max(1, ClientSkillState.economy().pointLimit() - total);
     }
 }

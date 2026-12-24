@@ -1,0 +1,41 @@
+{
+  "class": "celestialskilltree:duelist",
+  "requires_mod": "bettercombat",
+  "name": "skill.celestialskilltree.legendary.duelist.final_flourish.name",
+  "icon": "celestialskilltree:textures/skill_icons/legendary_duelist_final_flourish.png",
+  "frame": "legendary_duelist_final_flourish",
+  "effects": [
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_combo_finisher",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "target_effect",
+        "effect": "minecraft:weakness",
+        "duration_ticks": 80,
+        "amplifier": 2
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_combo_finisher",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "target_effect",
+        "effect": "minecraft:slowness",
+        "duration_ticks": 80,
+        "amplifier": 3
+      }
+    },
+    {
+      "type": "trigger",
+      "trigger": "celestialskilltree:on_combo_finisher",
+      "cooldown_ticks": 0,
+      "action": {
+        "type": "heal",
+        "amount": 8.0
+      }
+    }
+  ],
+  "text": "skill.celestialskilltree.legendary.duelist.final_flourish.text"
+}

@@ -4,14 +4,23 @@ import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.screen.TooltipCard.Marker;
 import dev.lesteoff.celestialskilltree.client.screen.TooltipCard.Row;
+import dev.lesteoff.celestialskilltree.effects.AttributeAliases;
 import dev.lesteoff.celestialskilltree.effects.BorrowedNodes;
+import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.Sector;
+import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
+import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.AllocationService;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.RejectReason;
+import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
+import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -24,17 +33,20 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public final class SkillTooltips {
     private static final double WHOLE_NUMBER_TOLERANCE = 1e-6;
     private static final int NAMES_SHOWN = 3;
+    private static final Pattern ZERO_AMOUNT = Pattern.compile("[+-]?0%?(?![.\\d])");
 
     private record Subject(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
                            SkillNodeDefinition node) {
         boolean holds(String term) {
             if (!term.startsWith("#")) {
-                return state.isAllocated(term) || pending.contains(term);
+                String original = graph.canonical(term);
+                return state.isAllocated(original) || graph.canonical(pending).contains(original);
             }
             String tag = term.substring(1);
             return Stream.concat(state.allocations().keySet().stream(), pending.stream())
@@ -50,6 +62,9 @@ public final class SkillTooltips {
         }
 
         String sectorKey() {
+            if (HandTreeAssembler.NO_CLASS.equals(node.sector())) {
+                return "";
+            }
             return graph.sectors().stream().filter(sector -> sector.id().equals(node.sector())).map(Sector::nameKey)
                     .findFirst().orElse(node.sector());
         }
@@ -58,12 +73,17 @@ public final class SkillTooltips {
             return AllocationService.priceWithFreeStart(graph, state, pending, node);
         }
 
-        List<SkillNodeDefinition> neighbours() {
-            return graph.neighbours(node.id()).stream().flatMap(id -> graph.node(id).stream()).toList();
+        int sectorPoints() {
+            return AllocationService.holdingsAfter(graph, state, AllocationService.expand(graph, state, pending)).pointsIn(node.sector());
+        }
+
+        List<SkillNodeDefinition> amplifiedNeighbours() {
+            return graph.amplifiedNeighbours(node.id()).stream().flatMap(id -> graph.node(id).stream()).toList();
         }
 
         Optional<SkillNodeDefinition> blackHoleNextTo() {
-            return neighbours().stream().filter(neighbour -> neighbour.traits().amplifiesNeighbours() && holds(neighbour.id())).findFirst();
+            return graph.neighbours(node.id()).stream().filter(neighbour -> graph.amplifies(neighbour, node.id()) && holds(neighbour))
+                    .flatMap(id -> graph.node(id).stream()).findFirst();
         }
     }
 
@@ -71,27 +91,47 @@ public final class SkillTooltips {
     }
 
     public static TooltipCard build(SkillGraphSnapshot graph, PlayerSkillState state, Collection<String> pending,
-                                    SkillNodeDefinition node, NodeState nodeState, int pendingCost,
+                                    SkillNodeDefinition shown, NodeState nodeState, int pendingCost,
                                     Optional<PathFinder.Route> route, boolean detailed) {
-        Subject subject = new Subject(graph, state, pending, node);
-        return new TooltipCard(TooltipCard.Icon.node(GraphRenderer.frameTex(node.frame()), GraphRenderer.iconTex(node.icon())),
-                SkillTexts.name(node).withStyle(nameColor(node), ChatFormatting.BOLD), subtitle(subject), badge(subject),
-                List.of(whatItDoes(subject, detailed), specialRules(subject), status(subject, nodeState, pendingCost, route)));
+        SkillNodeDefinition node = graph.node(graph.canonical(shown.id())).orElse(shown);
+        Subject subject = new Subject(graph, state, pending.stream().map(graph::canonical).toList(), node);
+        return new TooltipCard(TooltipCard.Icon.node(GraphRenderer.frameTex(node.frame()), node.icon()),
+                titleOf(node).withStyle(nameColor(node), ChatFormatting.BOLD), subtitle(subject), badge(subject),
+                List.of(whatItDoes(subject, detailed), specialRules(subject), status(subject, nodeState, pendingCost, route)),
+                node.type() == NodeType.LEGENDARY);
+    }
+
+    private static MutableComponent titleOf(SkillNodeDefinition node) {
+        if (node.type() == NodeType.STAR) {
+            String custom = ClientSkillState.worldRules().star().displayName();
+            if (!custom.isEmpty()) {
+                return Component.literal(custom);
+            }
+        }
+        return SkillTexts.name(node);
     }
 
     private static ChatFormatting nameColor(SkillNodeDefinition node) {
         return switch (node.type()) {
             case KEYSTONE -> ChatFormatting.GOLD;
             case NOTABLE -> node.traits().amplifiesNeighbours() ? ChatFormatting.DARK_PURPLE : ChatFormatting.LIGHT_PURPLE;
-            case ROOT -> ChatFormatting.AQUA;
+            case ROOT, STAR, LEGENDARY -> ChatFormatting.AQUA;
             case MINOR -> ChatFormatting.WHITE;
+            case MAJOR -> ChatFormatting.YELLOW;
             case PORTAL -> ChatFormatting.DARK_AQUA;
         };
     }
 
     private static Component subtitle(Subject subject) {
         String type = subject.node().traits().amplifiesNeighbours() ? "type.black_hole" : "type." + subject.node().type().serializedName();
-        return Component.translatable(subject.sectorKey()).append(" · ").append(GuiText.of(type)).withStyle(ChatFormatting.GRAY);
+        if (HandTreeAssembler.NO_CLASS.equals(subject.node().sector())) {
+            return GuiText.of(type).withStyle(ChatFormatting.GRAY);
+        }
+        MutableComponent typeName = GuiText.of(type);
+        if (subject.node().type() == NodeType.LEGENDARY) {
+            typeName.withStyle(ChatFormatting.AQUA);
+        }
+        return Component.translatable(subject.sectorKey()).append(" · ").append(typeName).withStyle(ChatFormatting.GRAY);
     }
 
     private static Component badge(Subject subject) {
@@ -105,8 +145,20 @@ public final class SkillTooltips {
         SkillNodeDefinition node = subject.node();
         List<Row> rows = new ArrayList<>();
         boolean written = !node.descriptionKey().isEmpty();
+        if (node.isRoot()) {
+            subject.graph().sectors().stream().filter(sector -> sector.root().equals(node.id()))
+                    .flatMap(sector -> sector.specialization().stream()).findFirst().ifPresent(profile -> {
+                        rows.add(Row.plain(GuiText.of("specialization", Component.translatable(profile.nameKey()))
+                                .withStyle(ChatFormatting.AQUA)));
+                        rows.add(Row.plain(Component.translatable(profile.descriptionKey()).withStyle(ChatFormatting.GRAY)));
+                    });
+        }
         if (written) {
             rows.add(Row.plain(Component.translatable(node.descriptionKey()).withStyle(ChatFormatting.WHITE)));
+        }
+        if (node.type() == NodeType.STAR) {
+            rows.addAll(starRows(subject, detailed));
+            return rows;
         }
         List<SkillTexts.EffectLine> effects = SkillTexts.effectLines(node);
         if (!written || detailed) {
@@ -114,10 +166,41 @@ public final class SkillTooltips {
         } else if (!effects.isEmpty()) {
             rows.add(Row.plain(GuiText.of("hold_shift").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
         }
+        if (raisesTreeCriticals(node)) {
+            rows.add(Row.plain(GuiText.of("jump_criticals").withStyle(ChatFormatting.GRAY)));
+        }
         if (node.ranked()) {
             rows.add(Row.of(Marker.RANK, rankLine(subject).withStyle(ChatFormatting.YELLOW)));
         }
         return rows;
+    }
+
+    private static boolean raisesTreeCriticals(SkillNodeDefinition node) {
+        String criticalDamage = ModAttributes.CRIT_DAMAGE.getId().toString();
+        return AttributeAliases.active(criticalDamage).isEmpty() && node.effects().stream()
+                .anyMatch(effect -> effect instanceof SkillEffect.Attribute attribute && attribute.attribute().equals(criticalDamage));
+    }
+
+    private static List<Row> starRows(Subject subject, boolean detailed) {
+        Payloads.StarInfo star = ClientSkillState.worldRules().star();
+        List<SkillTexts.EffectLine> lines = StarOfWorld.effects(subject.graph(), subject.state(), new StarDraw(star.bonuses()), star.sectorShare())
+                .stream().map(SkillTexts::effectLine).toList();
+        int initial = Math.min(star.bonuses().size(), lines.size());
+        List<Row> rows = new ArrayList<>(lines.subList(0, initial).stream().map(SkillTooltips::effectRow).toList());
+        List<SkillTexts.EffectLine> copied = lines.subList(initial, lines.size()).stream().filter(line -> !showsZero(line)).toList();
+        if (copied.isEmpty()) {
+            return rows;
+        }
+        if (detailed) {
+            copied.forEach(line -> rows.add(effectRow(line)));
+        } else {
+            rows.add(Row.plain(GuiText.of("star_copied", copied.size()).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
+        }
+        return rows;
+    }
+
+    private static boolean showsZero(SkillTexts.EffectLine line) {
+        return ZERO_AMOUNT.matcher(line.text().getString()).lookingAt();
     }
 
     private static Row effectRow(SkillTexts.EffectLine line) {
@@ -161,8 +244,8 @@ public final class SkillTooltips {
         if (!subject.holds(subject.node().id())) {
             return;
         }
-        List<SkillNodeDefinition> boosted = subject.neighbours().stream().filter(neighbour -> subject.holds(neighbour.id())).toList();
-        List<SkillNodeDefinition> sealed = subject.neighbours().stream().filter(neighbour -> !subject.holds(neighbour.id())).toList();
+        List<SkillNodeDefinition> boosted = subject.amplifiedNeighbours().stream().filter(neighbour -> subject.holds(neighbour.id())).toList();
+        List<SkillNodeDefinition> sealed = subject.amplifiedNeighbours().stream().filter(neighbour -> !subject.holds(neighbour.id())).toList();
         if (!boosted.isEmpty()) {
             rows.add(Row.of(Marker.GAIN, GuiText.of("black_hole.boosts", names(boosted)).withStyle(ChatFormatting.LIGHT_PURPLE)));
         }
@@ -210,8 +293,9 @@ public final class SkillTooltips {
         }
         int minimumSectorPoints = node.requirements().minimumSectorPoints();
         if (minimumSectorPoints > 0) {
+            int spent = subject.sectorPoints();
             rows.add(Row.of(Marker.REQUIREMENT, GuiText.of("requires_sector_points", minimumSectorPoints,
-                    Component.translatable(subject.sectorKey())).withStyle(ChatFormatting.GRAY)));
+                    Component.translatable(subject.sectorKey()), spent).withStyle(metColor(spent >= minimumSectorPoints))));
         }
     }
 
@@ -284,10 +368,37 @@ public final class SkillTooltips {
 
     private static void addLockedStatus(List<Row> rows, Subject subject, Optional<PathFinder.Route> route) {
         Component reason = AllocationService.eligibility(subject.graph(), subject.state(), subject.pending(), subject.node().id())
-                .<Component>map(why -> Component.translatable(why.reason().translationKey()))
+                .map(why -> lockReason(subject, why.reason()))
                 .orElse(GuiText.of("status.locked"));
         rows.add(Row.of(Marker.LOCK, reason.copy().withStyle(ChatFormatting.RED)));
         route.ifPresent(found -> rows.add(routeHint(found)));
+    }
+
+    private static Component lockReason(Subject subject, RejectReason reason) {
+        if (reason == RejectReason.STAR_LOCKED && subject.node().type() == NodeType.STAR) {
+            List<String> held = Stream.concat(subject.state().allocations().keySet().stream(), subject.pending().stream()).toList();
+            return GuiText.of("star_requires_sectors",
+                    StarOfWorld.ownedLegendarySectors(subject.graph(), held),
+                    StarOfWorld.requiredSectors(subject.graph()));
+        }
+        if (reason != RejectReason.REQUIREMENT_UNMET) {
+            return Component.translatable(reason.translationKey());
+        }
+        SkillNodeDefinition node = subject.node();
+        Optional<String> missing = node.requirements().allOf().stream().filter(term -> !subject.holds(term)).findFirst();
+        if (missing.isPresent()) {
+            return GuiText.of("missing_skill", subject.termLabel(missing.get()));
+        }
+        List<String> anyOf = node.requirements().anyOf();
+        if (!anyOf.isEmpty() && anyOf.stream().noneMatch(subject::holds)) {
+            return GuiText.of("missing_any");
+        }
+        int minimumSectorPoints = node.requirements().minimumSectorPoints();
+        if (minimumSectorPoints > 0) {
+            return GuiText.of("missing_sector_points", minimumSectorPoints, Component.translatable(subject.sectorKey()),
+                    subject.sectorPoints());
+        }
+        return Component.translatable(reason.translationKey());
     }
 
     private static Row routeHint(PathFinder.Route route) {

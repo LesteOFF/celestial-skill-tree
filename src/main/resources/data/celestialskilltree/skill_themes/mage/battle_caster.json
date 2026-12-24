@@ -13,5 +13,23 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "spell_vamp",
+      "unless_mod": "malum",
+      "name": "skill.celestialskilltree.mage.spell_vamp.name",
+      "icon": "celestialskilltree:textures/skill_icons/mage_spell_vamp.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_spell_crit",
+          "cooldown_ticks": 100,
+          "action": {
+            "type": "heal",
+            "amount": 2.0
+          }
+        }
+      ]
+    }
+  ]
 }

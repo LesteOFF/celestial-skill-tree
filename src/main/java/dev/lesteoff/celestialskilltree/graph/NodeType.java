@@ -7,7 +7,10 @@ public enum NodeType {
     MINOR(1),
     NOTABLE(2),
     KEYSTONE(3),
-    PORTAL(3);
+    PORTAL(3),
+    MAJOR(2),
+    LEGENDARY(5),
+    STAR(5);
 
     private final int defaultCost;
 

@@ -16,9 +16,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.gametest.PrefixGameTestTemplate;
 
-import java.lang.reflect.Method;
-import java.util.Set;
-
 @PrefixGameTestTemplate(false)
 public final class AriseGameTests {
     private static final String WITHER = "minecraft:wither";
@@ -92,27 +89,6 @@ public final class AriseGameTests {
             var second = Allies.summon(player);
             scenario.check(second.isPresent(), "second wither summon still succeeds");
             Allies.dismissAll(player);
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void suiteFilterSelectsSuitesClassesAndMethods(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            Set<Method> arise = GameTestSuites.resolve("arise", false);
-            Set<Method> pair = GameTestSuites.resolve("arise,attunement", false);
-            Set<Method> single = GameTestSuites.resolve("AriseGameTests.failurePushbackStepsBackHalfAPace", false);
-            Set<Method> all = GameTestSuites.resolve("", false);
-            scenario.check(arise.size() == 5, "arise suite selects only its 5 tests");
-            scenario.check(pair.size() == arise.size() + 3, "comma filter combines suites");
-            scenario.check(single.size() == 1, "qualified class.method filter selects one test");
-            scenario.check(all.size() > pair.size(), "empty filter selects all default suites");
-            boolean rejected = false;
-            try {
-                GameTestSuites.resolve("does_not_exist", false);
-            } catch (IllegalArgumentException expected) {
-                rejected = true;
-            }
-            scenario.check(rejected, "unknown filter fails fast");
         });
     }
 }

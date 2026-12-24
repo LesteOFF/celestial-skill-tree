@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Celestial Skill Tree Wiki</title>
+    <meta name="description" content="A Minecraft mod that gives every world its own skill tree, drawn in the night sky. Spend points on stars to get stronger.">
+    <meta name="theme-color" content="#0f131c">
+    <link rel="alternate" hreflang="pt-BR" href="pt/index.html">
+    <link rel="icon" href="assets/ui/logo.png">
+    <link rel="stylesheet" href="assets/wiki.css?v=0f48263e">
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="topbar">
+      <button type="button" class="button button--small" data-menu aria-expanded="false" aria-controls="side">Wiki pages</button>
+      <a class="topbar__name" href="index.html">Celestial Skill Tree</a>
+    </div>
+    <div class="shell">
+      <aside class="side" id="side">
+        <a class="brand" href="index.html">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="assets/ui/logo.png">
+            <img src="assets/ui/logo-anim.webp" width="56" height="56" alt="">
+          </picture>
+          <span><strong>Celestial Skill Tree</strong><small>Wiki 2.2.1</small></span>
+        </a>
+        <label class="sr" for="filter">Filter pages</label>
+        <input id="filter" type="search" placeholder="Filter pages" data-filter>
+        <nav class="pages" aria-label="Wiki pages">
+          <details open>
+            <summary><span>Sectors</span></summary>
+            <ul>
+              <li>
+                <a href="sectors/duelist.html">
+                  <img class="px" src="assets/icons/hub_duelist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Duelist</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/guardian.html">
+                  <img class="px" src="assets/icons/hub_guardian.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Guardian</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/arcanist.html">
+                  <img class="px" src="assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Arcanist</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/marksman.html">
+                  <img class="px" src="assets/icons/hub_marksman.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Marksman</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/artificer.html">
+                  <img class="px" src="assets/icons/hub_artificer.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Artificer</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/berserker.html">
+                  <img class="px" src="assets/icons/hub_berserker.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Berserker</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/farmer.html">
+                  <img class="px" src="assets/icons/hub_colonist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Farmer</span>
+                </a>
+              </li>
+              <li>
+                <a href="sectors/mage.html">
+                  <img class="px" src="assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Mage</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details open>
+            <summary><span>The tree</span></summary>
+            <ul>
+              <li><a href="play/how-to-play.html"><span>How to play</span></a></li>
+              <li><a href="play/how-to-play.html#stars"><span>Kinds of star</span></a></li>
+              <li><a href="play/skills.html"><span>All skills</span></a></li>
+            </ul>
+          </details>
+          <details open>
+            <summary><span>Modpacks and servers</span></summary>
+            <ul>
+              <li><a href="guides/modpacks.html"><span>Where do I start?</span></a></li>
+              <li><a href="guides/editor.html"><span>Draw your own tree</span></a></li>
+              <li><a href="guides/config.html"><span>Prices, limits and events</span></a></li>
+              <li><a href="guides/datapack.html"><span>Add or remove skills</span></a></li>
+              <li><a href="guides/scripts.html"><span>Scripts (KubeJS)</span></a></li>
+              <li><a href="guides/commands.html"><span>Commands</span></a></li>
+              <li><a href="guides/modpacks.html#problems"><span>Something went wrong</span></a></li>
+              <li><a href="guides/modpacks.html#compatibility"><span>Versions and mods</span></a></li>
+            </ul>
+          </details>
+          <details open>
+            <summary><span>Sky and food</span></summary>
+            <ul>
+              <li><a href="play/sky.html#events"><span>Sky events</span></a></li>
+              <li><a href="play/sky.html#fragments"><span>Star Fragments</span></a></li>
+              <li><a href="play/sky.html#signs"><span>Birth signs</span></a></li>
+              <li><a href="play/sky.html#community"><span>Shared constellation</span></a></li>
+              <li><a href="play/sky.html#food"><span>Food and seasonings</span></a></li>
+            </ul>
+          </details>
+        </nav>
+        <p class="side__empty" data-filter-empty hidden>No page with that name.</p>
+        <a class="button button--quiet" lang="pt-BR" hreflang="pt-BR" href="pt/index.html">Português</a>
+      </aside>
+      <div class="main">
+        <header class="hero">
+          <canvas class="hero__stars" data-stars aria-hidden="true"></canvas>
+          <div class="hero__text">
+            <nav aria-label="Breadcrumbs">
+              <ol class="crumbs"><li aria-current="page">Wiki</li></ol>
+            </nav>
+            <h1>Celestial Skill Tree</h1>
+            <p class="hero__summary">A Minecraft mod that gives every world its own skill tree, drawn in the night sky. Spend points on stars to get stronger.</p>
+            <ul class="meta"><li>Version 2.2.1</li><li>Minecraft 1.21.1 and 1.20.1</li></ul>
+            <p class="hero__actions">
+              <a class="button" href="https://www.curseforge.com/minecraft/mc-mods/celestial-skill-tree">Get the mod on CurseForge</a>
+            </p>
+          </div>
+          <figure class="framed">
+            <div class="framed__view">
+              <canvas data-tree role="img" aria-label="The whole skill tree of a sample world, eight sectors around the central star"></canvas>
+            </div>
+            <figcaption>The tree of one world</figcaption>
+            <span class="framed__corner">
+              <picture>
+                <source media="(prefers-reduced-motion: reduce)" srcset="assets/ui/logo.png">
+                <img src="assets/ui/logo-anim.webp" width="56" height="56" alt="">
+              </picture>
+            </span>
+          </figure>
+          <nav class="tabs" aria-label="Wiki areas">
+            <a href="index.html" aria-current=true>
+              <img class="px" src="assets/ui/chart.png" width="16" height="16" alt="">
+              <span>Home</span>
+            </a>
+            <a href="play/how-to-play.html">
+              <img class="px" src="assets/ui/star_full.png" width="16" height="16" alt="">
+              <span>How to play</span>
+            </a>
+            <a href="index.html#sectors">
+              <img class="px" src="assets/ui/classes.png" width="16" height="16" alt="">
+              <span>Sectors</span>
+            </a>
+            <a href="play/skills.html">
+              <img class="px" src="assets/ui/search.png" width="16" height="16" alt="">
+              <span>All skills</span>
+            </a>
+            <a href="guides/modpacks.html">
+              <img class="px" src="assets/ui/stats.png" width="16" height="16" alt="">
+              <span>Modpacks and servers</span>
+            </a>
+            <a href="play/sky.html">
+              <img class="px" src="assets/ui/sign.png" width="16" height="16" alt="">
+              <span>Sky</span>
+            </a>
+          </nav>
+        </header>
+        <div class="columns">
+          <main id="content">
+            <section class="block" id="start" data-title="What do you want to do?" data-count="">
+              <header class="block__head"><h2>What do you want to do?</h2></header>
+              <ul class="doors">
+                <li>
+                  <a href="play/how-to-play.html">
+                    <picture>
+                      <source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/chart-zoom.webp">
+                      <img src="assets/shots/chart-zoom-anim.webp" width="960" height="540" alt="" loading="eager" decoding="async">
+                    </picture>
+                    <span class="door__text">
+                      <strong>I want to play</strong>
+                      <span>How the tree works, from the first star to the center.</span>
+                      <em>See how to play</em>
+                    </span>
+                  </a>
+                </li>
+                <li>
+                  <a href="guides/modpacks.html">
+                    <picture>
+                      <source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/editor-create.webp">
+                      <img src="assets/shots/editor-create-anim.webp" width="980" height="720" alt="" loading="eager" decoding="async">
+                    </picture>
+                    <span class="door__text">
+                      <strong>I make a modpack or run a server</strong>
+                      <span>Draw your own tree, change prices, help players. Start from what you want to do.</span>
+                      <em>See the guides</em>
+                    </span>
+                  </a>
+                </li>
+              </ul>
+              <div class="lookup">
+                <p>Looking for one skill?</p>
+                <form class="search" action="play/skills.html" role="search">
+                  <label class="sr" for="q">Search skills</label>
+                  <input id="q" name="q" type="search" placeholder="Name, stat or mod">
+                  <button class="button" type="submit">Search</button>
+                </form>
+              </div>
+            </section>
+            <section class="block" id="basics" data-title="How it works" data-count="">
+              <header class="block__head"><h2>How it works</h2></header>
+              <ol class="basics">
+                <li>
+                  <img src="assets/shots/sectors.webp" width="1000" height="270" alt="" loading="lazy" decoding="async">
+                  <h3>Press O</h3>
+                  <p>The star chart opens. Pick a sector, which is a style of play: swords, farming, mining and so on.</p>
+                </li>
+                <li>
+                  <img src="assets/shots/buy-points.webp" width="960" height="420" alt="" loading="lazy" decoding="async">
+                  <h3>Turn experience into points</h3>
+                  <p>Use the button at the bottom of the chart. The first point costs 100 XP.</p>
+                </li>
+                <li>
+                  <picture>
+                    <source media="(prefers-reduced-motion: reduce)" srcset="assets/shots/route.webp">
+                    <img src="assets/shots/route-anim.webp" width="800" height="450" alt="" loading="lazy" decoding="async">
+                  </picture>
+                  <h3>Follow the lines</h3>
+                  <p>Spend points on a star next to one you own. Each star makes you stronger.</p>
+                </li>
+              </ol>
+              <p><a href="play/how-to-play.html">See every step up to the center of the tree</a></p>
+            </section>
+            <section class="block" id="sectors" data-title="Sectors" data-count="">
+              <header class="block__head"><h2>Sectors</h2></header>
+              <p class="lead">Each one is a style of play. You start in one and can walk into the others. Click to see its skills.</p>
+              <ul class="sectors">
+                <li>
+                  <a class="sector" href="sectors/duelist.html" style="--accent:#a9c4ff">
+                    <canvas data-mini="duelist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_duelist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Duelist</strong>
+                    <small>Light weapons, critical hits and dodging</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/guardian.html" style="--accent:#6f9bff">
+                    <canvas data-mini="guardian" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_guardian.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Guardian</strong>
+                    <small>Armor, health and shields</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/arcanist.html" style="--accent:#c58bff">
+                    <canvas data-mini="arcanist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_arcanist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Arcanist</strong>
+                    <small>Potions and magic protection</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/marksman.html" style="--accent:#5fd3b4">
+                    <canvas data-mini="marksman" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_marksman.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Marksman</strong>
+                    <small>Bows and crossbows, from patient long shots to firing on the run</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/artificer.html" style="--accent:#ffab66">
+                    <canvas data-mini="artificer" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_artificer.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Artificer</strong>
+                    <small>Mining, tools and exploration</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/berserker.html" style="--accent:#ff7468">
+                    <canvas data-mini="berserker" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_berserker.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Berserker</strong>
+                    <small>Heavy weapons and fighting on low health</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/farmer.html" style="--accent:#a4d95f">
+                    <canvas data-mini="colonist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_colonist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Farmer</strong>
+                    <small>Crops, herds, fishing and cooking</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="sectors/mage.html" style="--accent:#ff93d8">
+                    <canvas data-mini="mage" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(assets/frames/root.png),url(assets/frames/root.png)">
+                      <img class="px" src="assets/icons/hub_arcanist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Mage</strong>
+                    <small>Mana, spell power and elemental schools (needs a magic mod)</small>
+                  </a>
+                </li>
+              </ul>
+            </section>
+            <section class="block" id="more" data-title="More in this wiki" data-count="">
+              <header class="block__head"><h2>More in this wiki</h2></header>
+              <ul class="index-list">
+                <li>
+                  <a href="play/skills.html"><strong>All skills</strong><span>Search by name, stat or mod</span></a>
+                </li>
+                <li>
+                  <a href="play/sky.html">
+                    <strong>Sky</strong>
+                    <span>Eclipses, falling stars, birth signs and the server's constellation</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="play/sky.html#food">
+                    <strong>Food and seasonings</strong>
+                    <span>What the stars on your food do</span>
+                  </a>
+                </li>
+                <li>
+                  <a href="guides/modpacks.html#compatibility">
+                    <strong>Versions and mods</strong>
+                    <span>What works on 1.21.1 and on 1.20.1</span>
+                  </a>
+                </li>
+              </ul>
+            </section>
+          </main>
+          <aside class="rail">
+            <section class="facts">
+              <header>
+                <picture>
+                  <source media="(prefers-reduced-motion: reduce)" srcset="assets/ui/logo.png">
+                  <img src="assets/ui/logo-anim.webp" width="56" height="56" alt="">
+                </picture>
+                <h2>Celestial Skill Tree</h2>
+              </header>
+              <dl>
+                <div><dt>Mod version</dt><dd>2.2.1</dd></div>
+                <div><dt>Minecraft</dt><dd>1.21.1 and 1.20.1</dd></div>
+                <div><dt>Loader</dt><dd>NeoForge / Forge</dd></div>
+                <div><dt>Install on</dt><dd>Client and server</dd></div>
+                <div><dt>Open the chart</dt><dd>O</dd></div>
+                <div><dt>Help inside it</dt><dd>H</dd></div>
+                <div><dt>Mage needs one of</dt><dd>Iron&#x27;s Spells &#x27;n Spellbooks, Ars Nouveau, Malum</dd></div>
+              </dl>
+              <div class="facts__link">
+                <a class="button" href="https://www.curseforge.com/minecraft/mc-mods/celestial-skill-tree">Get the mod on CurseForge</a>
+              </div>
+            </section>
+            <nav class="toc" aria-label="On this page">
+              <h2>On this page</h2>
+              <ol data-toc></ol>
+            </nav>
+          </aside>
+        </div>
+        <footer class="foot">
+          <p>Skill names, numbers and icons come from the files of version 2.2.1. Most icons are redrawn from <a href="https://game-icons.net">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>): Lorc, Delapouite, Skoll, Carl Olsen, Sbed, Caro Asercion, DarkZaitzev, Zeromancer.</p>
+        </footer>
+      </div>
+    </div>
+    <script src="assets/tree.js?v=f3343490" defer></script>
+    <script src="assets/chart.js?v=2375fafd" defer></script>
+    <script src="assets/wiki.js?v=8276ef6d" defer></script>
+  </body>
+</html>

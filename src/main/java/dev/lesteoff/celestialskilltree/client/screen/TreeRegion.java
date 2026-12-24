@@ -29,6 +29,10 @@ public record TreeRegion(double minX, double minY, double maxX, double maxY) {
         return around(graph.nodes().values().stream().filter(node -> !isHidden(node)).toList());
     }
 
+    static Optional<TreeRegion> aroundRoots(SkillGraphSnapshot graph) {
+        return around(graph.nodes().values().stream().filter(node -> node.isRoot() && !isHidden(node)).toList());
+    }
+
     private static Optional<TreeRegion> around(List<SkillNodeDefinition> nodes) {
         if (nodes.isEmpty()) {
             return Optional.empty();

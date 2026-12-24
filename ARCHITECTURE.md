@@ -1,6 +1,6 @@
 # Architecture — Celestial Skill Tree
 
-NeoForge 21.1.252 for Minecraft 1.21.1, Java 21, ModDevGradle 2.0.148. Package root `dev.lesteoff.celestialskilltree`.
+NeoForge for Minecraft 1.21.1 (compiles with 21.1.265, accepts 21.1.252 or newer 21.1.x), Java 21, ModDevGradle 2.0.148. Package root `dev.lesteoff.celestialskilltree`.
 
 ```text
 generation/   pure Java: catalog model and CatalogParser, TreeShapeGenerator (the web layout), TreeDrawer
@@ -34,12 +34,10 @@ client/       ClientSkillState, ClientSetup (key mapping), screen/, render/
 ```
 
 `src/devHarness` (not in the release jar) holds `gametest/` and the client QA harness (`VisualQa`, `InWorldQa`,
-`MultiplayerQa`, `QaScript`) in the same packages; every dev run uses that source set. `gametest/GameTestSuites`
-registers every GameTest suite through `RegisterGameTestsEvent` and honors `-Pgametest=<suite|Class|Class.method,...>`
-(suites: `api`, `attributes`, `attunement`, `skills`, `world`, `summon`, `arise`, `integration`, `sky`, `bench`) so
-new features can be added as their own class + `Suite` entry and run in isolation without executing the whole suite.
+`MultiplayerQa`, `QaScript`) in the same packages; every dev run uses that source set. `gametest/GameTestSelection`
+registers the game test groups and honors `-Ptests=<names>`.
 
-`graph` and `progression` contain no Minecraft classes; they are unit-tested directly (`./gradlew test`, 49 tests in `test/`,
+`graph` and `progression` contain no Minecraft classes; they are unit-tested directly (`./gradlew test`, sources in `test/`,
 including trees generated from the shipped catalog for many seeds). The same classes run on the server (authoritative) and
 on the client (previews only), so the client shows exactly the rules the server enforces.
 
@@ -176,10 +174,11 @@ Offline players go through the same path on their next login, before effects are
   (`minecraft:player_attack` with the player as direct entity) or player projectiles (`#minecraft:is_projectile`,
   owner = player) are weapon damage; environmental damage never is. Projectiles get their firing origin recorded on
   spawn for range conditions (piercing hits measure from the same origin). Crossbow bonus uses the arrow's weapon item.
-- **Triggers** (`Triggers.fire`): crit, dodge, shield block (`LivingShieldBlockEvent`), kill, projectile kill, hurt,
+- **Triggers** (`Triggers.fire`): crit, dodge, first hit on each target, shield block (`LivingShieldBlockEvent`), perfect block (shield
+  raised at most 15 ticks before the hit), kill, projectile kill, hurt,
   crossing below 30% health, drinking a beneficial potion, fully charged arrow hit, mining a block with an eligible
   tool, eating, the Hidden Power key, a fatal blow and any namespaced id another mod fires. Actions: `heal`,
-  `self_effect`, `target_effect`, `stacking_self_effect`, `area_effect`, `ignite_target`, `gust`, `pull`, `burst`,
+  `self_effect`, `target_effect`, `stacking_self_effect`, `area_effect`, `ally_effect`, `ignite_target`, `gust`, `pull`, `burst`,
   `blink_behind_target`, `launch_target`, `smite_target`, `chaos_target`, `lunge`, `web_target`, `cheat_death`,
   `raise_ally`, plus actions integrations register (`restore_mana`, `blood_for_mana`, `sunstrike`). An action never
   fires a trigger directly; actions that can kill or spawn need a cooldown of at least 20 ticks, so a kill chain
@@ -351,17 +350,26 @@ reaches its package-private state, so the screen itself carries no test hooks.
 `-Pvisualqa` adds `-Dcelestialskilltree.visualqa=true` to `runClient`. The run is one `QaScript`: a list of steps that
 each wait for a condition or time out, with `expect` checks that are counted as PASS or FAIL. `InWorldQa` deletes and
 recreates a flat singleplayer world (the tree only exists once a world has generated it), `VisualQa` then renders the
-real screen with fixture builds (fresh, focused, hybrid, pending, conflict, insufficient points; nothing is purchased)
+real screen with fixture builds (fresh, hybrid, pending, conflict, insufficient points; nothing is purchased)
 at 1000×563, 1280×720, 1920×1080 and 2560×1080 with GUI scales 2 and 3, and `InWorldQa` goes back to the live state
-and drives the real network path (XP → points, pending + cancel, confirm, death and respawn, dimension change, request
-burst, world restart, catalog change + `/reload`, orb reset, single and chained refunds, bulk purchase, eclipse,
-donation). The report is `run/celestialskilltree_qa_ingame.txt`; its first line is `RESULT: PASSED` or `RESULT: FAILED`
+for the sky and editor scenes. Purchases, refunds, economy, crossings and persistence are covered by the game tests, so
+the visual run only holds what has to be seen or clicked.
+The report is `run/celestialskilltree_qa_ingame.txt`; its first line is `RESULT: PASSED` or `RESULT: FAILED`
 with the number of checks, and every screenshot taken is checked to exist. `MultiplayerQa` uses the same script for
 two clients on a dedicated server.
 
-`-Pqa=<categories>` (comma separated, for example `-Pqa=tabs,community`) adds `-Dcelestialskilltree.qa` and keeps only
-those groups of steps: `QaCategory` lists them (`tree`, `economy`, `progression`, `sign`, `eclipse`, `community`, `tabs`,
-`sky`, `showcase`, `astral`), and each group sets up what it needs, so any of them runs alone after the world is
-created. An unknown name is a FAIL check in the report. Without `-Pqa` every group runs.
+`-Pqa=<categories>` (comma separated, for example `-Pqa=tree,sky`) adds `-Dcelestialskilltree.qa` and keeps only
+those groups of steps: `QaCategory` lists them (`tree`, `sky`, `editor`, `legendary`, plus `eclipse`, `showcase` and
+`astral` for the media and gallery runs), and each group sets up what it needs, so any of them runs alone after the
+world is created. An unknown name is a FAIL check in the report. Without `-Pqa`, `tree`, `sky` and `editor` run;
+`legendary` (a before and after screenshot of each legendary) only runs when it is asked for by name.
 
-`-Pgallery` runs a shorter script for the mod page: the same fixture builds and in-world scenes at 1920×1080 with GUI scale 3, the HUD hidden outside the tree, saved as `run/screenshots/gallery_*.png`.
+`runGameTestServer` runs every game test, with one test per legendary. `-Ptests=<names>` (comma separated) runs only
+those: a name is a group (`skill`, `combat`, `specialization`, `api`, `integration`, `colonist`, `ultimine`, `editor`,
+`handtree`, `layout`, `bridges`, `world`, `bugs`, `performance`, `lang`, `bench`, `legendary`, `legendaries`) or one test
+method. `GameTestSelection` holds the groups; a new test class has to be added there. `integration` needs the pack mods
+(`runPackGameTestServer`), `ultimine` needs FTB Ultimine in `run/mods` and `bench` needs `-Pbench`.
+`runLegendaryMagicGameTestServer` runs `legendaries` again with the magic mods installed.
+
+`-Pgallery` runs a shorter script for the mod page: the same fixture builds and in-world scenes at 1920×1080 with GUI scale 3, the HUD hidden outside the tree, saved as `run/screenshots/gallery/gallery_*.png`. Every run saves into a subfolder of `run/screenshots`: `tree`,
+`legendary`, `sky` and `editor` for the visual QA, `gallery`, `media` and `legendary_tabs` for the other runs.

@@ -10,12 +10,16 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class EffectPhrasesTest {
@@ -103,8 +107,13 @@ class EffectPhrasesTest {
                 condition("target_type", Map.of("tag", "celestialskilltree:dragons")), condition("wet", Map.of()),
                 condition("astral_attuned", Map.of("constellation", "astralsorcery:discidia")),
                 condition("astral_discovered", Map.of("constellation", "astralsorcery:armara")),
-                condition("astral_attuned", Map.of()), condition("astral_tier", Map.of("tier", "luminance")));
-        assertEquals(Condition.TYPES.size() + 2, conditions.size());
+                condition("astral_attuned", Map.of()), condition("astral_tier", Map.of("tier", "luminance")),
+                condition("food_level_at_least", Map.of("amount", 16.0)), condition("target_health_below", Map.of("fraction", 0.3)),
+                condition("time_of_day", Map.of("time", "day")), condition("time_of_day", Map.of("time", "night")),
+                condition("standing_still", Map.of("seconds", 2.0)), condition("raining", Map.of()),
+                condition("beneficial_effects_at_least", Map.of("amount", 3.0)),
+                condition("held_durability_below", Map.of("fraction", 0.1)));
+        assertEquals(Condition.TYPES.size() + 3, conditions.size());
         for (Condition condition : conditions) {
             SkillEffect effect = new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, condition);
             assertFalse(english(effect).contains("effect."), () -> "en_us lacks " + condition.type());
@@ -119,5 +128,68 @@ class EffectPhrasesTest {
                 english(new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, conditions.get(21))));
         assertEquals("+1 Armadura após alcançar luminance no Astral Sorcery.",
                 portuguese(new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, conditions.get(22))));
+    }
+
+    private static SkillEffect armorWhile(String type, String parameter, String value) {
+        return new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, condition(type, Map.of(parameter, value)));
+    }
+
+    @Test
+    void biomesDimensionsAndCreaturesAreNamedInsteadOfShowingTheirIds() {
+        assertEquals("+1 Armor while in a cold biome.", english(armorWhile("in_biome_tag", "tag", "c:is_cold")));
+        assertEquals("+1 Armadura enquanto num bioma de deserto.", portuguese(armorWhile("in_biome_tag", "tag", "c:is_desert")));
+        assertEquals("+1 Armor while in a Swamp biome.", english(armorWhile("in_biome_tag", "tag", "othermod:is_swamp")));
+        assertEquals("+1 Armor while in The aether.", english(armorWhile("in_dimension", "dimension", "aether:the_aether")));
+        SkillEffect ally = new SkillEffect.Trigger("on_kill", new SkillEffect.Action("raise_ally", 0, "minecraft:zombie", 200, 0), 100);
+        assertTrue(english(ally).contains("raise a Zombie that"), () -> english(ally));
+        SkillEffect cold = new SkillEffect.DamageModifier(false, "#minecraft:is_freezing", -0.1, Optional.empty());
+        assertTrue(portuguese(cold).contains("dano de congelamento"), () -> portuguese(cold));
+    }
+
+    @Test
+    void aSkillWithoutAWaitOfItsOwnShowsTheWaitTheGameApplies() {
+        SkillEffect heal = new SkillEffect.Trigger("on_kill", new SkillEffect.Action("heal", 4, "", 0, 0), 0);
+        SkillEffect meal = new SkillEffect.Trigger("on_kill", new SkillEffect.Action("self_effect", 0, "minecraft:saturation", 20, 0), 0);
+        SkillEffect gust = new SkillEffect.Trigger("on_kill", new SkillEffect.Action("gust", 4, "", 0, 0), 0);
+        assertTrue(english(heal).contains("4s"), () -> english(heal));
+        assertTrue(english(meal).contains("10s"), () -> english(meal));
+        assertFalse(english(gust).matches(".*\\ds.*"), () -> english(gust));
+    }
+
+    @Test
+    void everyEffectHasATextInBothLanguages() {
+        List<SkillEffect> effects = new ArrayList<>();
+        SkillEffect.Special.KINDS.forEach(kind -> effects.add(new SkillEffect.Special(kind, 1, 1, 20)));
+        SkillEffect.Action.TYPES.forEach(type ->
+                effects.add(new SkillEffect.Trigger("on_kill", new SkillEffect.Action(type, 0.25, "minecraft:strength", 20, 0), 20)));
+        effects.add(new SkillEffect.ConditionalEffect("minecraft:strength", 0, condition("sneaking", Map.of())));
+        for (SkillEffect effect : effects) {
+            for (String text : List.of(english(effect), portuguese(effect))) {
+                assertFalse(text.contains("effect."), text);
+                assertFalse(text.contains("%%"), text);
+            }
+        }
+        assertEquals("+4% attack speed per missing heart.", english(new SkillEffect.Special("missing_health_attack_speed", 0.04, 1, 20)));
+        assertEquals("hostile mobs within 25 blocks target you.", english(new SkillEffect.Special("taunt", 25, 0, 0)));
+    }
+
+    @Test
+    void noTwoSkillsShareAName() {
+        for (String language : List.of("en_us", "pt_br")) {
+            Map<String, String> owners = new HashMap<>();
+            translations(language).entrySet().stream()
+                    .filter(entry -> entry.getKey().startsWith("theme.") || entry.getKey().startsWith("skill.") && entry.getKey().endsWith(".name"))
+                    .forEach(entry -> {
+                        String other = owners.put(entry.getValue().getAsString().toLowerCase(Locale.ROOT), entry.getKey());
+                        assertNull(other, () -> language + ": " + other + " and " + entry.getKey() + " are both " + entry.getValue());
+                    });
+        }
+    }
+
+    @Test
+    void aSeasoningNamesTheLevelOfItsEffect() {
+        SkillEffect strongSpicy = new SkillEffect.Seasoning("spicy", "minecraft:strength", 400, 1, Optional.empty());
+        assertEquals("food you cook gets the Spicy seasoning: Strength II for 20s.", english(strongSpicy));
+        assertEquals("sua comida ganha o tempero Apimentado: Força II por 20s.", portuguese(strongSpicy));
     }
 }

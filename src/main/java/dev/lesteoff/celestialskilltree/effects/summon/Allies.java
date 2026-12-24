@@ -166,7 +166,7 @@ public final class Allies {
         ownerOf(ally).ifPresent(owner -> {
             boolean martyr = owner.getAttributeValue(ModAttributes.MARTYR) > 0;
             if (martyr) {
-                BoonActions.burst(owner, ally, ally.getMaxHealth() * MARTYR_BLAST_SHARE);
+                BoonActions.burst(owner, ally, ally.getMaxHealth() * MARTYR_BLAST_SHARE, false);
             }
             int seconds = mark.boss() ? ServerConfig.BOSS_SOUL_COOLDOWN_SECONDS.get() : ServerConfig.SOUL_COOLDOWN_SECONDS.get();
             double recovery = 1 - owner.getAttributeValue(ModAttributes.SOUL_RECOVERY);

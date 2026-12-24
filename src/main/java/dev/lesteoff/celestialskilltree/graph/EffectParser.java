@@ -15,24 +15,47 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 
 public final class EffectParser {
-    private static final double MIN_DAMAGE_MODIFIER = -0.95;
-    private static final double MAX_DAMAGE_MODIFIER = 10;
-    private static final int MAX_COOLDOWN_TICKS = 72_000;
-    private static final int MIN_RISKY_COOLDOWN_TICKS = 20;
-    private static final Set<String> RISKY_ACTIONS = Set.of("cheat_death", "burst", "smite_target", "chaos_target", "raise_ally");
-    private static final double MAX_HEAL = 100;
-    private static final double MAX_MANA_RESTORE = 10_000;
-    private static final int MAX_DURATION_TICKS = 12_000;
-    private static final double MAX_GUST_RADIUS = 16;
-    private static final double MAX_SUNSTRIKE_RANGE = 64;
-    private static final double MAX_LAUNCH_SPEED = 3;
-    private static final int MAX_AMPLIFIER = 4;
+    public static final List<String> EFFECT_TYPES = List.of("attribute", "conditional_attribute", "conditional_effect", "damage_modifier",
+            "trigger", "seasoning");
+    public static final double MIN_DAMAGE_MODIFIER = -0.95;
+    public static final double MAX_DAMAGE_MODIFIER = 10;
+    public static final int MAX_COOLDOWN_TICKS = 72_000;
+    public static final int MIN_RISKY_COOLDOWN_TICKS = 20;
+    public static final Set<String> RISKY_ACTIONS = Set.of("cheat_death", "burst", "smite_target", "chaos_target", "raise_ally");
+    public static final double MAX_HEAL = 100;
+    public static final double MAX_HEAL_SHARE = 1;
+    public static final double MAX_MANA_RESTORE = 10_000;
+    public static final int MAX_DURATION_TICKS = 12_000;
+    public static final double MAX_GUST_RADIUS = 16;
+    public static final double MAX_SUNSTRIKE_RANGE = 64;
+    public static final double MAX_LAUNCH_SPEED = 3;
+    public static final int MAX_AMPLIFIER = 4;
+    public static final double MAX_GROW_RADIUS = 8;
+    public static final double MAX_GRANTED_EXPERIENCE = 50;
+    public static final double MAX_FOOD_LEVEL = 20;
+    public static final double MAX_ATTRIBUTE_THRESHOLD = 1_000_000;
+    public static final double MAX_Y = 2048;
+    public static final double MIN_HEALTH_FRACTION = 0.01;
+    public static final double MAX_SHOT_DISTANCE = 512;
+    public static final double MAX_STILL_SECONDS = 60;
+    public static final double MAX_BENEFICIAL_EFFECTS = 20;
+    public static final String SEASONING_ID = "[a-z_]+";
     private static final Set<String> AUTHORED_NAMESPACES = Set.of("minecraft", "neoforge", "celestialskilltree");
 
     private final KnownIds known;
+    private final boolean dropsEntryWithoutMod;
 
     public EffectParser(KnownIds known) {
+        this(known, true);
+    }
+
+    private EffectParser(KnownIds known, boolean dropsEntryWithoutMod) {
         this.known = known;
+        this.dropsEntryWithoutMod = dropsEntryWithoutMod;
+    }
+
+    public static EffectParser keepingEntries(KnownIds known) {
+        return new EffectParser(known, false);
     }
 
     public List<SkillEffect> parseAll(JsonFields owner) {
@@ -45,6 +68,10 @@ public final class EffectParser {
         }
         List<SkillEffect> effects = new ArrayList<>();
         for (int i = 0; i < array.get().size(); i++) {
+            if (!array.get().get(i).isJsonObject()) {
+                owner.error("effects[" + i + "]", "must be an object");
+                continue;
+            }
             JsonFields effect = owner.child(array.get().get(i).getAsJsonObject(), "effects[" + i + "].");
             parse(effect).ifPresent(effects::add);
         }
@@ -59,13 +86,37 @@ public final class EffectParser {
         return switch (type) {
             case "attribute" -> attribute(effect, false);
             case "conditional_attribute" -> attribute(effect, true);
+            case "conditional_effect" -> conditionalEffect(effect);
             case "damage_modifier" -> Optional.of(damageModifier(effect));
             case "trigger" -> trigger(effect);
-            default -> {
-                effect.error("type", "unknown effect type '" + type + "'");
-                yield Optional.empty();
-            }
+            case "seasoning" -> Optional.of(seasoning(effect));
+            default -> SkillEffect.Special.KINDS.contains(type)
+                    ? Optional.of(special(type, effect))
+                    : unknownType(effect, type);
         };
+    }
+
+    private Optional<SkillEffect> unknownType(JsonFields effect, String type) {
+        effect.error("type", "unknown effect type '" + type + "'");
+        return Optional.empty();
+    }
+
+    private Optional<SkillEffect> conditionalEffect(JsonFields effect) {
+        String mobEffect = effect.id("effect");
+        if (mobEffect != null) {
+            requireRegistered(effect, "effect", "mob effect", mobEffect, known.isMobEffect(mobEffect));
+        }
+        int amplifier = effect.integerWithin("amplifier", 0, 0, MAX_AMPLIFIER);
+        return condition(effect).map(condition -> new SkillEffect.ConditionalEffect(mobEffect, amplifier, condition));
+    }
+
+    private SkillEffect special(String kind, JsonFields effect) {
+        double amount = effect.has("amount") ? effect.number("amount") : 0.0;
+        double cap = effect.has("cap") ? effect.number("cap") : 0.0;
+        int duration = effect.has("duration_ticks") ? duration(effect) : 0;
+        effect.requireBounded("amount", amount);
+        effect.requireBounded("cap", cap);
+        return new SkillEffect.Special(kind, amount, cap, duration);
     }
 
     private Optional<SkillEffect> attribute(JsonFields effect, boolean conditional) {
@@ -118,6 +169,16 @@ public final class EffectParser {
         return action.map(parsed -> new SkillEffect.Trigger(trigger, parsed, cooldown, condition));
     }
 
+    private SkillEffect seasoning(JsonFields effect) {
+        String id = effect.text("id");
+        if (id != null && !id.matches(SEASONING_ID)) {
+            effect.error("id", "seasoning id must match " + SEASONING_ID);
+        }
+        SkillEffect.Action applied = mobEffectAction(effect, "seasoning");
+        Optional<String> itemTag = effect.optionalId("item_tag");
+        return new SkillEffect.Seasoning(id, applied.effect(), applied.durationTicks(), applied.amplifier(), itemTag);
+    }
+
     private Optional<SkillEffect.Action> action(JsonFields action) {
         String type = action.text("type");
         if (type == null || !SkillEffect.Action.TYPES.contains(type)) {
@@ -126,13 +187,16 @@ public final class EffectParser {
         }
         return Optional.of(switch (type) {
             case "heal" -> amountAction(action, type, MAX_HEAL);
+            case "heal_percent" -> amountAction(action, type, MAX_HEAL_SHARE);
             case "restore_mana", "blood_for_mana" -> amountAction(action, type, MAX_MANA_RESTORE);
             case "gust", "pull" -> amountAction(action, type, MAX_GUST_RADIUS);
             case "cheat_death", "burst", "smite_target", "chaos_target", "sacrifice_ally" -> amountAction(action, type, MAX_HEAL);
             case "launch_target", "lunge" -> amountAction(action, type, MAX_LAUNCH_SPEED);
             case "blink_behind_target", "web_target", "shadow_exchange" -> new SkillEffect.Action(type, 0, "", 0, 0);
-            case "area_effect" -> areaEffectAction(action, type);
+            case "area_effect", "ally_effect" -> areaEffectAction(action, type);
             case "sunstrike" -> amountAction(action, type, MAX_SUNSTRIKE_RANGE);
+            case "grow_area" -> amountAction(action, type, MAX_GROW_RADIUS);
+            case "grant_experience" -> amountAction(action, type, MAX_GRANTED_EXPERIENCE);
             case "ignite_target" -> new SkillEffect.Action(type, 0, "", duration(action), 0);
             case "raise_ally" -> new SkillEffect.Action(type, 0, action.id("entity"), duration(action), 0);
             default -> mobEffectAction(action, type);
@@ -167,27 +231,29 @@ public final class EffectParser {
     }
 
     private Optional<Condition> condition(JsonFields owner) {
-        JsonElement element = owner.json().get("condition");
+        JsonElement element = owner.has("condition") ? owner.json().get("condition") : null;
         if (element == null || !element.isJsonObject()) {
             owner.error("condition", "missing condition object");
             return Optional.empty();
         }
         JsonObject json = element.getAsJsonObject();
-        JsonFields condition = owner.child(json, "condition.");
+        JsonFields condition = owner.child(json, "condition.").expect(json.keySet().toArray(String[]::new));
         String type = condition.rawText("type", null);
         if (type == null || !Condition.TYPES.contains(type)) {
             condition.error("type", "unknown condition '" + type + "'");
             return Optional.empty();
         }
-        Map<String, Object> parameters = parameters(json);
+        Map<String, Object> parameters = parameters(condition);
         requireValidParameters(condition, type, parameters);
         return Optional.of(new Condition(type, Collections.unmodifiableMap(parameters)));
     }
 
-    private static Map<String, Object> parameters(JsonObject condition) {
+    private static Map<String, Object> parameters(JsonFields condition) {
         Map<String, Object> parameters = new TreeMap<>();
-        for (Map.Entry<String, JsonElement> entry : condition.entrySet()) {
-            if (!entry.getKey().equals("type")) {
+        for (Map.Entry<String, JsonElement> entry : condition.json().entrySet()) {
+            if (!entry.getValue().isJsonPrimitive()) {
+                condition.error(entry.getKey(), "must be a text or a number");
+            } else if (!entry.getKey().equals("type")) {
                 JsonPrimitive value = entry.getValue().getAsJsonPrimitive();
                 parameters.put(entry.getKey(), value.isNumber() ? (Object) value.getAsDouble() : value.getAsString());
             }
@@ -223,25 +289,36 @@ public final class EffectParser {
                 } else {
                     condition.error("attribute", "unknown attribute '" + parameters.get("attribute") + "'");
                 }
-                requireNumber(condition, parameters, "value", -1_000_000, 1_000_000);
+                requireNumber(condition, parameters, "value", -MAX_ATTRIBUTE_THRESHOLD, MAX_ATTRIBUTE_THRESHOLD);
             }
-            case "below_y" -> requireNumber(condition, parameters, "y", -2048, 2048);
-            case "health_below", "target_health_above" -> requireNumber(condition, parameters, "fraction", 0.01, 1.0);
-            case "shot_distance_over", "shot_distance_under" -> requireNumber(condition, parameters, "blocks", 0, 512);
+            case "below_y" -> requireNumber(condition, parameters, "y", -MAX_Y, MAX_Y);
+            case "food_level_at_least" -> requireNumber(condition, parameters, "amount", 0, MAX_FOOD_LEVEL);
+            case "time_of_day" -> {
+                if (!(parameters.get("time") instanceof String time) || !Condition.TIMES_OF_DAY.contains(time)) {
+                    condition.error("time", "must be one of " + new TreeSet<>(Condition.TIMES_OF_DAY));
+                }
+            }
+            case "standing_still" -> requireNumber(condition, parameters, "seconds", 0, MAX_STILL_SECONDS);
+            case "beneficial_effects_at_least" -> requireNumber(condition, parameters, "amount", 1, MAX_BENEFICIAL_EFFECTS);
+            case "health_below", "target_health_above", "target_health_below", "held_durability_below" -> requireNumber(condition, parameters, "fraction", MIN_HEALTH_FRACTION, 1.0);
+            case "shot_distance_over", "shot_distance_under" -> requireNumber(condition, parameters, "blocks", 0, MAX_SHOT_DISTANCE);
             default -> {
             }
         }
     }
 
-    private static void requireRegistered(JsonFields fields, String key, String kind, String id, boolean registered) {
+    private void requireRegistered(JsonFields fields, String key, String kind, String id, boolean registered) {
         if (registered) {
             return;
         }
         if (AUTHORED_NAMESPACES.contains(Ids.namespace(id))) {
             fields.error(key, "unknown " + kind + " '" + id + "'");
-        } else {
+        } else if (dropsEntryWithoutMod) {
             fields.missing(key, "the installed " + Ids.namespace(id) + " does not register the " + kind + " '" + id
                     + "', so this entry is left out");
+        } else {
+            fields.missing(key, "the " + kind + " '" + id + "' is not registered: the mod '" + Ids.namespace(id)
+                    + "' is missing or does not have it, so this effect does nothing");
         }
     }
 

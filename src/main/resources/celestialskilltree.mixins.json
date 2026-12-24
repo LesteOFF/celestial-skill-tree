@@ -6,7 +6,15 @@
   "mixins": [
     "BrainMixin",
     "CataclysmAnimationMixin",
+    "ContainerQuickMoveMixin",
+    "ItemStackCraftedMixin",
+    "ItemStackDurabilityMixin",
+    "LastHurtAccessor",
     "LevelMixin",
+    "LodestoneMagicDamageMixin",
+    "MerchantResultSlotMixin",
+    "ResultSlotMixin",
+    "ServerPlayerHealthMixin",
     "TargetingConditionsMixin"
   ],
   "client": [

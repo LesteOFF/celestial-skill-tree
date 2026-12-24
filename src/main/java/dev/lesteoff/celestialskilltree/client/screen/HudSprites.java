@@ -26,9 +26,11 @@ public final class HudSprites {
     public static final ResourceLocation TAB_HIDDEN = hud("glass_tab_hidden");
     public static final ResourceLocation TAB_COMMUNITY = hud("glass_tab_community");
     public static final ResourceLocation HOME = icon("home");
+    public static final ResourceLocation CLASSES = icon("classes");
     public static final ResourceLocation FIT = icon("fit");
     public static final ResourceLocation STATS = icon("stats");
     public static final ResourceLocation COMMUNITY = icon("community");
+    public static final ResourceLocation COMMUNITY_STAR = icon("community_star");
     public static final ResourceLocation SIGN = icon("sign");
     public static final ResourceLocation HIDDEN = icon("hidden");
     public static final ResourceLocation CHART = icon("chart");
@@ -46,7 +48,7 @@ public final class HudSprites {
     private HudSprites() {
     }
 
-    static void fillPanelBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void fillPanelBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
         if (width <= 4 || height <= 4) {
             return;
         }
@@ -63,7 +65,7 @@ public final class HudSprites {
         RenderSystem.disableBlend();
     }
 
-    static void fillCardBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
+    public static void fillCardBackdrop(GuiGraphics graphics, int x, int y, int width, int height) {
         if (width <= 4 || height <= 4) {
             return;
         }

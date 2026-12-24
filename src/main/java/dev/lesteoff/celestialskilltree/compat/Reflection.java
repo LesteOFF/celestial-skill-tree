@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.compat;
 
 import java.lang.reflect.Field;
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
 import java.util.Arrays;
@@ -29,6 +30,12 @@ public final class Reflection {
         }
     }
 
+    public static final class OtherModFailure extends IllegalStateException {
+        OtherModFailure(String message, Throwable cause) {
+            super(message, cause);
+        }
+    }
+
     private record MethodKey(Class<?> owner, String name, List<Class<?>> argumentTypes) {
     }
 
@@ -45,6 +52,14 @@ public final class Reflection {
 
     public static Object field(Object target, String name) {
         return readField(target.getClass(), target, name);
+    }
+
+    public static void setField(Object target, String name, Object value) {
+        try {
+            target.getClass().getField(name).set(target, value);
+        } catch (ReflectiveOperationException failure) {
+            throw new Failure("cannot write " + target.getClass().getName() + "." + name, failure);
+        }
     }
 
     public static Object staticField(String className, String name) {
@@ -66,6 +81,8 @@ public final class Reflection {
         try {
             return Arrays.stream(owner.getConstructors()).filter(candidate -> accepts(candidate.getParameterTypes(), arguments))
                     .findFirst().orElseThrow(() -> new NoSuchMethodException(className)).newInstance(arguments);
+        } catch (InvocationTargetException thrown) {
+            throw new OtherModFailure(className + " failed while being constructed", thrown.getCause());
         } catch (ReflectiveOperationException failure) {
             throw new Failure("cannot construct " + className, failure);
         }
@@ -111,6 +128,8 @@ public final class Reflection {
     private static Object invoke(Class<?> owner, Object target, String method, Object[] arguments) {
         try {
             return cachedMethod(owner, method, arguments).invoke(target, arguments);
+        } catch (InvocationTargetException thrown) {
+            throw new OtherModFailure(owner.getName() + "." + method + " failed", thrown.getCause());
         } catch (ReflectiveOperationException failure) {
             throw new Failure("cannot call " + owner.getName() + "." + method, failure);
         }

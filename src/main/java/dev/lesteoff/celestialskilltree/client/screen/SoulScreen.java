@@ -206,10 +206,10 @@ public final class SoulScreen extends Screen {
         HudSprites.glass(graphics, listLeft, top, LIST_WIDTH, panelHeight);
         HudSprites.glass(graphics, detailLeft, top, DETAIL_WIDTH, panelHeight);
         SummonHud.sprite(graphics, HudSprites.SEARCH, listLeft + PAD, top + PAD - 2, SEARCH_ICON, SEARCH_ICON);
-        graphics.fill(listLeft + PAD, top + PAD + SEARCH_HEIGHT - 6, listLeft + LIST_WIDTH - PAD, top + PAD + SEARCH_HEIGHT - 5, Palette.FAINT);
+        graphics.fill(listLeft + PAD, top + PAD + SEARCH_HEIGHT - 6, listLeft + LIST_WIDTH - PAD, top + PAD + SEARCH_HEIGHT - 5, Palette.faint());
         HudSprites.fillCardBackdrop(graphics, stageLeft(), top + PAD, stageWidth(), stageHeight);
         if (name != null && name.visible) {
-            graphics.renderOutline(name.getX() - 4, name.getY() - 6, name.getWidth() + 8, BUTTON_HEIGHT, Palette.FAINT);
+            graphics.renderOutline(name.getX() - 4, name.getY() - 6, name.getWidth() + 8, BUTTON_HEIGHT, Palette.faint());
         }
     }
 

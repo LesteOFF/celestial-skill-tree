@@ -4,7 +4,9 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.effects.BossRewards;
 import dev.lesteoff.celestialskilltree.effects.EffectEngine;
+import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.CommunityTier;
 import dev.lesteoff.celestialskilltree.graph.GraphCodec;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
@@ -16,6 +18,7 @@ import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
 import dev.lesteoff.celestialskilltree.progression.Reconciler;
 import dev.lesteoff.celestialskilltree.progression.SignService;
+import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
 import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.network.chat.Component;
@@ -24,12 +27,15 @@ import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 public final class SkillService {
+    private static final Map<UUID, Integer> SENT_GRAPHS = new HashMap<>();
     private static byte[] encodedGraph;
     private static String encodedFingerprint = "";
 
@@ -52,7 +58,15 @@ public final class SkillService {
         List<Payloads.SignInfo> signs = SkillTreeManager.sortedSignIds().stream().limit(Payloads.WorldRules.MAX_SIGNS)
                 .flatMap(signId -> SkillTreeManager.sign(signId).stream())
                 .map(sign -> signInfo(player, sign)).toList();
-        return new Payloads.WorldRules(SkyEvents.current(), tiers, community(player), signs);
+        List<StarDraw.StarBonus> bonuses = WorldSkillData.of(player.server).treeDraw().draw().star()
+                .map(StarDraw::bonuses).orElse(List.of());
+        Payloads.StarInfo star = new Payloads.StarInfo(bonuses, ServerConfig.STAR_SECTOR_SHARE.get(),
+                StarOfWorld.name(player.server).getString());
+        return new Payloads.WorldRules(SkyEvents.current(), tiers, community(player), signs, star, extraSignId(player));
+    }
+
+    private static String extraSignId(ServerPlayer player) {
+        return ExtraSign.isActive(player) ? ExtraSign.of(ModAttachments.state(player)).map(SkillSign::id).orElse("") : "";
     }
 
     private static Payloads.TierInfo tierInfo(CommunityTier star) {
@@ -60,14 +74,15 @@ public final class SkillService {
                 new Payloads.Position((float) star.position().x(), (float) star.position().y()));
     }
 
-    static Payloads.Community community(ServerPlayer player) {
+    public static Payloads.Community community(ServerPlayer player) {
         List<CommunityTier> stars = CommunityTree.stars();
         Map<String, Long> progress = CommunityTree.progress(player.server);
         Map<UUID, CommunityProgress.Patron> patrons = CommunityTree.patrons(player.server);
         List<Payloads.StarProgress> starProgress = stars.stream()
                 .map(star -> starProgress(stars, progress, patrons.values(), star)).toList();
-        List<UUID> ranking = CommunityProgress.ranking(patrons);
-        List<Payloads.Patron> top = ranking.stream().limit(Payloads.Community.MAX_RANKING).map(patrons::get)
+        List<UUID> ranking = CommunityTree.ranking(player.server);
+        int sentRanking = TreeViewers.watchesCommunity(player) ? Payloads.Community.MAX_RANKING : Payloads.Community.SHORT_RANKING;
+        List<Payloads.Patron> top = ranking.stream().limit(sentRanking).map(patrons::get)
                 .map(patron -> new Payloads.Patron(patron.name(), patron.total())).toList();
         return new Payloads.Community(starProgress, top, ranking.indexOf(player.getUUID()) + 1, total(patrons, player.getUUID()),
                 total(patrons, CommunityProgress.ANONYMOUS), ranking.size());
@@ -97,8 +112,8 @@ public final class SkillService {
                 || EffectEngine.holds(player, conditional.condition(), null));
     }
 
-    static void send(ServerPlayer player, CustomPacketPayload payload) {
-        if (player.connection != null && player.connection.hasChannel(payload)) {
+    public static void send(ServerPlayer player, CustomPacketPayload payload) {
+        if (BossRewards.isRealPlayer(player) && player.connection != null && player.connection.hasChannel(payload)) {
             PacketDistributor.sendToPlayer(player, payload);
         }
     }
@@ -120,11 +135,19 @@ public final class SkillService {
             encodedFingerprint = graph.get().fingerprint();
         }
         send(player, new Payloads.GraphSync(SkillTreeManager.revision(), encodedGraph));
+        SENT_GRAPHS.put(player.getUUID(), SkillTreeManager.revision());
+    }
+
+    static void forget(ServerPlayer player) {
+        SENT_GRAPHS.remove(player.getUUID());
     }
 
     public static void resync(ServerPlayer player) {
         reconcileAndRefresh(player);
-        sendGraph(player);
+        boolean alreadyHasTheTree = Objects.equals(SENT_GRAPHS.get(player.getUUID()), SkillTreeManager.revision());
+        if (!alreadyHasTheTree) {
+            sendGraph(player);
+        }
         sendState(player);
     }
 
@@ -137,11 +160,19 @@ public final class SkillService {
                     CelestialSkillTree.LOGGER.info("Reconciled {}: migrated {}, removed {}, refunded {} point(s)",
                             player.getScoreboardName(), report.migrated().size(), report.removed().size(), report.refunded());
                 }
+                treeChangedMessage(report).ifPresent(player::sendSystemMessage);
             }
         });
         assignSign(player);
         Discoveries.syncFromAdvancements(player);
         EffectEngine.refresh(player);
+    }
+
+    public static Optional<Component> treeChangedMessage(Reconciler.Report report) {
+        return report.refunded() > 0
+                ? Optional.of(Component.translatable("message.celestialskilltree.tree_changed", report.refunded(),
+                        report.removed().size() + report.lowered().size()))
+                : Optional.empty();
     }
 
     private static void assignSign(ServerPlayer player) {

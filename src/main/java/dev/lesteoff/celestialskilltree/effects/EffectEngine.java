@@ -4,11 +4,15 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.classes.ClassEffects;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.data.WorldSkillData;
+import dev.lesteoff.celestialskilltree.generation.TreeAssembler;
 import dev.lesteoff.celestialskilltree.graph.Condition;
 import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
+import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.server.CommunityTree;
@@ -19,6 +23,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -27,6 +32,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.neoforged.neoforge.common.util.FakePlayer;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,6 +44,7 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.BiPredicate;
 import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 public final class EffectEngine {
     private static final String TREE_KIND = "tree";
@@ -55,6 +62,8 @@ public final class EffectEngine {
             "celestialskilltree:damage_reduction", ServerConfig.CAP_DAMAGE_REDUCTION,
             "celestialskilltree:magic_resistance", ServerConfig.CAP_MAGIC_RESISTANCE);
 
+    private static final int CONDITIONAL_EFFECT_TICKS = 260;
+    private static final int CONDITIONAL_EFFECT_RENEWAL_TICKS = 210;
     private static final Map<String, AttributeTarget> ATTRIBUTE_TARGETS = new ConcurrentHashMap<>();
     private static final Map<String, BiPredicate<Player, Condition>> EXTRA_CONDITIONS = new ConcurrentHashMap<>();
 
@@ -88,7 +97,7 @@ public final class EffectEngine {
     }
 
     public static CompiledBuild build(Player player) {
-        return BUILDS.getOrDefault(player.getUUID(), CompiledBuild.EMPTY);
+        return player instanceof FakePlayer ? CompiledBuild.EMPTY : BUILDS.getOrDefault(player.getUUID(), CompiledBuild.EMPTY);
     }
 
     public static void forget(Player player) {
@@ -96,6 +105,8 @@ public final class EffectEngine {
         ACTIVE_CONDITIONALS.remove(player.getUUID());
         OWNED.remove(player.getUUID());
         BorrowedNodes.forget(player.getUUID());
+        Stillness.forget(player.getUUID());
+        LegendaryEffects.forget(player.getUUID());
         ATTRIBUTE_TARGETS.values().forEach(target -> target.forget(player.getUUID()));
     }
 
@@ -115,11 +126,16 @@ public final class EffectEngine {
     public static void refresh(ServerPlayer player) {
         CompiledBuild build = SkillTreeManager.graph()
                 .map(graph -> compile(graph, player)).orElse(CompiledBuild.EMPTY);
+        apply(player, build);
+    }
+
+    public static void apply(ServerPlayer player, CompiledBuild build) {
         BUILDS.put(player.getUUID(), build);
         removeOwnedModifiers(player);
         ACTIVE_CONDITIONALS.remove(player.getUUID());
         build.attributeSums().forEach((sumKey, sum) -> applyPermanent(player, sumKey, sum));
         updateConditionals(player);
+        LegendaryEffects.syncPlayer(player);
         clampHealth(player);
     }
 
@@ -129,6 +145,11 @@ public final class EffectEngine {
         extras.putAll(BorrowedNodes.effects(graph, player));
         extras.putAll(ExtraSign.effects(player, state));
         extras.putAll(ClassEffects.of(ModAttachments.classes(player)));
+        if (state.isAllocated(TreeAssembler.STAR_OF_WORLD_ID) && !state.isDisabled(TreeAssembler.STAR_OF_WORLD_ID)) {
+            WorldSkillData.of(player.server).treeDraw().draw().star().ifPresent(star ->
+                    extras.put(TreeAssembler.STAR_OF_WORLD_ID,
+                            StarOfWorld.effects(graph, state, star, ServerConfig.STAR_SECTOR_SHARE.get())));
+        }
         return CompiledBuild.compile(graph, state, extras, StolenNodes.of(player), AttunementEvents.tuning(player));
     }
 
@@ -165,43 +186,71 @@ public final class EffectEngine {
         return cap == null || !operation.equals("add_value") ? amount : Math.min(amount, scaledCap(cap));
     }
 
-    private static double scaledCap(Supplier<Double> cap) {
+    static double scaledCap(Supplier<Double> cap) {
         return cap.get() * ServerConfig.CAP_MULTIPLIER.get();
     }
 
     public static void updateConditionals(ServerPlayer player) {
         CompiledBuild build = build(player);
-        if (build.conditional().isEmpty()) {
-            return;
+        if (!build.conditional().isEmpty()) {
+            Set<String> active = ACTIVE_CONDITIONALS.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
+            Set<String> holding = build.conditional().stream().filter(keyed -> holds(player, keyed.effect().condition(), null))
+                    .map(CompiledBuild.Keyed::key).collect(Collectors.toSet());
+            if (!holding.equals(active)) {
+                applyConditionals(player, build, holding);
+                active.clear();
+                active.addAll(holding);
+            }
+            clampHealth(player);
         }
-        Set<String> active = ACTIVE_CONDITIONALS.computeIfAbsent(player.getUUID(), id -> new HashSet<>());
-        for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
-            boolean holds = holds(player, keyed.effect().condition(), null);
-            if (holds != active.contains(keyed.key())) {
-                holder(keyed.effect().attribute()).ifPresent(attribute -> toggleConditional(player, attribute, keyed, holds, active));
+        for (CompiledBuild.Keyed<SkillEffect.ConditionalEffect> keyed : build.conditionalEffects()) {
+            SkillEffect.ConditionalEffect effect = keyed.effect();
+            if (holds(player, effect.condition(), null)) {
+                BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(effect.effect()))
+                        .filter(mobEffect -> !stillLasts(player.getEffect(mobEffect), effect.amplifier()))
+                        .ifPresent(mobEffect -> player.addEffect(
+                                new MobEffectInstance(mobEffect, CONDITIONAL_EFFECT_TICKS, effect.amplifier(), true, false, true)));
             }
         }
-        clampHealth(player);
     }
 
-    private static void toggleConditional(ServerPlayer player, Holder<Attribute> attribute,
-                                          CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed, boolean enable, Set<String> active) {
+    private static boolean stillLasts(MobEffectInstance active, int amplifier) {
+        return active != null && active.getAmplifier() >= amplifier && !active.endsWithin(CONDITIONAL_EFFECT_RENEWAL_TICKS);
+    }
+
+    private static void applyConditionals(ServerPlayer player, CompiledBuild build, Set<String> holding) {
+        Map<CompiledBuild.AttributeKey, Double> totals = new HashMap<>();
+        for (CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed : build.conditional()) {
+            SkillEffect.ConditionalAttribute effect = keyed.effect();
+            double amount = 0;
+            if (holding.contains(keyed.key())) {
+                CompiledBuild.AttributeKey key = CompiledBuild.sumKey(effect.attribute(), effect.operation());
+                double granted = totals.computeIfAbsent(key, unused -> capped(effect.attribute(), effect.operation(),
+                        scaled(build.attributeSums().getOrDefault(key, 0.0))));
+                double total = capped(effect.attribute(), effect.operation(), granted + scaled(effect.amount()));
+                totals.put(key, total);
+                amount = total - granted;
+            }
+            double allowed = amount;
+            holder(effect.attribute()).ifPresent(attribute -> setConditional(player, attribute, keyed, allowed));
+        }
+    }
+
+    private static void setConditional(ServerPlayer player, Holder<Attribute> attribute,
+                                       CompiledBuild.Keyed<SkillEffect.ConditionalAttribute> keyed, double amount) {
         AttributeInstance instance = player.getAttribute(attribute);
         if (instance == null) {
             return;
         }
         ResourceLocation id = modifierId(CONDITIONAL_KIND, keyed.key());
-        if (enable) {
-            SkillEffect.ConditionalAttribute effect = keyed.effect();
-            instance.addOrUpdateTransientModifier(new AttributeModifier(id, scaled(effect.amount()),
-                    operationFor(effect.attribute(), effect.operation())));
-            owned(player).add(new OwnedModifier(attribute, id));
-            active.add(keyed.key());
-        } else {
+        if (amount == 0) {
             instance.removeModifier(id);
             owned(player).remove(new OwnedModifier(attribute, id));
-            active.remove(keyed.key());
+            return;
         }
+        instance.addOrUpdateTransientModifier(new AttributeModifier(id, amount,
+                operationFor(keyed.effect().attribute(), keyed.effect().operation())));
+        owned(player).add(new OwnedModifier(attribute, id));
     }
 
     private static void clampHealth(ServerPlayer player) {
@@ -261,9 +310,17 @@ public final class EffectEngine {
             case "sneaking" -> player.isShiftKeyDown();
             case "blocking" -> player.isBlocking();
             case "below_y" -> player.getY() < condition.number("y");
+            case "food_level_at_least" -> player.getFoodData().getFoodLevel() >= condition.number("amount");
             case "health_below" -> player.getHealth() < player.getMaxHealth() * condition.number("fraction");
             case "target_health_above" -> context != null && context.target() != null
                     && context.target().getHealth() > context.target().getMaxHealth() * condition.number("fraction");
+            case "target_health_below" -> context != null && context.target() != null
+                    && context.target().getHealth() < context.target().getMaxHealth() * condition.number("fraction");
+            case "time_of_day" -> WorldClock.isNight(player.level().getDayTime()) == condition.string("time").equals("night");
+            case "raining" -> player.level().isRaining();
+            case "standing_still" -> Stillness.seconds(player) >= condition.number("seconds");
+            case "beneficial_effects_at_least" -> beneficialEffects(player) >= condition.number("amount");
+            case "held_durability_below" -> remainingDurability(player.getMainHandItem()) < condition.number("fraction");
             case "target_type" -> context != null && context.target() != null
                     && context.target().getType().is(ModTags.entityTypeTag(condition.string("tag")));
             case "shot_distance_over" -> context != null && context.hasShot() && context.shotDistance() > condition.number("blocks");
@@ -277,5 +334,13 @@ public final class EffectEngine {
                     .filter(attribute -> attributeValue(player, attribute) >= condition.number("value")).isPresent();
             default -> EXTRA_CONDITIONS.getOrDefault(condition.type(), (anyPlayer, anyCondition) -> false).test(player, condition);
         };
+    }
+
+    private static long beneficialEffects(Player player) {
+        return player.getActiveEffects().stream().filter(active -> active.getEffect().value().isBeneficial()).count();
+    }
+
+    private static double remainingDurability(ItemStack stack) {
+        return stack.isDamageableItem() ? 1.0 - (double) stack.getDamageValue() / stack.getMaxDamage() : 1.0;
     }
 }

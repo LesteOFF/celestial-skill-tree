@@ -2,6 +2,8 @@ package dev.lesteoff.celestialskilltree.graph;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -9,6 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
+import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 
 public final class GraphValidator {
     private static final double OVERLAP_MARGIN = 2;
@@ -16,11 +22,18 @@ public final class GraphValidator {
     public static double radius(NodeType nodeType) {
         return switch (nodeType) {
             case MINOR -> 6.5;
+            case MAJOR -> 7.5;
             case NOTABLE -> 8.5;
             case KEYSTONE -> 12.0;
+            case LEGENDARY -> 14.0;
             case ROOT -> 15.0;
+            case STAR -> 15.0;
             case PORTAL -> 30.0;
         };
+    }
+
+    public static double radius(SkillNodeDefinition node) {
+        return radius(node.type()) * node.size();
     }
 
     public ValidationReport validate(SkillGraphSnapshot graph) {
@@ -36,13 +49,31 @@ public final class GraphValidator {
         if (report.hasErrors()) {
             return report;
         }
-        checkReachability(graph, report);
-        checkExclusiveBlockade(graph, report);
-        checkBlackHoleBlockade(graph, report);
-        checkTraits(graph, report);
-        checkSatisfiable(graph, report);
+        Set<String> loose = checkReachability(graph, report);
+        checkExclusiveBlockade(graph, loose, report);
+        checkBlackHoleBlockade(graph, loose, report);
+        checkTraits(graph, loose, report);
+        checkSatisfiable(graph, loose, report);
+        warnAboutExclusiveRequirements(graph, report);
         overlapDiagnostics(graph, report);
         return report;
+    }
+
+    private static void warnAboutExclusiveRequirements(SkillGraphSnapshot graph, ValidationReport report) {
+        for (SkillNodeDefinition node : graph.nodes().values()) {
+            if (node.mirrorOf().isPresent()) {
+                continue;
+            }
+            Set<String> heldTogether = new TreeSet<>(graph.canonical(node.requirements().allOf()));
+            heldTogether.add(node.id());
+            for (ExclusiveGroup group : graph.exclusiveGroups().values()) {
+                List<String> rivals = heldTogether.stream().filter(group.members()::contains).toList();
+                if (rivals.size() > group.maxActive()) {
+                    report.warn("skill_nodes/" + node.id(), "requirements",
+                            "nobody can buy this skill: it needs skills that exclude each other: " + rivals);
+                }
+            }
+        }
     }
 
     private static void checkSectors(SkillGraphSnapshot graph, ValidationReport report) {
@@ -69,9 +100,6 @@ public final class GraphValidator {
         for (SkillNodeDefinition node : graph.nodes().values()) {
             if (!ids.contains(node.sector())) {
                 report.error("skill_nodes/" + node.id(), "sector", "unknown sector '" + node.sector() + "'");
-            }
-            if (node.isRoot() && graph.sectors().stream().noneMatch(sector -> sector.root().equals(node.id()))) {
-                report.error("skill_nodes/" + node.id(), "type", "root node is not the root of any sector");
             }
         }
     }
@@ -146,66 +174,65 @@ public final class GraphValidator {
 
     private static void checkRequirementReferences(SkillGraphSnapshot graph, ValidationReport report) {
         for (SkillNodeDefinition node : graph.nodes().values()) {
-            for (List<String> terms : List.of(node.requirements().allOf(), node.requirements().anyOf())) {
-                for (String term : terms) {
-                    if (!term.startsWith("#") && !graph.contains(term)) {
-                        report.error("skill_nodes/" + node.id(), "requirements", "unknown node '" + term + "'");
-                    }
-                    if (term.equals(node.id())) {
-                        report.error("skill_nodes/" + node.id(), "requirements", "node requires itself");
-                    }
-                }
+            checkTerms(graph, node.id(), "requirements.all_of", node.requirements().allOf(), report);
+            checkTerms(graph, node.id(), "requirements.any_of", node.requirements().anyOf(), report);
+        }
+    }
+
+    private static void checkTerms(SkillGraphSnapshot graph, String nodeId, String field, List<String> terms, ValidationReport report) {
+        for (String term : terms) {
+            if (!term.startsWith("#") && !graph.contains(term)) {
+                report.error("skill_nodes/" + nodeId, field, "unknown node '" + term + "'");
+            }
+            if (term.equals(nodeId)) {
+                report.error("skill_nodes/" + nodeId, field, "node requires itself");
             }
         }
     }
 
-    private static void checkReachability(SkillGraphSnapshot graph, ValidationReport report) {
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, Set.of());
-            for (String id : graph.ids()) {
-                if (!seen.contains(id) && !standsAlone(graph, id)) {
-                    report.error("skill_nodes/" + id, "", "not reachable from root '" + root + "'");
-                    return;
-                }
-            }
-        }
+    private static Set<String> checkReachability(SkillGraphSnapshot graph, ValidationReport report) {
+        Set<String> loose = cutOff(graph, Set.of(), reachAll(graph, graph.roots(), Set.of()));
+        reportEach(loose, "not reachable from any root", report);
+        return loose;
     }
 
-    private static void checkExclusiveBlockade(SkillGraphSnapshot graph, ValidationReport report) {
+    private static Set<String> cutOff(SkillGraphSnapshot graph, Set<String> blockers, Set<String> seen) {
+        return graph.ids().stream().filter(id -> !blockers.contains(id) && !seen.contains(id) && !standsAlone(graph, id))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static void reportBlocked(SkillGraphSnapshot graph, Set<String> blockers, Set<String> seen, Set<String> loose,
+                                      String message, ValidationReport report) {
+        Set<String> blocked = cutOff(graph, blockers, seen);
+        blocked.removeAll(loose);
+        reportEach(blocked, message, report);
+    }
+
+    private static void reportEach(Set<String> ids, String message, ValidationReport report) {
+        ids.forEach(id -> report.error("skill_nodes/" + id, "", message));
+    }
+
+    private static void checkExclusiveBlockade(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> exclusive = new HashSet<>();
         graph.exclusiveGroups().values().forEach(group -> exclusive.addAll(group.members()));
         if (exclusive.isEmpty()) {
             return;
         }
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, exclusive);
-            for (String id : graph.ids()) {
-                if (!exclusive.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                    report.error("skill_nodes/" + id, "", "only reachable through an exclusive choice (from '" + root + "')");
-                    return;
-                }
-            }
-        }
+        Set<String> seen = reachAll(graph, graph.roots(), exclusive);
+        reportBlocked(graph, exclusive, seen, loose, "only reachable through an exclusive choice", report);
     }
 
-    private static void checkBlackHoleBlockade(SkillGraphSnapshot graph, ValidationReport report) {
+    private static void checkBlackHoleBlockade(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> blackHoles = new HashSet<>();
         graph.nodes().values().stream().filter(node -> node.traits().amplifiesNeighbours()).forEach(node -> blackHoles.add(node.id()));
         if (blackHoles.isEmpty()) {
             return;
         }
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, blackHoles);
-            for (String id : graph.ids()) {
-                if (!blackHoles.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                    report.error("skill_nodes/" + id, "", "only reachable through a black hole, which would seal it (from '" + root + "')");
-                    return;
-                }
-            }
-        }
+        Set<String> seen = reachAll(graph, graph.roots(), (from, next) -> !graph.amplifies(from, next));
+        reportBlocked(graph, blackHoles, seen, loose, "only reachable through a black hole, which would seal it", report);
     }
 
-    private static void checkTraits(SkillGraphSnapshot graph, ValidationReport report) {
+    private static void checkTraits(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> hidden = new HashSet<>();
         for (SkillNodeDefinition node : graph.nodes().values()) {
             boolean special = node.traits().hiddenUntil().isPresent() || node.traits().amplifiesNeighbours();
@@ -219,22 +246,28 @@ public final class GraphValidator {
         if (hidden.isEmpty()) {
             return;
         }
-        for (String root : graph.roots()) {
-            Set<String> seen = reach(graph, root, hidden);
-            for (String id : graph.ids()) {
-                if (!hidden.contains(id) && !seen.contains(id)) {
-                    report.error("skill_nodes/" + id, "", "only reachable through a hidden skill (from '" + root + "')");
-                    return;
-                }
-            }
-        }
+        Set<String> seen = reachAll(graph, graph.roots(), hidden);
+        reportBlocked(graph, hidden, seen, loose, "only reachable through a hidden skill", report);
     }
 
     private static boolean standsAlone(SkillGraphSnapshot graph, String id) {
-        return graph.nodes().get(id).traits().standsAlone();
+        return standsAlone(graph.nodes().get(id));
+    }
+
+    private static boolean standsAlone(SkillNodeDefinition node) {
+        return node.traits().standsAlone() || node.type() == NodeType.STAR;
     }
 
     static Set<String> reach(SkillGraphSnapshot graph, String start, Set<String> blocked) {
+        return reachAll(graph, List.of(start), blocked);
+    }
+
+    private static Set<String> reachAll(SkillGraphSnapshot graph, Collection<String> starts, Set<String> blocked) {
+        Set<String> startSet = Set.copyOf(starts);
+        return reachAll(graph, starts, (from, next) -> !blocked.contains(from) || startSet.contains(from));
+    }
+
+    private static Set<String> reachAll(SkillGraphSnapshot graph, Collection<String> starts, BiPredicate<String, String> canStep) {
         Map<String, List<String>> forward = new HashMap<>();
         for (SkillConnection connection : graph.connections()) {
             forward.computeIfAbsent(connection.a(), from -> new ArrayList<>()).add(connection.b());
@@ -242,17 +275,23 @@ public final class GraphValidator {
                 forward.computeIfAbsent(connection.b(), from -> new ArrayList<>()).add(connection.a());
             }
         }
+        for (SkillNodeDefinition node : graph.nodes().values()) {
+            node.mirrorOf().ifPresent(original -> {
+                forward.computeIfAbsent(node.id(), from -> new ArrayList<>()).add(original);
+                forward.computeIfAbsent(original, from -> new ArrayList<>()).add(node.id());
+            });
+        }
         Set<String> seen = new HashSet<>();
         Deque<String> frontier = new ArrayDeque<>();
-        seen.add(start);
-        frontier.add(start);
+        for (String start : starts) {
+            if (seen.add(start)) {
+                frontier.add(start);
+            }
+        }
         while (!frontier.isEmpty()) {
             String current = frontier.poll();
-            if (blocked.contains(current) && !current.equals(start)) {
-                continue;
-            }
             for (String next : forward.getOrDefault(current, List.of())) {
-                if (seen.add(next)) {
+                if (canStep.test(current, next) && seen.add(next)) {
                     frontier.add(next);
                 }
             }
@@ -260,7 +299,7 @@ public final class GraphValidator {
         return seen;
     }
 
-    private static void checkSatisfiable(SkillGraphSnapshot graph, ValidationReport report) {
+    private static void checkSatisfiable(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> obtainable = new HashSet<>(graph.roots());
         Map<String, Integer> sectorCost = new HashMap<>();
         for (String root : graph.roots()) {
@@ -273,7 +312,7 @@ public final class GraphValidator {
                 if (obtainable.contains(node.id())) {
                     continue;
                 }
-                boolean adjacent = node.traits().standsAlone() || graph.accessFrom(node.id()).stream().anyMatch(obtainable::contains);
+                boolean adjacent = standsAlone(node) || graph.accessFrom(node.id()).stream().anyMatch(obtainable::contains);
                 int sectorPoints = sectorCost.getOrDefault(node.sector(), 0);
                 if (adjacent && RequirementCheck.satisfied(graph, node, obtainable, sectorPoints)) {
                     obtainable.add(node.id());
@@ -283,23 +322,30 @@ public final class GraphValidator {
             }
         }
         for (String id : graph.ids()) {
-            if (!obtainable.contains(id)) {
+            if (!obtainable.contains(id) && !loose.contains(id)) {
                 report.error("skill_nodes/" + id, "requirements", "requirements can never be satisfied (cyclic or impossible)");
             }
         }
     }
 
     private static void overlapDiagnostics(SkillGraphSnapshot graph, ValidationReport report) {
-        List<SkillNodeDefinition> nodes = List.copyOf(graph.nodes().values());
-        for (int i = 0; i < nodes.size(); i++) {
-            for (int j = i + 1; j < nodes.size(); j++) {
-                SkillNodeDefinition node = nodes.get(i);
-                SkillNodeDefinition other = nodes.get(j);
-                double clearance = radius(node.type()) + radius(other.type()) + OVERLAP_MARGIN;
+        List<SkillNodeDefinition> leftToRight = graph.nodes().values().stream()
+                .sorted(Comparator.comparingDouble(node -> node.position().x())).toList();
+        double widest = leftToRight.stream().mapToDouble(GraphValidator::radius).max().orElse(0);
+        Map<String, Set<String>> overlaps = new TreeMap<>();
+        for (int i = 0; i < leftToRight.size(); i++) {
+            SkillNodeDefinition node = leftToRight.get(i);
+            double reach = node.position().x() + radius(node) + widest + OVERLAP_MARGIN;
+            for (int j = i + 1; j < leftToRight.size() && leftToRight.get(j).position().x() < reach; j++) {
+                SkillNodeDefinition other = leftToRight.get(j);
+                double clearance = radius(node) + radius(other) + OVERLAP_MARGIN;
                 if (node.position().distanceTo(other.position()) < clearance) {
-                    report.warn("skill_nodes/" + node.id(), "position", "visually overlaps '" + other.id() + "'");
+                    boolean inOrder = node.id().compareTo(other.id()) < 0;
+                    overlaps.computeIfAbsent(inOrder ? node.id() : other.id(), id -> new TreeSet<>()).add(inOrder ? other.id() : node.id());
                 }
             }
         }
+        overlaps.forEach((id, others) -> others.forEach(other ->
+                report.warn("skill_nodes/" + id, "position", "visually overlaps '" + other + "'")));
     }
 }

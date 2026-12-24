@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Duelist · Celestial Skill Tree Wiki</title>
+    <meta name="description" content="Light weapons, critical hits and dodging. Most of its keystones reward staying close and moving fast.">
+    <meta name="theme-color" content="#0f131c">
+    <link rel="alternate" hreflang="pt-BR" href="../pt/sectors/duelist.html">
+    <link rel="icon" href="../assets/ui/logo.png">
+    <link rel="stylesheet" href="../assets/wiki.css?v=0f48263e">
+  </head>
+  <body style="--accent:#a9c4ff">
+    <a class="skip" href="#content">Skip to content</a>
+    <div class="progress" aria-hidden="true"></div>
+    <div class="topbar">
+      <button type="button" class="button button--small" data-menu aria-expanded="false" aria-controls="side">Wiki pages</button>
+      <a class="topbar__name" href="../index.html">Celestial Skill Tree</a>
+    </div>
+    <div class="shell">
+      <aside class="side" id="side">
+        <a class="brand" href="../index.html">
+          <picture>
+            <source media="(prefers-reduced-motion: reduce)" srcset="../assets/ui/logo.png">
+            <img src="../assets/ui/logo-anim.webp" width="56" height="56" alt="">
+          </picture>
+          <span><strong>Celestial Skill Tree</strong><small>Wiki 2.2.1</small></span>
+        </a>
+        <label class="sr" for="filter">Filter pages</label>
+        <input id="filter" type="search" placeholder="Filter pages" data-filter>
+        <nav class="pages" aria-label="Wiki pages">
+          <details open>
+            <summary><span>Sectors</span></summary>
+            <ul>
+              <li>
+                <a href="../sectors/duelist.html" aria-current=page>
+                  <img class="px" src="../assets/icons/hub_duelist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Duelist</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/guardian.html">
+                  <img class="px" src="../assets/icons/hub_guardian.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Guardian</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/arcanist.html">
+                  <img class="px" src="../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Arcanist</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/marksman.html">
+                  <img class="px" src="../assets/icons/hub_marksman.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Marksman</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/artificer.html">
+                  <img class="px" src="../assets/icons/hub_artificer.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Artificer</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/berserker.html">
+                  <img class="px" src="../assets/icons/hub_berserker.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Berserker</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/farmer.html">
+                  <img class="px" src="../assets/icons/hub_colonist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Farmer</span>
+                </a>
+              </li>
+              <li>
+                <a href="../sectors/mage.html">
+                  <img class="px" src="../assets/icons/hub_arcanist.png" width="16" height="16" alt="" loading="lazy" decoding="async">
+                  <span>Mage</span>
+                </a>
+              </li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>The tree</span></summary>
+            <ul>
+              <li><a href="../play/how-to-play.html"><span>How to play</span></a></li>
+              <li><a href="../play/how-to-play.html#stars"><span>Kinds of star</span></a></li>
+              <li><a href="../play/skills.html"><span>All skills</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Modpacks and servers</span></summary>
+            <ul>
+              <li><a href="../guides/modpacks.html"><span>Where do I start?</span></a></li>
+              <li><a href="../guides/editor.html"><span>Draw your own tree</span></a></li>
+              <li><a href="../guides/config.html"><span>Prices, limits and events</span></a></li>
+              <li><a href="../guides/datapack.html"><span>Add or remove skills</span></a></li>
+              <li><a href="../guides/scripts.html"><span>Scripts (KubeJS)</span></a></li>
+              <li><a href="../guides/commands.html"><span>Commands</span></a></li>
+              <li><a href="../guides/modpacks.html#problems"><span>Something went wrong</span></a></li>
+              <li><a href="../guides/modpacks.html#compatibility"><span>Versions and mods</span></a></li>
+            </ul>
+          </details>
+          <details>
+            <summary><span>Sky and food</span></summary>
+            <ul>
+              <li><a href="../play/sky.html#events"><span>Sky events</span></a></li>
+              <li><a href="../play/sky.html#fragments"><span>Star Fragments</span></a></li>
+              <li><a href="../play/sky.html#signs"><span>Birth signs</span></a></li>
+              <li><a href="../play/sky.html#community"><span>Shared constellation</span></a></li>
+              <li><a href="../play/sky.html#food"><span>Food and seasonings</span></a></li>
+            </ul>
+          </details>
+        </nav>
+        <p class="side__empty" data-filter-empty hidden>No page with that name.</p>
+        <a class="button button--quiet" lang="pt-BR" hreflang="pt-BR" href="../pt/sectors/duelist.html">Português</a>
+      </aside>
+      <div class="main">
+        <header class="hero">
+          <canvas class="hero__stars" data-stars aria-hidden="true"></canvas>
+          <div class="hero__text">
+            <nav aria-label="Breadcrumbs">
+              <ol class="crumbs">
+                <li><a href="../index.html">Wiki</a></li>
+                <li><a href="../index.html#sectors">Sectors</a></li>
+                <li aria-current="page">Duelist</li>
+              </ol>
+            </nav>
+            <h1>Duelist</h1>
+            <p class="hero__summary">Light weapons, critical hits and dodging. Most of its keystones reward staying close and moving fast.</p>
+            <ul class="meta"><li>15 notables</li><li>17 keystones</li><li>Updated December 2026</li></ul>
+          </div>
+          <figure class="framed">
+            <div class="framed__view">
+              <div class="emblem emblem--hub">
+                <canvas data-mini="duelist" aria-hidden="true"></canvas>
+                <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                  <img class="px" src="../assets/icons/hub_duelist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                </span>
+              </div>
+            </div>
+            <figcaption>Duelist</figcaption>
+          </figure>
+          <nav class="tabs" aria-label="Wiki areas">
+            <a href="../index.html">
+              <img class="px" src="../assets/ui/chart.png" width="16" height="16" alt="">
+              <span>Home</span>
+            </a>
+            <a href="../play/how-to-play.html">
+              <img class="px" src="../assets/ui/star_full.png" width="16" height="16" alt="">
+              <span>How to play</span>
+            </a>
+            <a href="../index.html#sectors" aria-current=true>
+              <img class="px" src="../assets/ui/classes.png" width="16" height="16" alt="">
+              <span>Sectors</span>
+            </a>
+            <a href="../play/skills.html">
+              <img class="px" src="../assets/ui/search.png" width="16" height="16" alt="">
+              <span>All skills</span>
+            </a>
+            <a href="../guides/modpacks.html">
+              <img class="px" src="../assets/ui/stats.png" width="16" height="16" alt="">
+              <span>Modpacks and servers</span>
+            </a>
+            <a href="../play/sky.html">
+              <img class="px" src="../assets/ui/sign.png" width="16" height="16" alt="">
+              <span>Sky</span>
+            </a>
+          </nav>
+        </header>
+        <div class="columns">
+          <main id="content">
+            <section class="block" id="chart" data-title="Explore the sector" data-count="">
+              <header class="block__head"><h2>Explore the sector</h2></header>
+              <p class="lead">This is a real tree, drawn by the mod for a sample world with Iron's Spells, Ars Nouveau and Malum installed.</p>
+              <div class="chart" data-chart>
+                <div class="picker">
+                  <h3>Legendary at the top</h3>
+                  <p>Every world draws one of these six for the tip of the sector. Pick another to see it on the chart. About 1 world in 10 has a sector with two.</p>
+                  <div class="tips" role="group" aria-label="Legendary at the top">
+                    <button type="button" class="tip" data-legendary="61" aria-pressed="false">
+                      <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_blade_dancer.png),url(../assets/frames/legendary/legendary_duelist_blade_dancer.png)">
+                        <img class="px" src="../assets/icons/legendary_duelist_blade_dancer.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Blade Dancer</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="62" aria-pressed="false">
+                      <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_dance_of_blades.png),url(../assets/frames/legendary/legendary_duelist_dance_of_blades.png)">
+                        <img class="px" src="../assets/icons/legendary_duelist_dance_of_blades.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Dance of Blades</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="63" aria-pressed="false">
+                      <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_final_flourish.png),url(../assets/frames/legendary/legendary_duelist_final_flourish.png)">
+                        <img class="px" src="../assets/icons/legendary_duelist_final_flourish.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Final Flourish</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="64" aria-pressed="true">
+                      <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_first_blood.png),url(../assets/frames/legendary/legendary_duelist_first_blood.png)">
+                        <img class="px" src="../assets/icons/legendary_duelist_first_blood.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>First Blood</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="65" aria-pressed="false">
+                      <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_momentum.png),url(../assets/frames/legendary/legendary_duelist_momentum.png)">
+                        <img class="px" src="../assets/icons/legendary_duelist_momentum.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Hit Combo</span>
+                    </button>
+                    <button type="button" class="tip" data-legendary="66" aria-pressed="false">
+                      <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_riposte.png),url(../assets/frames/legendary/legendary_duelist_riposte.png)">
+                        <img class="px" src="../assets/icons/legendary_duelist_riposte.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <span>Riposte</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="chart__stage">
+                  <div class="chart__sky">
+                    <canvas tabindex="0" role="application" aria-label="Star chart of the Duelist sector. Arrow keys move between skills, Enter lights the route."></canvas>
+                    <div class="tooltip" data-tooltip hidden></div>
+                    <div class="chart__tools">
+                      <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+                      <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+                      <button type="button" data-zoom="fit" aria-label="Fit the whole sector">
+                        <img class="px" src="../assets/ui/fit.png" width="16" height="16" alt="">
+                      </button>
+                    </div>
+                  </div>
+                  <div class="card" data-card>
+                    <h3>How to use this chart</h3>
+                    <ol class="card__guide">
+                      <li>Point at a star to see what it does.</li>
+                      <li>Click it to light the cheapest way there and see the values it can have.</li>
+                      <li>Drag to move. Use the buttons, or Ctrl and the wheel, to zoom.</li>
+                    </ol>
+                  </div>
+                </div>
+                <div class="picker">
+                  <h3>Show me the way to a keystone</h3>
+                  <div class="chips" role="group" aria-label="Keystones">
+                    <button type="button" class="chip" data-route="108" aria-pressed="false">
+                      <img class="px" src="../assets/icons/lunge.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>All-in Lunge</span>
+                    </button>
+                    <button type="button" class="chip" data-route="114" aria-pressed="false">
+                      <img class="px" src="../assets/icons/parry.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Riposte Stance</span>
+                    </button>
+                    <button type="button" class="chip" data-route="106" aria-pressed="false">
+                      <img class="px" src="../assets/icons/keystone_swift_hands.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Swift Hands</span>
+                    </button>
+                    <button type="button" class="chip" data-route="119" aria-pressed="false">
+                      <img class="px" src="../assets/icons/keystone_thousand_cuts.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Thousand Cuts</span>
+                    </button>
+                    <button type="button" class="chip" data-route="112" aria-pressed="false">
+                      <img class="px" src="../assets/icons/keystone_wind_dancer.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                      <span>Wind Dancer</span>
+                    </button>
+                  </div>
+                  <details class="more">
+                    <summary>12 more that this chart doesn’t have</summary>
+                    <p>Most of them need another mod. Pick one to see what it asks for.</p>
+                    <div class="chips">
+                      <button type="button" class="chip" data-skill="45" aria-pressed="false">
+                        <img class="px" src="../assets/icons/grip_light.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Alpha Grip</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="46" aria-pressed="false">
+                        <img class="px" src="../assets/icons/dodge.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Captain&#x27;s Flourish</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="47" aria-pressed="false">
+                        <img class="px" src="../assets/icons/crowned.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Crowned</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="48" aria-pressed="false">
+                        <img class="px" src="../assets/icons/dodge.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Ender Guardian&#x27;s Dance</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="49" aria-pressed="false">
+                        <img class="px" src="../assets/icons/school_ice.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Frozen Court</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="50" aria-pressed="false">
+                        <img class="px" src="../assets/icons/parry.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Knight&#x27;s Oath</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="51" aria-pressed="false">
+                        <img class="px" src="../assets/icons/attack_speed.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Mark of Origin</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="52" aria-pressed="false">
+                        <img class="px" src="../assets/icons/reflex.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Mirror Match</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="54" aria-pressed="false">
+                        <img class="px" src="../assets/icons/dodge.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Stigma of Proximity</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="55" aria-pressed="false">
+                        <img class="px" src="../assets/icons/risk.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Stigma of Tension</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="58" aria-pressed="false">
+                        <img class="px" src="../assets/icons/feather.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Valkyrie&#x27;s Grace</span>
+                      </button>
+                      <button type="button" class="chip" data-skill="59" aria-pressed="false">
+                        <img class="px" src="../assets/icons/lunge.png" width="24" height="24" alt="" loading="lazy" decoding="async">
+                        <span>Warlord&#x27;s Web</span>
+                      </button>
+                    </div>
+                  </details>
+                </div>
+                <p class="sr" aria-live="polite" data-announce></p>
+              </div>
+              <dialog class="card card--dialog" data-dialog autofocus aria-label="Skill details"></dialog>
+              <script type="application/json" id="chart-data">{"assets":"../assets/","color":"#a9c4ff","nodes":[[0,-682,0,40,-1,0],[0,-772,1,41,0,0],[0,-862,1,32,1,0],[0,-952,1,4,2,0],[0,-1042,1,0,3,0],[-80,-949,1,32,3,0],[80,-949,1,21,3,0],[0,-1132,1,11,4,0],[159,-939,1,20,6,0],[-159,-939,1,15,5,0],[-40,-1222,1,25,7,0],[-237,-922,1,6,9,0],[238,-922,1,30,8,0],[-314,-899,1,24,11,0],[-120,-1216,1,5,10,0],[40,-1222,1,1,10,0],[314,-899,1,2,12,0],[120,-1216,3,13,15,0],[-199,-1206,1,0,14,0],[-278,-1190,1,26,18,0],[199,-1206,1,41,17,0],[250,-1258,3,10,17,1],[-355,-1170,1,1,19,0],[278,-1190,1,2,20,0],[-431,-1144,1,14,22,0],[355,-1170,3,22,21,0],[264,-1326,1,21,21,0],[278,-1395,1,30,26,0],[431,-1144,1,2,25,0],[278,-1466,1,20,27,0],[199,-1479,1,4,29,0],[357,-1449,1,30,29,0],[120,-1488,3,28,30,0],[434,-1428,1,4,31,0],[372,-1512,1,15,31,0],[510,-1403,1,5,33,0],[388,-1575,1,15,34,0],[40,-1492,1,26,32,0],[0,-1552,3,42,32,1],[403,-1638,3,16,36,0],[-40,-1492,1,41,37,0],[-120,-1488,3,3,38,0],[0,-1622,1,24,38,0],[0,-1692,1,20,42,0],[-199,-1479,1,2,41,0],[0,-1762,1,14,43,0],[-278,-1466,1,25,44,0],[-80,-1760,1,0,45,0],[80,-1760,1,30,45,0],[-356,-1449,1,14,46,0],[-290,-1530,1,6,46,0],[-160,-1755,3,7,47,0],[-83,-1825,1,11,47,0],[160,-1755,1,21,48,0],[-303,-1594,1,6,50,0],[-434,-1428,1,1,49,0],[-86,-1890,1,11,52,0],[239,-1746,1,5,53,0],[-509,-1403,1,0,55,0],[-239,-1746,1,20,51,0],[-288,-1799,3,42,51,1],[-315,-1658,2,9,54,0],[318,-1733,1,41,57,0],[-89,-1955,2,12,56,0],[-318,-1733,1,11,59,0],[397,-1717,1,25,62,0],[330,-1797,1,21,62,0],[-397,-1717,3,29,60,0],[-299,-1868,1,2,60,0],[342,-1861,1,21,66,0],[474,-1697,1,4,65,0],[-310,-1938,1,26,68,0],[551,-1674,1,1,70,0],[498,-1784,1,6,70,0],[354,-1925,2,23,69,0],[-474,-1697,1,26,67,0],[-319,-2007,1,25,71,0],[626,-1647,1,15,72,0],[520,-1861,5,43,73,0],[-551,-1674,1,32,75,0],[-397,-1993,1,4,76,0],[-239,-2018,1,30,76,0],[-626,-1647,1,24,79,0],[-475,-1976,1,5,80,0],[-410,-2057,1,14,80,0],[-160,-2026,1,26,81,0],[-553,-1956,1,24,83,0],[-423,-2121,1,1,84,0],[-80,-2031,3,27,85,0],[-436,-2184,1,5,87,0],[-629,-1932,1,32,86,0],[0,-2032,1,1,88,0],[41,-2092,3,42,88,1],[-705,-1906,1,11,90,0],[80,-2031,1,2,91,0],[160,-2026,3,17,92,0],[43,-2162,1,15,92,0],[44,-2232,1,25,96,0],[239,-2018,1,14,95,0],[40,-2302,1,25,97,0],[319,-2007,1,20,98,0],[-40,-2302,1,5,99,0],[120,-2299,1,4,99,0],[397,-1993,1,0,100,0],[329,-2071,1,6,100,0],[200,-2294,1,11,102,0],[100,-2430,4,56,102,0],[-120,-2299,1,32,101,0],[0,-2432,4,44,101,0],[476,-1976,1,41,103,0],[339,-2136,1,6,104,0],[279,-2285,1,0,105,0],[200,-2424,4,60,105,0],[-200,-2294,1,41,107,0],[-100,-2430,4,53,107,0],[349,-2200,2,8,110,0],[553,-1956,1,24,109,0],[359,-2274,1,21,111,0],[-279,-2285,1,1,113,0],[-200,-2424,4,57,113,0],[0,-2572,6,64,108,0],[630,-1932,1,32,116,0],[-358,-2274,1,24,118,0],[437,-2260,1,15,117,0],[705,-1906,1,20,121,0],[516,-2244,1,5,123,0],[-437,-2260,1,2,122,0],[-516,-2244,1,0,126,0],[593,-2225,1,11,125,0],[-593,-2225,1,14,127,0],[670,-2203,1,15,128,0],[-670,-2203,1,30,129,0],[746,-2178,1,6,130,0],[822,-2151,1,21,132,0],[-746,-2178,1,4,131,0],[-821,-2151,1,26,134,0]],"links":[[0,1],[1,2],[2,3],[3,4],[4,7],[7,10],[24,22],[22,19],[19,18],[18,14],[14,10],[10,15],[15,17],[17,20],[20,23],[23,25],[25,28],[58,55],[55,49],[49,46],[46,44],[44,41],[41,40],[40,37],[37,32],[32,30],[30,29],[29,31],[31,33],[33,35],[82,79],[79,75],[75,67],[67,64],[64,59],[59,51],[51,47],[47,45],[45,48],[48,53],[53,57],[57,62],[62,65],[65,70],[70,72],[72,77],[93,90],[90,86],[86,83],[83,80],[80,76],[76,81],[81,85],[85,88],[88,91],[91,94],[94,95],[95,98],[98,100],[100,103],[103,109],[109,116],[116,121],[121,124],[135,134],[134,131],[131,129],[129,127],[127,126],[126,122],[122,118],[118,113],[113,107],[107,101],[101,99],[99,102],[102,105],[105,111],[111,117],[117,123],[123,125],[125,128],[128,130],[130,132],[132,133],[13,11],[11,9],[9,5],[5,3],[3,6],[6,8],[8,12],[12,16],[17,21],[21,25],[21,26],[26,27],[27,29],[41,38],[38,32],[38,42],[42,43],[43,45],[67,60],[60,51],[60,68],[68,71],[71,76],[88,92],[92,95],[92,96],[96,97],[97,99],[70,73],[73,78],[113,119],[107,114],[101,108],[102,106],[105,112],[31,34],[34,36],[36,39],[46,50],[50,54],[54,61],[62,66],[66,69],[69,74],[47,52],[52,56],[56,63],[100,104],[104,110],[110,115],[80,84],[84,87],[87,89],[119,120],[114,120],[108,120],[106,120],[112,120]],"skills":[{"name":"Acrobat","icon":"jump","kind":"minor","effects":[["+2% Jump Strength (of base value)","gain"]],"variants":[["One star, on its own",["+2% Jump Strength (of base value)"]],["Next to a black hole you own (×1.5)",["+3% Jump Strength (of base value)"]],["Next to Still Point, this sector's own black hole (×2)",["+4% Jump Strength (of base value)"]],["7 copies added up, the most we found in one world",["+14% Jump Strength (of base value)"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 13 points to reach."},{"name":"Cat's Landing","icon":"feather","kind":"minor","effects":[["+0.4 Safe Fall Distance","gain"]],"variants":[["One star, on its own",["+0.4 Safe Fall Distance"]],["Next to a black hole you own (×1.5)",["+0.6 Safe Fall Distance"]],["Next to Still Point, this sector's own black hole (×2)",["+0.8 Safe Fall Distance"]],["7 copies added up, the most we found in one world",["+2.8 Safe Fall Distance"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 14 points to reach."},{"name":"Cutting Remark","icon":"critical","kind":"minor","effects":[["+5% Critical Damage","gain"]],"variants":[["One star, on its own",["+5% Critical Damage"]],["Next to a black hole you own (×1.5)",["+7.5% Critical Damage"]],["Next to Still Point, this sector's own black hole (×2)",["+10% Critical Damage"]],["7 copies added up, the most we found in one world",["+35% Critical Damage"]],["In a modpack where monsters are 8 times stronger",["+12.2% Critical Damage"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 12 points to reach."},{"name":"Opportunist","icon":"damage","kind":"notable","effects":[["+15% melee damage dealt against targets above 90% health","gain"]],"variants":[["One star, on its own",["+15% melee damage dealt against targets above 90% health"]],["Next to a black hole you own (×1.5)",["+22.5% melee damage dealt against targets above 90% health"]],["Next to Still Point, this sector's own black hole (×2)",["+30% melee damage dealt against targets above 90% health"]],["In a modpack where monsters are 8 times stronger",["+36.6% melee damage dealt against targets above 90% health"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 9 to 26 points."},{"name":"Duelist's Luck","icon":"dice","kind":"minor","effects":[["+0.2 Luck","gain"]],"variants":[["One star, on its own",["+0.2 Luck"]],["Next to a black hole you own (×1.5)",["+0.3 Luck"]],["Next to Still Point, this sector's own black hole (×2)",["+0.4 Luck"]],["7 copies added up, the most we found in one world",["+1.4 Luck"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 16 points to reach."},{"name":"Feint","icon":"first_blow","kind":"minor","effects":[["+2% melee damage dealt against targets above 90% health","gain"]],"variants":[["One star, on its own",["+2% melee damage dealt against targets above 90% health"]],["Next to a black hole you own (×1.5)",["+3% melee damage dealt against targets above 90% health"]],["Next to Still Point, this sector's own black hole (×2)",["+4% melee damage dealt against targets above 90% health"]],["7 copies added up, the most we found in one world",["+14% melee damage dealt against targets above 90% health"]],["In a modpack where monsters are 8 times stronger",["+4.88% melee damage dealt against targets above 90% health"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 4 to 7 copies, and the closest one cost 1 to 26 points to reach."},{"name":"Fencer's Poise","icon":"light_weapon","kind":"minor","effects":[["+3% Light Weapon Damage","gain"],["+0.09 Attack Damage while holding a light weapon","gain"]],"variants":[["One star, on its own",["+3% Light Weapon Damage","+0.09 Attack Damage while holding a light weapon"]],["Next to a black hole you own (×1.5)",["+4.5% Light Weapon Damage","+0.14 Attack Damage while holding a light weapon"]],["Next to Still Point, this sector's own black hole (×2)",["+6% Light Weapon Damage","+0.18 Attack Damage while holding a light weapon"]],["7 copies added up, the most we found in one world",["+21% Light Weapon Damage","+0.63 Attack Damage while holding a light weapon"]],["In a modpack where monsters are 8 times stronger",["+7.32% Light Weapon Damage","+0.31 Attack Damage while holding a light weapon"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 4 to 7 copies, and the closest one cost 1 to 27 points to reach."},{"name":"Disarming Touch","icon":"critical","kind":"notable","effects":[["After landing a critical hit, the target receives Weakness I for 3s (cooldown 5s)","gain"]],"variants":[["One star, on its own",["After landing a critical hit, the target receives Weakness I for 3s (cooldown 5s)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 19 to 35 points."},{"name":"Lunge Mastery","icon":"melee","kind":"major","effects":[["+0.5 Entity Interaction Range","gain"]],"variants":[["One star, on its own",["+0.5 Entity Interaction Range"]],["Next to a black hole you own (×1.5)",["+0.75 Entity Interaction Range"]],["Next to Still Point, this sector's own black hole (×2)",["+1 Entity Interaction Range"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 16 to 53 points."},{"name":"Blade Discipline","icon":"light_weapon","kind":"major","effects":[["+3% Light Weapon Damage","gain"]],"variants":[["Rank 1",["+3% Light Weapon Damage"]],["Rank 2, the highest",["+6% Light Weapon Damage"]],["Next to a black hole you own (×1.5)",["+4.5% Light Weapon Damage"]],["Next to Still Point, this sector's own black hole (×2)",["+6% Light Weapon Damage"]],["In a modpack where monsters are 8 times stronger",["+7.32% Light Weapon Damage"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 19 to 37 points."},{"name":"Still Point","icon":"black_hole","kind":"black_hole","effects":[["+3% Light Weapon Damage","gain"],["Black hole: neighbours you own are worth ×2, the others are sealed","gain"]],"variants":[["One star, on its own",["+3% Light Weapon Damage"]],["In a modpack where monsters are 8 times stronger",["+7.32% Light Weapon Damage"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 11 to 11 points."},{"name":"Keen Edge","icon":"critical","kind":"minor","effects":[["+1% Critical Chance","gain"]],"variants":[["One star, on its own",["+1% Critical Chance"]],["Next to a black hole you own (×1.5)",["+1.5% Critical Chance"]],["Next to Still Point, this sector's own black hole (×2)",["+2% Critical Chance"]],["7 copies added up, the most we found in one world",["+7% Critical Chance"]],["In a modpack where monsters are 8 times stronger",["+1.15% Critical Chance"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 38 points to reach."},{"name":"Measured Cut","icon":"critical","kind":"major","effects":[["+3% Critical Chance","gain"],["+10% Critical Damage","gain"]],"variants":[["One star, on its own",["+3% Critical Chance","+10% Critical Damage"]],["Next to a black hole you own (×1.5)",["+4.5% Critical Chance","+15% Critical Damage"]],["Next to Still Point, this sector's own black hole (×2)",["+6% Critical Chance","+20% Critical Damage"]],["In a modpack where monsters are 8 times stronger",["+3.45% Critical Chance","+24.4% Critical Damage"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 27 to 53 points."},{"name":"Parry and Return","icon":"dodge","kind":"notable","effects":[["After dodging an attack, gain Strength I for 3s (cooldown 8s)","gain"]],"variants":[["One star, on its own",["After dodging an attack, gain Strength I for 3s (cooldown 8s)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 9 to 26 points."},{"name":"Light Grip","icon":"grip_light","kind":"minor","effects":[["+1.5% Attack Speed (of base value) while holding a light weapon","gain"],["+0.03 Attack Speed while holding a light weapon","gain"]],"variants":[["One star, on its own",["+1.5% Attack Speed (of base value) while holding a light weapon","+0.03 Attack Speed while holding a light weapon"]],["Next to a black hole you own (×1.5)",["+2.25% Attack Speed (of base value) while holding a light weapon","+0.05 Attack Speed while holding a light weapon"]],["Next to Still Point, this sector's own black hole (×2)",["+3% Attack Speed (of base value) while holding a light weapon","+0.06 Attack Speed while holding a light weapon"]],["7 copies added up, the most we found in one world",["+10.5% Attack Speed (of base value) while holding a light weapon","+0.21 Attack Speed while holding a light weapon"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 4 to 7 copies, and the closest one cost 1 to 27 points to reach."},{"name":"Light Step","icon":"mobility","kind":"minor","effects":[["+1% Speed (of base value)","gain"]],"variants":[["One star, on its own",["+1% Speed (of base value)"]],["Next to a black hole you own (×1.5)",["+1.5% Speed (of base value)"]],["Next to Still Point, this sector's own black hole (×2)",["+2% Speed (of base value)"]],["7 copies added up, the most we found in one world",["+7% Speed (of base value)"]],["In a modpack where monsters are 8 times stronger",["+1.15% Speed (of base value)"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 24 points to reach."},{"name":"Fleet Footwork","icon":"dodge","kind":"notable","effects":[["After dodging an attack, gain Speed II for 3s (cooldown 8s)","gain"]],"variants":[["One star, on its own",["After dodging an attack, gain Speed II for 3s (cooldown 8s)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 19 to 37 points."},{"name":"Quickstep","icon":"mobility","kind":"notable","effects":[["+5% Speed (of base value) while sprinting","gain"]],"variants":[["One star, on its own",["+5% Speed (of base value) while sprinting"]],["Next to a black hole you own (×1.5)",["+7.5% Speed (of base value) while sprinting"]],["Next to Still Point, this sector's own black hole (×2)",["+10% Speed (of base value) while sprinting"]],["In a modpack where monsters are 8 times stronger",["+5.75% Speed (of base value) while sprinting"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 9 to 46 points."},{"name":"Long Blades","icon":"range","kind":"minor","effects":[["+0.05 Entity Interaction Range","gain"]],"needs":"Needs Better Combat","variants":[["One star, on its own",["+0.05 Entity Interaction Range"]],["Next to a black hole you own (×1.5)",["+0.08 Entity Interaction Range"]],["Next to Still Point, this sector's own black hole (×2)",["+0.1 Entity Interaction Range"]]]},{"name":"Polearm Training","icon":"range","kind":"major","effects":[["+0.25 Entity Interaction Range","gain"]],"needs":"Needs Better Combat","variants":[["One star, on its own",["+0.25 Entity Interaction Range"]],["Next to a black hole you own (×1.5)",["+0.38 Entity Interaction Range"]],["Next to Still Point, this sector's own black hole (×2)",["+0.5 Entity Interaction Range"]]]},{"name":"Lunge","icon":"lunge","kind":"minor","effects":[["+0.04 Entity Interaction Range","gain"]],"variants":[["One star, on its own",["+0.04 Entity Interaction Range"]],["Next to a black hole you own (×1.5)",["+0.06 Entity Interaction Range"]],["Next to Still Point, this sector's own black hole (×2)",["+0.08 Entity Interaction Range"]],["7 copies added up, the most we found in one world",["+0.28 Entity Interaction Range"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 4 to 7 copies, and the closest one cost 1 to 13 points to reach."},{"name":"Nimble","icon":"dodge","kind":"minor","effects":[["+0.5% Dodge Chance","gain"]],"variants":[["One star, on its own",["+0.5% Dodge Chance"]],["Next to a black hole you own (×1.5)",["+0.75% Dodge Chance"]],["Next to Still Point, this sector's own black hole (×2)",["+1% Dodge Chance"]],["7 copies added up, the most we found in one world",["+3.5% Dodge Chance"]],["In a modpack where monsters are 8 times stronger",["+0.58% Dodge Chance"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 28 points to reach."},{"name":"Riposte Rhythm","icon":"dodge","kind":"notable","effects":[["After dodging an attack, heal 2 health (1 heart) (cooldown 5s)","gain"]],"variants":[["One star, on its own",["After dodging an attack, heal 2 health (1 heart) (cooldown 5s)"]],["In a modpack where monsters are 8 times stronger",["After dodging an attack, heal 6.96 health (3.48 hearts) (cooldown 5s)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 9 to 30 points."},{"name":"Sidestep","icon":"dodge","kind":"major","effects":[["+2.5% Dodge Chance","gain"]],"variants":[["One star, on its own",["+2.5% Dodge Chance"]],["Next to a black hole you own (×1.5)",["+3.75% Dodge Chance"]],["Next to Still Point, this sector's own black hole (×2)",["+5% Dodge Chance"]],["In a modpack where monsters are 8 times stronger",["+2.87% Dodge Chance"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 17 to 46 points."},{"name":"Parry Practice","icon":"parry","kind":"minor","effects":[["-1% melee damage taken","gain"]],"variants":[["One star, on its own",["-1% melee damage taken"]],["Next to a black hole you own (×1.5)",["-1.5% melee damage taken"]],["Next to Still Point, this sector's own black hole (×2)",["-2% melee damage taken"]],["7 copies added up, the most we found in one world",["-7% melee damage taken"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 14 points to reach."},{"name":"Poised","icon":"pillar","kind":"minor","effects":[["+1.5% Knockback Resistance","gain"]],"variants":[["One star, on its own",["+1.5% Knockback Resistance"]],["Next to a black hole you own (×1.5)",["+2.25% Knockback Resistance"]],["Next to Still Point, this sector's own black hole (×2)",["+3% Knockback Resistance"]],["7 copies added up, the most we found in one world",["+10.5% Knockback Resistance"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 4 to 7 copies, and the closest one cost 1 to 27 points to reach."},{"name":"Quick Hands","icon":"attack_speed","kind":"minor","effects":[["+2% Attack Speed (of base value)","gain"],["+0.04 Attack Speed","gain"]],"variants":[["One star, on its own",["+2% Attack Speed (of base value)","+0.04 Attack Speed"]],["Next to a black hole you own (×1.5)",["+3% Attack Speed (of base value)","+0.06 Attack Speed"]],["Next to Still Point, this sector's own black hole (×2)",["+4% Attack Speed (of base value)","+0.08 Attack Speed"]],["7 copies added up, the most we found in one world",["+14% Attack Speed (of base value)","+0.28 Attack Speed"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 22 points to reach."},{"name":"Blade Dance","icon":"critical","kind":"notable","effects":[["After landing a critical hit, gain Speed I for 2s (cooldown 5s)","gain"]],"variants":[["One star, on its own",["After landing a critical hit, gain Speed I for 2s (cooldown 5s)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 22 to 46 points."},{"name":"En Garde","icon":"critical","kind":"notable","effects":[["After landing a critical hit, heal 1 health (0.5 hearts) (cooldown 2s)","gain"]],"variants":[["One star, on its own",["After landing a critical hit, heal 1 health (0.5 hearts) (cooldown 2s)"]],["In a modpack where monsters are 8 times stronger",["After landing a critical hit, heal 3.48 health (1.74 hearts) (cooldown 2s)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 9 to 26 points."},{"name":"Flowing Strikes","icon":"light_weapon","kind":"notable","effects":[["+6% Attack Speed (of base value) while holding a light weapon","gain"],["+0.12 Attack Speed while holding a light weapon","gain"]],"variants":[["One star, on its own",["+6% Attack Speed (of base value) while holding a light weapon","+0.12 Attack Speed while holding a light weapon"]],["Next to a black hole you own (×1.5)",["+9% Attack Speed (of base value) while holding a light weapon","+0.18 Attack Speed while holding a light weapon"]],["Next to Still Point, this sector's own black hole (×2)",["+12% Attack Speed (of base value) while holding a light weapon","+0.24 Attack Speed while holding a light weapon"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 19 to 37 points."},{"name":"Running Strike","icon":"charge","kind":"minor","effects":[["+2% melee damage dealt while sprinting","gain"]],"variants":[["One star, on its own",["+2% melee damage dealt while sprinting"]],["Next to a black hole you own (×1.5)",["+3% melee damage dealt while sprinting"]],["Next to Still Point, this sector's own black hole (×2)",["+4% melee damage dealt while sprinting"]],["7 copies added up, the most we found in one world",["+14% melee damage dealt while sprinting"]],["In a modpack where monsters are 8 times stronger",["+4.88% melee damage dealt while sprinting"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 13 points to reach."},{"name":"Gank","icon":"duelist_gank","kind":"notable","effects":[["On your first hit on each target, the target receives Slowness II for 3s","gain"]],"variants":[["One star, on its own",["On your first hit on each target, the target receives Slowness II for 3s"]]]},{"name":"Shadow Step","icon":"footprint","kind":"minor","effects":[["+2% Sneaking Speed","gain"]],"variants":[["One star, on its own",["+2% Sneaking Speed"]],["Next to a black hole you own (×1.5)",["+3% Sneaking Speed"]],["Next to Still Point, this sector's own black hole (×2)",["+4% Sneaking Speed"]],["7 copies added up, the most we found in one world",["+14% Sneaking Speed"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 4 to 7 copies, and the closest one cost 1 to 14 points to reach."},{"name":"Night Owl","icon":"duelist_night_owl","kind":"notable","effects":[["+5% Dodge Chance at night","gain"]],"variants":[["One star, on its own",["+5% Dodge Chance at night"]],["Next to a black hole you own (×1.5)",["+7.5% Dodge Chance at night"]],["Next to Still Point, this sector's own black hole (×2)",["+10% Dodge Chance at night"]],["In a modpack where monsters are 8 times stronger",["+5.75% Dodge Chance at night"]]]},{"name":"Twilit","icon":"leaf","kind":"minor","effects":[["+2% Speed (of base value) while in Twilight Forest","gain"]],"needs":"Needs Twilight Forest","variants":[["One star, on its own",["+2% Speed (of base value) while in Twilight Forest"]],["Next to a black hole you own (×1.5)",["+3% Speed (of base value) while in Twilight Forest"]],["Next to Still Point, this sector's own black hole (×2)",["+4% Speed (of base value) while in Twilight Forest"]],["In a modpack where monsters are 8 times stronger",["+2.3% Speed (of base value) while in Twilight Forest"]]]},{"name":"Canopy Runner","icon":"leaf","kind":"notable","effects":[["+6% Attack Speed (of base value) while in Twilight Forest","gain"]],"needs":"Needs Twilight Forest","variants":[["One star, on its own",["+6% Attack Speed (of base value) while in Twilight Forest"]],["Next to a black hole you own (×1.5)",["+9% Attack Speed (of base value) while in Twilight Forest"]],["Next to Still Point, this sector's own black hole (×2)",["+12% Attack Speed (of base value) while in Twilight Forest"]]]},{"name":"Gloom Stalker","icon":"leaf","kind":"notable","effects":[["+4% Critical Chance while in Twilight Forest","gain"]],"needs":"Needs Twilight Forest","variants":[["One star, on its own",["+4% Critical Chance while in Twilight Forest"]],["Next to a black hole you own (×1.5)",["+6% Critical Chance while in Twilight Forest"]],["Next to Still Point, this sector's own black hole (×2)",["+8% Critical Chance while in Twilight Forest"]],["In a modpack where monsters are 8 times stronger",["+4.6% Critical Chance while in Twilight Forest"]]]},{"name":"Twin Blades","icon":"attack_speed","kind":"minor","effects":[["+1% Attack Speed (of base value) while holding a weapon in each hand","gain"],["+0.02 Attack Speed while holding a weapon in each hand","gain"]],"needs":"Needs Better Combat","variants":[["One star, on its own",["+1% Attack Speed (of base value) while holding a weapon in each hand","+0.02 Attack Speed while holding a weapon in each hand"]],["Next to a black hole you own (×1.5)",["+1.5% Attack Speed (of base value) while holding a weapon in each hand","+0.03 Attack Speed while holding a weapon in each hand"]],["Next to Still Point, this sector's own black hole (×2)",["+2% Attack Speed (of base value) while holding a weapon in each hand","+0.04 Attack Speed while holding a weapon in each hand"]]]},{"name":"Flurry Finish","icon":"attack_speed","kind":"notable","effects":[["+8% Attack Damage (of total value) while holding a weapon in each hand","gain"],["After landing the last hit of a combo, gain Speed I for 3s (cooldown 5s)","gain"]],"needs":"Needs Better Combat","variants":[["One star, on its own",["+8% Attack Damage (of total value) while holding a weapon in each hand","After landing the last hit of a combo, gain Speed I for 3s (cooldown 5s)"]],["Next to a black hole you own (×1.5)",["+12% Attack Damage (of total value) while holding a weapon in each hand","After landing the last hit of a combo, gain Speed I for 3s (cooldown 5s)"]],["Next to Still Point, this sector's own black hole (×2)",["+16% Attack Damage (of total value) while holding a weapon in each hand","After landing the last hit of a combo, gain Speed I for 3s (cooldown 5s)"]],["In a modpack where monsters are 8 times stronger",["+19.52% Attack Damage (of total value) while holding a weapon in each hand","After landing the last hit of a combo, gain Speed I for 3s (cooldown 5s)"]]]},{"name":"Matched Pair","icon":"attack_speed","kind":"notable","effects":[["+3% Critical Chance while holding a weapon in each hand","gain"]],"needs":"Needs Better Combat","variants":[["One star, on its own",["+3% Critical Chance while holding a weapon in each hand"]],["Next to a black hole you own (×1.5)",["+4.5% Critical Chance while holding a weapon in each hand"]],["Next to Still Point, this sector's own black hole (×2)",["+6% Critical Chance while holding a weapon in each hand"]],["In a modpack where monsters are 8 times stronger",["+3.45% Critical Chance while holding a weapon in each hand"]]]},{"name":"Duelist","icon":"hub_duelist","kind":"root","effects":[["+3% Attack Speed (of base value)","gain"],["+0.06 Attack Speed","gain"]],"variants":[["One star, on its own",["+3% Attack Speed (of base value)","+0.06 Attack Speed"]]]},{"name":"Duelist's Poise","icon":"hub_duelist","kind":"minor","effects":[["+1% Light Weapon Damage","gain"],["+0.03 Attack Damage while holding a light weapon","gain"]],"variants":[["One star, on its own",["+1% Light Weapon Damage","+0.03 Attack Damage while holding a light weapon"]],["Next to a black hole you own (×1.5)",["+1.5% Light Weapon Damage","+0.05 Attack Damage while holding a light weapon"]],["Next to Still Point, this sector's own black hole (×2)",["+2% Light Weapon Damage","+0.06 Attack Damage while holding a light weapon"]],["7 copies added up, the most we found in one world",["+7% Light Weapon Damage","+0.21 Attack Damage while holding a light weapon"]],["In a modpack where monsters are 8 times stronger",["+2.44% Light Weapon Damage","+0.1 Attack Damage while holding a light weapon"]]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 5 to 7 copies, and the closest one cost 1 to 11 points to reach."},{"name":"Gate","icon":"black_hole","kind":"black_hole","effects":[["The way up to the next arc. Learn the neighbours you want to keep first: the one you leave behind is sealed.","gain"]],"world":"The seed decides how many there are and where. In 120 generated worlds there were 2 to 3 copies, and the closest one cost 19 to 24 points to reach."},{"name":"Astral Gate","icon":"portal_moon","kind":"portal","effects":[["A portal to the opposite side of the tree.","gain"]]},{"name":"All-in Lunge","icon":"lunge","kind":"keystone","text":"Commit to the hit: critical hits deal much more damage, but you dodge less.","effects":[["+35% Critical Damage","gain"],["-4% Dodge Chance","cost"]],"variants":[["One star, on its own",["+35% Critical Damage","-4% Dodge Chance"]],["In a modpack where monsters are 8 times stronger",["+85.4% Critical Damage","-4% Dodge Chance"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 38 to 57 points."},{"name":"Alpha Grip","icon":"grip_light","kind":"keystone","text":"Your critical hits freeze the target in place: Slowness IV for 3 seconds. Once every 8 seconds. Hidden until you kill the Alpha Yeti.","effects":[["After landing a critical hit, the target receives Slowness IV for 3s (cooldown 8s)","gain"]],"needs":"Needs Twilight Forest","variants":[["One star, on its own",["After landing a critical hit, the target receives Slowness IV for 3s (cooldown 8s)"]]]},{"name":"Captain's Flourish","icon":"dodge","kind":"keystone","text":"Dodging an attack gives you Speed II and Strength for 5 seconds. Once every 5 seconds. Hidden until you kill the Pirate Captain.","effects":[["After dodging an attack, gain Speed II for 5s (cooldown 5s)","gain"],["After dodging an attack, gain Strength I for 5s (cooldown 5s)","gain"]],"needs":"Needs Block Factory's Bosses","variants":[["One star, on its own",["After dodging an attack, gain Speed II for 5s (cooldown 5s)","After dodging an attack, gain Strength I for 5s (cooldown 5s)"]]]},{"name":"Crowned","icon":"crowned","kind":"keystone","text":"+1 attack damage and +4% critical chance. Hidden until you wear the Crown vestige.","effects":[["+1 Attack Damage","gain"],["+4% Critical Chance","gain"]],"needs":"Needs Vp","variants":[["One star, on its own",["+1 Attack Damage","+4% Critical Chance"]],["In a modpack where monsters are 8 times stronger",["+3.48 Attack Damage","+4.6% Critical Chance"]]]},{"name":"Ender Guardian's Dance","icon":"dodge","kind":"keystone","text":"When an enemy hurts you, you blink behind it, once every 12 seconds. Hidden until you defeat the Ender Guardian.","effects":[["After taking damage, blink behind the attacker (cooldown 12s)","gain"]],"needs":"Needs L_Ender's Cataclysm","variants":[["One star, on its own",["After taking damage, blink behind the attacker (cooldown 12s)"]]]},{"name":"Frozen Court","icon":"school_ice","kind":"keystone","text":"Your fully drawn shots carry the Snow Queen's frost: the target is Frosted and slowed for 5 seconds. Hidden until you defeat the Snow Queen.","effects":[["After hitting with a fully charged arrow, the target receives Frosted III for 5s","gain"]],"needs":"Needs Twilight Forest","variants":[["One star, on its own",["After hitting with a fully charged arrow, the target receives Frosted III for 5s"]]]},{"name":"Knight's Oath","icon":"parry","kind":"keystone","text":"You strike at the weak spot first: your blow against an unhurt enemy deals 50% more damage. Hidden until you defeat the Underworld Knight.","effects":[["+50% damage dealt against targets above 99% health","gain"]],"needs":"Needs Block Factory's Bosses","variants":[["One star, on its own",["+50% damage dealt against targets above 99% health"]],["In a modpack where monsters are 8 times stronger",["+122% damage dealt against targets above 99% health"]]]},{"name":"Mark of Origin","icon":"attack_speed","kind":"keystone","text":"+10% attack speed and +5% movement speed. Hidden until you wear an Origin Etching.","effects":[["+10% Attack Speed (of base value)","gain"],["+5% Speed (of base value)","gain"]],"needs":"Needs Celestial Artifacts","variants":[["One star, on its own",["+10% Attack Speed (of base value)","+5% Speed (of base value)"]],["In a modpack where monsters are 8 times stronger",["+10% Attack Speed (of base value)","+5.75% Speed (of base value)"]]]},{"name":"Mirror Match","icon":"reflex","kind":"keystone","text":"+8% dodge chance and +5% critical chance. Hidden until you kill the Dark Doppelganger.","effects":[["+8% Dodge Chance","gain"],["+5% Critical Chance","gain"]],"needs":"Needs Dark Doppelganger","variants":[["One star, on its own",["+8% Dodge Chance","+5% Critical Chance"]],["In a modpack where monsters are 8 times stronger",["+9.2% Dodge Chance","+5.75% Critical Chance"]]]},{"name":"Riposte Stance","icon":"parry","kind":"keystone","text":"Wait for the opening: better dodge and critical chance, but a little less health.","effects":[["+6% Dodge Chance","gain"],["+4% Critical Chance","gain"],["-2 Max Health (1 heart)","cost"]],"variants":[["One star, on its own",["+6% Dodge Chance","+4% Critical Chance","-2 Max Health (1 heart)"]],["In a modpack where monsters are 8 times stronger",["+6.9% Dodge Chance","+4.6% Critical Chance","-2 Max Health (1 heart)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 38 to 59 points."},{"name":"Stigma of Proximity","icon":"dodge","kind":"keystone","text":"While you carry the Curse of Proximity, press the Hidden Power key to lunge where you are looking and close the distance your short reach cannot, once every 5 seconds. Hidden until you wear that curse.","effects":[["When you press the Hidden Power key, lunge where you look (speed 1.6) (cooldown 5s) while wearing the Curse of Proximity as a curio","gain"]],"needs":"Needs Curse of Pandora + Curios","variants":[["One star, on its own",["When you press the Hidden Power key, lunge where you look (speed 1.6) (cooldown 5s) while wearing the Curse of Proximity as a curio"]]]},{"name":"Stigma of Tension","icon":"risk","kind":"keystone","text":"While you carry the Curse of Tension, your critical hits spread terror: every enemy within 5 blocks is weakened for 4 seconds, so their blows are less likely to break your Terror Tokens. Once every 10 seconds. Hidden until you wear that curse.","effects":[["After landing a critical hit, enemies receive Weakness II for 4s within 5 blocks (cooldown 10s) while wearing the Curse of Tension as a curio","gain"]],"needs":"Needs Curse of Pandora + Curios","variants":[["One star, on its own",["After landing a critical hit, enemies receive Weakness II for 4s within 5 blocks (cooldown 10s) while wearing the Curse of Tension as a curio"]]]},{"name":"Swift Hands","icon":"keystone_swift_hands","kind":"keystone","text":"You swing light weapons much faster, but each hit is a little weaker.","effects":[["+15% Attack Speed (of base value) while holding a light weapon","gain"],["-8% melee damage dealt while holding a light weapon","cost"]],"variants":[["One star, on its own",["+15% Attack Speed (of base value) while holding a light weapon","-8% melee damage dealt while holding a light weapon"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 37 to 61 points."},{"name":"Thousand Cuts","icon":"keystone_thousand_cuts","kind":"keystone","text":"You land critical hits far more often, but each one is weaker.","effects":[["+10% Critical Chance","gain"],["-25% Critical Damage","cost"]],"variants":[["One star, on its own",["+10% Critical Chance","-25% Critical Damage"]],["In a modpack where monsters are 8 times stronger",["+11.5% Critical Chance","-25% Critical Damage"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 37 to 60 points."},{"name":"Valkyrie's Grace","icon":"feather","kind":"keystone","text":"You fight like a Valkyrie: you reach 2 blocks farther with attacks and hands, and falling never hurts you. Hidden until you beat the Valkyrie Queen.","effects":[["+2 Entity Interaction Range","gain"],["+2 Block Interaction Range","gain"],["-100% Fall Damage Multiplier","cost"]],"needs":"Needs The Aether","variants":[["One star, on its own",["+2 Entity Interaction Range","+2 Block Interaction Range","-100% Fall Damage Multiplier"]]]},{"name":"Warlord's Web","icon":"lunge","kind":"keystone","text":"Your critical hits root the target in place for 3 seconds, once every 8 seconds. Hidden until you defeat the Spider Warlord.","effects":[["After landing a critical hit, the target receives Rooted I for 3s (cooldown 8s)","gain"]],"needs":"Needs Born in Chaos","variants":[["One star, on its own",["After landing a critical hit, the target receives Rooted I for 3s (cooldown 8s)"]]]},{"name":"Wind Dancer","icon":"keystone_wind_dancer","kind":"keystone","text":"You dodge attacks more often, but you lose 2 hearts.","effects":[["+8% Dodge Chance","gain"],["-4 Max Health (2 hearts)","cost"]],"variants":[["One star, on its own",["+8% Dodge Chance","-4 Max Health (2 hearts)"]],["In a modpack where monsters are 8 times stronger",["+9.2% Dodge Chance","-4 Max Health (2 hearts)"]]],"world":"The seed decides where it lands. In 120 generated worlds, reaching it cost 37 to 59 points."},{"name":"Blade Dancer","icon":"legendary_duelist_blade_dancer","kind":"legendary","frame":"legendary_duelist_blade_dancer","text":"While sprinting, each critical hit grants Speed III and Jump Boost II for 3 s."},{"name":"Dance of Blades","icon":"legendary_duelist_dance_of_blades","kind":"legendary","frame":"legendary_duelist_dance_of_blades","text":"Each dodge grants a stack of +15% critical damage, up to 5 stacks. Taking damage resets all stacks."},{"name":"Final Flourish","icon":"legendary_duelist_final_flourish","kind":"legendary","frame":"legendary_duelist_final_flourish","text":"Finishing a combo inflicts Weakness III and Slowness IV for 4 s. It also heals you for 4 hearts, once every 4 s.","needs":"Needs Better Combat"},{"name":"First Blood","icon":"legendary_duelist_first_blood","kind":"legendary","frame":"legendary_duelist_first_blood","text":"Your first hit against each enemy is always a critical strike dealing 3x damage."},{"name":"Hit Combo","icon":"legendary_duelist_momentum","kind":"legendary","frame":"legendary_duelist_momentum","text":"Each consecutive hit on the same target grants +10% damage, up to +100%, until you switch targets or pause for 3 s."},{"name":"Riposte","icon":"legendary_duelist_riposte","kind":"legendary","frame":"legendary_duelist_riposte","text":"Each dodge grants Strength IV and Speed II for 2 s."}],"kinds":{"root":"Starting hub","minor":"Minor","major":"Strong Minor","notable":"Notable","keystone":"Keystone","portal":"Portal","legendary":"Legendary","black_hole":"Black hole"},"costs":[0,1,2,2,3,3,5],"required":[106,108,112,119],"tip":120,"words":{"route":"{skills} skills, {points} points from the start","start":"Your first star is free","values":"Values it can have","world":"Where it shows up","same":"It has the same values in every world.","legendary":"Each world draws the legendaries. This one opens after you own every keystone linked to it.","show":"Show the way on the chart","close":"Close"}}</script>
+            </section>
+            <section class="block" id="how" data-title="Where you start" data-count="">
+              <header class="block__head"><h2>Where you start</h2></header>
+              <div class="pair">
+                <div class="panel">
+                  <h3>The starting star</h3>
+                  <p>Free if you start here. Reached from another sector, it costs 1 point.</p>
+                  <ul class="effects">
+                    <li class="gain">+3% Attack Speed (of base value)</li>
+                    <li class="gain">+0.06 Attack Speed</li>
+                  </ul>
+                </div>
+                <div class="panel">
+                  <h3>Duelist&#x27;s Poise</h3>
+                  <p>The minor skill on the trunk that joins one orbit to the next.</p>
+                  <ul class="effects">
+                    <li class="gain">+1% Light Weapon Damage</li>
+                    <li class="gain">+0.03 Attack Damage while holding a light weapon</li>
+                  </ul>
+                </div>
+              </div>
+              <h3>Specializations</h3>
+              <p>Your world's seed can give this sector one specialization. The matching themes then show up more often. In the game, hover the starting star to see which one you got.</p>
+              <ul class="profiles">
+                <li>
+                  <h4>Acrobat</h4>
+                  <p>Skills for dodging attacks and landing safely.</p>
+                  <p class="with-icons">
+                    <span><img class="px" src="../assets/icons/dodge.png" width="16" height="16" alt="" loading="lazy" decoding="async">Nimble</span>
+                    <span><img class="px" src="../assets/icons/jump.png" width="16" height="16" alt="" loading="lazy" decoding="async">Acrobat</span>
+                    <span><img class="px" src="../assets/icons/mobility.png" width="16" height="16" alt="" loading="lazy" decoding="async">Light Step</span>
+                    <span><img class="px" src="../assets/icons/feather.png" width="16" height="16" alt="" loading="lazy" decoding="async">Cat&#x27;s Landing</span>
+                    <span><img class="px" src="../assets/icons/charge.png" width="16" height="16" alt="" loading="lazy" decoding="async">Running Strike</span>
+                  </p>
+                </li>
+                <li>
+                  <h4>Assassin</h4>
+                  <p>Skills for sneaking and landing critical hits.</p>
+                  <p class="with-icons">
+                    <span><img class="px" src="../assets/icons/critical.png" width="16" height="16" alt="" loading="lazy" decoding="async">Keen Edge</span>
+                    <span><img class="px" src="../assets/icons/critical.png" width="16" height="16" alt="" loading="lazy" decoding="async">Cutting Remark</span>
+                    <span><img class="px" src="../assets/icons/first_blow.png" width="16" height="16" alt="" loading="lazy" decoding="async">Feint</span>
+                    <span><img class="px" src="../assets/icons/footprint.png" width="16" height="16" alt="" loading="lazy" decoding="async">Shadow Step</span>
+                  </p>
+                </li>
+                <li>
+                  <h4>Bladedancer</h4>
+                  <p>This sector favors quick strikes with light weapons.</p>
+                  <p class="with-icons">
+                    <span><img class="px" src="../assets/icons/attack_speed.png" width="16" height="16" alt="" loading="lazy" decoding="async">Quick Hands</span>
+                    <span><img class="px" src="../assets/icons/grip_light.png" width="16" height="16" alt="" loading="lazy" decoding="async">Light Grip</span>
+                    <span><img class="px" src="../assets/icons/light_weapon.png" width="16" height="16" alt="" loading="lazy" decoding="async">Fencer&#x27;s Poise</span>
+                    <span><img class="px" src="../assets/icons/attack_speed.png" width="16" height="16" alt="" loading="lazy" decoding="async">Twin Blades</span>
+                  </p>
+                </li>
+              </ul>
+            </section>
+            <section class="block" id="keystones" data-title="Keystones" data-count="5">
+              <header class="block__head"><h2>Keystones</h2><span class="count">5</span></header>
+              <p class="lead">Keystones are the strongest skills before the legendary. Each costs 3 points, sits at the outer edge, gives something big and takes something back. Click a name to see its values.</p>
+              <div class="scroll" tabindex="0" role="region" aria-label="Keystones">
+                <table>
+                  <thead>
+                    <tr>
+                      <th scope="col">Keystone</th>
+                      <th scope="col">What it does</th>
+                      <th scope="col">Can&#x27;t go with</th>
+                      <th scope="col">Way there</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-all_in_lunge">
+                          <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                            <img class="px" src="../assets/icons/lunge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="44">All-in Lunge</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+35% Critical Damage</li>
+                          <li class="cost">-4% Dodge Chance</li>
+                        </ul>
+                      </td>
+                      <td>Riposte Stance</td>
+                      <td>
+                        <button type="button" class="link" data-route="108">43 points</button>
+                        <br>
+                        <small>33 skills</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-riposte_stance">
+                          <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                            <img class="px" src="../assets/icons/parry.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="53">Riposte Stance</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+6% Dodge Chance</li>
+                          <li class="gain">+4% Critical Chance</li>
+                          <li class="cost">-2 Max Health (1 heart)</li>
+                        </ul>
+                      </td>
+                      <td>All-in Lunge</td>
+                      <td>
+                        <button type="button" class="link" data-route="114">44 points</button>
+                        <br>
+                        <small>34 skills</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-swift_hands">
+                          <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                            <img class="px" src="../assets/icons/keystone_swift_hands.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="56">Swift Hands</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+15% Attack Speed (of base value) while holding a light weapon</li>
+                          <li class="cost">-8% melee damage dealt while holding a light weapon</li>
+                        </ul>
+                      </td>
+                      <td>None</td>
+                      <td>
+                        <button type="button" class="link" data-route="106">43 points</button>
+                        <br>
+                        <small>33 skills</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-thousand_cuts">
+                          <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                            <img class="px" src="../assets/icons/keystone_thousand_cuts.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="57">Thousand Cuts</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+10% Critical Chance</li>
+                          <li class="cost">-25% Critical Damage</li>
+                        </ul>
+                      </td>
+                      <td>None</td>
+                      <td>
+                        <button type="button" class="link" data-route="119">45 points</button>
+                        <br>
+                        <small>35 skills</small>
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <span class="named" id="skill-wind_dancer">
+                          <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                            <img class="px" src="../assets/icons/keystone_wind_dancer.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                          </span>
+                          <span><button type="button" class="skill" data-skill="60">Wind Dancer</button></span>
+                        </span>
+                      </td>
+                      <td>
+                        <ul class="effects">
+                          <li class="gain">+8% Dodge Chance</li>
+                          <li class="cost">-4 Max Health (2 hearts)</li>
+                        </ul>
+                      </td>
+                      <td>None</td>
+                      <td>
+                        <button type="button" class="link" data-route="112">44 points</button>
+                        <br>
+                        <small>34 skills</small>
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
+            <section class="block" id="legendaries" data-title="Legendaries" data-count="6">
+              <header class="block__head"><h2>Legendaries</h2><span class="count">6</span></header>
+              <p class="lead">The skill at the tip of the sector. It costs 5 points and unlocks once you own every keystone linked to it. Where two keystones can't go together, one of them is enough. Open one to watch it in the game.</p>
+              <div class="legendaries">
+                <details class="legendary" name="legendary" id="legendary-blade_dancer" open>
+                  <summary>
+                    <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_blade_dancer.png),url(../assets/frames/legendary/legendary_duelist_blade_dancer.png)">
+                      <img class="px" src="../assets/icons/legendary_duelist_blade_dancer.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Blade Dancer</strong>
+                      <span>While sprinting, each critical hit grants Speed III and Jump Boost II for 3 s.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../assets/clips/duelist-blade_dancer.webp?v=d01b343d" src="../assets/clips/duelist-blade_dancer.mp4?v=367886bd" aria-label="Critical hits while sprinting make the player faster. The clip makes every hit critical."></video>
+                    <figcaption>Critical hits while sprinting make the player faster. The clip makes every hit critical.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="61">See it on the chart</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-dance_of_blades">
+                  <summary>
+                    <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_dance_of_blades.png),url(../assets/frames/legendary/legendary_duelist_dance_of_blades.png)">
+                      <img class="px" src="../assets/icons/legendary_duelist_dance_of_blades.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Dance of Blades</strong>
+                      <span>Each dodge grants a stack of +15% critical damage, up to 5 stacks. Taking damage resets all stacks.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../assets/clips/duelist-dance_of_blades.webp?v=25d741ea" src="../assets/clips/duelist-dance_of_blades.mp4?v=468a74ba" aria-label="Five dodges in a row raise the critical hit. Getting hit brings it back down."></video>
+                    <figcaption>Five dodges in a row raise the critical hit. Getting hit brings it back down.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="62">See it on the chart</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-final_flourish">
+                  <summary>
+                    <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_final_flourish.png),url(../assets/frames/legendary/legendary_duelist_final_flourish.png)">
+                      <img class="px" src="../assets/icons/legendary_duelist_final_flourish.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Final Flourish</strong>
+                      <span>Finishing a combo inflicts Weakness III and Slowness IV for 4 s. It also heals you for 4 hearts, once every 4 s.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../assets/clips/duelist-final_flourish.webp?v=0205be98" src="../assets/clips/duelist-final_flourish.mp4?v=33d4bd66" aria-label="The third hit closes the combo: the player heals 4 hearts and the enemy gets weak and slow."></video>
+                    <figcaption>The third hit closes the combo: the player heals 4 hearts and the enemy gets weak and slow.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="63">See it on the chart</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-first_blood">
+                  <summary>
+                    <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_first_blood.png),url(../assets/frames/legendary/legendary_duelist_first_blood.png)">
+                      <img class="px" src="../assets/icons/legendary_duelist_first_blood.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>First Blood</strong>
+                      <span>Your first hit against each enemy is always a critical strike dealing 3x damage.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../assets/clips/duelist-first_blood.webp?v=f0ae452c" src="../assets/clips/duelist-first_blood.mp4?v=2dff0c85" aria-label="The first hit on each enemy deals triple damage. The second one is a normal hit."></video>
+                    <figcaption>The first hit on each enemy deals triple damage. The second one is a normal hit.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="64">See it on the chart</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-momentum">
+                  <summary>
+                    <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_momentum.png),url(../assets/frames/legendary/legendary_duelist_momentum.png)">
+                      <img class="px" src="../assets/icons/legendary_duelist_momentum.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Hit Combo</strong>
+                      <span>Each consecutive hit on the same target grants +10% damage, up to +100%, until you switch targets or pause for 3 s.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../assets/clips/duelist-momentum.webp?v=b28b4b74" src="../assets/clips/duelist-momentum.mp4?v=c3dbb7c7" aria-label="Hits on the same enemy keep growing until they deal double damage."></video>
+                    <figcaption>Hits on the same enemy keep growing until they deal double damage.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="65">See it on the chart</button>
+                </details>
+                <details class="legendary" name="legendary" id="legendary-riposte">
+                  <summary>
+                    <span class="node" style="background-image:url(../assets/frames/legendary/legendary_duelist_riposte.png),url(../assets/frames/legendary/legendary_duelist_riposte.png)">
+                      <img class="px" src="../assets/icons/legendary_duelist_riposte.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <span>
+                      <strong>Riposte</strong>
+                      <span>Each dodge grants Strength IV and Speed II for 2 s.</span>
+                    </span>
+                  </summary>
+                  <figure class="shot">
+                    <video data-clip width="960" height="540" muted loop playsinline preload="none" poster="../assets/clips/duelist-riposte.webp?v=3d0a08c1" src="../assets/clips/duelist-riposte.mp4?v=34f898bd" aria-label="After each dodge, the next hit is much stronger. The clip makes every blow miss."></video>
+                    <figcaption>After each dodge, the next hit is much stronger. The clip makes every blow miss.</figcaption>
+                  </figure>
+                  <button type="button" class="link" data-legendary="66">See it on the chart</button>
+                </details>
+              </div>
+            </section>
+            <section class="block" id="paths" data-title="The way up, orbit by orbit" data-count="">
+              <header class="block__head"><h2>The way up, orbit by orbit</h2></header>
+              <p class="lead">The tree is made of rings, called orbits. To go from one to the next you cross a black hole. It makes the neighbours you already own stronger and locks the ones you skipped, so learn the ones you want before buying it. Press a price to light the way on the chart.</p>
+              <figure class="shot">
+                <img src="../assets/shots/boosted.webp" width="920" height="470" alt="Scar Tissue in the game, boosted by the black hole next to it" loading="lazy" decoding="async">
+                <figcaption>In the game, a boosted skill says how much and by which black hole.</figcaption>
+              </figure>
+              <details class="orbit" open>
+                <summary><h3>Orbit 1</h3><span>0 named skills, 11 minor ones</span></summary>
+                <p>Only minor skills here.</p>
+              </details>
+              <details class="orbit" open>
+                <summary><h3>Orbit 2</h3><span>3 named skills, 12 minor ones</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="13">Parry and Return</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">After dodging an attack, gain Strength I for 3s (cooldown 8s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="17">9 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="22">Riposte Rhythm</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">After dodging an attack, heal 2 health (1 heart) (cooldown 5s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="25">13 points</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="10">Still Point</button></h4>
+                      <p class="kind">Black hole</p>
+                      <ul class="effects">
+                        <li class="gain">+3% Light Weapon Damage</li>
+                        <li class="gain">Black hole: neighbours you own are worth ×2, the others are sealed</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="21">11 points</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Orbit 3</h3><span>3 named skills, 16 minor ones</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="28">En Garde</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">After landing a critical hit, heal 1 health (0.5 hearts) (cooldown 2s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="32">17 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/damage.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="3">Opportunist</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">+15% melee damage dealt against targets above 90% health</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="41">21 points</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="42">Gate</button></h4>
+                      <p class="kind">Black hole</p>
+                      <ul class="effects">
+                        <li class="gain">The way up to the next arc. Learn the neighbours you want to keep first: the one you leave behind is sealed.</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="38">19 points</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Orbit 4</h3><span>5 named skills, 21 minor ones</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="16">Fleet Footwork</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">After dodging an attack, gain Speed II for 3s (cooldown 8s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="39">19 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="7">Disarming Touch</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">After landing a critical hit, the target receives Weakness I for 3s (cooldown 5s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="51">25 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                      <img class="px" src="../assets/icons/light_weapon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="9">Blade Discipline</button></h4>
+                      <p class="kind">Strong Minor</p>
+                      <ul class="effects"><li class="gain">+3% Light Weapon Damage</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="61">27 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/light_weapon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="29">Flowing Strikes</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">+6% Attack Speed (of base value) while holding a light weapon</li>
+                        <li class="gain">+0.12 Attack Speed while holding a light weapon</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="67">29 points</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="42">Gate</button></h4>
+                      <p class="kind">Black hole</p>
+                      <ul class="effects">
+                        <li class="gain">The way up to the next arc. Learn the neighbours you want to keep first: the one you leave behind is sealed.</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="60">27 points</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Orbit 5</h3><span>6 named skills, 24 minor ones</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                      <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="12">Measured Cut</button></h4>
+                      <p class="kind">Strong Minor</p>
+                      <ul class="effects">
+                        <li class="gain">+3% Critical Chance</li>
+                        <li class="gain">+10% Critical Damage</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="63">27 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                      <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="23">Sidestep</button></h4>
+                      <p class="kind">Strong Minor</p>
+                      <ul class="effects"><li class="gain">+2.5% Dodge Chance</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="74">30 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/portal.png),url(../assets/frames/portal.png)">
+                      <img class="px" src="../assets/icons/portal_moon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="43">Astral Gate</button></h4>
+                      <p class="kind">Portal</p>
+                      <ul class="effects"><li class="gain">A portal to the opposite side of the tree.</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="78">32 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="27">Blade Dance</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects">
+                        <li class="gain">After landing a critical hit, gain Speed I for 2s (cooldown 5s)</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="88">34 points</button>
+                  </li>
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/mobility.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="17">Quickstep</button></h4>
+                      <p class="kind">Notable</p>
+                      <ul class="effects"><li class="gain">+5% Speed (of base value) while sprinting</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="95">38 points</button>
+                  </li>
+                  <li class="step step--gate">
+                    <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                      <img class="px" src="../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="42">Gate</button></h4>
+                      <p class="kind">Black hole</p>
+                      <ul class="effects">
+                        <li class="gain">The way up to the next arc. Learn the neighbours you want to keep first: the one you leave behind is sealed.</li>
+                      </ul>
+                    </div>
+                    <button type="button" class="link" data-route="92">36 points</button>
+                  </li>
+                </ol>
+              </details>
+              <details class="orbit">
+                <summary><h3>Orbit 6</h3><span>1 named skills, 27 minor ones</span></summary>
+                <ol class="steps">
+                  <li class="step">
+                    <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                      <img class="px" src="../assets/icons/melee.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h4><button type="button" class="skill" data-skill="8">Lunge Mastery</button></h4>
+                      <p class="kind">Strong Minor</p>
+                      <ul class="effects"><li class="gain">+0.5 Entity Interaction Range</li></ul>
+                    </div>
+                    <button type="button" class="link" data-route="115">44 points</button>
+                  </li>
+                </ol>
+              </details>
+            </section>
+            <section class="block" id="themes" data-title="Every skill, by theme" data-count="19">
+              <header class="block__head"><h2>Every skill, by theme</h2><span class="count">19</span></header>
+              <p class="lead">A theme is one minor skill that repeats along a branch, plus the bigger skills the branch can end in. Click any name to see the values it can have.</p>
+              <div class="themes">
+                <article class="theme" id="skill-acrobat">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/jump.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="0">Acrobat</button></h3>
+                      <ul class="effects"><li class="gain">+2% Jump Strength (of base value)</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-cats_landing">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/feather.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="1">Cat&#x27;s Landing</button></h3>
+                      <ul class="effects"><li class="gain">+0.4 Safe Fall Distance</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-cutting_remark">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="2">Cutting Remark</button></h3>
+                      <ul class="effects"><li class="gain">+5% Critical Damage</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-opportunist">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/damage.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="3">Opportunist</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">+15% melee damage dealt against targets above 90% health</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-duelists_luck">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/dice.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="4">Duelist&#x27;s Luck</button></h3>
+                      <ul class="effects"><li class="gain">+0.2 Luck</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-feint">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/first_blow.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="5">Feint</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+2% melee damage dealt against targets above 90% health</li>
+                      </ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-fencers_poise">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/light_weapon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="6">Fencer&#x27;s Poise</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+3% Light Weapon Damage</li>
+                        <li class="gain">+0.09 Attack Damage while holding a light weapon</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-disarming_touch">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="7">Disarming Touch</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">After landing a critical hit, the target receives Weakness I for 3s (cooldown 5s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-lunge_mastery">
+                      <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                        <img class="px" src="../assets/icons/melee.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="8">Lunge Mastery</button></h4>
+                        <p class="kind">Strong Minor</p>
+                        <ul class="effects"><li class="gain">+0.5 Entity Interaction Range</li></ul>
+                      </div>
+                    </li>
+                    <li id="skill-blade_discipline">
+                      <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                        <img class="px" src="../assets/icons/light_weapon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="9">Blade Discipline</button></h4>
+                        <p class="kind">Strong Minor<span class="tag">2 ranks</span></p>
+                        <ul class="effects"><li class="gain">+3% Light Weapon Damage</li></ul>
+                      </div>
+                    </li>
+                    <li id="skill-still_point">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/black_hole.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="10">Still Point</button></h4>
+                        <p class="kind">Black hole</p>
+                        <ul class="effects">
+                          <li class="gain">+3% Light Weapon Damage</li>
+                          <li class="gain">Black hole: neighbours you own are worth ×2, the others are sealed</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-keen_edge">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="11">Keen Edge</button></h3>
+                      <ul class="effects"><li class="gain">+1% Critical Chance</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-measured_cut">
+                      <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                        <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="12">Measured Cut</button></h4>
+                        <p class="kind">Strong Minor</p>
+                        <ul class="effects">
+                          <li class="gain">+3% Critical Chance</li>
+                          <li class="gain">+10% Critical Damage</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-parry_and_return">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="13">Parry and Return</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">After dodging an attack, gain Strength I for 3s (cooldown 8s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-light_grip">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/grip_light.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="14">Light Grip</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+1.5% Attack Speed (of base value) while holding a light weapon</li>
+                        <li class="gain">+0.03 Attack Speed while holding a light weapon</li>
+                      </ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-light_step">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/mobility.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="15">Light Step</button></h3>
+                      <ul class="effects"><li class="gain">+1% Speed (of base value)</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-fleet_footwork">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="16">Fleet Footwork</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">After dodging an attack, gain Speed II for 3s (cooldown 8s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-quickstep">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/mobility.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="17">Quickstep</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects"><li class="gain">+5% Speed (of base value) while sprinting</li></ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-long_blades">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/range.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="18">Long Blades</button></h3>
+                      <ul class="effects"><li class="gain">+0.05 Entity Interaction Range</li></ul>
+                      <span class="tag tag--mod">Needs Better Combat</span>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-polearm_training">
+                      <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                        <img class="px" src="../assets/icons/range.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="19">Polearm Training</button></h4>
+                        <p class="kind">Strong Minor</p>
+                        <ul class="effects"><li class="gain">+0.25 Entity Interaction Range</li></ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-lunge">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/lunge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="20">Lunge</button></h3>
+                      <ul class="effects"><li class="gain">+0.04 Entity Interaction Range</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-nimble">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="21">Nimble</button></h3>
+                      <ul class="effects"><li class="gain">+0.5% Dodge Chance</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-riposte_rhythm">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="22">Riposte Rhythm</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">After dodging an attack, heal 2 health (1 heart) (cooldown 5s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-sidestep">
+                      <span class="node" style="background-image:url(../assets/frames/major.png),url(../assets/frames/major.png)">
+                        <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="23">Sidestep</button></h4>
+                        <p class="kind">Strong Minor</p>
+                        <ul class="effects"><li class="gain">+2.5% Dodge Chance</li></ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-parry_practice">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/parry.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="24">Parry Practice</button></h3>
+                      <ul class="effects"><li class="gain">-1% melee damage taken</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-poised">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/pillar.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="25">Poised</button></h3>
+                      <ul class="effects"><li class="gain">+1.5% Knockback Resistance</li></ul>
+                    </div>
+                  </header>
+                </article>
+                <article class="theme" id="skill-quick_hands">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/attack_speed.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="26">Quick Hands</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+2% Attack Speed (of base value)</li>
+                        <li class="gain">+0.04 Attack Speed</li>
+                      </ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-blade_dance">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="27">Blade Dance</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">After landing a critical hit, gain Speed I for 2s (cooldown 5s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-en_garde">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/critical.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="28">En Garde</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">After landing a critical hit, heal 1 health (0.5 hearts) (cooldown 2s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-flowing_strikes">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/light_weapon.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="29">Flowing Strikes</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">+6% Attack Speed (of base value) while holding a light weapon</li>
+                          <li class="gain">+0.12 Attack Speed while holding a light weapon</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-running_strike">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/charge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="30">Running Strike</button></h3>
+                      <ul class="effects"><li class="gain">+2% melee damage dealt while sprinting</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-gank">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/duelist_gank.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="31">Gank</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">On your first hit on each target, the target receives Slowness II for 3s</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-shadow_step">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/footprint.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="32">Shadow Step</button></h3>
+                      <ul class="effects"><li class="gain">+2% Sneaking Speed</li></ul>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-night_owl">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/duelist_night_owl.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="33">Night Owl</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects"><li class="gain">+5% Dodge Chance at night</li></ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-twilit">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/leaf.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="34">Twilit</button></h3>
+                      <ul class="effects"><li class="gain">+2% Speed (of base value) while in Twilight Forest</li></ul>
+                      <span class="tag tag--mod">Needs Twilight Forest</span>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-canopy_runner">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/leaf.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="35">Canopy Runner</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">+6% Attack Speed (of base value) while in Twilight Forest</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-gloom_stalker">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/leaf.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="36">Gloom Stalker</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects"><li class="gain">+4% Critical Chance while in Twilight Forest</li></ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+                <article class="theme" id="skill-twin_blades">
+                  <header>
+                    <span class="node" style="background-image:url(../assets/frames/minor.png),url(../assets/frames/minor.png)">
+                      <img class="px" src="../assets/icons/attack_speed.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <div>
+                      <h3><button type="button" class="skill" data-skill="37">Twin Blades</button></h3>
+                      <ul class="effects">
+                        <li class="gain">+1% Attack Speed (of base value) while holding a weapon in each hand</li>
+                        <li class="gain">+0.02 Attack Speed while holding a weapon in each hand</li>
+                      </ul>
+                      <span class="tag tag--mod">Needs Better Combat</span>
+                    </div>
+                  </header>
+                  <ul>
+                    <li id="skill-flurry_finish">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/attack_speed.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="38">Flurry Finish</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">+8% Attack Damage (of total value) while holding a weapon in each hand</li>
+                          <li class="gain">After landing the last hit of a combo, gain Speed I for 3s (cooldown 5s)</li>
+                        </ul>
+                      </div>
+                    </li>
+                    <li id="skill-matched_pair">
+                      <span class="node" style="background-image:url(../assets/frames/notable.png),url(../assets/frames/notable.png)">
+                        <img class="px" src="../assets/icons/attack_speed.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                      </span>
+                      <div>
+                        <h4><button type="button" class="skill" data-skill="39">Matched Pair</button></h4>
+                        <p class="kind">Notable</p>
+                        <ul class="effects">
+                          <li class="gain">+3% Critical Chance while holding a weapon in each hand</li>
+                        </ul>
+                      </div>
+                    </li>
+                  </ul>
+                </article>
+              </div>
+            </section>
+            <section class="block" id="modded" data-title="Keystones from other mods" data-count="12">
+              <header class="block__head"><h2>Keystones from other mods</h2><span class="count">12</span></header>
+              <p class="lead">They only exist with the mod installed. Hidden ones appear below the tree after you discover them.</p>
+              <ul class="rows">
+                <li id="skill-alpha_grip">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/grip_light.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="45">Alpha Grip</button></h3>
+                    <p>Your critical hits freeze the target in place: Slowness IV for 3 seconds. Once every 8 seconds. Hidden until you kill the Alpha Yeti.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Twilight Forest</span>
+                      <span class="tag">Hidden until you defeat Alpha Yeti</span>
+                      <span class=tag>Can be switched off</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-captains_flourish">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="46">Captain&#x27;s Flourish</button></h3>
+                    <p>Dodging an attack gives you Speed II and Strength for 5 seconds. Once every 5 seconds. Hidden until you kill the Pirate Captain.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Block Factory&#x27;s Bosses</span>
+                      <span class="tag">Hidden until you defeat Pirate Captain</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-crowned">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/crowned.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="47">Crowned</button></h3>
+                    <p>+1 attack damage and +4% critical chance. Hidden until you wear the Crown vestige.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Vp</span>
+                      <span class="tag">Hidden until you wear Crown</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-ender_guardian_dance">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="48">Ender Guardian&#x27;s Dance</button></h3>
+                    <p>When an enemy hurts you, you blink behind it, once every 12 seconds. Hidden until you defeat the Ender Guardian.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs L_Ender&#x27;s Cataclysm</span>
+                      <span class="tag">Hidden until you discover it</span>
+                      <span class=tag>Can be switched off</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-frozen_court">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/school_ice.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="49">Frozen Court</button></h3>
+                    <p>Your fully drawn shots carry the Snow Queen&#x27;s frost: the target is Frosted and slowed for 5 seconds. Hidden until you defeat the Snow Queen.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Twilight Forest</span>
+                      <span class="tag">Hidden until you discover it</span>
+                      <span class=tag>Can be switched off</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-knights_oath">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/parry.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="50">Knight&#x27;s Oath</button></h3>
+                    <p>You strike at the weak spot first: your blow against an unhurt enemy deals 50% more damage. Hidden until you defeat the Underworld Knight.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Block Factory&#x27;s Bosses</span>
+                      <span class="tag">Hidden until you discover it</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-mark_of_origin">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/attack_speed.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="51">Mark of Origin</button></h3>
+                    <p>+10% attack speed and +5% movement speed. Hidden until you wear an Origin Etching.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Celestial Artifacts</span>
+                      <span class="tag">Hidden until you wear Origin Etching</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-mirror_match">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/reflex.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="52">Mirror Match</button></h3>
+                    <p>+8% dodge chance and +5% critical chance. Hidden until you kill the Dark Doppelganger.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Dark Doppelganger</span>
+                      <span class="tag">Hidden until you discover it</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-stigma_of_proximity">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/dodge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="54">Stigma of Proximity</button></h3>
+                    <p>While you carry the Curse of Proximity, press the Hidden Power key to lunge where you are looking and close the distance your short reach cannot, once every 5 seconds. Hidden until you wear that curse.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Curse of Pandora + Curios</span>
+                      <span class="tag">Hidden until you wear Curse Of Proximity</span>
+                      <span class=tag>Can be switched off</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-stigma_of_tension">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/risk.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="55">Stigma of Tension</button></h3>
+                    <p>While you carry the Curse of Tension, your critical hits spread terror: every enemy within 5 blocks is weakened for 4 seconds, so their blows are less likely to break your Terror Tokens. Once every 10 seconds. Hidden until you wear that curse.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Curse of Pandora + Curios</span>
+                      <span class="tag">Hidden until you wear Curse Of Tension</span>
+                      <span class=tag>Can be switched off</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-valkyrie_grace">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/feather.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="58">Valkyrie&#x27;s Grace</button></h3>
+                    <p>You fight like a Valkyrie: you reach 2 blocks farther with attacks and hands, and falling never hurts you. Hidden until you beat the Valkyrie Queen.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs The Aether</span>
+                      <span class="tag">Hidden until you discover it</span>
+                    </p>
+                  </div>
+                </li>
+                <li id="skill-warlords_web">
+                  <span class="node" style="background-image:url(../assets/frames/keystone.png),url(../assets/frames/keystone.png)">
+                    <img class="px" src="../assets/icons/lunge.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                  </span>
+                  <div>
+                    <h3><button type="button" class="skill" data-skill="59">Warlord&#x27;s Web</button></h3>
+                    <p>Your critical hits root the target in place for 3 seconds, once every 8 seconds. Hidden until you defeat the Spider Warlord.</p>
+                    <p class="kind">
+                      <span class="tag tag--mod">Needs Born in Chaos</span>
+                      <span class="tag">Hidden until you discover it</span>
+                      <span class=tag>Can be switched off</span>
+                    </p>
+                  </div>
+                </li>
+              </ul>
+            </section>
+            <section class="block" id="faq" data-title="Questions" data-count="">
+              <header class="block__head"><h2>Questions</h2></header>
+              <details class="question">
+                <summary>Will my tree look like this one?</summary>
+                <p>Not exactly. The seed decides where each skill lands and how many copies there are, so the prices and routes on this page are from one sample world. A skill starts from the same numbers everywhere; click its name to see how high they can go.</p>
+              </details>
+              <details class="question">
+                <summary>Why can&#x27;t I find a skill in my world?</summary>
+                <p>It may need a mod you don't have, be hidden until you discover it, or have been left out by a smaller tree. The page lists what each one needs.</p>
+              </details>
+              <details class="question">
+                <summary>How do I change my mind?</summary>
+                <p>Use an Orb of Reconfiguration, or wait for an <a href="../play/sky.html#events">eclipse</a>, when resetting is free. Points come back; the experience you paid for them does not.</p>
+              </details>
+            </section>
+            <section class="block" id="others" data-title="Other sectors" data-count="">
+              <header class="block__head"><h2>Other sectors</h2></header>
+              <ul class="sectors">
+                <li>
+                  <a class="sector" href="../sectors/guardian.html" style="--accent:#6f9bff">
+                    <canvas data-mini="guardian" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_guardian.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Guardian</strong>
+                    <small>Armor, health and shields</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/arcanist.html" style="--accent:#c58bff">
+                    <canvas data-mini="arcanist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_arcanist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Arcanist</strong>
+                    <small>Potions and magic protection</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/marksman.html" style="--accent:#5fd3b4">
+                    <canvas data-mini="marksman" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_marksman.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Marksman</strong>
+                    <small>Bows and crossbows, from patient long shots to firing on the run</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/artificer.html" style="--accent:#ffab66">
+                    <canvas data-mini="artificer" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_artificer.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Artificer</strong>
+                    <small>Mining, tools and exploration</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/berserker.html" style="--accent:#ff7468">
+                    <canvas data-mini="berserker" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_berserker.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Berserker</strong>
+                    <small>Heavy weapons and fighting on low health</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/farmer.html" style="--accent:#a4d95f">
+                    <canvas data-mini="colonist" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_colonist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Farmer</strong>
+                    <small>Crops, herds, fishing and cooking</small>
+                  </a>
+                </li>
+                <li>
+                  <a class="sector" href="../sectors/mage.html" style="--accent:#ff93d8">
+                    <canvas data-mini="mage" aria-hidden="true"></canvas>
+                    <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                      <img class="px" src="../assets/icons/hub_arcanist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                    </span>
+                    <strong>Mage</strong>
+                    <small>Mana, spell power and elemental schools (needs a magic mod)</small>
+                  </a>
+                </li>
+              </ul>
+            </section>
+          </main>
+          <aside class="rail">
+            <section class="facts">
+              <header>
+                <span class="node" style="background-image:url(../assets/frames/root.png),url(../assets/frames/root.png)">
+                  <img class="px" src="../assets/icons/hub_duelist.png" width="32" height="32" alt="" loading="lazy" decoding="async">
+                </span>
+                <h2>Duelist</h2>
+              </header>
+              <dl>
+                <div><dt>Skills in the sample world</dt><dd>136</dd></div>
+                <div><dt>Themes</dt><dd>19</dd></div>
+                <div><dt>Notables</dt><dd>15</dd></div>
+                <div><dt>Strong minors</dt><dd>5</dd></div>
+                <div><dt>Keystones</dt><dd>17</dd></div>
+                <div><dt>Legendaries</dt><dd>6</dd></div>
+                <div><dt>Specializations</dt><dd>3</dd></div>
+                <div><dt>Needs</dt><dd>No other mod</dd></div>
+              </dl>
+              <p class="facts__id"><code>celestialskilltree:duelist</code></p>
+            </section>
+            <nav class="toc" aria-label="On this page">
+              <h2>On this page</h2>
+              <ol data-toc></ol>
+            </nav>
+          </aside>
+        </div>
+        <footer class="foot">
+          <p>Skill names, numbers and icons come from the files of version 2.2.1. Most icons are redrawn from <a href="https://game-icons.net">game-icons.net</a> (<a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>): Lorc, Delapouite, Skoll, Carl Olsen, Sbed, Caro Asercion, DarkZaitzev, Zeromancer.</p>
+        </footer>
+      </div>
+    </div>
+    <script src="../assets/tree.js?v=f3343490" defer></script>
+    <script src="../assets/card.js?v=52d841b2" defer></script>
+    <script src="../assets/chart.js?v=2375fafd" defer></script>
+    <script src="../assets/wiki.js?v=8276ef6d" defer></script>
+  </body>
+</html>

@@ -23,6 +23,7 @@ public final class ClassCatalogs {
     private static final String RULES_FILE = "rules";
     private static final String THEMES = "themes/";
     private static final String KEYSTONES = "keystones/";
+    private static final String UNLOCK_COST = "unlock_cost";
     private static final int DEFAULT_UNLOCK_COST = 10;
     private static final String DEFAULT_ICON = "celestialskilltree:textures/skill_icons/ghost.png";
 
@@ -74,7 +75,8 @@ public final class ClassCatalogs {
             report.error(source, "", "missing class.json");
             return Optional.empty();
         }
-        CatalogParser.Outcome outcome = new CatalogParser(known).parse(new CatalogSources(sources.classes(), sources.themes(),
+        JsonObject meta = classFile.getAsJsonObject();
+        CatalogParser.Outcome outcome = new CatalogParser(known).parse(new CatalogSources(Map.of(classKey, sectorOnly(meta)), sources.themes(),
                 sources.keystones(), Optional.ofNullable(sources.rules().get(classKey))));
         report.addAll(outcome.report());
         Optional<SkillGraphSnapshot> graph = outcome.catalog().flatMap(catalog -> {
@@ -82,10 +84,15 @@ public final class ClassCatalogs {
             report.addAll(result.report());
             return result.graph();
         });
-        JsonObject meta = classFile.getAsJsonObject();
         return graph.map(generated -> new ClassTree(classKey.substring(classKey.indexOf(':') + 1), text(meta, "name", classKey),
-                text(meta, "icon", DEFAULT_ICON), meta.has("unlock_cost") ? meta.get("unlock_cost").getAsInt() : DEFAULT_UNLOCK_COST,
+                text(meta, "icon", DEFAULT_ICON), meta.has(UNLOCK_COST) ? meta.get(UNLOCK_COST).getAsInt() : DEFAULT_UNLOCK_COST,
                 generated));
+    }
+
+    private static JsonObject sectorOnly(JsonObject classFile) {
+        JsonObject sector = classFile.deepCopy();
+        sector.remove(UNLOCK_COST);
+        return sector;
     }
 
     private static String text(JsonObject json, String key, String fallback) {

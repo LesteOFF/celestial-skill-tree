@@ -29,9 +29,10 @@ final class NodeStates {
         Holdings holdings = AllocationService.holdingsAfter(graph, state, expansion);
         boolean startChosen = state.startingRoot().isPresent() || expansion.choosesStartingRoot();
         Map<String, NodeState> states = new HashMap<>();
-        Set<String> marked = new HashSet<>(pending);
+        Set<String> marked = new HashSet<>(graph.canonical(pending));
         for (SkillNodeDefinition node : graph.nodes().values()) {
-            states.put(node.id(), stateOf(graph, state, marked, holdings, startChosen, node));
+            SkillNodeDefinition subject = graph.node(graph.canonical(node.id())).orElse(node);
+            states.put(node.id(), stateOf(graph, state, marked, holdings, startChosen, subject));
         }
         return new NodeStates(states, expansion.totalCost() + AllocationService.rankUpCost(graph, state, pending));
     }

@@ -1,0 +1,12 @@
+{
+  "class": "celestialskilltree:guardian",
+  "name": "specialization.celestialskilltree.guardian.vitality",
+  "description": "specialization.celestialskilltree.guardian.vitality.description",
+  "themes": [
+    "celestialskilltree:guardian/vitality",
+    "celestialskilltree:guardian/stout_heart",
+    "celestialskilltree:guardian/mending",
+    "celestialskilltree:guardian/last_stand",
+    "celestialskilltree:guardian/hearty_table"
+  ]
+}

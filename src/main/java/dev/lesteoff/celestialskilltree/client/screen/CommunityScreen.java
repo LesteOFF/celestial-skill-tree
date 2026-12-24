@@ -15,14 +15,20 @@ import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.function.Consumer;
+import java.util.function.ToDoubleFunction;
 
 public final class CommunityScreen extends Screen {
     private static final double DRAG_THRESHOLD_WINDOW_PX = 4.0;
@@ -49,15 +55,14 @@ public final class CommunityScreen extends Screen {
     private final Camera camera = new Camera();
     private final SkyTabs tabs = new SkyTabs();
     private final CommunityConstellation constellation = new CommunityConstellation();
-    private final CommunitySidebar sidebar = new CommunitySidebar();
-    private final CommunityDonationBar donationBar = new CommunityDonationBar();
+    final CommunitySidebar sidebar = new CommunitySidebar();
+    final CommunityDonationBar donationBar = new CommunityDonationBar();
     private final PanelRenderer modalRenderer = new PanelRenderer();
     private Modal modal = Modal.NONE;
     private List<Component> modalLines = List.of();
     private Component message;
     private long messageUntil;
-    private String selected = "";
-    private boolean selectedWasOpen;
+    String selected = "";
     private int areaCenter;
     private boolean cameraPlaced;
     private long lastFrameAt = Util.getMillis();
@@ -126,7 +131,7 @@ public final class CommunityScreen extends Screen {
 
     void select(String starId) {
         selected = starId;
-        selectedWasOpen = isOpen(starId);
+        donationBar.disarm();
     }
 
     void openPatrons() {
@@ -143,7 +148,8 @@ public final class CommunityScreen extends Screen {
         modal = opened;
         modalLines = opened == Modal.HELP ? PanelContents.communityHelp()
                 : PanelContents.patrons(CommunityConstellation.community(), playerName());
-        modalRenderer.resetScroll();
+        modalRenderer.reset();
+        GuiText.narrate(CommonComponents.joinLines(modalLines));
     }
 
     private void closeModal() {
@@ -161,6 +167,7 @@ public final class CommunityScreen extends Screen {
     private void onResult(Payloads.TransactionResult result) {
         message = ClientSkillState.message(result).withStyle(result.ok() ? ChatFormatting.GREEN : ChatFormatting.RED);
         messageUntil = Util.getMillis() + MESSAGE_MILLIS;
+        GuiText.narrate(message);
     }
 
     @Override
@@ -182,8 +189,7 @@ public final class CommunityScreen extends Screen {
     }
 
     private void keepSelection() {
-        boolean known = selectedStar().isPresent();
-        if (!known || selectedWasOpen && !isOpen(selected)) {
+        if (selectedStar().isEmpty()) {
             select(defaultTarget().orElse(""));
         }
     }
@@ -227,16 +233,17 @@ public final class CommunityScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        boolean leftButton = button == GLFW.GLFW_MOUSE_BUTTON_LEFT;
         if (modal != Modal.NONE) {
-            if (!modalRenderer.click(mouseX, mouseY) && !modalRenderer.contains(mouseX, mouseY)) {
+            if (leftButton && !modalRenderer.click(mouseX, mouseY) && !modalRenderer.contains(mouseX, mouseY)) {
                 closeModal();
             }
             return true;
         }
-        if (super.mouseClicked(mouseX, mouseY, button) || sidebar.click(mouseX, mouseY) || coversHud(mouseX, mouseY)) {
+        if (super.mouseClicked(mouseX, mouseY, button) || leftButton && sidebar.click(mouseX, mouseY) || coversHud(mouseX, mouseY)) {
             return true;
         }
-        boolean panButton = button == GLFW.GLFW_MOUSE_BUTTON_LEFT || button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
+        boolean panButton = leftButton || button == GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
         if (!CommunityConstellation.stars().isEmpty() && camera.inViewport(mouseX, mouseY) && panButton) {
             pressed = true;
             dragging = false;
@@ -294,6 +301,8 @@ public final class CommunityScreen extends Screen {
                     || modal == Modal.HELP && TreeKeys.matches(TreeKeys.HELP, keyCode, scanCode)
                     || TreeKeys.matches(ClientSetup.OPEN_KEY, keyCode, scanCode)) {
                 closeModal();
+            } else if (CommonInputs.selected(keyCode)) {
+                modalRenderer.activateSelected();
             }
             return true;
         }
@@ -324,7 +333,36 @@ public final class CommunityScreen extends Screen {
         if (isPanKey(keyCode, scanCode)) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return moveSelection(keyCode, scanCode) || super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private boolean moveSelection(int keyCode, int scanCode) {
+        int right = pressed(TreeKeys.FOCUS_RIGHT, keyCode, scanCode) - pressed(TreeKeys.FOCUS_LEFT, keyCode, scanCode);
+        int down = pressed(TreeKeys.FOCUS_DOWN, keyCode, scanCode) - pressed(TreeKeys.FOCUS_UP, keyCode, scanCode);
+        if (right == 0 && down == 0) {
+            return false;
+        }
+        selectedStar().flatMap(current -> starTowards(current, right, down)).ifPresent(star -> {
+            select(star.id());
+            home();
+            GuiText.narrate(CommunityConstellation.name(star.id()).append(". ").append(statusText(star)));
+        });
+        return true;
+    }
+
+    private static int pressed(KeyMapping mapping, int keyCode, int scanCode) {
+        return TreeKeys.matches(mapping, keyCode, scanCode) ? 1 : 0;
+    }
+
+    private static Optional<Payloads.TierInfo> starTowards(Payloads.TierInfo current, int right, int down) {
+        ToDoubleFunction<Payloads.TierInfo> score = star ->
+                SkillTreeScreen.focusScore(star.x() - current.x(), star.y() - current.y(), right, down);
+        return CommunityConstellation.stars().stream().filter(star -> score.applyAsDouble(star) < Double.MAX_VALUE)
+                .min(Comparator.comparingDouble(score));
+    }
+
+    private static MutableComponent statusText(Payloads.TierInfo star) {
+        return GuiText.of("community.status." + CommunityConstellation.status(star).name().toLowerCase(Locale.ROOT));
     }
 
     private static boolean isPanKey(int keyCode, int scanCode) {
@@ -383,7 +421,7 @@ public final class CommunityScreen extends Screen {
         HudSprites.fillPanelBackdrop(graphics, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
         RenderSystem.enableBlend();
         graphics.blitSprite(HudSprites.PANEL, badge.x(), badge.y(), badge.width(), TreeHud.ISLAND_HEIGHT);
-        graphics.blitSprite(HudSprites.POINT, badge.x() + TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
+        graphics.blitSprite(HudSprites.COMMUNITY_STAR, badge.x()+ TreeHud.CONTENT_LEFT, badge.y() + TreeHud.ICON_TOP, HudSprites.ICON_SIZE,
                 HudSprites.ICON_SIZE);
         RenderSystem.disableBlend();
     }
@@ -437,8 +475,7 @@ public final class CommunityScreen extends Screen {
         StarStatus status = CommunityConstellation.status(star);
         List<FormattedCharSequence> lines = List.of(
                 CommunityConstellation.name(star.id()).withStyle(ChatFormatting.GOLD).getVisualOrderText(),
-                GuiText.of("community.status." + status.name().toLowerCase(Locale.ROOT))
-                        .withStyle(CommunityConstellation.nameStyle(status)).getVisualOrderText());
+                statusText(star).withStyle(CommunityConstellation.nameStyle(status)).getVisualOrderText());
         TooltipPanel.render(graphics, font, lines, mouseX, mouseY);
     }
 }

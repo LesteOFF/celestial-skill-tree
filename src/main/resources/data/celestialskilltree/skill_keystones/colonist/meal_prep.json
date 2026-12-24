@@ -1,0 +1,20 @@
+{
+  "class": "celestialskilltree:colonist",
+  "name": "skill.celestialskilltree.colonist.meal_prep.name",
+  "text": "skill.celestialskilltree.colonist.meal_prep.text",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_meal_prep.png",
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:seasoning_duration",
+      "operation": "add_value",
+      "amount": 0.6
+    },
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:harvest_bonus",
+      "operation": "add_value",
+      "amount": -0.1
+    }
+  ]
+}

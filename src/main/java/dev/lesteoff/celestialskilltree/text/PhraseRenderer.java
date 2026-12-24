@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.text;
 
+import dev.lesteoff.celestialskilltree.editor.ReadableIds;
 import dev.lesteoff.celestialskilltree.text.Part.Amount;
 import dev.lesteoff.celestialskilltree.text.Part.Literal;
 import dev.lesteoff.celestialskilltree.text.Part.Named;
@@ -52,10 +53,19 @@ public final class PhraseRenderer {
             case ITEM_TAG -> lookup.translate(KEY_PREFIX + "item_tag." + dotted(named.id()), "#" + named.id());
             case ENTITY_TAG -> lookup.translate(KEY_PREFIX + "entity_tag." + dotted(named.id()), "#" + named.id());
             case TRIGGER -> lookup.translate(KEY_PREFIX + "trigger." + dotted(named.id()), named.id());
-            case DAMAGE_SCOPE -> lookup.translate(KEY_PREFIX + "damage_scope." + named.id(), named.id());
+            case DAMAGE_SCOPE -> lookup.translate(KEY_PREFIX + "damage_scope." + dotted(named.id()).replace("#", ""), named.id());
             case CONSTELLATION -> lookup.translate("constellation." + dotted(named.id()), named.id());
             case ASTRAL_TIER -> lookup.translate("tome.research.tier.astralsorcery." + named.id(), named.id());
+            case SEASONING -> lookup.translate("seasoning.celestialskilltree." + named.id(), named.id());
+            case DIMENSION -> lookup.translate("dimension." + dotted(named.id()), ReadableIds.of(named.id()));
+            case ENTITY -> lookup.translate("entity." + dotted(named.id()), ReadableIds.of(named.id()));
+            case BIOME_TAG -> biomeTag(named.id());
         };
+    }
+
+    private String biomeTag(String id) {
+        String gameName = lookup.translate("tag.worldgen.biome." + dotted(id), ReadableIds.of(id.replaceFirst("\\bis_", "")));
+        return lookup.translate(KEY_PREFIX + "biome_tag." + dotted(id), gameName);
     }
 
     private static String dotted(String id) {

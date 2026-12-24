@@ -8,9 +8,11 @@ import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.progression.SkyEventSchedule;
+import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import dev.lesteoff.celestialskilltree.registry.ModSounds;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,6 +26,11 @@ import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.server.ServerStartedEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.neoforge.event.tick.ServerTickEvent;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
+import java.util.stream.Stream;
 
 @EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class SkyEvents {
@@ -73,7 +80,8 @@ public final class SkyEvents {
 
     public static void force(MinecraftServer server, SkyEvent forced) {
         WorldSkillData data = WorldSkillData.of(server);
-        data.setForcedEvent(forced);
+        long dayTime = server.overworld().getDayTime();
+        data.forceEvent(forced, SkyEventSchedule.forcedEnd(forced, data.skyDay(dayTime), dayTime));
         if (forced == SkyEvent.NONE) {
             data.setEclipseDay(SkyEventSchedule.UNSCHEDULED);
             data.setShowerDay(SkyEventSchedule.UNSCHEDULED);
@@ -87,6 +95,24 @@ public final class SkyEvents {
         }
     }
 
+    public static Optional<Component> forecast(MinecraftServer server) {
+        WorldSkillData data = WorldSkillData.of(server);
+        ServerLevel overworld = server.overworld();
+        long today = data.skyDay(overworld.getDayTime());
+        List<Component> events = Stream.concat(
+                forecast(SkyEvent.ECLIPSE, ServerConfig.ECLIPSE_ENABLED.get(), eclipseDay(data, overworld, today), today),
+                forecast(SkyEvent.STAR_SHOWER, ServerConfig.STAR_SHOWER_ENABLED.get(), showerDay(data, overworld, today), today)).toList();
+        return events.isEmpty() ? Optional.empty()
+                : Optional.of(Component.translatable(MESSAGE_PREFIX + "forecast", ComponentUtils.formatList(events, Component.literal(" · ")))
+                        .withStyle(ChatFormatting.AQUA));
+    }
+
+    private static Stream<Component> forecast(SkyEvent event, boolean enabled, long scheduledDay, long today) {
+        OptionalLong days = enabled ? SkyEventSchedule.daysUntil(scheduledDay, today) : OptionalLong.empty();
+        return days.stream().mapToObj(left -> Component.translatable(
+                MESSAGE_PREFIX + "forecast." + event.id() + (left == 1 ? ".tomorrow" : ""), left));
+    }
+
     private static void update(MinecraftServer server) {
         setCurrent(server, evaluate(server));
         if (isEclipse()) {
@@ -98,6 +124,7 @@ public final class SkyEvents {
         WorldSkillData data = WorldSkillData.of(server);
         ServerLevel overworld = server.overworld();
         long today = data.skyDay(overworld.getDayTime());
+        data.endForcedEventAt(WorldClock.moment(today, overworld.getDayTime()));
         boolean eclipses = ServerConfig.ECLIPSE_ENABLED.get();
         boolean showers = ServerConfig.STAR_SHOWER_ENABLED.get();
         if (eclipses && SkyEventSchedule.needsScheduling(data.eclipseDay(), today)) {

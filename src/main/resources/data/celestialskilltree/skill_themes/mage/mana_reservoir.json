@@ -26,6 +26,23 @@
         }
       ],
       "max_rank": 2
+    },
+    {
+      "id": "mana_steal",
+      "unless_mod": "malum",
+      "name": "skill.celestialskilltree.mage.mana_steal.name",
+      "icon": "celestialskilltree:textures/skill_icons/mage_mana_steal.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_kill",
+          "cooldown_ticks": 40,
+          "action": {
+            "type": "restore_mana",
+            "amount": 15
+          }
+        }
+      ]
     }
   ]
 }

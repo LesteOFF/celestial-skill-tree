@@ -1,0 +1,11 @@
+{
+  "class": "celestialskilltree:marksman",
+  "name": "specialization.celestialskilltree.marksman.skirmisher",
+  "description": "specialization.celestialskilltree.marksman.skirmisher.description",
+  "themes": [
+    "celestialskilltree:marksman/point_blank",
+    "celestialskilltree:marksman/bolt_smith",
+    "celestialskilltree:marksman/crossbow_handling",
+    "celestialskilltree:marksman/archers_guard"
+  ]
+}

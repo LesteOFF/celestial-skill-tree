@@ -11,6 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 
 public final class ModTags {
+    public static final TagKey<Item> BOWS = item("bows");
     public static final TagKey<Item> BONUS_HARVEST = item("bonus_harvest");
     public static final TagKey<DamageType> MAGIC = TagKey.create(Registries.DAMAGE_TYPE,
             ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "magic"));
@@ -23,6 +24,8 @@ public final class ModTags {
             ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "machine_damage"));
     public static final TagKey<Block> COUNTS_AS_SPAWNER = TagKey.create(Registries.BLOCK,
             ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "counts_as_spawner"));
+    public static final TagKey<Block> QUICKENING_TARGETS = TagKey.create(Registries.BLOCK,
+            ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "quickening_targets"));
 
     public static final TagKey<EntityType<?>> NEVER_CONSTELLATED = entityType("never_constellated");
     public static final TagKey<EntityType<?>> ALWAYS_DROPS_FRAGMENT = entityType("always_drops_fragment");
@@ -32,6 +35,7 @@ public final class ModTags {
     public static final TagKey<EntityType<?>> CANNOT_BE_SUMMONED = entityType("cannot_be_summoned");
     public static final TagKey<EntityType<?>> ARISE_CINEMATIC = entityType("arise_cinematic");
     public static final TagKey<EntityType<?>> BOSSES = TagKey.create(Registries.ENTITY_TYPE, ResourceLocation.fromNamespaceAndPath("c", "bosses"));
+    public static final TagKey<EntityType<?>> EXECUTE_IMMUNE = entityType("execute_immune");
 
     private ModTags() {
     }
