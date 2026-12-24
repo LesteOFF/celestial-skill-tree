@@ -84,7 +84,7 @@ public final class LivingFragmentItem extends RedeemableItem {
             return false;
         }
         int points = ServerConfig.LIVING_FRAGMENT_POINTS.get();
-        return grantPoints(player, stack, points, CHIME_PITCH,
+        return grantPoints(player, stack, 1, points, CHIME_PITCH,
                 available -> Component.translatable("message.celestialskilltree.living_fragment.used", points, available));
     }
 

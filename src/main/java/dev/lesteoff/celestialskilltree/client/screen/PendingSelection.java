@@ -17,6 +17,7 @@ import java.util.Set;
 
 final class PendingSelection {
     private static final int HISTORY_LIMIT = 64;
+    private static final int NO_TREE = -1;
 
     private record Snapshot(Set<String> nodes, Map<String, Integer> ranks) {
     }
@@ -25,9 +26,25 @@ final class PendingSelection {
     private final Map<String, Integer> ranks = new LinkedHashMap<>();
     private final Deque<Snapshot> undone = new ArrayDeque<>();
     private final Deque<Snapshot> history = new ArrayDeque<>();
+    private int treeRevision = NO_TREE;
 
     boolean isEmpty() {
         return nodes.isEmpty() && ranks.isEmpty();
+    }
+
+    boolean loseMarksOfAnotherTree(int revision) {
+        boolean anotherTree = treeRevision != NO_TREE && treeRevision != revision;
+        boolean lost = anotherTree && !isEmpty();
+        if (anotherTree) {
+            forget();
+        }
+        treeRevision = revision;
+        return lost;
+    }
+
+    void leaveWorld() {
+        forget();
+        treeRevision = NO_TREE;
     }
 
     void clear() {

@@ -7,7 +7,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "21";
+    public static final String VERSION = "22";
 
     private NetworkSetup() {
     }
@@ -35,6 +35,7 @@ public final class NetworkSetup {
         payloadRegistrar.playToClient(Payloads.EditorConfirmSwitch.TYPE, Payloads.EditorConfirmSwitch.CODEC, (msg, ctx) -> ClientHandlers.editorConfirmSwitch());
         payloadRegistrar.playToClient(Payloads.EditorResult.TYPE, Payloads.EditorResult.CODEC, (msg, ctx) -> ClientHandlers.editorResult(msg));
         payloadRegistrar.playToClient(Payloads.TreeViewer.TYPE, Payloads.TreeViewer.CODEC, (msg, ctx) -> ClientHandlers.viewer(msg));
+        payloadRegistrar.playToClient(Payloads.LegendaryCounts.TYPE, Payloads.LegendaryCounts.CODEC, (msg, ctx) -> ClientHandlers.legendaryCounts(msg));
         payloadRegistrar.playToClient(Payloads.RageBurst.TYPE, Payloads.RageBurst.CODEC, (msg, ctx) -> ClientHandlers.rageBurst(msg));
         payloadRegistrar.playToClient(Payloads.RicochetTrail.TYPE, Payloads.RicochetTrail.CODEC, (msg, ctx) -> ClientHandlers.ricochet(msg));
         payloadRegistrar.playToClient(Payloads.Gesture.TYPE, Payloads.Gesture.CODEC, (msg, ctx) -> ClientHandlers.gesture(msg));

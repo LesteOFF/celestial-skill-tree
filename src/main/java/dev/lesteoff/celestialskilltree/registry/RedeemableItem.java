@@ -37,7 +37,8 @@ abstract class RedeemableItem extends Item {
 
     protected abstract boolean redeemBy(ServerPlayer player, ItemStack stack);
 
-    static boolean grantPoints(ServerPlayer player, ItemStack stack, int points, float pitch, IntFunction<MutableComponent> message) {
+    static boolean grantPoints(ServerPlayer player, ItemStack stack, int items, int points, float pitch,
+                               IntFunction<MutableComponent> message) {
         LedgerService.Result result = LedgerService.grant(ModAttachments.state(player), points, ServerConfig.POINT_LIMIT.get(), false);
         if (!result.ok()) {
             RejectReason reason = result.reason().filter(why -> why != RejectReason.OVER_LIMIT_NEEDS_OVERRIDE)
@@ -45,7 +46,7 @@ abstract class RedeemableItem extends Item {
             player.displayClientMessage(Component.translatable(reason.translationKey()).withStyle(ChatFormatting.RED), true);
             return false;
         }
-        stack.consume(1, player);
+        stack.consume(items, player);
         SkillEvents.post(new SkillEvents.PointsGranted(player, points, SkillEvents.GrantSource.ITEM));
         player.level().playSound(null, player.blockPosition(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1f, pitch);
         player.displayClientMessage(message.apply(result.available()).withStyle(ChatFormatting.AQUA), true);

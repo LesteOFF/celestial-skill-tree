@@ -31,8 +31,10 @@ public final class TreeKeys {
     public static final KeyMapping FOCUS_LEFT = inTree("focus_left", KeyModifier.NONE, GLFW.GLFW_KEY_LEFT);
     public static final KeyMapping FOCUS_DOWN = inTree("focus_down", KeyModifier.NONE, GLFW.GLFW_KEY_DOWN);
     public static final KeyMapping FOCUS_RIGHT = inTree("focus_right", KeyModifier.NONE, GLFW.GLFW_KEY_RIGHT);
+    public static final KeyMapping BUY = inTree("buy", KeyModifier.NONE, GLFW.GLFW_KEY_B);
+    public static final KeyMapping STATS = inTree("stats", KeyModifier.NONE, GLFW.GLFW_KEY_C);
 
-    public static final List<KeyMapping> ALL = List.of(UNDO, REDO, SEARCH, CONFIRM, MARK, TOGGLE, HOME, FIT, NEXT_HIT, HELP,
+    public static final List<KeyMapping> ALL = List.of(UNDO, REDO, SEARCH, CONFIRM, MARK, TOGGLE, BUY, STATS, HOME, FIT, NEXT_HIT, HELP,
             ZOOM_IN, ZOOM_OUT, PAN_UP, PAN_LEFT, PAN_DOWN, PAN_RIGHT, FOCUS_UP, FOCUS_LEFT, FOCUS_DOWN, FOCUS_RIGHT);
 
     private TreeKeys() {
@@ -43,12 +45,19 @@ public final class TreeKeys {
     }
 
     public static boolean matches(KeyMapping mapping, int key, int scanCode) {
+        return matches(mapping, InputConstants.getKey(key, scanCode));
+    }
+
+    public static boolean matches(KeyMapping mapping, InputConstants.Key pressed) {
         boolean modifierHeld = mapping.getKeyModifier() == KeyModifier.NONE || mapping.getKeyModifier().isActive(null);
-        return mapping.getKey().equals(InputConstants.getKey(key, scanCode)) && modifierHeld;
+        return mapping.getKey().equals(pressed) && modifierHeld;
     }
 
     public static boolean held(KeyMapping mapping, long window) {
         InputConstants.Key key = mapping.getKey();
+        if (key.getType() == InputConstants.Type.MOUSE) {
+            return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+        }
         return key.getType() == InputConstants.Type.KEYSYM && key.getValue() != InputConstants.UNKNOWN.getValue()
                 && InputConstants.isKeyDown(window, key.getValue());
     }

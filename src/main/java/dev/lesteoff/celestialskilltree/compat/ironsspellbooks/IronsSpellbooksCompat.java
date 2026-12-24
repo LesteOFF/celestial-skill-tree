@@ -40,9 +40,9 @@ public final class IronsSpellbooksCompat {
         OptionalEvents.listen(MOD_ID, EVENTS + "ChangeManaEvent", IronsSpellbooksCompat::onManaChange);
         OptionalEvents.listen(MOD_ID, EVENTS + "SpellCooldownAddedEvent$Pre", IronsSpellbooksCompat::onCooldownAdded);
         Triggers.registerAction("restore_mana", (player, action) ->
-                OptionalEvents.guard(MOD_ID, () -> restoreMana(player, action)));
+                OptionalEvents.guarded(MOD_ID, false, () -> restoreMana(player, action)));
         Triggers.registerAction("blood_for_mana", (player, action) ->
-                OptionalEvents.guard(MOD_ID, () -> payManaWithBlood(player, action)));
+                OptionalEvents.guarded(MOD_ID, false, () -> payManaWithBlood(player, action)));
         LegendaryEffects.registerManaProvider(MOD_ID, new LegendaryEffects.ManaProvider() {
             @Override
             public double getMana(ServerPlayer player) {
@@ -139,19 +139,21 @@ public final class IronsSpellbooksCompat {
         return used;
     }
 
-    private static void payManaWithBlood(ServerPlayer player, SkillEffect.Action action) {
+    private static boolean payManaWithBlood(ServerPlayer player, SkillEffect.Action action) {
         float price = (float) (action.amount() / EffectPhrases.MANA_PER_HEALTH);
-        if (player.getHealth() > price) {
-            player.setHealth(player.getHealth() - price);
-            restoreMana(player, action);
+        if (player.getHealth() <= price) {
+            return false;
         }
+        player.setHealth(player.getHealth() - price);
+        return restoreMana(player, action);
     }
 
-    private static void restoreMana(ServerPlayer player, SkillEffect.Action action) {
+    private static boolean restoreMana(ServerPlayer player, SkillEffect.Action action) {
         afterTheCurrentManaChange(player, () -> {
             Object magicData = Reflection.callStatic(MAGIC_DATA, "getPlayerMagicData", player);
             Reflection.call(magicData, "addMana", (float) action.amount());
         });
+        return true;
     }
 
     private static void afterTheCurrentManaChange(ServerPlayer player, Runnable change) {

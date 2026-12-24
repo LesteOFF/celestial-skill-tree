@@ -10,6 +10,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.IntUnaryOperator;
 
 final class PanelRenderer {
@@ -25,6 +26,7 @@ final class PanelRenderer {
     private static final int SCREEN_MARGIN = 40;
     private static final float ABOVE_WIDGETS = 400;
     private static final int SCROLL_LINES = 3;
+    private static final int SAFE_ACTION = -1;
     private static final Component MORE_ABOVE = Component.literal("▲");
     private static final Component MORE_BELOW = Component.literal("▼");
 
@@ -51,6 +53,7 @@ final class PanelRenderer {
     private final List<Button> buttons = new ArrayList<>();
     private Area area = Area.NOWHERE;
     private int scrollOffset;
+    private int selected = SAFE_ACTION;
     private List<Component> wrappedLines = List.of();
     private int wrappedWidth;
     private List<FormattedCharSequence> wrapped = List.of();
@@ -74,17 +77,27 @@ final class PanelRenderer {
         return false;
     }
 
-    void activateSafe() {
-        buttons.stream().map(Button::action).filter(action -> !action.primary()).findFirst()
-                .ifPresent(action -> action.handler().run());
+    void activateSelected() {
+        selectedButton().ifPresent(button -> button.action().handler().run());
+    }
+
+    Optional<Component> select(int step) {
+        selectedButton().ifPresent(current -> selected = Math.floorMod(buttons.indexOf(current) + step, buttons.size()));
+        return selectedButton().map(button -> button.action().label());
+    }
+
+    private Optional<Button> selectedButton() {
+        return selected < buttons.size() && selected >= 0 ? Optional.of(buttons.get(selected))
+                : buttons.stream().filter(button -> !button.action().primary()).findFirst();
     }
 
     void scroll(double amount) {
         scrollOffset = Math.max(0, scrollOffset - (int) Math.signum(amount) * SCROLL_LINES);
     }
 
-    void resetScroll() {
+    void reset() {
         scrollOffset = 0;
+        selected = SAFE_ACTION;
     }
 
     void render(GuiGraphics graphics, Font font, View view, int screenWidth, int screenHeight, IntUnaryOperator controlsBottomAt,
@@ -119,7 +132,9 @@ final class PanelRenderer {
             graphics.drawString(font, MORE_BELOW, markX, top + TEXT_TOP + (visibleLines - 1) * LINE_HEIGHT, Palette.textDim(), true);
         }
         layoutButtons(view.actions(), left, top + height - BUTTON_HEIGHT - BUTTON_BOTTOM_GAP, width);
-        buttons.forEach(button -> drawButton(graphics, font, button, mouseX, mouseY));
+        Optional<Button> highlighted = buttons.stream().filter(button -> button.contains(mouseX, mouseY)).findFirst()
+                .or(this::selectedButton);
+        buttons.forEach(button -> drawButton(graphics, font, button, highlighted.filter(button::equals).isPresent()));
         graphics.pose().popPose();
     }
 
@@ -141,10 +156,10 @@ final class PanelRenderer {
         }
     }
 
-    private static void drawButton(GuiGraphics graphics, Font font, Button button, int mouseX, int mouseY) {
+    private static void drawButton(GuiGraphics graphics, Font font, Button button, boolean highlighted) {
         WidgetSprites sprites = button.action().primary() ? SkillButton.PRIMARY : SkillButton.PLAIN;
         RenderSystem.enableBlend();
-        graphics.blitSprite(sprites.get(true, button.contains(mouseX, mouseY)), button.x(), button.y(), button.width(), BUTTON_HEIGHT);
+        graphics.blitSprite(sprites.get(true, highlighted), button.x(), button.y(), button.width(), BUTTON_HEIGHT);
         RenderSystem.disableBlend();
         graphics.drawCenteredString(font, button.action().label(), button.x() + button.width() / 2,
                 button.y() + (BUTTON_HEIGHT - TEXT_HEIGHT) / 2, Palette.TEXT);

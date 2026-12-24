@@ -26,8 +26,9 @@ import java.util.function.Function;
 final class PanelContents {
     private static final int MAX_LISTED_NODES = 10;
     private static final List<String> MOUSE_CONTROLS = List.of("click", "shift_click", "right_click", "drag", "scroll");
-    private static final List<String> COMMUNITY_HELP = List.of("donate", "branches", "rivals", "basins", "patrons");
+    private static final List<String> COMMUNITY_HELP = List.of("donate", "branches", "rivals", "basins", "patrons", "keyboard");
     private static final String NODE_SWATCH = "■";
+    private static final String CONFLICT_SWATCH = "✖";
     private static final String EDGE_SWATCH = "▬";
     private static final Component BLANK_LINE = Component.literal(" ");
     private static final List<Legend> LEGEND = List.of(
@@ -35,8 +36,8 @@ final class PanelContents {
             new Legend(NODE_SWATCH, Palette.PENDING, "pending"),
             new Legend(NODE_SWATCH, Palette.GOLD, "available"),
             new Legend(NODE_SWATCH, Palette.TEXT_DIM, "locked"),
-            new Legend(NODE_SWATCH, Palette.FAINT, "conflicting"),
-            new Legend(NODE_SWATCH, Palette.FAINT, "sealed"),
+            new Legend(CONFLICT_SWATCH, Palette.CONFLICT, "conflicting"),
+            new Legend(NODE_SWATCH, Palette.VIOLET, "sealed"),
             new Legend(EDGE_SWATCH, Palette.ALLOCATED, "edge_owned"),
             new Legend(EDGE_SWATCH, Palette.BRONZE, "edge_open"),
             new Legend(EDGE_SWATCH, Palette.GOLD, "edge_route"),
@@ -134,11 +135,6 @@ final class PanelContents {
         }
         addEclipseNote(lines);
         return lines;
-    }
-
-    static List<Component> discard(int pendingCount, int pendingCost) {
-        return List.of(GuiText.of("discard.title").withStyle(ChatFormatting.BOLD),
-                GuiText.of("discard.body", pendingCount, pendingCost));
     }
 
     static List<Component> dependents(SkillGraphSnapshot graph, String removedId, Collection<String> dependents) {

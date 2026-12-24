@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
 import dev.lesteoff.celestialskilltree.client.render.Palette;
+import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 
@@ -14,6 +15,10 @@ final class SkyTransition {
     private float darkness;
 
     void start(Runnable swap) {
+        if (ClientConfig.REDUCED_MOTION.get()) {
+            swap.run();
+            return;
+        }
         this.swap = swap;
         startedAt = Util.getMillis() - Math.round(darkness * FADE_OUT_MILLIS);
     }

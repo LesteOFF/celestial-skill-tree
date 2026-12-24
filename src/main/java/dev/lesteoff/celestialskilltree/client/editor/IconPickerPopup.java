@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
+import dev.lesteoff.celestialskilltree.client.screen.GuiText;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -113,7 +114,7 @@ final class IconPickerPopup implements EditorPopup {
     }
 
     private void refilter() {
-        String query = IconCatalog.fold(search.getValue().strip());
+        String query = GuiText.fold(search.getValue().strip());
         shown = IconCatalog.entries(tab, document, classId).stream()
                 .filter(entry -> query.isEmpty() || entry.haystack().contains(query)).toList();
         lines = layout(shown);

@@ -46,6 +46,24 @@ class PendingSelectionTest {
     }
 
     @Test
+    void marksSurviveReopeningTheSameTreeButNotAnotherTreeOrWorld() {
+        PendingSelection pending = new PendingSelection();
+        assertFalse(pending.loseMarksOfAnotherTree(1));
+        pending.add("a");
+        assertFalse(pending.loseMarksOfAnotherTree(1));
+        assertEquals(List.of("a"), pending.request());
+
+        assertTrue(pending.loseMarksOfAnotherTree(2));
+        assertTrue(pending.isEmpty());
+        assertFalse(pending.undo());
+
+        pending.add("b");
+        pending.leaveWorld();
+        assertTrue(pending.isEmpty());
+        assertFalse(pending.loseMarksOfAnotherTree(3));
+    }
+
+    @Test
     void marksMadeWhileTheServerAnswersSurviveTheConfirmation() {
         PendingSelection pending = new PendingSelection();
         pending.add("a");

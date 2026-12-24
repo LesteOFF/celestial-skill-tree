@@ -4,11 +4,13 @@ import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.screen.TooltipCard.Marker;
 import dev.lesteoff.celestialskilltree.client.screen.TooltipCard.Row;
+import dev.lesteoff.celestialskilltree.effects.AttributeAliases;
 import dev.lesteoff.celestialskilltree.effects.BorrowedNodes;
 import dev.lesteoff.celestialskilltree.generation.StarDraw;
 import dev.lesteoff.celestialskilltree.graph.ExclusiveGroup;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.Sector;
+import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.handtree.HandTreeAssembler;
@@ -18,6 +20,7 @@ import dev.lesteoff.celestialskilltree.progression.PathFinder;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
+import dev.lesteoff.celestialskilltree.registry.ModAttributes;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -68,6 +71,10 @@ public final class SkillTooltips {
 
         int cost() {
             return AllocationService.priceWithFreeStart(graph, state, pending, node);
+        }
+
+        int sectorPoints() {
+            return AllocationService.holdingsAfter(graph, state, AllocationService.expand(graph, state, pending)).pointsIn(node.sector());
         }
 
         List<SkillNodeDefinition> amplifiedNeighbours() {
@@ -159,10 +166,19 @@ public final class SkillTooltips {
         } else if (!effects.isEmpty()) {
             rows.add(Row.plain(GuiText.of("hold_shift").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
         }
+        if (raisesTreeCriticals(node)) {
+            rows.add(Row.plain(GuiText.of("jump_criticals").withStyle(ChatFormatting.GRAY)));
+        }
         if (node.ranked()) {
             rows.add(Row.of(Marker.RANK, rankLine(subject).withStyle(ChatFormatting.YELLOW)));
         }
         return rows;
+    }
+
+    private static boolean raisesTreeCriticals(SkillNodeDefinition node) {
+        String criticalDamage = ModAttributes.CRIT_DAMAGE.getId().toString();
+        return AttributeAliases.active(criticalDamage).isEmpty() && node.effects().stream()
+                .anyMatch(effect -> effect instanceof SkillEffect.Attribute attribute && attribute.attribute().equals(criticalDamage));
     }
 
     private static List<Row> starRows(Subject subject, boolean detailed) {
@@ -277,8 +293,9 @@ public final class SkillTooltips {
         }
         int minimumSectorPoints = node.requirements().minimumSectorPoints();
         if (minimumSectorPoints > 0) {
+            int spent = subject.sectorPoints();
             rows.add(Row.of(Marker.REQUIREMENT, GuiText.of("requires_sector_points", minimumSectorPoints,
-                    Component.translatable(subject.sectorKey())).withStyle(ChatFormatting.GRAY)));
+                    Component.translatable(subject.sectorKey()), spent).withStyle(metColor(spent >= minimumSectorPoints))));
         }
     }
 
@@ -378,7 +395,8 @@ public final class SkillTooltips {
         }
         int minimumSectorPoints = node.requirements().minimumSectorPoints();
         if (minimumSectorPoints > 0) {
-            return GuiText.of("missing_sector_points", minimumSectorPoints, Component.translatable(subject.sectorKey()));
+            return GuiText.of("missing_sector_points", minimumSectorPoints, Component.translatable(subject.sectorKey()),
+                    subject.sectorPoints());
         }
         return Component.translatable(reason.translationKey());
     }
