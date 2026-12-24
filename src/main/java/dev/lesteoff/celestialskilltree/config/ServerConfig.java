@@ -41,6 +41,7 @@ public final class ServerConfig {
     public static final ModConfigSpec.DoubleValue ATTUNEMENT_MAX_PERCENT_FACTOR;
     public static final ModConfigSpec.DoubleValue ATTUNEMENT_MAX_FLAT_FACTOR;
     public static final ModConfigSpec.DoubleValue CAP_CRIT_CHANCE;
+    public static final ModConfigSpec.DoubleValue CAP_PROJECTILE_CRIT_CHANCE;
     public static final ModConfigSpec.DoubleValue CAP_DODGE_CHANCE;
     public static final ModConfigSpec.DoubleValue CAP_LIFESTEAL;
     public static final ModConfigSpec.DoubleValue CAP_DAMAGE_REDUCTION;
@@ -133,7 +134,9 @@ public final class ServerConfig {
                 .defineInRange("rings", 0, 0, TreeLimits.MAX_RINGS);
         builder.pop();
         builder.push("lifecycle");
-        KEEP_ON_DEATH = builder.comment("Keep skill progression after death").define("keepOnDeath", true);
+        KEEP_ON_DEATH = builder.comment("Keep skill progression after death. When false, a death erases the skills, the points,",
+                        "the zodiac sign and the discoveries, and the price of the next point starts over")
+                .define("keepOnDeath", true);
         ORB_REQUIRED_FOR_RESET = builder.comment("Players need an Orb of Reconfiguration to reset (operators can always use the command)")
                 .define("orbRequiredForReset", true);
         ALLOW_NODE_REFUNDS = builder.comment("Allow refunding a single skill (together with the allocations that depend on it) without a full reset")
@@ -160,6 +163,8 @@ public final class ServerConfig {
         builder.pop();
         builder.comment("Caps on what the tree itself grants; equipment and other mods are never clamped").push("caps");
         CAP_CRIT_CHANCE = builder.defineInRange("critChance", 0.5, 0.0, 1.0);
+        CAP_PROJECTILE_CRIT_CHANCE = builder.comment("Critical chance used by arrows and other projectiles; 0 keeps critical hits to melee and spells")
+                .defineInRange("projectileCritChance", 0.25, 0.0, 1.0);
         CAP_DODGE_CHANCE = builder.defineInRange("dodgeChance", 0.3, 0.0, 0.9);
         CAP_LIFESTEAL = builder.defineInRange("lifesteal", 0.1, 0.0, 1.0);
         CAP_DAMAGE_REDUCTION = builder.defineInRange("damageReduction", 0.4, 0.0, 0.9);

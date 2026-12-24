@@ -1,5 +1,7 @@
 package dev.lesteoff.celestialskilltree.progression;
 
+import java.util.OptionalLong;
+
 public final class SkyEventSchedule {
     public static final long UNSCHEDULED = -1;
 
@@ -18,6 +20,18 @@ public final class SkyEventSchedule {
             return SkyEvent.STAR_SHOWER;
         }
         return SkyEvent.NONE;
+    }
+
+    public static long forcedEnd(SkyEvent event, long today, long dayTime) {
+        return endsAtDusk(event, dayTime) ? WorldClock.dusk(today) : WorldClock.sunrise(today + 1);
+    }
+
+    public static boolean endsAtDusk(SkyEvent event, long dayTime) {
+        return event == SkyEvent.ECLIPSE && WorldClock.isDaylight(dayTime);
+    }
+
+    public static OptionalLong daysUntil(long scheduledDay, long today) {
+        return scheduledDay > today ? OptionalLong.of(scheduledDay - today) : OptionalLong.empty();
     }
 
     public static boolean needsScheduling(long scheduledDay, long worldDay) {

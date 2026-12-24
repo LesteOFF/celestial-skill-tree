@@ -78,4 +78,11 @@ class ProgressionTest {
         assertEquals(4, SkyEventSchedule.dayAfter(3, 14_000, 1_000));
         assertEquals(SkyEvent.ECLIPSE, SkyEventSchedule.current(4, 9, 4, 1_000));
     }
+
+    @Test
+    void anEventStartedByCommandEndsWithTheDayOrTheNight() {
+        assertEquals(3 * 24_000 + 12_542, SkyEventSchedule.forcedEnd(SkyEvent.ECLIPSE, 3, 5 * 24_000 + 1_000));
+        assertEquals(4 * 24_000, SkyEventSchedule.forcedEnd(SkyEvent.STAR_SHOWER, 3, 1_000));
+        assertEquals(4 * 24_000, SkyEventSchedule.forcedEnd(SkyEvent.ECLIPSE, 3, 14_000));
+    }
 }

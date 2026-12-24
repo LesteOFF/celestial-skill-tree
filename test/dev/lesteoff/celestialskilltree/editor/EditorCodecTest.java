@@ -30,4 +30,9 @@ class EditorCodecTest {
     void garbageIsRefused() {
         assertTrue(EditorCodec.unpack(new byte[]{1, 2, 3}, EditorCodec.MAX_DOCUMENT_BYTES).isEmpty());
     }
+
+    @Test
+    void theLargestFileIsNamed() {
+        assertEquals("b.json", EditorCodec.largestFile(Map.of("a.json", "xx", "b.json", "x".repeat(50), "c.json", "")));
+    }
 }

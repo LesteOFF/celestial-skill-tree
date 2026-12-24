@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.TreeMap;
@@ -22,6 +23,15 @@ public final class EditorCodec {
     private static final int CHUNK = 8192;
 
     private EditorCodec() {
+    }
+
+    public static int kilobytes(int bytes) {
+        return Math.ceilDiv(bytes, 1024);
+    }
+
+    public static String largestFile(Map<String, String> files) {
+        return files.entrySet().stream().max(Comparator.comparingInt(file -> file.getValue().length()))
+                .map(Map.Entry::getKey).orElse("");
     }
 
     public static byte[] pack(Map<String, String> files) {

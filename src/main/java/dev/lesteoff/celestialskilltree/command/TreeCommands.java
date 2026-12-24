@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.command;
 
 import com.mojang.brigadier.context.CommandContext;
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.compat.Integrations;
 import dev.lesteoff.celestialskilltree.data.GeneratedTree;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
@@ -16,6 +17,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.ComponentUtils;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -24,11 +27,13 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
+import java.util.function.Function;
 import java.util.stream.Stream;
 
 final class TreeCommands {
     static final int MAX_LISTED_ERRORS = 10;
     static final int MAX_LISTED_WARNINGS = 5;
+    private static final String REPORT_FILE = "validate.txt";
 
     private TreeCommands() {
     }
@@ -117,15 +122,27 @@ final class TreeCommands {
         if (!Files.exists(folder)) {
             return true;
         }
-        try (Stream<Path> paths = Files.walk(folder)) {
-            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(path);
-            }
+        try {
+            TreeFolder.backUp(folder).ifPresent(backup -> source.sendSuccess(() ->
+                    Component.translatable("command.celestialskilltree.tree_reset.backup", copyable(backup)), true));
+            deleteRecursively(folder);
             return true;
         } catch (IOException failure) {
             source.sendFailure(Component.literal(failure.getMessage() == null ? failure.toString() : failure.getMessage()));
             return false;
         }
+    }
+
+    private static void deleteRecursively(Path folder) throws IOException {
+        try (Stream<Path> paths = Files.walk(folder)) {
+            for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) {
+                Files.deleteIfExists(path);
+            }
+        }
+    }
+
+    private static Component copyable(Path path) {
+        return ComponentUtils.copyOnClickText(path.toAbsolutePath().normalize().toString());
     }
 
     static int showLimits(CommandContext<CommandSourceStack> context) {
@@ -226,7 +243,24 @@ final class TreeCommands {
                 .forEach(issue -> source.sendFailure(Component.literal(issue.toString())));
         report.warnings().stream().limit(MAX_LISTED_WARNINGS)
                 .forEach(issue -> source.sendSuccess(() -> Component.literal(issue.toString()), false));
+        writeFullReport(source, readErrors, report);
         integrations(source);
-        return report.hasErrors() ? 0 : 1;
+        return report.hasErrors() || !readErrors.isEmpty() ? 0 : 1;
+    }
+
+    private static void writeFullReport(CommandSourceStack source, List<String> readErrors, ValidationReport report) {
+        List<String> lines = Stream.of(readErrors.stream(), report.errors().stream().map(ValidationReport.Issue::toString),
+                report.warnings().stream().map(ValidationReport.Issue::toString)).flatMap(Function.identity()).toList();
+        if (lines.isEmpty()) {
+            return;
+        }
+        Path file = source.getServer().getWorldPath(LevelResource.ROOT).resolve(CelestialSkillTree.MODID).resolve(REPORT_FILE);
+        try {
+            Files.createDirectories(file.getParent());
+            Files.write(file, lines);
+            source.sendSuccess(() -> Component.translatable("command.celestialskilltree.validate.file", lines.size(), copyable(file)), false);
+        } catch (IOException failure) {
+            source.sendFailure(Component.translatable("command.celestialskilltree.validate.file_failed", failure.toString()));
+        }
     }
 }

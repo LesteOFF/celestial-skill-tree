@@ -153,8 +153,11 @@ public final class TreeFolder {
             return new Check(Optional.empty(), report);
         }
         Optional<SkillGraphSnapshot> graph = HandTreeAssembler.assemble(tree.get(), McKnownIds.INSTANCE, report);
-        if (graph.isPresent() && GraphCodec.encode(graph.get()).length > GraphCodec.MAX_BYTES) {
-            report.error(SOURCE, HandTreeJson.TREE_FILE, "the tree is too large to send to players");
+        int graphBytes = graph.map(built -> GraphCodec.encode(built).length).orElse(0);
+        if (graphBytes > GraphCodec.MAX_BYTES) {
+            report.error(SOURCE, HandTreeJson.TREE_FILE, "the tree is too large to send to players: " + EditorCodec.kilobytes(graphBytes)
+                    + " KB of " + EditorCodec.kilobytes(GraphCodec.MAX_BYTES) + " KB at most, the largest file is "
+                    + EditorCodec.largestFile(document.toText()));
         }
         return new Check(report.hasErrors() ? Optional.empty() : graph, report);
     }
@@ -226,9 +229,9 @@ public final class TreeFolder {
         return new Result(List.copyOf(written), check.report(), loaded);
     }
 
-    private static void backUp(Path root) throws IOException {
-        if (!Files.isRegularFile(root.resolve(HandTreeJson.TREE_FILE))) {
-            return;
+    public static Optional<Path> backUp(Path root) throws IOException {
+        if (!Files.isDirectory(root)) {
+            return Optional.empty();
         }
         Path copy = backups().resolve(LocalDateTime.now().format(BACKUP_NAME));
         try (Stream<Path> walk = Files.walk(root)) {
@@ -242,6 +245,7 @@ public final class TreeFolder {
             }
         }
         pruneBackups();
+        return Optional.of(copy);
     }
 
     private static void pruneBackups() {
