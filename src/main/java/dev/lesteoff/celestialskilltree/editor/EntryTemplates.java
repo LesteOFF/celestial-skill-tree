@@ -94,13 +94,13 @@ public final class EntryTemplates {
     public static HandTree.HandImage newImage(HandTree tree, String texture, Vec2 position) {
         String id = numberedImageId(tree, "image");
         Vec2 rounded = new Vec2(Math.round(position.x()), Math.round(position.y()));
-        return new HandTree.HandImage(id, texture == null ? "" : texture, "", rounded, 48.0, 48.0, 0.0, "center");
+        return new HandTree.HandImage(id, texture == null ? "" : texture, "", rounded, 48.0, 48.0, 0.0, "center", false);
     }
 
     public static HandTree.HandImage newText(HandTree tree, String initialText, Vec2 position) {
         String id = numberedImageId(tree, "text");
         Vec2 rounded = new Vec2(Math.round(position.x()), Math.round(position.y()));
-        return new HandTree.HandImage(id, "", initialText == null ? "" : initialText, rounded, 110.0, 18.0, 0.0, "center");
+        return new HandTree.HandImage(id, "", initialText == null ? "" : initialText, rounded, 110.0, 18.0, 0.0, "center", false);
     }
 
     private static String numberedImageId(HandTree tree, String prefix) {

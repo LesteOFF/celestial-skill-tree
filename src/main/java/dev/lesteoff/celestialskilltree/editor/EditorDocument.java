@@ -158,6 +158,10 @@ public final class EditorDocument {
 
     private boolean change(EditorOperation operation, Map<String, Optional<JsonObject>> beforeAll) {
         operation.applyTo(current);
+        return recordStep(beforeAll);
+    }
+
+    private boolean recordStep(Map<String, Optional<JsonObject>> beforeAll) {
         Map<String, Optional<JsonObject>> before = new HashMap<>();
         Map<String, Optional<JsonObject>> after = new HashMap<>();
         Set<String> allKeys = new TreeSet<>(beforeAll.keySet());
@@ -191,12 +195,11 @@ public final class EditorDocument {
     }
 
     public void revertAll() {
+        Map<String, Optional<JsonObject>> before = snapshotAll();
         current.clear();
         current.putAll(copy(original));
-        undo.clear();
-        redo.clear();
+        recordStep(before);
         repeating = null;
-        version++;
     }
 
     public boolean undo() {

@@ -17,7 +17,8 @@ public final class EffectPhrases {
     private static final double HEALTH_PER_HEART = 2;
     private static final double TICKS_PER_SECOND = 20;
     private static final Set<String> ITEM_TAG_CONDITIONS = Set.of("holding", "wearing", "has_curio");
-    private static final Set<String> FRACTION_CONDITIONS = Set.of("health_below", "target_health_above");
+    private static final Set<String> FRACTION_CONDITIONS = Set.of("health_below", "target_health_above", "target_health_below",
+            "held_durability_below");
     private static final Set<String> BLOCK_CONDITIONS = Set.of("shot_distance_over", "shot_distance_under");
 
     public enum Tone {
@@ -66,7 +67,8 @@ public final class EffectPhrases {
                     Phrase.of("effect.conditional_effect", new Named(Named.Kind.MOB_EFFECT, conditionalEffect.effect()),
                             new Literal(Numbers.roman(conditionalEffect.amplifier() + 1))),
                     condition(conditionalEffect.condition()));
-            case SkillEffect.Special special -> Phrase.of("effect.special." + special.kind());
+            case SkillEffect.Special special -> Phrase.of("effect.special." + special.kind(), plain(special.amount()), percent(special.amount()),
+                    plain(special.cap()), percent(special.cap()), seconds(special.durationTicks()));
         };
     }
 
@@ -112,7 +114,7 @@ public final class EffectPhrases {
             case "blood_for_mana" -> Phrase.of("effect.action.blood_for_mana", plain(action.amount()),
                     plain(action.amount() / MANA_PER_HEALTH / HEALTH_PER_HEART));
             case "blink_behind_target", "web_target" -> Phrase.of("effect.action." + action.type());
-            case "area_effect" -> Phrase.of("effect.action.area_effect", new Named(Named.Kind.MOB_EFFECT, action.effect()),
+            case "area_effect", "ally_effect" -> Phrase.of("effect.action." + action.type(), new Named(Named.Kind.MOB_EFFECT, action.effect()),
                     new Literal(Numbers.roman(action.amplifier() + 1)), seconds(action.durationTicks()), plain(action.amount()));
             case "grow_area", "grant_experience" -> Phrase.of("effect.action." + action.type(), plain(action.amount()));
             case "gust", "pull", "sunstrike", "burst", "launch_target", "smite_target", "lunge", "chaos_target" -> Phrase.of("effect.action." + action.type(), plain(action.amount()));
@@ -139,10 +141,12 @@ public final class EffectPhrases {
         }
         return switch (type) {
             case "below_y" -> Phrase.of(key, plain(condition.number("y")));
-            case "food_level_at_least" -> Phrase.of(key, plain(condition.number("amount")));
+            case "food_level_at_least", "beneficial_effects_at_least" -> Phrase.of(key, plain(condition.number("amount")));
             case "target_type" -> Phrase.of(key, new Named(Named.Kind.ENTITY_TAG, condition.string("tag")));
             case "in_dimension" -> Phrase.of(key, new Named(Named.Kind.DIMENSION, condition.string("dimension")));
             case "in_biome_tag" -> Phrase.of(key, new Named(Named.Kind.BIOME_TAG, condition.string("tag")));
+            case "standing_still" -> Phrase.of(key, plain(condition.number("seconds")));
+            case "time_of_day" -> Phrase.of(key + "." + condition.string("time"));
             case "sky_event" -> Phrase.of(key + "." + condition.string("event"));
             case "astral_attuned" -> condition.params().containsKey("constellation")
                     ? Phrase.of(key, new Named(Named.Kind.CONSTELLATION, condition.string("constellation")))
@@ -161,6 +165,10 @@ public final class EffectPhrases {
 
     private static Amount signedPercent(double fraction) {
         return new Amount(fraction, Amount.Style.SIGNED_PERCENT);
+    }
+
+    private static Amount percent(double fraction) {
+        return new Amount(fraction, Amount.Style.PERCENT);
     }
 
     private static Amount plain(double value) {

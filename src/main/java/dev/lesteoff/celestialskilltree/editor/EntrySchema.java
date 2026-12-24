@@ -45,7 +45,8 @@ public enum EntrySchema {
             number("width", 0, GraphParser.MAX_COORDINATE),
             number("height", 0, GraphParser.MAX_COORDINATE),
             number("rotation", -360, 360),
-            choice("align", List.of("left", "center", "right")));
+            choice("align", List.of("left", "center", "right")),
+            of("locked", Kind.BOOLEAN).asOptional());
 
     private final boolean hasEffects;
     private final List<Field> fields;

@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 
 import static dev.lesteoff.celestialskilltree.graph.EffectParser.*;
 import static dev.lesteoff.celestialskilltree.graph.JsonFields.MAX_MAGNITUDE;
@@ -82,6 +83,9 @@ public final class EffectSchema {
                 return VALUE_ICON_PREFIX + scope + ".png";
             }
         }
+        if (SpecialEffects.contains(type)) {
+            return SpecialEffects.icon(type);
+        }
         if (type != null && EFFECTS.containsKey(type)) {
             return VALUE_ICON_PREFIX + type + ".png";
         }
@@ -105,6 +109,9 @@ public final class EffectSchema {
     }
 
     public static JsonObject defaultEffect(String typeId) {
+        if (SpecialEffects.contains(typeId)) {
+            return SpecialEffects.effect(typeId);
+        }
         String raw = switch (typeId == null ? "" : typeId) {
             case "attribute" -> "{\"type\":\"attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1}";
             case "conditional_attribute" -> "{\"type\":\"conditional_attribute\",\"attribute\":\"minecraft:generic.armor\",\"operation\":\"add_value\",\"amount\":1,\"condition\":{\"type\":\"sneaking\"}}";
@@ -130,7 +137,32 @@ public final class EffectSchema {
         effects.put("trigger", List.of(suggested("trigger", SkillEffect.TRIGGERS), of("action", Kind.ACTION),
                 integer("cooldown_ticks", 0, MAX_COOLDOWN_TICKS).asOptional(), of("condition", Kind.CONDITION).asOptional()));
         effects.put("seasoning", with(mobEffect(), of("id", Kind.TEXT), of("item_tag", Kind.ITEM_TAG).asOptional()));
+        SpecialEffects.kinds().forEach(kind -> effects.put(kind, specialFields(SpecialEffects.effect(kind))));
         return effects;
+    }
+
+    private static List<Field> specialFields(JsonObject standard) {
+        return Stream.of(number("amount", 0, MAX_MAGNITUDE), number("cap", 0, MAX_MAGNITUDE), duration())
+                .filter(field -> standard.has(field.name())).map(Field::asOptional).toList();
+    }
+
+    public static JsonObject retyped(JsonObject old, Map<String, List<Field>> types, String newType) {
+        boolean wholeEffect = types == EFFECTS;
+        JsonObject retyped = wholeEffect ? defaultEffect(newType) : typeOnly(newType);
+        if (SpecialEffects.contains(newType)) {
+            return retyped;
+        }
+        List<Field> before = types.getOrDefault(stringField(old, "type"), List.of()).stream().map(Field::asOptional).toList();
+        types.getOrDefault(newType, List.of()).stream()
+                .filter(field -> old.has(field.name()) && before.contains(field.asOptional()))
+                .forEach(field -> retyped.add(field.name(), old.get(field.name()).deepCopy()));
+        return retyped;
+    }
+
+    public static JsonObject typeOnly(String type) {
+        JsonObject object = new JsonObject();
+        object.addProperty("type", type);
+        return object;
     }
 
     private static Map<String, List<Field>> actions() {
@@ -146,6 +178,7 @@ public final class EffectSchema {
         actions.put("blink_behind_target", List.of());
         actions.put("web_target", List.of());
         actions.put("area_effect", with(mobEffect(), positive("amount", MAX_GUST_RADIUS)));
+        actions.put("ally_effect", with(mobEffect(), positive("amount", MAX_GUST_RADIUS)));
         actions.put("ignite_target", List.of(duration()));
         actions.put("raise_ally", List.of(of("entity", Kind.ENTITY), duration()));
         for (String type : new TreeSet<>(SkillEffect.Action.TYPES)) {
@@ -170,8 +203,12 @@ public final class EffectSchema {
                 number("value", -MAX_ATTRIBUTE_THRESHOLD, MAX_ATTRIBUTE_THRESHOLD)));
         conditions.put("below_y", List.of(number("y", -MAX_Y, MAX_Y)));
         conditions.put("food_level_at_least", List.of(number("amount", 0, MAX_FOOD_LEVEL)));
-        conditions.put("health_below", List.of(number("fraction", MIN_HEALTH_FRACTION, 1)));
-        conditions.put("target_health_above", List.of(number("fraction", MIN_HEALTH_FRACTION, 1)));
+        for (String type : List.of("health_below", "target_health_above", "target_health_below", "held_durability_below")) {
+            conditions.put(type, List.of(number("fraction", MIN_HEALTH_FRACTION, 1)));
+        }
+        conditions.put("time_of_day", List.of(choice("time", Condition.TIMES_OF_DAY)));
+        conditions.put("standing_still", List.of(number("seconds", 0, MAX_STILL_SECONDS)));
+        conditions.put("beneficial_effects_at_least", List.of(number("amount", 1, MAX_BENEFICIAL_EFFECTS)));
         conditions.put("shot_distance_over", List.of(number("blocks", 0, MAX_SHOT_DISTANCE)));
         conditions.put("shot_distance_under", List.of(number("blocks", 0, MAX_SHOT_DISTANCE)));
         for (String type : new TreeSet<>(Condition.TYPES)) {
