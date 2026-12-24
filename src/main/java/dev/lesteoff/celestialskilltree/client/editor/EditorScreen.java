@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.editor;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonNull;
+import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.BackgroundRenderer;
@@ -64,11 +65,13 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.Supplier;
+import java.util.stream.Collectors;
 
 public final class EditorScreen extends Screen implements PropertyPanel.Host, ClassListPanel.Host {
     enum Tool { MOVE, LINK }
 
-    private record EdgePair(String a, String b) {
+    private record MapPick(String nodeId, Supplier<Set<String>> chosen, Consumer<String> toggle) {
     }
 
     private static final double FIT_MARGIN = 40;
@@ -126,7 +129,6 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     private IconButton undoTool;
     private IconButton redoTool;
     private IconButton classesToggle;
-    private IconButton inspectorToggle;
     private int barToolsLeft;
     private int chipLeft;
     private int chipRight;
@@ -147,14 +149,16 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     private Tool tool = Tool.MOVE;
     final Selection selection = new Selection();
     private String inspectedNode;
-    private EdgePair selectedEdge;
+    EdgePair selectedEdge;
     private EdgePair editingCurveEdge;
     private Vec2 curveHandle1;
     private Vec2 curveHandle2;
     private int dragCurveHandle = -1;
     private String linkFrom;
+    private MapPick mapPick;
     private String hoverNode;
     private String dragNode;
+    private Vec2 grabbedAt;
     private String dragImage;
     private Vec2 dragAt;
     private final ImageHandles imageHandles = new ImageHandles();
@@ -175,7 +179,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     private IconButton applyButton;
     private EditorTour tour;
     private IconButton discardButton;
-    private IconButton reloadButton;
+    private IconButton moreButton;
     private boolean structuralChange;
     private String lastClickNode;
     private long lastClickMillis;
@@ -220,7 +224,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 new EditorTour.Stop(EditorGui.text("tour.map"), () -> (freeLeft() + propertiesLeft() - EditorTour.WIDTH) / 2, () -> height / 2 - 40),
                 new EditorTour.Stop(EditorGui.text("tour.inspector"), () -> propertiesLeft() - EditorTour.WIDTH - EditorGui.EDGE, () -> TOP_BAR + 40),
                 new EditorTour.Stop(EditorGui.text("tour.apply"), () -> width - EditorTour.WIDTH - EditorGui.EDGE, () -> TOP_BAR + EditorGui.GAP)),
-                this::endTour);
+                EditorGui::popup, this::endTour);
     }
 
     void endTour() {
@@ -257,13 +261,11 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         discardButton = barButton(new IconButton(x, y, discardWidth, BAR_BUTTON, IconButton.Icon.sprite(EditorIcons.CLOSE), discardLabel,
                 pressed -> confirmDiscard()).centered().style(IconButton.Style.GHOST));
         discardButton.setTooltip(Tooltip.create(discardLabel));
-        int chipWidth = compact ? 0 : font.width(EditorGui.text("state.dirty", 999)) + 2 * CHIP_PAD;
+        int chipWidth = compact ? 0 : font.width(EditorGui.text("state.dirty")) + 2 * CHIP_PAD;
         chipRight = x - TITLE_GAP;
         chipLeft = chipRight - chipWidth;
         x = compact ? x - TITLE_GAP : chipLeft - TITLE_GAP;
-        inspectorToggle = barTool(x -= BAR_BUTTON, y, EditorIcons.PANEL_RIGHT, "tool.inspector", this::toggleInspector);
-        barTool(x -= BAR_BUTTON + BAR_GAP, y, EditorIcons.HELP, "tool.shortcuts", this::openShortcuts);
-        reloadButton = barTool(x -= BAR_BUTTON + BAR_GAP, y, EditorIcons.RELOAD, "tool.reload", this::requestReload);
+        moreButton = barTool(x -= BAR_BUTTON, y, EditorIcons.MORE, "tool.more", this::openMoreMenu);
         x = separator(x);
         redoTool = barTool(x -= BAR_BUTTON, y, EditorIcons.REDO, "tool.redo", this::redo);
         undoTool = barTool(x -= BAR_BUTTON + BAR_GAP, y, EditorIcons.UNDO, "tool.undo", this::undo);
@@ -304,6 +306,18 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         button.setTooltip(Tooltip.create(EditorGui.text(key)));
         button.visible = false;
         return button;
+    }
+
+    private void openMoreMenu() {
+        openMenuUnder(moreButton, List.of(
+                new ContextMenu.Item(EditorIcons.PANEL_RIGHT, EditorGui.text(properties.isHidden() ? "menu.show_inspector" : "menu.hide_inspector"),
+                        this::toggleInspector),
+                new ContextMenu.Item(EditorIcons.HELP, EditorGui.text("tool.shortcuts"), this::openShortcuts),
+                new ContextMenu.Item(EditorIcons.RELOAD, EditorGui.text("tool.reload"), this::requestReload, !busy())));
+    }
+
+    private void openMenuUnder(IconButton button, List<ContextMenu.Item> items) {
+        openMenu(items, button.getX(), button.getY() + button.getHeight() + 2);
     }
 
     private void toggleClasses() {
@@ -354,12 +368,12 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     void reloaded() {
         awaitedResult = null;
         classList.cancelRename();
-        properties.cancelInlineNameEdit();
         cancelCurveEdit();
-        clearSelection();
-        properties.hide();
-        layoutPanels();
+        selectedEdge = null;
+        linkFrom = null;
+        mapPick = null;
         preview = null;
+        structuralChange = true;
         flash(EditorGui.text("reloaded"));
     }
 
@@ -442,35 +456,33 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         }
         if (structuralChange) {
             structuralChange = false;
-            SkillGraphSnapshot graph = graph();
-            if (graph != null) {
-                selection.retainValid(graph.nodes().keySet());
-                if (inspectedNode != null && !graph.contains(inspectedNode)) {
-                    inspectedNode = selection.primary().orElse(null);
-                    if (inspectedNode == null) {
-                        properties.hide();
-                        layoutPanels();
-                    }
-                }
-                if (imageHandles.selectedId() != null
-                        && graph.images().stream().noneMatch(img -> img.id().equals(imageHandles.selectedId()))) {
-                    imageHandles.clear();
-                    if (inspectedNode == null) {
-                        properties.hide();
-                        layoutPanels();
-                    }
-                }
-            }
-            if (inspectedNode != null) {
-                refreshInspected();
-            } else if (imageHandles.selectedId() != null) {
-                inspectImage(imageHandles.selectedId());
-            } else {
-                properties.rebuild();
-            }
+            refreshPanel();
         }
         refreshButtons();
         refreshReport();
+    }
+
+    private void refreshPanel() {
+        boolean stale = properties.showsGroup();
+        SkillGraphSnapshot graph = graph();
+        if (graph != null) {
+            selection.retainValid(graph.nodes().keySet());
+            stale |= inspectedNode != null && !graph.contains(inspectedNode);
+            if (imageHandles.selectedId() != null
+                    && graph.images().stream().noneMatch(img -> img.id().equals(imageHandles.selectedId()))) {
+                imageHandles.clear();
+                stale |= inspectedNode == null;
+            }
+        }
+        if (stale) {
+            inspectSelection();
+        } else if (inspectedNode != null) {
+            refreshInspected();
+        } else if (imageHandles.selectedId() != null) {
+            inspectImage(imageHandles.selectedId());
+        } else {
+            properties.rebuild();
+        }
     }
 
     void refreshReport() {
@@ -503,11 +515,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         applyButton.choose(ready);
         applyButton.setTooltip(localErrors ? Tooltip.create(EditorGui.text("apply_blocked")) : null);
         discardButton.active = changes > 0 && !busy();
-        reloadButton.active = !busy();
         moveTool.choose(tool == Tool.MOVE);
         linkTool.choose(tool == Tool.LINK);
         classesToggle.choose(classesOpen);
-        inspectorToggle.choose(!properties.isHidden());
         undoTool.active = document().canUndo();
         redoTool.active = document().canRedo();
     }
@@ -538,9 +548,11 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         GraphRenderer.portalLinks(graphics, graph, camera, selection.primary().orElse(null), GraphRenderer.Fade.NONE, Util.getMillis() / 1000.0);
         renderSelectedEdge(graphics, graph);
         double time = Util.getMillis() / 1000.0;
+        Set<String> chosen = mapPick == null ? Set.of() : mapPick.chosen().get();
         for (SkillNodeDefinition node : graph.nodes().values()) {
             boolean focused = selection.contains(node.id()) || node.id().equals(hoverNode);
-            GraphRenderer.node(sprites, withIconPreview(node), camera, NodeState.AVAILABLE, true, focused, node.id().equals(linkFrom), false, false,
+            boolean marked = node.id().equals(linkFrom) || chosen.contains(node.id());
+            GraphRenderer.node(sprites, withIconPreview(node), camera, NodeState.AVAILABLE, true, focused, marked, false, false,
                     GraphRenderer.Ranks.NONE, GraphRenderer.Fade.NONE, time);
         }
         sprites.draw(graphics);
@@ -742,7 +754,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             return;
         }
         int changes = document().changedCount();
-        Component text = busy() ? EditorGui.text("applying") : changes > 0 ? EditorGui.text("state.dirty", changes) : EditorGui.text("state.clean");
+        Component text = EditorGui.text(busy() ? "applying" : changes > 0 ? "state.dirty" : "state.clean");
         int chipWidth = font.width(text) + 2 * CHIP_PAD;
         int left = chipRight - chipWidth;
         graphics.drawString(font, text, left + CHIP_PAD, textY, changes > 0 || busy() ? EditorGui.DIM : EditorGui.FAINT, false);
@@ -774,7 +786,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     private void renderModeHint(GuiGraphics graphics) {
-        if (tool != Tool.LINK && editingCurveEdge == null && imageHandles.mode() == ImageHandles.Mode.NONE) {
+        if (tool != Tool.LINK && mapPick == null && editingCurveEdge == null && imageHandles.mode() == ImageHandles.Mode.NONE) {
             return;
         }
         pill(graphics, hint().getString(), freeTop + EditorGui.GAP + 2);
@@ -814,6 +826,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         }
         if (getFocused() instanceof EditBox) {
             return EditorGui.text("hint.typing");
+        }
+        if (mapPick != null) {
+            return EditorGui.text("hint.pick_skills", mapPick.chosen().get().size());
         }
         if (editingCurveEdge != null) {
             return EditorGui.text("hint.curve");
@@ -980,9 +995,6 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         if (classList.isRenaming() && !classList.renameContains(mouseX, mouseY)) {
             classList.commitRename();
         }
-        if (properties.isEditingName() && !properties.nameEditContains(mouseX, mouseY)) {
-            properties.commitInlineNameEdit();
-        }
         if (super.mouseClicked(mouseX, mouseY, button)) {
             return true;
         }
@@ -1005,6 +1017,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             return false;
         }
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
+            mapPick = null;
             openContextMenu(graph, mouseX, mouseY);
             return true;
         }
@@ -1019,8 +1032,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 return true;
             }
         }
-        if (tool == Tool.MOVE && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !spaceHeld) {
-            int imageHandle = imageHandles.handleAt(graph.images(), camera, mouseX, mouseY);
+        boolean grabs = tool == Tool.MOVE && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !spaceHeld && mapPick == null;
+        if (grabs) {
+            int imageHandle = imageHandles.handleAt(unlockedImages(graph), camera, mouseX, mouseY);
             if (imageHandle >= 0) {
                 imageHandles.beginHandleDrag(graph.images(), imageHandle);
                 pressed = true;
@@ -1035,15 +1049,20 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         boxSelecting = false;
         pressX = mouseX;
         pressY = mouseY;
-        dragNode = tool == Tool.MOVE && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !spaceHeld
-                ? nodeAt(graph, mouseX, mouseY)
-                : null;
+        dragNode = grabs ? nodeAt(graph, mouseX, mouseY) : null;
+        grabbedAt = new Vec2(camera.toTreeX(mouseX), camera.toTreeY(mouseY));
         dragImage = null;
-        if (tool == Tool.MOVE && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && !spaceHeld
-                && dragNode == null && edgeAt(graph, mouseX, mouseY).isEmpty()) {
-            dragImage = ImageHandles.hitImage(graph.images(), camera, mouseX, mouseY).map(TreeImage::id).orElse(null);
+        if (grabs && dragNode == null && edgeAt(graph, mouseX, mouseY).isEmpty()) {
+            dragImage = ImageHandles.hitImage(unlockedImages(graph), camera, mouseX, mouseY).map(TreeImage::id)
+                    .filter(id -> id.equals(imageHandles.selectedId())).orElse(null);
         }
         return true;
+    }
+
+    private List<TreeImage> unlockedImages(SkillGraphSnapshot graph) {
+        Set<String> locked = currentHandTree().images().stream().filter(HandTree.HandImage::locked).map(HandTree.HandImage::id)
+                .collect(Collectors.toSet());
+        return graph.images().stream().filter(image -> !locked.contains(image.id())).toList();
     }
 
     @Override
@@ -1077,23 +1096,23 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             imageHandles.updateDrag(camera, mouseX, mouseY, hasShiftDown(), hasControlDown());
             return true;
         }
-        if (dragNode != null) {
+        SkillGraphSnapshot graph = graph();
+        if (dragNode != null && graph != null && graph.contains(dragNode)) {
             if (!selection.contains(dragNode)) {
                 select(dragNode);
             }
-            double x = camera.toTreeX(mouseX);
-            double y = camera.toTreeY(mouseY);
+            Vec2 origin = graph.nodes().get(dragNode).position();
+            double x = origin.x() + camera.toTreeX(mouseX) - grabbedAt.x();
+            double y = origin.y() + camera.toTreeY(mouseY) - grabbedAt.y();
             dragAt = hasShiftDown()
                     ? new Vec2(Math.round(x / GRID) * GRID, Math.round(y / GRID) * GRID)
                     : new Vec2(Math.round(x), Math.round(y));
         } else if (dragImage != null) {
-            SkillGraphSnapshot graph = graph();
             if (graph != null) {
-                selectImage(dragImage);
                 imageHandles.beginMove(graph.images(), dragImage, camera, pressX, pressY);
                 imageHandles.updateDrag(camera, mouseX, mouseY, hasShiftDown(), hasControlDown());
             }
-        } else if (tool == Tool.MOVE && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+        } else if (tool == Tool.MOVE && mapPick == null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             boxSelecting = true;
         } else {
             glide.stop();
@@ -1202,12 +1221,16 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             selection.clear();
             selection.addAll(inside);
         }
-        inspect(selection.primary().orElse(null));
+        inspectSelection();
     }
 
     private void clickTree(double mouseX, double mouseY) {
         SkillGraphSnapshot graph = graph();
         String clicked = nodeAt(graph, mouseX, mouseY);
+        if (mapPick != null) {
+            pickOnMap(clicked);
+            return;
+        }
         if (clicked != null && tool == Tool.LINK) {
             link(clicked);
             return;
@@ -1219,7 +1242,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 selectedEdge = null;
                 linkFrom = null;
                 selection.toggle(clicked);
-                inspect(selection.primary().orElse(null));
+                inspectSelection();
             } else {
                 long now = Util.getMillis();
                 boolean doubleClick = clicked.equals(lastClickNode) && now - lastClickMillis <= DOUBLE_CLICK_MILLIS;
@@ -1229,21 +1252,17 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 if (doubleClick) {
                     properties.setHidden(false);
                     layoutPanels();
-                    properties.startInlineNameEdit();
+                    properties.focusName();
                 }
             }
             return;
         }
         Optional<SkillConnection> edge = edgeAt(graph, mouseX, mouseY);
         if (edge.isPresent()) {
-            clearSelection();
-            selectedEdge = new EdgePair(edge.get().a(), edge.get().b());
-            properties.hide();
-            layoutPanels();
-            flash(EditorGui.text("edge_selected"));
+            selectEdge(new EdgePair(edge.get().a(), edge.get().b()));
             return;
         }
-        Optional<TreeImage> image = ImageHandles.hitImage(graph.images(), camera, mouseX, mouseY);
+        Optional<TreeImage> image = ImageHandles.hitImage(unlockedImages(graph), camera, mouseX, mouseY);
         if (image.isPresent()) {
             selectImage(image.get().id());
             return;
@@ -1251,6 +1270,32 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         clearSelection();
         properties.hide();
         layoutPanels();
+    }
+
+    private void selectEdge(EdgePair edge) {
+        clearSelection();
+        selectedEdge = edge;
+        properties.hide();
+        layoutPanels();
+        flash(EditorGui.text("edge_selected"));
+    }
+
+    @Override
+    public void pickSkillsOnMap(String nodeId, Supplier<Set<String>> chosen, Consumer<String> toggle) {
+        chooseTool(Tool.MOVE);
+        cancelCurveEdit();
+        mapPick = new MapPick(nodeId, chosen, toggle);
+    }
+
+    private void pickOnMap(String clicked) {
+        if (clicked == null) {
+            mapPick = null;
+            return;
+        }
+        String skill = originalOf(clicked).orElse(clicked);
+        if (!skill.equals(mapPick.nodeId())) {
+            mapPick.toggle().accept(skill);
+        }
     }
 
     private void link(String clicked) {
@@ -1267,8 +1312,18 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         imageHandles.clear();
         cancelCurveEdit();
         linkFrom = null;
+        mapPick = null;
         selection.set(nodeId);
         inspect(selection.primary().orElse(null));
+    }
+
+    @Override
+    public void goToNode(String nodeId) {
+        select(nodeId);
+        SkillGraphSnapshot graph = graph();
+        if (graph != null) {
+            graph.node(nodeId).ifPresent(node -> focusOn(node.position()));
+        }
     }
 
     void selectImage(String imageId) {
@@ -1304,6 +1359,17 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         inspect(nodeId);
     }
 
+    private void inspectSelection() {
+        mapPick = null;
+        if (selection.size() < 2) {
+            inspect(selection.primary().orElse(null));
+            return;
+        }
+        inspectedNode = null;
+        properties.showGroup(selection.size(), groupItems(Set.copyOf(selection.ids())));
+        layoutPanels();
+    }
+
     private void inspect(String nodeId) {
         inspectedNode = nodeId;
         if (nodeId == null) {
@@ -1328,6 +1394,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         imageHandles.clear();
         cancelCurveEdit();
         linkFrom = null;
+        mapPick = null;
     }
 
     @Override
@@ -1376,9 +1443,10 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             openShortcuts();
             return true;
         }
-        if (key == GLFW.GLFW_KEY_ESCAPE && (menu != null || linkFrom != null)) {
+        if (key == GLFW.GLFW_KEY_ESCAPE && (menu != null || linkFrom != null || mapPick != null)) {
             menu = null;
             linkFrom = null;
+            mapPick = null;
             return true;
         }
         if (editingCurveEdge != null) {
@@ -1400,12 +1468,10 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         if (classList.isRenaming()) {
             return classList.keyPressed(key, scanCode, modifiers);
         }
-        if (properties.isEditingName()) {
-            return properties.keyPressed(key, scanCode, modifiers);
-        }
         if (getFocused() instanceof EditBox) {
             boolean history = hasControlDown() && (key == GLFW.GLFW_KEY_Z || key == GLFW.GLFW_KEY_Y);
-            if (key != GLFW.GLFW_KEY_ESCAPE && !history) {
+            boolean done = key == GLFW.GLFW_KEY_ESCAPE || key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER;
+            if (!done && !history) {
                 return super.keyPressed(key, scanCode, modifiers);
             }
             setFocused(null);
@@ -1426,7 +1492,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 linkFrom = null;
                 selection.clear();
                 selection.addAll(graph.ids());
-                inspect(selection.primary().orElse(null));
+                inspectSelection();
             }
             return true;
         }
@@ -1517,15 +1583,13 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         if (classList.isRenaming()) {
             return classList.charTyped(typed, modifiers);
         }
-        if (properties.isEditingName()) {
-            return properties.charTyped(typed, modifiers);
-        }
         return super.charTyped(typed, modifiers);
     }
 
     private void chooseTool(Tool chosen) {
         tool = chosen;
         linkFrom = null;
+        mapPick = null;
         if (chosen == Tool.LINK) {
             cancelCurveEdit();
         }
@@ -1545,6 +1609,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
 
     private void onHistoryMoved() {
         cancelCurveEdit();
+        mapPick = null;
         structuralChange = true;
         if (linkFrom != null && document().locateNode(linkFrom).isEmpty()) {
             linkFrom = null;
@@ -1598,26 +1663,13 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                                     () -> pickShape(Set.of(node), EditorGui.text("menu.change_shape"), (int) mouseX, (int) mouseY)),
                             new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("menu.change_color"),
                                     () -> pickColor(Set.of(node), EditorGui.text("menu.change_color"), (int) mouseX, (int) mouseY))),
-                            mouseX, mouseY)),
-                    new ContextMenu.Item(EditorIcons.field("id").orElse(EditorIcons.PLUS), EditorGui.text("menu.copy_id"),
-                            () -> copyNodeId(node)),
-                    new ContextMenu.Item(HudSprites.HOME, EditorGui.text("menu.set_start_view"), () -> {
-                        apply(new EditorOperation.SetStartView(Optional.of(node)), false);
-                        flash(EditorGui.text("start_view_set", node));
-                    })));
-            if (currentHandTree().startView().isPresent()) {
-                items.add(new ContextMenu.Item(EditorIcons.CLOSE, EditorGui.text("menu.clear_start_view"), () -> {
-                    apply(new EditorOperation.SetStartView(Optional.empty()), false);
-                    flash(EditorGui.text("start_view_cleared"));
-                }));
-            }
+                            mouseX, mouseY))));
             originalOf(node).ifPresent(original -> items.add(0, new ContextMenu.Item(EditorIcons.COPY,
-                    EditorGui.text("menu.edit_original"), () -> editOriginal(original))));
-            items.add(new ContextMenu.Item(EditorIcons.ui("unpin"), EditorGui.text("menu.hide_node_links"),
-                    () -> hideNodeLinks(node)));
+                    EditorGui.text("menu.edit_original"), () -> goToNode(original))));
             boolean applied = ClientSkillState.graph().filter(tree -> tree.contains(node)).isPresent();
             items.add(new ContextMenu.Item(EditorIcons.CHECK, EditorGui.text(applied ? "menu.progress" : "menu.progress_unapplied"),
                     () -> openProgressMenu(node, mouseX, mouseY), applied));
+            items.add(new ContextMenu.Item(EditorIcons.ui("more"), EditorGui.text("menu.more"), () -> openMoreNodeMenu(node, mouseX, mouseY)));
             items.add(new ContextMenu.Item(EditorIcons.TRASH, EditorGui.text("menu.delete"), this::deleteSelection));
             openMenu(items, mouseX, mouseY);
             return;
@@ -1646,6 +1698,13 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             return;
         }
         Optional<TreeImage> image = ImageHandles.hitImage(imageHandles.applyPreview(graph.images()), camera, mouseX, mouseY);
+        List<TreeImage> unlocked = unlockedImages(graph);
+        if (image.isPresent() && unlocked.stream().noneMatch(free -> free.id().equals(image.get().id()))) {
+            List<ContextMenu.Item> items = addItems(graph, mouseX, mouseY);
+            items.add(new ContextMenu.Item(EditorIcons.line("lock"), EditorGui.text("menu.image_unlock"), () -> lockImage(image.get().id(), false)));
+            openMenu(items, mouseX, mouseY);
+            return;
+        }
         if (image.isPresent()) {
             TreeImage hit = image.get();
             selectImage(hit.id());
@@ -1664,6 +1723,10 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                                 apply(new EditorOperation.SetImageField(hit.id(), "height",
                                         new JsonPrimitive(ImageHandles.fitHeight(hit, dims))), true))));
             }
+            items.add(new ContextMenu.Item(EditorIcons.line("lock"), EditorGui.text("menu.image_lock"), () -> {
+                lockImage(hit.id(), true);
+                flash(EditorGui.text("image_locked"));
+            }));
             items.add(new ContextMenu.Item(EditorIcons.field("id").orElse(EditorIcons.PLUS), EditorGui.text("menu.copy_id"),
                     () -> copyNodeId(hit.id())));
             items.add(new ContextMenu.Item(EditorIcons.TRASH, EditorGui.text("menu.delete"), this::deleteSelection));
@@ -1671,6 +1734,28 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             return;
         }
         openAddMenu(mouseX, mouseY);
+    }
+
+    private void lockImage(String imageId, boolean locked) {
+        apply(new EditorOperation.SetImageField(imageId, "locked", locked ? new JsonPrimitive(true) : JsonNull.INSTANCE), true);
+        selectImage(locked ? null : imageId);
+    }
+
+    private void openMoreNodeMenu(String node, double mouseX, double mouseY) {
+        List<ContextMenu.Item> items = new ArrayList<>(List.of(
+                new ContextMenu.Item(EditorIcons.field("id").orElse(EditorIcons.PLUS), EditorGui.text("menu.copy_id"), () -> copyNodeId(node)),
+                new ContextMenu.Item(HudSprites.HOME, EditorGui.text("menu.set_start_view"), () -> {
+                    apply(new EditorOperation.SetStartView(Optional.of(node)), false);
+                    flash(EditorGui.text("start_view_set", node));
+                })));
+        if (currentHandTree().startView().isPresent()) {
+            items.add(new ContextMenu.Item(EditorIcons.CLOSE, EditorGui.text("menu.clear_start_view"), () -> {
+                apply(new EditorOperation.SetStartView(Optional.empty()), false);
+                flash(EditorGui.text("start_view_cleared"));
+            }));
+        }
+        items.add(new ContextMenu.Item(EditorIcons.ui("unpin"), EditorGui.text("menu.hide_node_links"), () -> hideNodeLinks(node)));
+        openMenu(items, mouseX, mouseY);
     }
 
     private void openProgressMenu(String node, double mouseX, double mouseY) {
@@ -1786,48 +1871,44 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
 
     private void openGroupMenu(String clickedNode, double mouseX, double mouseY) {
         Set<String> targets = Set.copyOf(selection.ids());
-        int anchorX = (int) mouseX;
-        int anchorY = (int) mouseY;
-        List<ContextMenu.Item> items = List.of(
+        List<ContextMenu.Item> items = new ArrayList<>(List.of(
                 new ContextMenu.Item(EditorIcons.LINK, EditorGui.text("group.link_all_to"),
                         () -> apply(GroupActions.linkAllTo(clickedNode, targets), true)),
                 new ContextMenu.Item(EditorIcons.LINK, EditorGui.text("group.link_to_all"),
                         () -> apply(GroupActions.linkToAll(clickedNode, targets), true)),
                 new ContextMenu.Item(EditorIcons.ui("unpin"), EditorGui.text("group.unlink_from"),
-                        () -> apply(GroupActions.unlinkFrom(clickedNode, targets), true)),
-                new ContextMenu.Item(EditorIcons.ui("effects"), EditorGui.text("group.add_effect"),
-                        () -> pickGroupEffect(clickedNode, targets, anchorX, anchorY)),
-                new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("menu.appearance"), () -> openMenu(List.of(
-                        new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("group.set_size"),
-                                () -> pickGroupSize(targets, anchorX, anchorY)),
-                        new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("group.set_shape"),
-                                () -> pickShape(targets, EditorGui.text("group.set_shape"), anchorX, anchorY)),
-                        new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("group.set_color"),
-                                () -> pickColor(targets, EditorGui.text("group.set_color"), anchorX, anchorY))),
-                        mouseX, mouseY)),
-                new ContextMenu.Item(EditorIcons.ui("class"), EditorGui.text("group.set_class"),
-                        () -> pickGroupClass(targets, anchorX, anchorY)),
-                new ContextMenu.Item(EditorIcons.field("exclusive_with").orElse(EditorIcons.PLUS), EditorGui.text("group.make_exclusive"),
-                        () -> apply(GroupActions.makeExclusive(targets), true)),
-                new ContextMenu.Item(EditorIcons.TRASH, EditorGui.text("group.delete_all"),
-                        () -> deleteGroup(targets)));
+                        () -> apply(GroupActions.unlinkFrom(clickedNode, targets), true))));
+        items.addAll(groupItems(targets));
         openMenu(items, mouseX, mouseY);
     }
 
-    private void pickGroupEffect(String clickedNode, Set<String> targets, int anchorX, int anchorY) {
-        List<String> types = EffectSchema.types().stream().map(EffectSchema.Type::id).toList();
-        pick(EditorGui.text("group.add_effect"), types, false, IconPreview::value, Labels::value, anchorX, anchorY, picked -> {
-            properties.showGroupEffect(targets, EffectSchema.defaultEffect(picked), edited -> {
+    private List<ContextMenu.Item> groupItems(Set<String> targets) {
+        return List.of(
+                new ContextMenu.Item(EditorIcons.ui("effects"), EditorGui.text("group.add_effect"), () -> pickGroupEffect(targets)),
+                new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("group.set_size"), () -> pickGroupSize(targets)),
+                new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("group.set_shape"),
+                        () -> pickShape(targets, EditorGui.text("group.set_shape"), mouseAtX, mouseAtY)),
+                new ContextMenu.Item(EditorIcons.ui("appearance"), EditorGui.text("group.set_color"),
+                        () -> pickColor(targets, EditorGui.text("group.set_color"), mouseAtX, mouseAtY)),
+                new ContextMenu.Item(EditorIcons.ui("class"), EditorGui.text("group.set_class"), () -> pickGroupClass(targets)),
+                new ContextMenu.Item(EditorIcons.field("exclusive_with").orElse(EditorIcons.PLUS), EditorGui.text("group.make_exclusive"),
+                        () -> apply(GroupActions.makeExclusive(targets), true)),
+                new ContextMenu.Item(EditorIcons.TRASH, EditorGui.text("group.delete_all"), () -> deleteGroup(targets)));
+    }
+
+    private void pickGroupEffect(Set<String> targets) {
+        properties.pickEffect(EditorGui.text("group.add_effect"), mouseAtX, mouseAtY, effect -> {
+            properties.showGroupEffect(targets, effect, edited -> {
                 apply(GroupActions.addEffectToAll(edited, targets), true);
-                inspect(clickedNode);
-            }, () -> inspect(clickedNode));
+                inspectSelection();
+            }, this::inspectSelection);
             layoutPanels();
         });
     }
 
-    private void pickGroupSize(Set<String> targets, int anchorX, int anchorY) {
+    private void pickGroupSize(Set<String> targets) {
         List<String> options = GroupActions.SIZES.stream().map(size -> String.format(Locale.ROOT, "%.2f", size)).toList();
-        pick(EditorGui.text("group.set_size"), options, false, IconPreview.Painter.NONE, raw -> raw + "×", anchorX, anchorY, picked -> {
+        pick(EditorGui.text("group.set_size"), options, false, IconPreview.Painter.NONE, raw -> raw + "×", mouseAtX, mouseAtY, picked -> {
             try {
                 apply(GroupActions.setSizeOfAll(Double.parseDouble(picked), targets), true);
             } catch (NumberFormatException ignored) {
@@ -1835,13 +1916,13 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         });
     }
 
-    private void pickGroupClass(Set<String> targets, int anchorX, int anchorY) {
+    private void pickGroupClass(Set<String> targets) {
         EditorDocument document = document();
         List<String> classIds = HandTreeOperations.tree(document)
                 .map(tree -> tree.classes().stream().map(HandTree.HandClass::id).toList())
                 .orElse(List.of());
         pick(EditorGui.text("group.set_class"), classIds, true, IconPreview.of(EffectSchema.Kind.CLASS, document),
-                raw -> Labels.of(EffectSchema.Kind.CLASS, raw, document), anchorX, anchorY,
+                raw -> Labels.of(EffectSchema.Kind.CLASS, raw, document), mouseAtX, mouseAtY,
                 picked -> apply(GroupActions.setClassOfAll(picked.isEmpty() ? Optional.empty() : Optional.of(picked), targets), true));
     }
 
@@ -1892,16 +1973,6 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 .flatMap(HandTree.HandNode::mirrorOf);
     }
 
-    private void editOriginal(String originalId) {
-        currentHandTree().nodes().stream()
-                .filter(handNode -> handNode.id().equals(originalId))
-                .findFirst()
-                .ifPresent(original -> {
-                    select(originalId);
-                    focusOn(original.position());
-                });
-    }
-
     private void pasteMirrorsAt(Vec2 at) {
         NodeClipboard clipboard = resolveClipboard();
         if (!clipboard.isEmpty()) {
@@ -1923,7 +1994,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         linkFrom = null;
         selection.clear();
         selection.addAll(pastedIds);
-        inspect(selection.primary().orElse(null));
+        inspectSelection();
     }
 
     private NodeClipboard resolveClipboard() {
@@ -1948,9 +2019,12 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
 
     private void openAddMenu(double mouseX, double mouseY) {
         SkillGraphSnapshot graph = graph();
-        if (graph == null) {
-            return;
+        if (graph != null) {
+            openMenu(addItems(graph, mouseX, mouseY), mouseX, mouseY);
         }
+    }
+
+    private List<ContextMenu.Item> addItems(SkillGraphSnapshot graph, double mouseX, double mouseY) {
         HandTree tree = currentHandTree();
         Vec2 at = new Vec2(camera.toTreeX(mouseX), camera.toTreeY(mouseY));
         Optional<String> classId = nearestClass(graph, tree, at);
@@ -1979,7 +2053,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             items.add(new ContextMenu.Item(EditorIcons.COPY, EditorGui.text("menu.paste_mirror"),
                     () -> pasteMirrorsAt(at)));
         }
-        openMenu(items, mouseX, mouseY);
+        return items;
     }
 
     void pickAndAddImage(HandTree tree, Vec2 at, int anchorX, int anchorY) {
@@ -1997,15 +2071,12 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     private void pickNewNodeWithEffect(HandTree tree, Optional<String> classId, Vec2 at, int anchorX, int anchorY) {
-        List<String> types = EffectSchema.types().stream().map(EffectSchema.Type::id).toList();
-        pick(EditorGui.text("menu.new_with_effect"), types, false, IconPreview::value, Labels::value, anchorX, anchorY,
-                picked -> createNodeWithEffect(tree, classId, at, picked));
+        properties.pickEffect(EditorGui.text("menu.new_with_effect"), anchorX, anchorY,
+                effect -> createNodeWithEffect(tree, classId, at, effect));
     }
 
-    void createNodeWithEffect(HandTree tree, Optional<String> classId, Vec2 at, String effectType) {
-        HandTree.HandNode node = EntryTemplates.nodeWithEffect(tree, classId, at, defaultName("skill"),
-                EffectSchema.defaultEffect(effectType));
-        addNode(node);
+    void createNodeWithEffect(HandTree tree, Optional<String> classId, Vec2 at, JsonObject effect) {
+        addNode(EntryTemplates.nodeWithEffect(tree, classId, at, defaultName("skill"), effect));
         properties.openFirstEffect();
     }
 
@@ -2021,6 +2092,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 new EditorOperation.AddNode(root)
         )), true);
         select(root.id());
+        properties.focusName();
     }
 
     @Override
@@ -2039,6 +2111,7 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
         }
         apply(new EditorOperation.Batch(steps), true);
         select(node.id());
+        properties.focusName();
     }
 
     static Optional<String> nearestClass(SkillGraphSnapshot graph, HandTree tree, Vec2 at) {
@@ -2064,16 +2137,23 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
                 .min(Comparator.comparingDouble(node -> node.position().distanceTo(at))).map(SkillNodeDefinition::id);
     }
 
-    private void followReportLine(ReportPanel.Line line) {
-        if (line.target() == null) {
+    void followReportLine(ReportPanel.Line line) {
+        SkillGraphSnapshot graph = graph();
+        if (graph == null) {
             return;
         }
-        SkillGraphSnapshot graph = graph();
-        if (graph != null && graph.contains(line.target())) {
-            SkillNodeDefinition node = graph.nodes().get(line.target());
-            focusOn(node.position());
-            select(node.id());
+        Optional<SkillConnection> link = line.link().flatMap(pair -> findConnection(graph, pair));
+        if (link.isPresent()) {
+            selectEdge(line.link().get());
+            List<Vec2> points = GraphRenderer.pathPoints(graph, link.get());
+            focusOn(points.size() == 2 ? middle(points.get(0), points.get(1)) : points.get(points.size() / 2));
+        } else if (line.target() != null && graph.contains(line.target())) {
+            goToNode(line.target());
         }
+    }
+
+    private static Vec2 middle(Vec2 a, Vec2 b) {
+        return new Vec2((a.x() + b.x()) / 2, (a.y() + b.y()) / 2);
     }
 
     void apply() {
@@ -2094,9 +2174,10 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             files.put(removed, "");
         }
         byte[] changed = EditorCodec.pack(files);
-        int whole = EditorCodec.pack(document().toText()).length;
-        if (Math.max(changed.length, whole) > EditorCodec.MAX_PACKED_BYTES) {
-            flash(Component.translatable(EditorSessions.TOO_BIG));
+        Map<String, String> wholeTree = document().toText();
+        int largest = Math.max(changed.length, EditorCodec.pack(wholeTree).length);
+        if (largest > EditorCodec.MAX_PACKED_BYTES) {
+            flash(EditorSessions.tooBig(wholeTree, largest));
             return;
         }
         awaitedResult = EditorState.beginApply();
@@ -2105,10 +2186,9 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     private void offerApplyOver() {
-        menu = new ContextMenu(List.of(
+        openMenuUnder(applyButton, List.of(
                 new ContextMenu.Item(EditorIcons.CHECK, EditorGui.text("confirm.apply_over"), () -> apply(Payloads.EditorApply.ANY_REVISION)),
                 new ContextMenu.Item(EditorIcons.CLOSE, EditorGui.text("confirm.keep"), () -> { })));
-        menu.place(font, applyButton.getX(), applyButton.getY() + applyButton.getHeight() + 2, width, height);
     }
 
     private void sendGrant(String node, boolean owned, boolean withPrevious) {
@@ -2124,11 +2204,10 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
             sendReload();
             return;
         }
-        menu = new ContextMenu(List.of(
+        openMenuUnder(moreButton, List.of(
                 new ContextMenu.Item(EditorIcons.RELOAD, EditorGui.text("confirm.reload"),
                         this::sendReload),
                 new ContextMenu.Item(EditorIcons.CHECK, EditorGui.text("confirm.keep"), () -> { })));
-        menu.place(font, reloadButton.getX(), reloadButton.getY() + reloadButton.getHeight() + 2, width, height);
     }
 
     private void sendReload() {
@@ -2137,17 +2216,16 @@ public final class EditorScreen extends Screen implements PropertyPanel.Host, Cl
     }
 
     private void confirmDiscard() {
-        menu = new ContextMenu(List.of(new ContextMenu.Item(EditorIcons.CLOSE, EditorGui.text("confirm.discard"), () -> {
+        openMenuUnder(discardButton, List.of(new ContextMenu.Item(EditorIcons.CLOSE, EditorGui.text("confirm.discard"), () -> {
             classList.cancelRename();
-            properties.cancelInlineNameEdit();
             cancelCurveEdit();
             document().revertAll();
             structuralChange = true;
             clearSelection();
             properties.hide();
             layoutPanels();
+            flash(EditorGui.text("discarded"));
         }), new ContextMenu.Item(EditorIcons.CHECK, EditorGui.text("confirm.keep"), () -> { })));
-        menu.place(font, discardButton.getX(), discardButton.getY() + discardButton.getHeight() + 2, width, height);
     }
 
     @Override

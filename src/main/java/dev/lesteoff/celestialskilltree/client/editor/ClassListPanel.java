@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.editor;
 
 import com.google.gson.JsonPrimitive;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
+import dev.lesteoff.celestialskilltree.client.screen.GuiText;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema;
@@ -67,7 +68,7 @@ final class ClassListPanel {
 
         void flash(Component text);
 
-        void selectNode(String nodeId);
+        void goToNode(String nodeId);
 
         <T extends AbstractWidget> T add(T widget);
 
@@ -88,7 +89,7 @@ final class ClassListPanel {
     private IconButton addButton;
     private EditBox renameBox;
     private String renamingClassId;
-    private String renameOriginal;
+    private EditableText renameOriginal;
     private EditorDocument cachedDocument;
     private int cachedVersion = -1;
     private List<RowData> rows = List.of();
@@ -292,7 +293,7 @@ final class ClassListPanel {
     }
 
     private void refilter() {
-        String query = IconCatalog.fold(searchBox.getValue().strip());
+        String query = GuiText.fold(searchBox.getValue().strip());
         matches = query.isEmpty() ? List.of() : skills.stream().filter(skill -> skill.haystack().contains(query)).limit(MAX_MATCHES).toList();
         scroll = 0;
         placeWidgets();
@@ -326,7 +327,7 @@ final class ClassListPanel {
         int index = (int) Math.floor((mouseY - topEdge + scroll) / ROW_HEIGHT);
         if (searching()) {
             if (index >= 0 && index < matches.size() && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-                host.selectNode(matches.get(index).id());
+                host.goToNode(matches.get(index).id());
             }
             return true;
         }
@@ -374,7 +375,7 @@ final class ClassListPanel {
         }
         String trimmed = renameBox.getValue().trim();
         String targetId = renamingClassId;
-        String original = renameOriginal;
+        String original = renameOriginal.shown();
         stopRename();
         if (!trimmed.isEmpty() && !trimmed.equals(original)) {
             host.apply(new EditorOperation.SetClassField(targetId, "name", new JsonPrimitive(trimmed)), true);
@@ -398,11 +399,11 @@ final class ClassListPanel {
     private void startRename(RowData row) {
         stopRename();
         renamingClassId = row.id();
-        renameOriginal = row.name();
+        renameOriginal = EditableText.of(row.name());
         renameBox = new EditBox(host.font(), 0, 0, renameWidth(), ROW_HEIGHT - 6, EditorGui.text("class.rename"));
         renameBox.setBordered(false);
         renameBox.setMaxLength(GraphParser.MAX_TEXT);
-        renameBox.setValue(row.name());
+        renameBox.setValue(renameOriginal.shown());
         renameBox.moveCursorToEnd(false);
         renameBox.setHighlightPos(0);
         renameBox.setFocused(true);
@@ -514,7 +515,7 @@ final class ClassListPanel {
         skills = tree.nodes().stream().map(node -> {
             String name = EditorGui.readable(node.name()).getString();
             int color = node.classId().map(colors::get).orElse(Palette.TEXT_DIM | 0xFF000000);
-            return new SkillRow(node.id(), name, node.icon(), color, IconCatalog.fold(name + " " + node.id()));
+            return new SkillRow(node.id(), name, node.icon(), color, GuiText.fold(name + " " + node.id()));
         }).sorted(Comparator.comparing(SkillRow::name, String.CASE_INSENSITIVE_ORDER)).toList();
         if (searching()) {
             refilter();

@@ -28,6 +28,9 @@ public final class ShortcutsScreen extends Screen {
     private static final int FOOTER_GAP = 10;
     private static final int BUTTON_WIDTH = 80;
     private static final int BUTTON_HEIGHT = 20;
+    private static final int SCROLLBAR = 3;
+    private static final int MIN_THUMB = 12;
+    private static final int SCROLL_STEP = 24;
 
     private record Entry(String key, String desc) {
     }
@@ -64,6 +67,10 @@ public final class ShortcutsScreen extends Screen {
     private int panelWidth;
     private int panelHeight;
     private int columnsTop;
+    private int viewTop;
+    private int viewHeight;
+    private int contentHeight;
+    private int scroll;
     private Column leftColumn;
     private Column rightColumn;
     private final GuideCard guide = new GuideCard();
@@ -92,12 +99,16 @@ public final class ShortcutsScreen extends Screen {
         Column measuredRight = measureColumn("shortcuts.col.edit", EDIT_ENTRIES, 0, colWidth);
         int bodyHeight = Math.max(measuredLeft.height(), measuredRight.height());
         guide.place(font, 0, 0, colWidth, COL_GAP);
-        panelHeight = 2 * PAD + font.lineHeight + TITLE_GAP + guide.height() + bodyHeight + FOOTER_GAP + BUTTON_HEIGHT;
+        contentHeight = guide.height() + bodyHeight;
+        int frameHeight = 2 * PAD + font.lineHeight + TITLE_GAP + FOOTER_GAP + BUTTON_HEIGHT;
+        viewHeight = Math.min(contentHeight, height - 2 * EditorGui.EDGE - frameHeight);
+        scroll = Math.min(scroll, maxScroll());
+        panelHeight = frameHeight + viewHeight;
         panelLeft = (width - panelWidth) / 2;
         panelTop = (height - panelHeight) / 2;
-        int guideTop = panelTop + PAD + font.lineHeight + TITLE_GAP;
-        guide.place(font, panelLeft + PAD, guideTop, colWidth, COL_GAP);
-        columnsTop = guideTop + guide.height();
+        viewTop = panelTop + PAD + font.lineHeight + TITLE_GAP;
+        guide.place(font, panelLeft + PAD, viewTop, colWidth, COL_GAP);
+        columnsTop = viewTop + guide.height();
 
         int leftX = panelLeft + PAD;
         int rightX = leftX + colWidth + COL_GAP;
@@ -138,9 +149,35 @@ public final class ShortcutsScreen extends Screen {
         BackgroundRenderer.render(graphics, width, height, 0, 0, Util.getMillis() / 1000.0);
         EditorGui.popup(graphics, panelLeft, panelTop, panelWidth, panelHeight);
         graphics.drawString(font, title, panelLeft + PAD, panelTop + PAD, Palette.GOLD, false);
+        graphics.enableScissor(panelLeft, viewTop - 2, panelLeft + panelWidth, viewTop + viewHeight);
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, -scroll, 0);
         guide.render(graphics, font);
         renderColumn(graphics, leftColumn);
         renderColumn(graphics, rightColumn);
+        graphics.pose().popPose();
+        graphics.disableScissor();
+        renderScrollbar(graphics);
+    }
+
+    private int maxScroll() {
+        return Math.max(0, contentHeight - viewHeight);
+    }
+
+    private void renderScrollbar(GuiGraphics graphics) {
+        if (maxScroll() == 0) {
+            return;
+        }
+        int x = panelLeft + panelWidth - PAD / 2 - SCROLLBAR;
+        int thumb = Math.max(MIN_THUMB, viewHeight * viewHeight / contentHeight);
+        int thumbTop = viewTop + (viewHeight - thumb) * scroll / maxScroll();
+        graphics.fill(x, thumbTop, x + SCROLLBAR, thumbTop + thumb, EditorGui.FIELD_BORDER_HOVER);
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
+        scroll = Math.max(0, Math.min(maxScroll(), scroll - (int) Math.signum(scrollY) * SCROLL_STEP));
+        return true;
     }
 
     private void renderColumn(GuiGraphics graphics, Column column) {

@@ -28,6 +28,9 @@ final class ReportLines {
     private static final double NEARLY_FULL = 0.8;
     private static final Pattern ISSUE = Pattern.compile("^(ERROR|WARNING|MISSING) (\\S+)(?: \\[([^\\]]*)])?: (.*)$");
     private static final Pattern NODE = Pattern.compile("skill_nodes/([a-z0-9_.-]+:[a-z0-9_./-]+)");
+    private static final Pattern LINK_ENTRY = Pattern.compile("^/links/\\d+");
+    private static final String CONNECTION = "skill_connections/";
+    private static final String LINK_ID = "--";
     private static final Set<String> NUMBERED = Set.of("effects");
 
     private ReportLines() {
@@ -43,7 +46,7 @@ final class ReportLines {
             Level level = located.isError() ? Level.ERROR : Level.WARNING;
             String target = targetOf(document, graph, located);
             lines.add(new Line(level, place(document, located.path(), located.pointer()), messageText(located.issue().message()), target,
-                    ReportFixes.of(document, located, target)));
+                    ReportFixes.of(document, located, target), linkOf(document, graph, located.issue().source(), located.path(), located.pointer())));
         }
         if (EditorState.servedShare() >= NEARLY_FULL) {
             lines.add(new Line(Level.WARNING, Component.empty(),
@@ -82,7 +85,24 @@ final class ReportLines {
             }
         }
         String target = nodeId != null ? nodeId : nodeIn(message, graph).orElse(null);
-        return new Line(level, place(document, path, pointer), messageText(message), target);
+        return new Line(level, place(document, path, pointer), messageText(message), target, Optional.empty(),
+                linkOf(document, graph, source, path, pointer));
+    }
+
+    private static Optional<EdgePair> linkOf(EditorDocument document, SkillGraphSnapshot graph, String source, String path, String pointer) {
+        if (graph == null) {
+            return Optional.empty();
+        }
+        Matcher entry = LINK_ENTRY.matcher(pointer);
+        String wanted = source.startsWith(CONNECTION) ? source.substring(CONNECTION.length())
+                : entry.find() ? document.file(path).map(file -> linkId(file, entry.group())).orElse("") : "";
+        return graph.connections().stream()
+                .filter(link -> wanted.equals(link.id()) || wanted.equals(link.a() + LINK_ID + link.b()) || wanted.equals(link.b() + LINK_ID + link.a()))
+                .map(link -> new EdgePair(link.a(), link.b())).findFirst();
+    }
+
+    private static String linkId(JsonObject file, String linkPointer) {
+        return JsonPointer.string(file, linkPointer + "/a").orElse("") + LINK_ID + JsonPointer.string(file, linkPointer + "/b").orElse("");
     }
 
     static Component place(EditorDocument document, String path, String pointer) {
