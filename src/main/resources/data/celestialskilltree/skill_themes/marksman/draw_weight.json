@@ -69,6 +69,24 @@
           "amount": 0.03
         }
       ]
+    },
+    {
+      "id": "snare_shot",
+      "name": "skill.celestialskilltree.marksman.snare_shot.name",
+      "icon": "celestialskilltree:textures/skill_icons/marksman_snare_shot.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_full_charge_hit",
+          "cooldown_ticks": 160,
+          "action": {
+            "type": "target_effect",
+            "effect": "celestialskilltree:rooted",
+            "duration_ticks": 30,
+            "amplifier": 0
+          }
+        }
+      ]
     }
   ]
 }

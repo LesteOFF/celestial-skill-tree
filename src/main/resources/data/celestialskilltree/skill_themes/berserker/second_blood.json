@@ -12,5 +12,23 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "last_hit",
+      "name": "skill.celestialskilltree.berserker.last_hit.name",
+      "icon": "celestialskilltree:textures/skill_icons/berserker_last_hit.png",
+      "effects": [
+        {
+          "type": "damage_modifier",
+          "direction": "dealt",
+          "scope": "melee",
+          "amount": 0.12,
+          "condition": {
+            "type": "target_health_below",
+            "fraction": 0.3
+          }
+        }
+      ]
+    }
+  ]
 }

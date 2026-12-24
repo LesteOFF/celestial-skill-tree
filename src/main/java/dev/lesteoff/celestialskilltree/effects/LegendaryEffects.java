@@ -45,8 +45,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.BiFunction;
 
 public final class LegendaryEffects {
     private static final ResourceLocation PAIN_FEEDS_ID = EffectEngine.modifierId("legendary", "pain_feeds");
@@ -97,6 +99,13 @@ public final class LegendaryEffects {
     private static final Set<UUID> REFLECTING = new HashSet<>();
     private static final Map<UUID, PendingExecution> PENDING_EXECUTIONS = new HashMap<>();
     private static final Set<UUID> RECASTING = new HashSet<>();
+    private static final long TICKS_PER_SECOND = 20;
+    private static final Map<String, BiFunction<ServerPlayer, SkillEffect.Special, Optional<String>>> COUNTERS = Map.of(
+            "store_damage", LegendaryEffects::storedDamageCounter,
+            "target_streak", LegendaryEffects::targetStreakCounter,
+            "dodge_stacks", LegendaryEffects::dodgeCounter,
+            "refund_mana", LegendaryEffects::freeSpellCounter,
+            "break_streak", LegendaryEffects::breakStreakCounter);
 
     private LegendaryEffects() {
     }
@@ -165,18 +174,22 @@ public final class LegendaryEffects {
         return Math.min(momentum.get().cap(), Math.max(0.0, raw));
     }
 
-    public static float firstHitCritMultiplier(ServerPlayer attacker, LivingEntity victim) {
+    static boolean isFirstHit(ServerPlayer attacker, LivingEntity victim) {
+        CompoundTag seen = victim.getPersistentData().getCompound(FIRST_BLOOD_TAG);
+        String key = attacker.getUUID().toString();
+        if (seen.getBoolean(key)) {
+            return false;
+        }
+        seen.putBoolean(key, true);
+        victim.getPersistentData().put(FIRST_BLOOD_TAG, seen);
+        return true;
+    }
+
+    static float firstHitCritMultiplier(ServerPlayer attacker, LivingEntity victim) {
         Optional<SkillEffect.Special> firstBlood = EffectEngine.build(attacker).special("first_hit_crit");
         if (firstBlood.isEmpty()) {
             return 0f;
         }
-        CompoundTag seen = victim.getPersistentData().getCompound(FIRST_BLOOD_TAG);
-        String key = attacker.getUUID().toString();
-        if (seen.getBoolean(key)) {
-            return 0f;
-        }
-        seen.putBoolean(key, true);
-        victim.getPersistentData().put(FIRST_BLOOD_TAG, seen);
         attacker.level().playSound(null, victim.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
         Triggers.fire(attacker, "on_crit", victim);
         return (float) firstBlood.get().amount();
@@ -566,6 +579,47 @@ public final class LegendaryEffects {
         syncOverdrive(player);
         tickLeyline(player);
         build.special("taunt").ifPresent(special -> applyTaunt(player, special.amount()));
+    }
+
+    public static Map<String, String> counters(ServerPlayer player) {
+        CompiledBuild build = EffectEngine.build(player);
+        Map<String, String> counters = new TreeMap<>();
+        COUNTERS.forEach((kind, counter) -> build.special(kind).flatMap(special -> counter.apply(player, special))
+                .ifPresent(text -> counters.put(kind, text)));
+        return counters;
+    }
+
+    private static Optional<String> storedDamageCounter(ServerPlayer player, SkillEffect.Special special) {
+        return Optional.ofNullable(STORED_DAMAGE.get(player.getUUID())).map(stored -> "+" + Math.max(1, Math.round(stored)));
+    }
+
+    private static Optional<String> targetStreakCounter(ServerPlayer player, SkillEffect.Special special) {
+        long now = player.serverLevel().getGameTime();
+        return Optional.ofNullable(TARGET_STREAKS.get(player.getUUID()))
+                .filter(streak -> now - streak.lastTick() <= special.durationTicks())
+                .map(streak -> "+" + Math.round(100 * Math.min(special.cap(), streak.hits() * special.amount())) + "%");
+    }
+
+    private static Optional<String> dodgeCounter(ServerPlayer player, SkillEffect.Special special) {
+        return Optional.ofNullable(DODGE_STACKS.get(player.getUUID())).map(stacks -> "x" + stacks);
+    }
+
+    private static Optional<String> freeSpellCounter(ServerPlayer player, SkillEffect.Special special) {
+        return Optional.ofNullable(SPELL_CAST_COUNT.get(player.getUUID())).filter(casts -> casts > 0)
+                .map(casts -> casts + "/" + Math.max(1, Math.round(special.amount())));
+    }
+
+    private static Optional<String> breakStreakCounter(ServerPlayer player, SkillEffect.Special special) {
+        long now = player.serverLevel().getGameTime();
+        BreakStreak streak = BREAK_STREAKS.get(player.getUUID());
+        if (streak == null) {
+            return Optional.empty();
+        }
+        if (streak.activeUntil() >= now) {
+            return Optional.of((streak.activeUntil() - now) / TICKS_PER_SECOND + 1 + "s");
+        }
+        boolean stillCounting = streak.count() > 0 && now - streak.lastTick() <= Math.max(1, Math.round(special.cap()));
+        return stillCounting ? Optional.of(streak.count() + "/" + Math.max(1, Math.round(special.amount()))) : Optional.empty();
     }
 
     public static void forget(UUID playerId) {

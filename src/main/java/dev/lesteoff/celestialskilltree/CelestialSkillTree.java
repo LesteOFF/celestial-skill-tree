@@ -12,6 +12,7 @@ import dev.lesteoff.celestialskilltree.registry.ModDataComponents;
 import dev.lesteoff.celestialskilltree.registry.ModEntities;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
 import dev.lesteoff.celestialskilltree.registry.ModBlocks;
+import dev.lesteoff.celestialskilltree.registry.ModMobEffects;
 import dev.lesteoff.celestialskilltree.registry.ModSounds;
 import dev.lesteoff.celestialskilltree.server.FluidXpWallet;
 import dev.lesteoff.celestialskilltree.server.XpWallets;
@@ -34,6 +35,7 @@ public final class CelestialSkillTree {
         ModItems.register(modBus);
         ModEntities.register(modBus);
         ModSounds.register(modBus);
+        ModMobEffects.register(modBus);
         ModCriteria.register(modBus);
         modBus.addListener(NetworkSetup::register);
         container.registerConfig(ModConfig.Type.SERVER, ServerConfig.SPEC);

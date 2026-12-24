@@ -1,0 +1,25 @@
+{
+  "parent": "celestialskilltree:donation",
+  "display": {
+    "icon": {
+      "id": "celestialskilltree:community_basin"
+    },
+    "title": {
+      "translate": "advancements.celestialskilltree.community_complete.title"
+    },
+    "description": {
+      "translate": "advancements.celestialskilltree.community_complete.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "community_complete": {
+      "trigger": "celestialskilltree:milestone",
+      "conditions": {
+        "milestone": "community_complete"
+      }
+    }
+  }
+}

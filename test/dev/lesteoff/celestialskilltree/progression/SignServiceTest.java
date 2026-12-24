@@ -86,6 +86,15 @@ class SignServiceTest {
     }
 
     @Test
+    void aSignGrowsEveryTwentyFiveSkillsUpToTheThirdLevel() {
+        assertEquals(1, SignService.level(0));
+        assertEquals(1, SignService.level(24));
+        assertEquals(2, SignService.level(25));
+        assertEquals(3, SignService.level(50));
+        assertEquals(3, SignService.level(400));
+    }
+
+    @Test
     void rerollAlwaysLandsOnAnotherSignAndLogsIt() {
         PlayerSkillState state = new PlayerSkillState();
         SignService.set(state, "a");

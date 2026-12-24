@@ -3,16 +3,28 @@ package dev.lesteoff.celestialskilltree.server;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
+import dev.lesteoff.celestialskilltree.generation.TreeAssembler;
+import dev.lesteoff.celestialskilltree.graph.NodeType;
+import dev.lesteoff.celestialskilltree.graph.Sector;
+import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
+import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
+import dev.lesteoff.celestialskilltree.graph.SkillSign;
+import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.SignService;
 import dev.lesteoff.celestialskilltree.progression.SkyEvent;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModCriteria;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 @EventBusSubscriber(modid = CelestialSkillTree.MODID)
 public final class Milestones {
@@ -21,6 +33,10 @@ public final class Milestones {
     public static final String MANY_SKILLS = "many_skills";
     public static final String ECLIPSE = "eclipse";
     public static final String DONATION = "donation";
+    public static final String LEGENDARY = "legendary";
+    public static final String STAR_OF_WORLD = "star_of_world";
+    public static final String TWO_SECTORS = "two_sectors";
+    public static final String COMMUNITY_COMPLETE = "community_complete";
     private static final int MANY_SKILLS_COUNT = 50;
 
     private Milestones() {
@@ -33,6 +49,17 @@ public final class Milestones {
     @SubscribeEvent
     public static void onLearned(SkillEvents.NodesLearned event) {
         checkBuild(event.getPlayer());
+        announceSignGrowth(event.getPlayer(), event.getNodes().size());
+    }
+
+    private static void announceSignGrowth(ServerPlayer player, int justLearned) {
+        PlayerSkillState state = ModAttachments.state(player);
+        int learned = state.allocations().size();
+        int level = SignService.level(learned);
+        if (level > SignService.level(learned - justLearned)) {
+            state.sign().ifPresent(signId -> player.sendSystemMessage(Component.translatable("message.celestialskilltree.sign_grew",
+                    Component.translatable(SkillSign.nameKey(signId)), level).withStyle(ChatFormatting.GOLD)));
+        }
     }
 
     @SubscribeEvent
@@ -41,6 +68,7 @@ public final class Milestones {
             return;
         }
         checkBuild(player);
+        checkCommunity(player);
         if (SkyEvents.current() == SkyEvent.ECLIPSE && player.level().dimension() == Level.OVERWORLD) {
             reach(player, ECLIPSE);
         }
@@ -53,6 +81,12 @@ public final class Milestones {
         }
     }
 
+    static void checkCommunity(ServerPlayer player) {
+        if (CommunityTree.isComplete(player.server)) {
+            reach(player, COMMUNITY_COMPLETE);
+        }
+    }
+
     private static void checkBuild(ServerPlayer player) {
         Set<String> learned = ModAttachments.state(player).allocations().keySet();
         if (!learned.isEmpty()) {
@@ -61,8 +95,23 @@ public final class Milestones {
         if (learned.size() >= MANY_SKILLS_COUNT) {
             reach(player, MANY_SKILLS);
         }
-        if (SkillTreeManager.graph().filter(graph -> graph.anyKeystone(learned)).isPresent()) {
+        if (learned.contains(TreeAssembler.STAR_OF_WORLD_ID)) {
+            reach(player, STAR_OF_WORLD);
+        }
+        SkillTreeManager.graph().ifPresent(graph -> checkNodes(player, graph, learned));
+    }
+
+    private static void checkNodes(ServerPlayer player, SkillGraphSnapshot graph, Set<String> learned) {
+        if (graph.anyKeystone(learned)) {
             reach(player, KEYSTONE);
+        }
+        List<SkillNodeDefinition> nodes = learned.stream().flatMap(id -> graph.node(id).stream()).toList();
+        if (nodes.stream().anyMatch(node -> node.type() == NodeType.LEGENDARY && !node.id().equals(TreeAssembler.STAR_OF_WORLD_ID))) {
+            reach(player, LEGENDARY);
+        }
+        Set<String> hubSectors = graph.sectors().stream().filter(sector -> !sector.isRootless()).map(Sector::id).collect(Collectors.toSet());
+        if (nodes.stream().map(SkillNodeDefinition::sector).filter(hubSectors::contains).distinct().count() > 1) {
+            reach(player, TWO_SECTORS);
         }
     }
 }

@@ -16,5 +16,22 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "mining_regen",
+      "name": "skill.celestialskilltree.artificer.mining_regen.name",
+      "icon": "celestialskilltree:textures/skill_icons/artificer_mining_regen.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_block_break",
+          "cooldown_ticks": 200,
+          "action": {
+            "type": "heal",
+            "amount": 1.0
+          }
+        }
+      ]
+    }
+  ]
 }

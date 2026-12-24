@@ -80,6 +80,23 @@
         }
       ],
       "max_rank": 3
+    },
+    {
+      "id": "almost_broken",
+      "name": "skill.celestialskilltree.artificer.almost_broken.name",
+      "icon": "celestialskilltree:textures/skill_icons/artificer_almost_broken.png",
+      "effects": [
+        {
+          "type": "conditional_attribute",
+          "attribute": "celestialskilltree:mining_speed",
+          "operation": "add_value",
+          "amount": 0.2,
+          "condition": {
+            "type": "held_durability_below",
+            "fraction": 0.1
+          }
+        }
+      ]
     }
   ]
 }

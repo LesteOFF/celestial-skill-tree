@@ -47,6 +47,25 @@
           "amount": 0.02
         }
       ]
+    },
+    {
+      "id": "barrier",
+      "unless_mod": "malum",
+      "name": "skill.celestialskilltree.mage.barrier.name",
+      "icon": "celestialskilltree:textures/skill_icons/mage_barrier.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "celestialskilltree:on_spell_cast",
+          "cooldown_ticks": 300,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:absorption",
+            "duration_ticks": 100,
+            "amplifier": 0
+          }
+        }
+      ]
     }
   ]
 }

@@ -42,7 +42,7 @@ public final class Triggers {
 
     @FunctionalInterface
     public interface ActionHandler {
-        void run(ServerPlayer player, SkillEffect.Action action);
+        boolean run(ServerPlayer player, SkillEffect.Action action);
     }
 
     private Triggers() {
@@ -89,7 +89,10 @@ public final class Triggers {
                     && ModAttachments.cooldowns(player).isReady(keyed.key(), now)
                     && SkillEvents.allows(new SkillEvents.TriggerFiring(player, trigger, candidate.action().type(), target));
             if (fires && ModAttachments.cooldowns(player).tryUse(keyed.key(), now, waitAfter(candidate))) {
-                run(player, candidate.action(), target, keyed.key());
+                boolean didSomething = run(player, candidate.action(), target, keyed.key());
+                if (!didSomething) {
+                    ModAttachments.cooldowns(player).release(keyed.key());
+                }
                 if (candidate.action().type().equals(CHEAT_DEATH)) {
                     rescuer = source;
                 }
@@ -110,7 +113,7 @@ public final class Triggers {
                 && other.effect().action().type().equals(CHEAT_DEATH) && sourceOf(other).equals(source));
     }
 
-    private static void run(ServerPlayer player, SkillEffect.Action action, LivingEntity target, String sourceKey) {
+    private static boolean run(ServerPlayer player, SkillEffect.Action action, LivingEntity target, String sourceKey) {
         switch (action.type()) {
             case "heal" -> player.heal((float) action.amount());
             case "heal_percent" -> player.heal((float) (player.getMaxHealth() * action.amount()));
@@ -123,23 +126,27 @@ public final class Triggers {
                     sourceKey.startsWith("celestialskilltree:legendary/berserker/rage_burst#"));
             case BLINK -> BoonActions.blinkBehind(player, target);
             case "stacking_self_effect" -> BoonActions.stackEffect(player, action);
-            case "area_effect" -> BoonActions.areaEffect(player, target, action);
+            case "area_effect" -> {
+                return BoonActions.areaEffect(player, target, action);
+            }
+            case "ally_effect" -> BoonActions.allyEffect(player, action);
             case "web_target" -> BoonActions.web(player, target);
             case "lunge" -> BoonActions.lunge(player, action.amount());
             case "chaos_target" -> BoonActions.chaos(player, target, action.amount());
             case "launch_target" -> BoonActions.launch(target, action.amount());
             case "smite_target" -> BoonActions.smite(player, target, action.amount());
             case CHEAT_DEATH -> BoonActions.cheatDeath(player, action.amount());
-            case "raise_ally" -> BoonActions.raiseAlly(player, action, target);
+            case "raise_ally" -> {
+                return BoonActions.raiseAlly(player, action, target);
+            }
             case GROW_AREA -> BoonActions.growArea(player, action.amount());
             case "grant_experience" -> player.giveExperiencePoints((int) action.amount());
             default -> {
                 ActionHandler extra = EXTRA_ACTIONS.get(action.type());
-                if (extra != null) {
-                    extra.run(player, action);
-                }
+                return extra != null && extra.run(player, action);
             }
         }
+        return true;
     }
 
     private static void applyMobEffect(ServerPlayer player, SkillEffect.Action action, LivingEntity receiver) {

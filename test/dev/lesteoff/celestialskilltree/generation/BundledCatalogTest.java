@@ -38,6 +38,8 @@ class BundledCatalogTest {
     private static final Path LANG = Path.of("src/main/resources/assets/celestialskilltree/lang");
     private static final int SEEDS = 25;
     private static final int PAIRED_KEYSTONES = 2;
+    private static final int SINGLE_KEYSTONES = 3;
+    private static final int FARMER_SINGLE_KEYSTONES = 7;
     private static final List<String> NEWER_NOTABLE_FIELDS = List.of("max_rank", "requires_mod", "neighbour_multiplier");
     private static final List<String> BASE_CLASSES = List.of("arcanist", "artificer", "berserker", "colonist", "duelist", "guardian", "marksman");
     private static final Set<String> OWN_ATTRIBUTES = Set.of("crit_chance", "crit_damage", "dodge_chance",
@@ -54,7 +56,7 @@ class BundledCatalogTest {
 
         @Override
         public boolean isMobEffect(String id) {
-            return id.startsWith("minecraft:");
+            return id.startsWith("minecraft:") || id.equals(NS + ":rooted");
         }
     };
 
@@ -133,7 +135,8 @@ class BundledCatalogTest {
             assertEquals(BASE_CLASSES.size(), graph.roots().size());
             for (String classId : catalog.classes().keySet()) {
                 assertEquals(catalogNotables(catalog, classId), placedNotables(graph, classId), classId);
-                assertEquals(3 + PAIRED_KEYSTONES, count(graph, classId, NodeType.KEYSTONE), classId);
+                int singles = classId.equals(NS + ":colonist") ? FARMER_SINGLE_KEYSTONES : SINGLE_KEYSTONES;
+                assertEquals(singles + PAIRED_KEYSTONES, count(graph, classId, NodeType.KEYSTONE), classId);
                 assertTrue(skills(graph, classId) <= TreeRules.MAX_NODES_PER_CLASS, classId);
             }
         }
@@ -157,6 +160,15 @@ class BundledCatalogTest {
                 assertTrue(skills(graph, classId) <= TreeRules.MAX_NODES_PER_CLASS, classId);
             }
             assertEquals(8, graph.nodes().values().stream().filter(node -> node.type() == NodeType.PORTAL).count());
+        }
+    }
+
+    @Test
+    void ironsSpellbooksWithArsNouveauFitsEveryMageNotable() {
+        Set<String> loaded = Set.of("irons_spellbooks", "ars_nouveau");
+        Catalog catalog = catalog(KnownIds.PERMISSIVE, loaded::contains);
+        for (long seed = 0; seed < SEEDS; seed++) {
+            assertEquals(catalogNotables(catalog, NS + ":mage"), placedNotables(tree(catalog, seed), NS + ":mage"));
         }
     }
 

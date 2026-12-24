@@ -65,7 +65,7 @@ class CommunityProgressTest {
     @Test
     void theShippedConstellationStartsAtItsTrunk() throws IOException {
         List<CommunityTier> stars = shipped();
-        assertEquals(10, stars.size());
+        assertEquals(15, stars.size());
         assertEquals(KINDLING, stars.get(0).id());
         assertTrue(stars.stream().noneMatch(star -> star.effects().isEmpty()));
     }
@@ -82,8 +82,9 @@ class CommunityProgressTest {
     void pouringFillsOnlyTheTrunkAndKeepsTheOldTotals() throws IOException {
         List<CommunityTier> stars = shipped();
         CommunityProgress.Poured full = CommunityProgress.pour(stars, Map.of(), 1_000_000);
-        assertEquals(50_000, full.accepted());
-        assertEquals(Set.of(KINDLING, HEARTH, BEACON, ZENITH), CommunityProgress.lit(stars, full.progress()));
+        assertEquals(245_000, full.accepted());
+        assertEquals(Set.of(KINDLING, HEARTH, BEACON, ZENITH, NS + "step_assist", NS + "parkour", NS + "stealth", NS + "riptide",
+                NS + "big_lungs"), CommunityProgress.lit(stars, full.progress()));
         CommunityProgress.Poured legacy = CommunityProgress.pour(stars, Map.of(), 9000);
         assertEquals(Map.of(KINDLING, 2000L, HEARTH, 6000L, BEACON, 1000L), legacy.given());
         assertEquals(Set.of(KINDLING, HEARTH), CommunityProgress.lit(stars, legacy.progress()));

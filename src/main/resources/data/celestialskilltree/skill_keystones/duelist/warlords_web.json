@@ -12,7 +12,10 @@
       "trigger": "on_crit",
       "cooldown_ticks": 160,
       "action": {
-        "type": "web_target"
+        "type": "target_effect",
+        "effect": "celestialskilltree:rooted",
+        "duration_ticks": 60,
+        "amplifier": 0
       }
     }
   ]

@@ -12,5 +12,22 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "storm_mode",
+      "name": "skill.celestialskilltree.berserker.storm_mode.name",
+      "icon": "celestialskilltree:textures/skill_icons/berserker_storm_mode.png",
+      "effects": [
+        {
+          "type": "conditional_attribute",
+          "attribute": "minecraft:generic.attack_speed",
+          "operation": "add_multiplied_base",
+          "amount": 0.06,
+          "condition": {
+            "type": "raining"
+          }
+        }
+      ]
+    }
+  ]
 }

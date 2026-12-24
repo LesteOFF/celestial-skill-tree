@@ -1,6 +1,8 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import dev.lesteoff.celestialskilltree.client.ClientSetup;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
+import dev.lesteoff.celestialskilltree.client.TreeKeys;
 import dev.lesteoff.celestialskilltree.client.render.BackgroundRenderer;
 import dev.lesteoff.celestialskilltree.client.render.ConstellationGlyph;
 import dev.lesteoff.celestialskilltree.client.render.LineBatch;
@@ -11,16 +13,20 @@ import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import dev.lesteoff.celestialskilltree.graph.SkillSign;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
+import dev.lesteoff.celestialskilltree.progression.SignService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 public final class BirthSignScreen extends Screen {
     private static final int NIGHT_TINT = 0xB0140A24;
@@ -43,6 +49,10 @@ public final class BirthSignScreen extends Screen {
     private static final float TITLE_SCALE = 1.5f;
     private static final int TOOLTIP_WIDTH = 200;
     private static final double LABEL_DROP_FRACTION = 1.25;
+    private static final double CENTER_TEXT_FRACTION = 0.8;
+    private static final int TITLE_HEIGHT = 16;
+    private static final int LINE_HEIGHT = 10;
+    private static final int CENTER_GAP = 6;
 
     private record Placed(String signId, double x, double y) {
     }
@@ -75,6 +85,15 @@ public final class BirthSignScreen extends Screen {
         return false;
     }
 
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (TreeKeys.matches(ClientSetup.OPEN_KEY, keyCode, scanCode)) {
+            onClose();
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
     private double seconds() {
         return ClientConfig.REDUCED_MOTION.get() ? 0 : (Util.getMillis() - openedAt) / 1000.0;
     }
@@ -89,6 +108,11 @@ public final class BirthSignScreen extends Screen {
 
     private static Optional<String> ownSign() {
         return ClientSkillState.state().flatMap(PlayerSkillState::sign);
+    }
+
+    private static List<String> activeSigns() {
+        Optional<String> extra = Optional.of(ClientSkillState.worldRules().extraSign()).filter(sign -> !sign.isEmpty());
+        return Stream.concat(ownSign().stream(), extra.stream()).toList();
     }
 
     private List<Placed> placedSigns() {
@@ -127,7 +151,7 @@ public final class BirthSignScreen extends Screen {
         int pointerY = simulated.map(sign -> (int) sign.y()).orElse(mouseY);
         Optional<Placed> hovered = hovered(placed, pointerX, pointerY);
         graphics.drawCenteredString(font, title.copy().withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD), width / 2, 8, TEXT_COLOR);
-        graphics.drawCenteredString(font, GuiText.of("sign.permanent").withStyle(ChatFormatting.GRAY), width / 2, 20, TEXT_COLOR);
+        graphics.drawCenteredString(font, levelLine().withStyle(ChatFormatting.GRAY), width / 2, 20, TEXT_COLOR);
         drawWheel(graphics, placed, hovered);
         drawLabels(graphics, placed);
         drawCenter(graphics);
@@ -135,10 +159,10 @@ public final class BirthSignScreen extends Screen {
     }
 
     private void drawLabels(GuiGraphics graphics, List<Placed> placed) {
-        String own = ownSign().orElse("");
+        List<String> active = activeSigns();
         int drop = (int) (wheelRadius() * GLYPH_FRACTION * LABEL_DROP_FRACTION);
         for (Placed sign : placed) {
-            ChatFormatting color = sign.signId().equals(own) ? ChatFormatting.GOLD : ChatFormatting.GRAY;
+            ChatFormatting color = active.contains(sign.signId()) ? ChatFormatting.GOLD : ChatFormatting.GRAY;
             graphics.drawCenteredString(font, Component.translatable(SkillSign.nameKey(sign.signId())).withStyle(color),
                     (int) sign.x(), (int) sign.y() + drop, TEXT_COLOR);
         }
@@ -166,9 +190,9 @@ public final class BirthSignScreen extends Screen {
             double length = i % 6 == 0 ? 0.06 : 0.025;
             Shapes.spoke(batch, centerX, centerY(), angle, radius * (1 + RING_GAP_FRACTION), radius * (1 + RING_GAP_FRACTION + length), 1f, TICK_COLOR);
         }
-        String own = ownSign().orElse("");
+        List<String> active = activeSigns();
         for (Placed sign : placed) {
-            boolean isOwn = sign.signId().equals(own);
+            boolean isOwn = active.contains(sign.signId());
             boolean isHovered = hovered.filter(sign::equals).isPresent();
             int starColor = isOwn ? OWN_COLOR : isHovered ? HOVER_COLOR : OTHER_COLOR;
             if (isOwn) {
@@ -182,35 +206,79 @@ public final class BirthSignScreen extends Screen {
     }
 
     private void drawCenter(GuiGraphics graphics) {
-        Optional<String> own = ownSign();
-        int centerX = width / 2;
-        int top = (int) centerY();
-        if (own.isEmpty()) {
-            graphics.drawCenteredString(font, GuiText.of("sign.none"), centerX, top, TEXT_COLOR);
-            return;
+        List<String> active = activeSigns();
+        if (active.isEmpty()) {
+            drawWrapped(graphics, GuiText.of("sign.none"), (int) centerY());
+        } else if (active.size() == 1) {
+            drawOnlySign(graphics, active.getFirst());
+        } else {
+            drawSignTexts(graphics, active);
         }
-        LineBatch batch = new LineBatch(graphics);
+    }
+
+    private void drawOnlySign(GuiGraphics graphics, String signId) {
         double glyphScale = wheelRadius() * CENTER_GLYPH_FRACTION;
-        ConstellationGlyph.of(own.get()).draw(batch, centerX, top - glyphScale * 0.55, glyphScale, OWN_LINE, OWN_COLOR, seconds());
+        double top = centerY() - (2 * glyphScale + CENTER_GAP + TITLE_HEIGHT + textHeight(description(signId))) / 2;
+        LineBatch batch = new LineBatch(graphics);
+        ConstellationGlyph.of(signId).draw(batch, width / 2.0, top + glyphScale, glyphScale, OWN_LINE, OWN_COLOR, seconds());
         batch.draw();
-        int textTop = (int) (top + glyphScale * 0.55);
+        int textTop = (int) (top + 2 * glyphScale + CENTER_GAP);
         graphics.pose().pushPose();
-        graphics.pose().translate(centerX, textTop, 0);
+        graphics.pose().translate(width / 2f, textTop, 0);
         graphics.pose().scale(TITLE_SCALE, TITLE_SCALE, 1f);
-        graphics.drawCenteredString(font, Component.translatable(SkillSign.nameKey(own.get())).withStyle(ChatFormatting.GOLD), 0, 0, TEXT_COLOR);
+        graphics.drawCenteredString(font, signName(signId), 0, 0, TEXT_COLOR);
         graphics.pose().popPose();
-        graphics.drawCenteredString(font, description(own.get()),
-                centerX, textTop + 16, TEXT_COLOR);
+        drawWrapped(graphics, description(signId), textTop + TITLE_HEIGHT);
+    }
+
+    private void drawSignTexts(GuiGraphics graphics, List<String> signs) {
+        int height = signs.stream().mapToInt(sign -> LINE_HEIGHT + textHeight(description(sign))).sum() + CENTER_GAP * (signs.size() - 1);
+        int top = (int) centerY() - height / 2;
+        for (String sign : signs) {
+            graphics.drawCenteredString(font, signName(sign), width / 2, top, TEXT_COLOR);
+            top = drawWrapped(graphics, description(sign), top + LINE_HEIGHT) + CENTER_GAP;
+        }
+    }
+
+    private int drawWrapped(GuiGraphics graphics, Component text, int top) {
+        for (FormattedCharSequence line : font.split(text, centerTextWidth())) {
+            graphics.drawCenteredString(font, line, width / 2, top, TEXT_COLOR);
+            top += LINE_HEIGHT;
+        }
+        return top;
+    }
+
+    private int textHeight(Component text) {
+        return font.split(text, centerTextWidth()).size() * LINE_HEIGHT;
+    }
+
+    private int centerTextWidth() {
+        return (int) (2 * wheelRadius() * (1 - RING_GAP_FRACTION) * CENTER_TEXT_FRACTION);
+    }
+
+    private static int signLevel() {
+        return SignService.level(ClientSkillState.state().map(state -> state.allocations().size()).orElse(0));
+    }
+
+    private static MutableComponent levelLine() {
+        int level = signLevel();
+        return level == SignService.MAX_LEVEL ? GuiText.of("sign.level_max", level)
+                : GuiText.of("sign.level", level, SignService.MAX_LEVEL, level * SignService.SKILLS_PER_LEVEL);
+    }
+
+    private static Component signName(String signId) {
+        return Component.translatable(SkillSign.nameKey(signId)).withStyle(ChatFormatting.GOLD);
     }
 
     private TooltipCard signCard(Payloads.WorldRules rules, String signId) {
-        boolean own = ownSign().filter(signId::equals).isPresent();
+        boolean own = activeSigns().contains(signId);
+        String subtitleKey = !own ? "sign.subtitle" : signId.equals(rules.extraSign()) ? "sign.second" : "sign.yours";
         List<Payloads.SignBonus> bonuses = rules.sign(signId).map(Payloads.SignInfo::bonuses).orElse(List.of());
         Component name = Component.translatable(SkillSign.nameKey(signId)).withStyle(own ? ChatFormatting.GOLD : ChatFormatting.AQUA, ChatFormatting.BOLD);
-        Component subtitle = GuiText.of(own ? "sign.yours" : "sign.subtitle").withStyle(ChatFormatting.GRAY);
-        List<Row> base = List.of(Row.of(Marker.GAIN, rules.signBaseDescription(signId).withStyle(ChatFormatting.GREEN)));
+        Component subtitle = GuiText.of(subtitleKey).withStyle(ChatFormatting.GRAY);
+        List<Row> base = List.of(Row.of(Marker.GAIN, own ? description(signId) : rules.signBaseDescription(signId).withStyle(ChatFormatting.GREEN)));
         List<Row> bonusRows = bonuses.stream().flatMap(bonus -> bonusRows(bonus).stream()).toList();
-        List<Row> footer = own ? List.of() : List.of(Row.plain(GuiText.of("sign.other").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
+        List<Row> footer = List.of(Row.plain(GuiText.of(own ? "sign.permanent" : "sign.other").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC)));
         return new TooltipCard(glyphIcon(signId, own), name, subtitle, bonusBadge(bonuses), List.of(base, bonusRows, footer));
     }
 
@@ -242,6 +310,8 @@ public final class BirthSignScreen extends Screen {
     }
 
     private static Component description(String signId) {
-        return ClientSkillState.worldRules().signBaseDescription(signId).withStyle(ChatFormatting.GREEN);
+        MutableComponent text = ClientSkillState.worldRules().signBaseDescription(signId);
+        int level = signLevel();
+        return (level == 1 ? text : GuiText.of("sign.multiplied", text, level)).withStyle(ChatFormatting.GREEN);
     }
 }

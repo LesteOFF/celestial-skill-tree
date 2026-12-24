@@ -55,6 +55,23 @@
           }
         }
       ]
+    },
+    {
+      "id": "camper",
+      "name": "skill.celestialskilltree.marksman.camper.name",
+      "icon": "celestialskilltree:textures/skill_icons/marksman_camper.png",
+      "effects": [
+        {
+          "type": "damage_modifier",
+          "direction": "dealt",
+          "scope": "projectile",
+          "amount": 0.1,
+          "condition": {
+            "type": "standing_still",
+            "seconds": 2
+          }
+        }
+      ]
     }
   ]
 }

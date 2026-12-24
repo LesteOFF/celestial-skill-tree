@@ -12,7 +12,7 @@ public record TreeRules(int nodesPerClass, int maxClasses, int minThemesForOwnCl
     }
 
     public static final int MIN_NODES_PER_CLASS = 12;
-    public static final int MAX_NODES_PER_CLASS = 170;
+    public static final int MAX_NODES_PER_CLASS = 180;
     public static final int DEFAULT_NODES_PER_CLASS = 100;
     public static final int MAX_CLASSES = 16;
     public static final int MAX_THEMES_FOR_OWN_CLASS = 32;

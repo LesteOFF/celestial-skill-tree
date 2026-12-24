@@ -173,10 +173,11 @@ Offline players go through the same path on their next login, before effects are
   (`minecraft:player_attack` with the player as direct entity) or player projectiles (`#minecraft:is_projectile`,
   owner = player) are weapon damage; environmental damage never is. Projectiles get their firing origin recorded on
   spawn for range conditions (piercing hits measure from the same origin). Crossbow bonus uses the arrow's weapon item.
-- **Triggers** (`Triggers.fire`): crit, dodge, shield block (`LivingShieldBlockEvent`), kill, projectile kill, hurt,
+- **Triggers** (`Triggers.fire`): crit, dodge, first hit on each target, shield block (`LivingShieldBlockEvent`), perfect block (shield
+  raised at most 15 ticks before the hit), kill, projectile kill, hurt,
   crossing below 30% health, drinking a beneficial potion, fully charged arrow hit, mining a block with an eligible
   tool, eating, the Hidden Power key, a fatal blow and any namespaced id another mod fires. Actions: `heal`,
-  `self_effect`, `target_effect`, `stacking_self_effect`, `area_effect`, `ignite_target`, `gust`, `pull`, `burst`,
+  `self_effect`, `target_effect`, `stacking_self_effect`, `area_effect`, `ally_effect`, `ignite_target`, `gust`, `pull`, `burst`,
   `blink_behind_target`, `launch_target`, `smite_target`, `chaos_target`, `lunge`, `web_target`, `cheat_death`,
   `raise_ally`, plus actions integrations register (`restore_mana`, `blood_for_mana`, `sunstrike`). An action never
   fires a trigger directly; actions that can kill or spawn need a cooldown of at least 20 ticks, so a kill chain

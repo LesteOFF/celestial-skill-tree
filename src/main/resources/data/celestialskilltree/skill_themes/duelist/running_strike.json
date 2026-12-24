@@ -15,5 +15,24 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "gank",
+      "name": "skill.celestialskilltree.duelist.gank.name",
+      "icon": "celestialskilltree:textures/skill_icons/duelist_gank.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_first_hit",
+          "cooldown_ticks": 0,
+          "action": {
+            "type": "target_effect",
+            "effect": "minecraft:slowness",
+            "duration_ticks": 60,
+            "amplifier": 1
+          }
+        }
+      ]
+    }
+  ]
 }
