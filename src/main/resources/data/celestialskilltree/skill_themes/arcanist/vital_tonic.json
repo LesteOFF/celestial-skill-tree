@@ -18,5 +18,23 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "full_buff",
+      "name": "skill.celestialskilltree.arcanist.full_buff.name",
+      "icon": "celestialskilltree:textures/skill_icons/arcanist_full_buff.png",
+      "effects": [
+        {
+          "type": "damage_modifier",
+          "direction": "dealt",
+          "scope": "all",
+          "amount": 0.1,
+          "condition": {
+            "type": "beneficial_effects_at_least",
+            "amount": 3
+          }
+        }
+      ]
+    }
+  ]
 }

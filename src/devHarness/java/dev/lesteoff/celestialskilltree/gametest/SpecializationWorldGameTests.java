@@ -21,9 +21,9 @@ public final class SpecializationWorldGameTests {
             var original = RealTree.generate(catalog, 8472931, TreeDraw.EMPTY);
             var graph = original.graph().orElseThrow();
             String root = graph.roots().getFirst();
-            scenario.same("bd111394a276d547f884cc75", graph.fingerprint(), "layout 2");
+            scenario.same("cb09c30d1d168ff1c283d2b0", graph.fingerprint(), "layout 2");
             var savedBeforeCopyNumbers = withoutCopyNumbers(original.draw());
-            scenario.same(-1680377606, DrawJson.write(savedBeforeCopyNumbers).hashCode(), "original placements");
+            scenario.same(568185478, DrawJson.write(savedBeforeCopyNumbers).hashCode(), "original placements");
             scenario.same("celestialskilltree:arcanist/hub", root, "root");
             scenario.same("Vec2[x=-414.0, y=-330.2]", graph.node(root).orElseThrow().position().toString(), "position");
             var state = new PlayerSkillState();

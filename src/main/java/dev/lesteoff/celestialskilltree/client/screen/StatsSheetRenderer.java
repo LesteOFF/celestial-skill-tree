@@ -135,7 +135,7 @@ final class StatsSheetRenderer {
 
         public void draw(GuiGraphics graphics, Font font, int left, int top) {
             graphics.drawString(font, title, left, top, Palette.HEADING, true);
-            graphics.drawString(font, aside, left + INNER_WIDTH - font.width(aside), top, Palette.FAINT, true);
+            graphics.drawString(font, aside, left + INNER_WIDTH - font.width(aside), top, Palette.faint(), true);
         }
     }
 
@@ -172,7 +172,7 @@ final class StatsSheetRenderer {
             graphics.drawString(font, label, left + LABEL_LEFT, top, Palette.textDim(), true);
             String bonus = stat.treeBonus().orElse("–");
             graphics.drawString(font, bonus, left + INNER_WIDTH - font.width(bonus), top,
-                    stat.treeBonus().isPresent() ? Palette.GAIN : Palette.FAINT, true);
+                    stat.treeBonus().isPresent() ? Palette.GAIN : Palette.faint(), true);
         }
 
         boolean labelCut(Font font) {

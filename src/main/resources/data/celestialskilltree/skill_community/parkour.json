@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "xp_required": 40000,
+  "parent": "celestialskilltree:step_assist",
+  "icon": "celestialskilltree:textures/skill_icons/community_parkour.png",
+  "position": {
+    "x": -65,
+    "y": -150
+  },
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "minecraft:generic.safe_fall_distance",
+      "operation": "add_value",
+      "amount": 2.0
+    }
+  ]
+}

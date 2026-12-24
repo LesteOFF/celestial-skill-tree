@@ -46,6 +46,7 @@ public final class EditorSessions {
     public static final String STALE = "editor.celestialskilltree.stale";
     public static final String NOT_LOADED = "editor.celestialskilltree.not_loaded";
     public static final String TOO_BIG = "editor.celestialskilltree.too_big";
+    private static final String TOO_BIG_DETAIL = "editor.celestialskilltree.too_big.detail";
     public static final String UNREADABLE = "editor.celestialskilltree.unreadable";
     public static final String BROKEN_FILES = "editor.celestialskilltree.broken_files";
     public static final String RATE_LIMITED = "editor.celestialskilltree.rate_limited";
@@ -284,7 +285,7 @@ public final class EditorSessions {
             }
         }
         CelestialSkillTree.LOGGER.info("[skill editor] {} {} {}", player.getGameProfile().getName(),
-                owned ? "marcou" : "desmarcou", nodeId);
+                owned ? "granted" : "revoked", nodeId);
         SkillService.resync(player);
         return true;
     }
@@ -439,12 +440,17 @@ public final class EditorSessions {
         byte[] packed = EditorCodec.pack(files);
         if (packed.length > EditorCodec.MAX_PACKED_BYTES) {
             release(player);
-            player.sendSystemMessage(Component.translatable(TOO_BIG));
+            player.sendSystemMessage(tooBig(files, packed.length));
             return false;
         }
         openedFiles = unsaved ? Map.of() : files;
         SkillService.send(player, new Payloads.EditorOpen(packed, SkillTreeManager.revision(), unsaved));
         return true;
+    }
+
+    public static Component tooBig(Map<String, String> files, int packedBytes) {
+        return Component.translatable(TOO_BIG_DETAIL, EditorCodec.kilobytes(packedBytes),
+                EditorCodec.kilobytes(EditorCodec.MAX_PACKED_BYTES), EditorCodec.largestFile(files));
     }
 
     private static Optional<JsonElement> parse(String text) {

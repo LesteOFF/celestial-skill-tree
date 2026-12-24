@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.function.BiPredicate;
+import java.util.stream.Collectors;
 
 public final class GraphValidator {
     private static final double OVERLAP_MARGIN = 2;
@@ -48,11 +49,11 @@ public final class GraphValidator {
         if (report.hasErrors()) {
             return report;
         }
-        checkReachability(graph, report);
-        checkExclusiveBlockade(graph, report);
-        checkBlackHoleBlockade(graph, report);
-        checkTraits(graph, report);
-        checkSatisfiable(graph, report);
+        Set<String> loose = checkReachability(graph, report);
+        checkExclusiveBlockade(graph, loose, report);
+        checkBlackHoleBlockade(graph, loose, report);
+        checkTraits(graph, loose, report);
+        checkSatisfiable(graph, loose, report);
         warnAboutExclusiveRequirements(graph, report);
         overlapDiagnostics(graph, report);
         return report;
@@ -189,47 +190,49 @@ public final class GraphValidator {
         }
     }
 
-    private static void checkReachability(SkillGraphSnapshot graph, ValidationReport report) {
-        Set<String> seen = reachAll(graph, graph.roots(), Set.of());
-        for (String id : graph.ids()) {
-            if (!seen.contains(id) && !standsAlone(graph, id)) {
-                report.error("skill_nodes/" + id, "", "not reachable from any root");
-                return;
-            }
-        }
+    private static Set<String> checkReachability(SkillGraphSnapshot graph, ValidationReport report) {
+        Set<String> loose = cutOff(graph, Set.of(), reachAll(graph, graph.roots(), Set.of()));
+        reportEach(loose, "not reachable from any root", report);
+        return loose;
     }
 
-    private static void checkExclusiveBlockade(SkillGraphSnapshot graph, ValidationReport report) {
+    private static Set<String> cutOff(SkillGraphSnapshot graph, Set<String> blockers, Set<String> seen) {
+        return graph.ids().stream().filter(id -> !blockers.contains(id) && !seen.contains(id) && !standsAlone(graph, id))
+                .collect(Collectors.toCollection(TreeSet::new));
+    }
+
+    private static void reportBlocked(SkillGraphSnapshot graph, Set<String> blockers, Set<String> seen, Set<String> loose,
+                                      String message, ValidationReport report) {
+        Set<String> blocked = cutOff(graph, blockers, seen);
+        blocked.removeAll(loose);
+        reportEach(blocked, message, report);
+    }
+
+    private static void reportEach(Set<String> ids, String message, ValidationReport report) {
+        ids.forEach(id -> report.error("skill_nodes/" + id, "", message));
+    }
+
+    private static void checkExclusiveBlockade(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> exclusive = new HashSet<>();
         graph.exclusiveGroups().values().forEach(group -> exclusive.addAll(group.members()));
         if (exclusive.isEmpty()) {
             return;
         }
         Set<String> seen = reachAll(graph, graph.roots(), exclusive);
-        for (String id : graph.ids()) {
-            if (!exclusive.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                report.error("skill_nodes/" + id, "", "only reachable through an exclusive choice");
-                return;
-            }
-        }
+        reportBlocked(graph, exclusive, seen, loose, "only reachable through an exclusive choice", report);
     }
 
-    private static void checkBlackHoleBlockade(SkillGraphSnapshot graph, ValidationReport report) {
+    private static void checkBlackHoleBlockade(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> blackHoles = new HashSet<>();
         graph.nodes().values().stream().filter(node -> node.traits().amplifiesNeighbours()).forEach(node -> blackHoles.add(node.id()));
         if (blackHoles.isEmpty()) {
             return;
         }
         Set<String> seen = reachAll(graph, graph.roots(), (from, next) -> !graph.amplifies(from, next));
-        for (String id : graph.ids()) {
-            if (!blackHoles.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                report.error("skill_nodes/" + id, "", "only reachable through a black hole, which would seal it");
-                return;
-            }
-        }
+        reportBlocked(graph, blackHoles, seen, loose, "only reachable through a black hole, which would seal it", report);
     }
 
-    private static void checkTraits(SkillGraphSnapshot graph, ValidationReport report) {
+    private static void checkTraits(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> hidden = new HashSet<>();
         for (SkillNodeDefinition node : graph.nodes().values()) {
             boolean special = node.traits().hiddenUntil().isPresent() || node.traits().amplifiesNeighbours();
@@ -244,12 +247,7 @@ public final class GraphValidator {
             return;
         }
         Set<String> seen = reachAll(graph, graph.roots(), hidden);
-        for (String id : graph.ids()) {
-            if (!hidden.contains(id) && !seen.contains(id) && !standsAlone(graph, id)) {
-                report.error("skill_nodes/" + id, "", "only reachable through a hidden skill");
-                return;
-            }
-        }
+        reportBlocked(graph, hidden, seen, loose, "only reachable through a hidden skill", report);
     }
 
     private static boolean standsAlone(SkillGraphSnapshot graph, String id) {
@@ -301,7 +299,7 @@ public final class GraphValidator {
         return seen;
     }
 
-    private static void checkSatisfiable(SkillGraphSnapshot graph, ValidationReport report) {
+    private static void checkSatisfiable(SkillGraphSnapshot graph, Set<String> loose, ValidationReport report) {
         Set<String> obtainable = new HashSet<>(graph.roots());
         Map<String, Integer> sectorCost = new HashMap<>();
         for (String root : graph.roots()) {
@@ -324,7 +322,7 @@ public final class GraphValidator {
             }
         }
         for (String id : graph.ids()) {
-            if (!obtainable.contains(id)) {
+            if (!obtainable.contains(id) && !loose.contains(id)) {
                 report.error("skill_nodes/" + id, "requirements", "requirements can never be satisfied (cyclic or impossible)");
             }
         }

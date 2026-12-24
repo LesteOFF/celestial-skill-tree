@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.client.editor;
 
+import dev.lesteoff.celestialskilltree.client.screen.GuiText;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EffectSchema;
 import dev.lesteoff.celestialskilltree.handtree.HandTree;
@@ -8,7 +9,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 
-import java.text.Normalizer;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -69,10 +69,6 @@ final class IconCatalog {
                 .or(() -> items().stream().filter(entry -> entry.id().equals(id)).findFirst());
     }
 
-    static String fold(String text) {
-        return Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT);
-    }
-
     static void forget() {
         skillIcons = null;
         items = null;
@@ -117,14 +113,14 @@ final class IconCatalog {
                 "gui.celestialskilltree.editor.icon_word." + word, word).getString()).collect(Collectors.joining(" ")));
         Family family = familyOf(name);
         String english = String.join(" ", words);
-        return new Entry(id, label, family, fold(label + " " + english + " " + name + " " + family.label().getString()));
+        return new Entry(id, label, family, GuiText.fold(label + " " + english + " " + name + " " + family.label().getString()));
     }
 
     private static Entry item(String id) {
         ResourceLocation location = ResourceLocation.tryParse(id);
         String label = location == null || !BuiltInRegistries.ITEM.containsKey(location) ? id
                 : BuiltInRegistries.ITEM.get(location).getDescription().getString();
-        return new Entry(id, label, Family.OTHER, fold(label + " " + id));
+        return new Entry(id, label, Family.OTHER, GuiText.fold(label + " " + id));
     }
 
     private static String stem(String id) {

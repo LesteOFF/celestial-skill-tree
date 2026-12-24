@@ -98,7 +98,7 @@ final class PickerPopup implements EditorPopup {
             String shown = label.apply(id);
             String detail = guide.detail() == null ? "" : guide.detail().apply(id);
             String group = guide.grouped() ? guide.group().apply(id) : "";
-            return new Option(id, shown, detail, group, (shown + " " + detail + " " + id).toLowerCase(Locale.ROOT));
+            return new Option(id, shown, detail, group, (shown + " " + detail + " " + id + " " + group).toLowerCase(Locale.ROOT));
         }).toList();
         if (guide.grouped()) {
             options.addAll(picked);

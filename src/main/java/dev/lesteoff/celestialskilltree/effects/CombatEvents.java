@@ -50,6 +50,7 @@ public final class CombatEvents {
     private static final double MAX_TAKEN_MULTIPLIER = 3.0;
     private static final double NO_SHOT_DISTANCE = -1;
     private static final int PROTECTED_ABOVE_TICKS = 10;
+    private static final int PERFECT_BLOCK_TICKS = 15;
     private static final Map<UUID, Long> VANILLA_CRIT_TICK = new HashMap<>();
 
     private CombatEvents() {
@@ -260,11 +261,15 @@ public final class CombatEvents {
         if (isMelee) {
             amount = LegendaryEffects.consumeStoredMeleeDamage(attacker, amount);
         }
-        float firstBloodMultiplier = LegendaryEffects.firstHitCritMultiplier(attacker, victim);
+        boolean firstHit = LegendaryEffects.isFirstHit(attacker, victim);
+        if (firstHit) {
+            Triggers.fire(attacker, "on_first_hit", victim);
+        }
+        float firstBloodMultiplier = firstHit ? LegendaryEffects.firstHitCritMultiplier(attacker, victim) : 0f;
         if (firstBloodMultiplier > 0f) {
             amount = amount * firstBloodMultiplier;
-        } else if (isMelee || isSpell) {
-            amount = amount * criticalMultiplier(attacker, victim, isSpell);
+        } else if (isMelee || isSpell || projectile(source, attacker)) {
+            amount = amount * criticalMultiplier(attacker, victim, isMelee, isSpell);
         }
         if (LegendaryEffects.checkExecute(attacker, victim)) {
             amount = Math.max(amount, victim.getHealth() + victim.getAbsorptionAmount() + 100f);
@@ -307,10 +312,13 @@ public final class CombatEvents {
         return bonus;
     }
 
-    private static float criticalMultiplier(ServerPlayer attacker, LivingEntity victim, boolean spell) {
-        boolean vanillaCrit = !spell
+    private static float criticalMultiplier(ServerPlayer attacker, LivingEntity victim, boolean melee, boolean spell) {
+        boolean vanillaCrit = melee
                 && VANILLA_CRIT_TICK.getOrDefault(attacker.getUUID(), -1L) == attacker.serverLevel().getGameTime();
         double chance = EffectEngine.attributeValue(attacker, ModAttributes.CRIT_CHANCE);
+        if (!melee && !spell) {
+            chance = Math.min(chance, EffectEngine.scaledCap(ServerConfig.CAP_PROJECTILE_CRIT_CHANCE));
+        }
         boolean treeCrit = !vanillaCrit && chance > 0 && attacker.getRandom().nextDouble() < chance;
         if (treeCrit) {
             attacker.level().playSound(null, victim.blockPosition(), SoundEvents.PLAYER_ATTACK_CRIT, SoundSource.PLAYERS, 1f, 1.2f);
@@ -372,7 +380,11 @@ public final class CombatEvents {
     public static void onShieldBlock(LivingShieldBlockEvent event) {
         if (event.getBlocked() && event.getEntity() instanceof ServerPlayer player) {
             LegendaryEffects.onShieldBlock(player, event.getBlockedDamage());
-            Triggers.fire(player, "on_block", livingAttacker(event.getDamageSource(), player));
+            LivingEntity attacker = livingAttacker(event.getDamageSource(), player);
+            Triggers.fire(player, "on_block", attacker);
+            if (player.getTicksUsingItem() <= PERFECT_BLOCK_TICKS) {
+                Triggers.fire(player, "on_perfect_block", attacker);
+            }
         }
     }
 

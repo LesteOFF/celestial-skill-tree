@@ -17,6 +17,9 @@ public final class ClientConfig {
     public static final ModConfigSpec.BooleanValue HIGH_CONTRAST;
     public static final ModConfigSpec.EnumValue<PanelSide> COMMUNITY_PANEL_SIDE;
     public static final ModConfigSpec.BooleanValue EDITOR_TOUR_SEEN;
+    public static final ModConfigSpec.BooleanValue TREE_TOUR_SEEN;
+    public static final ModConfigSpec.BooleanValue POINT_REMINDER;
+    public static final ModConfigSpec.BooleanValue LEGENDARY_COUNTERS;
 
     public enum PanelSide {
         LEFT, RIGHT
@@ -35,19 +38,25 @@ public final class ClientConfig {
                 .defineInRange("panSpeed", 320.0, 40.0, 2000.0);
         DETAILED_TOOLTIPS = builder.comment("Always show full node and cooked food tooltips; when off, hold Shift to see them")
                 .define("detailedTooltips", false);
+        TREE_TOUR_SEEN = builder.comment("The skill tree already showed its first-use tour; set to false to see it again")
+                .define("treeTourSeen", false);
         builder.pop();
         builder.push("look");
         GLOW_INTENSITY = builder.comment("Brightness of the glow around learned and affordable nodes; 0 turns every glow off")
                 .defineInRange("glowIntensity", 1.0, 0.0, 2.0);
         BACKGROUND_DECORATIONS = builder.comment("Draw the Astral Observatory scenery (off = plain dark backdrop)")
                 .define("backgroundDecorations", true);
-        REDUCED_MOTION = builder.comment("Disable parallax, drifting motes and pulsing highlights").define("reducedMotion", false);
+        REDUCED_MOTION = builder.comment("Disable parallax, drifting motes, pulsing highlights, camera flights and tab fades").define("reducedMotion", false);
         HIGH_CONTRAST = builder.comment("Brighter locked nodes, inactive connections and secondary text").define("highContrast", false);
         COMMUNITY_PANEL_SIDE = builder.comment("Side of the community screen's panels").defineEnum("communityPanelSide", PanelSide.LEFT);
         builder.pop();
         builder.push("feedback");
         UI_SOUND_VOLUME = builder.comment("Volume of the skill tree interface sounds; 0 mutes them")
                 .defineInRange("uiSoundVolume", 0.5, 0.0, 1.0);
+        POINT_REMINDER = builder.comment("Say once above the hotbar when your XP is enough to buy the next skill point")
+                .define("pointReminder", true);
+        LEGENDARY_COUNTERS = builder.comment("Show above the health bar what your legendary skills have stored, such as damage or combo hits")
+                .define("legendaryCounters", true);
         builder.pop();
         builder.push("editor");
         EDITOR_TOUR_SEEN = builder.comment("The tree editor already showed its first-use tour; set to false to see it again")

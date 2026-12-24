@@ -33,6 +33,8 @@ public final class GameTestSelection {
             Map.entry("world", List.of(WorldGameTests.class, SkyCompatGameTests.class)),
             Map.entry("bugs", List.of(SevereBugGameTests.class, MediumBugGameTests.class, WorldBugGameTests.class,
                     MinorBugGameTests.class)),
+            Map.entry("usability", List.of(UsabilityGameTests.class)),
+            Map.entry("skillworld", List.of(SkillWorldGameTests.class)),
             Map.entry("performance", List.of(PerformanceGameTests.class)),
             Map.entry("lang", List.of(LangGameTests.class)),
             Map.entry("bench", List.of(ServerBenchGameTests.class)),

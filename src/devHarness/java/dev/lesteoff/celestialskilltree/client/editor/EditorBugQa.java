@@ -131,7 +131,7 @@ public final class EditorBugQa {
         return amount.getAsJsonPrimitive().isNumber() && amount.getAsDouble() == 1.5;
     }
 
-    private static Optional<EditBox> box(String field) {
+    static Optional<EditBox> box(String field) {
         return screen().children().stream().filter(EditBox.class::isInstance).map(EditBox.class::cast)
                 .filter(box -> box.getMessage().getString().equals(field)).findFirst();
     }
@@ -179,7 +179,7 @@ public final class EditorBugQa {
         return requires.getAsJsonArray("all_of").size() == many.size();
     }
 
-    private static boolean startRule(String nodeId, String rule) {
+    static boolean startRule(String nodeId, String rule) {
         EditorQa.select(nodeId);
         if (!EditorQa.openRuleMenu()) {
             return false;

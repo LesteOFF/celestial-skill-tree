@@ -16,5 +16,19 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "critical_shot",
+      "name": "skill.celestialskilltree.marksman.critical_shot.name",
+      "icon": "celestialskilltree:textures/skill_icons/marksman_critical_shot.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:crit_chance",
+          "operation": "add_value",
+          "amount": 0.04
+        }
+      ]
+    }
+  ]
 }

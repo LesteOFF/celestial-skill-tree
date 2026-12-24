@@ -23,7 +23,8 @@ public final class WorldSkillData extends SavedData {
     private static final String ECLIPSE_DAY = "eclipse_day";
     private static final String SHOWER_DAY = "shower_day";
     private static final String FORCED_EVENT = "forced_event";
-    private static final String LEGACY_ECLIPSE_FORCED = "eclipse_forced";
+    private static final String FORCED_UNTIL = "forced_until";
+    private static final String LEGACY_ECLIPSE_FORCED= "eclipse_forced";
     private static final String LEGACY_COMMUNITY_XP = "community_xp";
     private static final String COMMUNITY_STARS = "community_stars";
     private static final String COMMUNITY_PATRONS = "community_patrons";
@@ -51,6 +52,7 @@ public final class WorldSkillData extends SavedData {
     private long eclipseDay = SkyEventSchedule.UNSCHEDULED;
     private long showerDay = SkyEventSchedule.UNSCHEDULED;
     private SkyEvent forcedEvent = SkyEvent.NONE;
+    private long forcedUntil;
     private long legacyCommunityXp;
     private Map<String, Long> communityStars = Map.of();
     private final Map<UUID, CommunityProgress.Patron> patrons = new HashMap<>();
@@ -80,6 +82,7 @@ public final class WorldSkillData extends SavedData {
         data.eclipseDay = scheduledDay(tag, ECLIPSE_DAY);
         data.showerDay = scheduledDay(tag, SHOWER_DAY);
         data.forcedEvent = tag.getBoolean(LEGACY_ECLIPSE_FORCED) ? SkyEvent.ECLIPSE : SkyEvent.byName(tag.getString(FORCED_EVENT));
+        data.forcedUntil = tag.getLong(FORCED_UNTIL);
         data.legacyCommunityXp = Math.max(0, tag.getLong(LEGACY_COMMUNITY_XP));
         data.communityStars = amounts(tag.getCompound(COMMUNITY_STARS));
         for (Tag entry : tag.getList(COMMUNITY_PATRONS, Tag.TAG_COMPOUND)) {
@@ -133,6 +136,7 @@ public final class WorldSkillData extends SavedData {
         tag.putLong(ECLIPSE_DAY, eclipseDay);
         tag.putLong(SHOWER_DAY, showerDay);
         tag.putString(FORCED_EVENT, forcedEvent.id());
+        tag.putLong(FORCED_UNTIL, forcedUntil);
         if (legacyCommunityXp > 0) {
             tag.putLong(LEGACY_COMMUNITY_XP, legacyCommunityXp);
         }
@@ -181,9 +185,16 @@ public final class WorldSkillData extends SavedData {
         return forcedEvent;
     }
 
-    public void setForcedEvent(SkyEvent event) {
+    public void forceEvent(SkyEvent event, long until) {
         forcedEvent = event;
+        forcedUntil = until;
         setDirty();
+    }
+
+    public void endForcedEventAt(long moment) {
+        if (forcedEvent != SkyEvent.NONE && moment >= forcedUntil) {
+            forceEvent(SkyEvent.NONE, 0);
+        }
     }
 
     public long skyDay(long dayTime) {
@@ -308,6 +319,12 @@ public final class WorldSkillData extends SavedData {
     public void credit(UUID id, String name, String starId, long xp) {
         CommunityProgress.Patron patron = patrons.getOrDefault(id, new CommunityProgress.Patron(name, Map.of()));
         patrons.put(id, patron.credited(name, starId, xp));
+        ranking = null;
+        setDirty();
+    }
+
+    public void clearPatrons() {
+        patrons.clear();
         ranking = null;
         setDirty();
     }

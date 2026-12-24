@@ -24,7 +24,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -384,7 +386,7 @@ public final class Payloads {
     }
 
     public record WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs,
-                             StarInfo star) {
+                             StarInfo star, String extraSign) {
         public static final int MAX_SIGNS = 64;
         public static final WorldRules NONE = new WorldRules(SkyEvent.NONE, List.of(), Community.NONE, List.of(), StarInfo.NONE);
         public static final StreamCodec<ByteBuf, WorldRules> CODEC = StreamCodec.composite(
@@ -392,7 +394,12 @@ public final class Payloads {
                 TierInfo.CODEC.apply(ByteBufCodecs.list(CommunityParser.MAX_STARS)), WorldRules::communityTiers,
                 Community.CODEC, WorldRules::community,
                 SignInfo.CODEC.apply(ByteBufCodecs.list(MAX_SIGNS)), WorldRules::signs,
-                StarInfo.CODEC, WorldRules::star, WorldRules::new);
+                StarInfo.CODEC, WorldRules::star,
+                ByteBufCodecs.STRING_UTF8, WorldRules::extraSign, WorldRules::new);
+
+        public WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs, StarInfo star) {
+            this(skyEvent, communityTiers, community, signs, star, "");
+        }
 
         public WorldRules(SkyEvent skyEvent, List<TierInfo> communityTiers, Community community, List<SignInfo> signs) {
             this(skyEvent, communityTiers, community, signs, StarInfo.NONE);
@@ -415,7 +422,7 @@ public final class Payloads {
         }
 
         public WorldRules withCommunity(Community updated) {
-            return new WorldRules(skyEvent, communityTiers, updated, signs, star);
+            return new WorldRules(skyEvent, communityTiers, updated, signs, star, extraSign);
         }
     }
 
@@ -503,6 +510,18 @@ public final class Payloads {
 
     private static final StreamCodec<ByteBuf, Vec3> POINT = StreamCodec.composite(
             ByteBufCodecs.DOUBLE, Vec3::x, ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
+
+    public record LegendaryCounts(Map<String, String> textBySpecial) implements CustomPacketPayload {
+        private static final int MAX_COUNTERS = 16;
+        public static final Type<LegendaryCounts> TYPE = typeOf("legendary_counts");
+        public static final StreamCodec<ByteBuf, LegendaryCounts> CODEC = ByteBufCodecs.<ByteBuf, String, String, Map<String, String>>map(
+                LinkedHashMap::new, ByteBufCodecs.STRING_UTF8, ByteBufCodecs.STRING_UTF8, MAX_COUNTERS)
+                .map(LegendaryCounts::new, LegendaryCounts::textBySpecial);
+
+        public Type<LegendaryCounts> type() {
+            return TYPE;
+        }
+    }
 
     public record RageBurst(Vec3 center) implements CustomPacketPayload {
         public static final Type<RageBurst> TYPE = typeOf("rage_burst");

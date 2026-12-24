@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.network;
 import dev.lesteoff.celestialskilltree.client.ClientScreens;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.ClientViewers;
+import dev.lesteoff.celestialskilltree.client.LegendaryHud;
 import dev.lesteoff.celestialskilltree.client.PlayerGestures;
 import dev.lesteoff.celestialskilltree.client.editor.EditorState;
 import dev.lesteoff.celestialskilltree.client.render.RageBurst;
@@ -26,6 +27,10 @@ final class ClientHandlers {
 
     static void result(Payloads.TransactionResult transactionResult) {
         ClientSkillState.onResult(transactionResult);
+    }
+
+    static void legendaryCounts(Payloads.LegendaryCounts counts) {
+        LegendaryHud.show(counts.textBySpecial());
     }
 
     static void rageBurst(Payloads.RageBurst burst) {

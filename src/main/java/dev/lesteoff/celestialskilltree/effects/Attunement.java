@@ -27,7 +27,7 @@ public record Attunement(double offenseDoublings, double survivalDoublings, Sett
     private static final Set<String> GENTLE_WHEN_HIDDEN = Set.of("celestialskilltree:potion_duration", "minecraft:generic.luck",
             "minecraft:generic.knockback_resistance", "neoforge:swim_speed", "curseofpandora:spell_tolerance");
     private static final double MAX_HIDDEN_CHANCE_FACTOR = 2.5;
-    private static final Set<String> MOB_EFFECT_ACTIONS = Set.of("self_effect", "target_effect", "area_effect", "ignite_target");
+    private static final Set<String> MOB_EFFECT_ACTIONS = Set.of("self_effect", "target_effect", "area_effect", "ally_effect", "ignite_target");
     private static final String STRENGTH = "minecraft:strength";
     private static final String ABSORPTION = "minecraft:absorption";
     private static final String SATURATION = "minecraft:saturation";

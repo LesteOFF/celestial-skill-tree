@@ -56,6 +56,7 @@ public final class IssueTexts {
             rule("missing_condition", "missing condition object"),
             rule("needs_value", "needs .+ id"),
             rule("not_registered", "the installed (\\S+) does not register the .+ '(.+)', so this entry is left out"),
+            rule("effect_needs_mod", "the .+ '(.+)' is not registered: the mod '(.+)' is missing or does not have it, so this effect does nothing"),
             rule("mirror_of_mirror", "a mirror cannot copy another mirror"),
             rule("mirror_of_root", "a mirror cannot copy a root"),
             rule("points_without_sector", "classless node cannot require class points"),
@@ -75,7 +76,9 @@ public final class IssueTexts {
             rule("folder_unreadable", "could not read classes folder: (.*)"),
             rule("write_failed", "could not write the tree files: (.*)"),
             rule("class_file", "class file '(.+)' already belongs to another class"),
-            rule("tree_too_big", "the tree is too large to send to players"),
+            rule("tree_too_big", "the tree is too large to send to players: (\\d+) KB of (\\d+) KB at most, the largest file is (.*)"),
+            rule("unknown_field", "unknown field '(.+)' is ignored"),
+            rule("unknown_field_guess", "unknown field '(.+)' is ignored, did you mean '(.+)'\\?"),
             rule("foreign_file", "this file cannot be written by the editor"));
 
     private IssueTexts() {

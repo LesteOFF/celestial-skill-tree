@@ -12,5 +12,23 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "night_owl",
+      "name": "skill.celestialskilltree.duelist.night_owl.name",
+      "icon": "celestialskilltree:textures/skill_icons/duelist_night_owl.png",
+      "effects": [
+        {
+          "type": "conditional_attribute",
+          "attribute": "celestialskilltree:dodge_chance",
+          "operation": "add_value",
+          "amount": 0.05,
+          "condition": {
+            "type": "time_of_day",
+            "time": "night"
+          }
+        }
+      ]
+    }
+  ]
 }

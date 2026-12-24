@@ -89,8 +89,12 @@ class EffectPhrasesTest {
                 condition("astral_attuned", Map.of("constellation", "astralsorcery:discidia")),
                 condition("astral_discovered", Map.of("constellation", "astralsorcery:armara")),
                 condition("astral_attuned", Map.of()), condition("astral_tier", Map.of("tier", "luminance")),
-                condition("food_level_at_least", Map.of("amount", 16.0)));
-        assertEquals(Condition.TYPES.size() + 2, conditions.size());
+                condition("food_level_at_least", Map.of("amount", 16.0)), condition("target_health_below", Map.of("fraction", 0.3)),
+                condition("time_of_day", Map.of("time", "day")), condition("time_of_day", Map.of("time", "night")),
+                condition("standing_still", Map.of("seconds", 2.0)), condition("raining", Map.of()),
+                condition("beneficial_effects_at_least", Map.of("amount", 3.0)),
+                condition("held_durability_below", Map.of("fraction", 0.1)));
+        assertEquals(Condition.TYPES.size() + 3, conditions.size());
         for (Condition condition : conditions) {
             SkillEffect effect = new SkillEffect.ConditionalAttribute(ARMOR, "add_value", 1, condition);
             assertFalse(english(effect).contains("effect."), () -> "en_us lacks " + condition.type());
@@ -146,7 +150,8 @@ class EffectPhrasesTest {
                 assertFalse(text.contains("%%"), text);
             }
         }
-        assertEquals("+4% attack speed per missing heart.", english(new SkillEffect.Special("missing_health_attack_speed", 1, 1, 20)));
+        assertEquals("+4% attack speed per missing heart.", english(new SkillEffect.Special("missing_health_attack_speed", 0.04, 1, 20)));
+        assertEquals("hostile mobs within 25 blocks target you.", english(new SkillEffect.Special("taunt", 25, 0, 0)));
     }
 
     @Test

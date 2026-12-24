@@ -9,6 +9,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
@@ -88,6 +89,9 @@ public final class TooltipPanel {
             int lineCount = sections.get(section).size();
             height += layout.divides(section) ? sectionHeight(lineCount) : lineCount * LINE_HEIGHT - 1;
         }
+        if (height > graphics.guiHeight()) {
+            sections = lastFirst(sections);
+        }
         int width = innerWidth + 2 * PADDING;
         Corner corner = place(graphics, mouseX, mouseY, width, height, graphics.guiWidth());
         begin(graphics, layout.background(), corner, width, height);
@@ -110,6 +114,12 @@ public final class TooltipPanel {
             }
         }
         end(graphics);
+    }
+
+    private static List<List<Line>> lastFirst(List<List<Line>> sections) {
+        List<List<Line>> reordered = new ArrayList<>(sections);
+        Collections.rotate(reordered, 1);
+        return reordered;
     }
 
     private static void drawHeader(GuiGraphics graphics, Font font, TooltipCard card, Layout layout, int left, int top, int innerWidth) {

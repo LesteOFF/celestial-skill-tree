@@ -8,7 +8,9 @@ import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.progression.XpCurve;
+import dev.lesteoff.celestialskilltree.progression.XpMath;
 import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
@@ -22,6 +24,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
@@ -79,6 +82,7 @@ final class TreeHud {
     private static final int XP_WIDTH = 120;
     private static final int MIN_XP_WIDTH = 50;
     private static final int TOOLTIP_WIDTH = 220;
+    private static final int GAINS_SHOWN = 10;
 
     private final Actions actions;
     private final SkyTabs tabs = new SkyTabs();
@@ -212,9 +216,15 @@ final class TreeHud {
         bottomIsland = new Island((width - islandWidth) / 2, height - EDGE - ISLAND_HEIGHT, islandWidth, ISLAND_HEIGHT);
         int buyX = bottomIsland.x() + CONTENT_LEFT + pointsWidth + SECTION_GAP;
         buyButton = textButton(buyX, bottomIsland.y() + PAD, buyLabel,
-                () -> actions.buy(Screen.hasShiftDown() ? bulkBuyTarget() : 1), SkillButton.BUY, add);
+                this::buy, SkillButton.BUY, add);
         xpLeft = buyButton.getRight() + SECTION_GAP;
         xpRight = xpLeft + xpWidth;
+    }
+
+    void buy() {
+        if (!ClientSkillState.requestInFlight()) {
+            actions.buy(Screen.hasShiftDown() ? bulkBuyTarget() : 1);
+        }
     }
 
     private void addPendingIsland(Consumer<AbstractWidget> add) {
@@ -366,8 +376,24 @@ final class TreeHud {
         if (busy) {
             return text("confirm_tooltip_busy");
         }
-        return pendingCost > available ? text("confirm_tooltip_cost", pendingCost, available)
+        MutableComponent tooltip = pendingCost > available ? text("confirm_tooltip_cost", pendingCost, available)
                 : text("confirm_tooltip", pending.request().size(), pendingCost);
+        ClientSkillState.graph().ifPresent(graph -> gains(graph, pending.request()).forEach(gain -> tooltip.append("\n").append(gain)));
+        return tooltip;
+    }
+
+    private static List<Component> gains(SkillGraphSnapshot graph, List<String> pending) {
+        List<Component> lines = new ArrayList<>();
+        List<Component> gains = StatsPanel.pendingGains(Minecraft.getInstance().player, graph, pending);
+        gains.stream().limit(GAINS_SHOWN).forEach(lines::add);
+        if (gains.size() > GAINS_SHOWN) {
+            lines.add(text("and_more", gains.size() - GAINS_SHOWN).withStyle(ChatFormatting.GRAY));
+        }
+        long special = StatsPanel.countSpecialEffects(graph, pending);
+        if (special > 0) {
+            lines.add(text("confirm_tooltip_special", special).withStyle(ChatFormatting.GOLD));
+        }
+        return lines;
     }
 
     private void updateBuyButton(boolean idle, int purchased, int total) {
@@ -394,6 +420,10 @@ final class TreeHud {
                 .append(text("buy_tooltip", GuiText.number(cost), GuiText.number(balance), GuiText.number(Math.max(0, balance - cost))));
         if (balance < cost) {
             tooltip.append("\n").append(text("buy_tooltip_short", GuiText.number(cost - balance)).withStyle(ChatFormatting.RED));
+        } else {
+            long carried = balance - economy.walletXp();
+            tooltip.append("\n").append(text("buy_tooltip_levels", XpMath.fromTotal(carried).level(),
+                    XpMath.fromTotal(Math.max(0, carried - cost)).level()).withStyle(ChatFormatting.GREEN));
         }
         XpCurve curve = ClientSkillState.curve();
         int bulk = curve.affordableCount(purchased, balance, bulkBuyTarget());

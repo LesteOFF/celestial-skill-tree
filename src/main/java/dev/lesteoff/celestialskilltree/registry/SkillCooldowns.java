@@ -38,6 +38,10 @@ public final class SkillCooldowns {
         return true;
     }
 
+    public void release(String key) {
+        expiry.remove(key);
+    }
+
     public void clear() {
         expiry.clear();
     }

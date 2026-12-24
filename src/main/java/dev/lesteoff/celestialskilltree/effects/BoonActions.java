@@ -76,12 +76,29 @@ final class BoonActions {
         }
     }
 
-    static void areaEffect(ServerPlayer player, LivingEntity target, SkillEffect.Action action) {
+    static boolean areaEffect(ServerPlayer player, LivingEntity target, SkillEffect.Action action) {
         Entity center = target != null ? target : player;
+        List<LivingEntity> foes = player.level().getEntitiesOfClass(LivingEntity.class,
+                center.getBoundingBox().inflate(action.amount()), other -> isFoe(other, player));
         BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect ->
-                player.level().getEntitiesOfClass(LivingEntity.class, center.getBoundingBox().inflate(action.amount()),
-                                other -> isFoe(other, player))
-                        .forEach(near -> near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
+                foes.forEach(near -> near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
+        return !foes.isEmpty();
+    }
+
+    static void allyEffect(ServerPlayer player, SkillEffect.Action action) {
+        List<Player> allies = player.level().getEntitiesOfClass(Player.class,
+                player.getBoundingBox().inflate(action.amount()), other -> isAlly(other, player));
+        BuiltInRegistries.MOB_EFFECT.getHolder(ResourceLocation.parse(action.effect())).ifPresent(mobEffect ->
+                allies.forEach(near -> near.addEffect(new MobEffectInstance(mobEffect, action.durationTicks(), action.amplifier()), player)));
+    }
+
+    private static boolean isAlly(Player other, ServerPlayer player) {
+        if (other == player) {
+            return true;
+        }
+        boolean fighting = player.getLastHurtByMob() == other || other.getLastHurtByMob() == player;
+        boolean rivals = player.getTeam() != null && other.getTeam() != null && !player.isAlliedTo(other);
+        return other.isAlive() && !other.isSpectator() && !fighting && !rivals;
     }
 
     static void cheatDeath(ServerPlayer player, double health) {
@@ -206,19 +223,19 @@ final class BoonActions {
         });
     }
 
-    static void raiseAlly(ServerPlayer player, SkillEffect.Action action, LivingEntity fallen) {
+    static boolean raiseAlly(ServerPlayer player, SkillEffect.Action action, LivingEntity fallen) {
         Entity origin = fallen != null ? fallen : player;
         Entity raised = BuiltInRegistries.ENTITY_TYPE.getOptional(ResourceLocation.parse(action.effect()))
                 .map(type -> type.create(player.serverLevel())).orElse(null);
         if (!(raised instanceof TamableAnimal ally)) {
-            return;
+            return false;
         }
         dismissOldestRaised(player);
         ally.moveTo(origin.position());
         ally.tame(player);
         ally.addTag(RAISED_TAG);
         ally.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, action.durationTicks(), 0));
-        player.serverLevel().addFreshEntity(ally);
+        return player.serverLevel().addFreshEntity(ally);
     }
 
     private static void dismissOldestRaised(ServerPlayer player) {

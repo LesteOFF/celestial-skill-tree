@@ -24,5 +24,24 @@
       }
     ]
   },
-  "notables": []
+  "notables": [
+    {
+      "id": "perfect_parry",
+      "name": "skill.celestialskilltree.guardian.perfect_parry.name",
+      "icon": "celestialskilltree:textures/skill_icons/guardian_perfect_parry.png",
+      "effects": [
+        {
+          "type": "trigger",
+          "trigger": "on_perfect_block",
+          "cooldown_ticks": 100,
+          "action": {
+            "type": "self_effect",
+            "effect": "minecraft:strength",
+            "duration_ticks": 60,
+            "amplifier": 1
+          }
+        }
+      ]
+    }
+  ]
 }

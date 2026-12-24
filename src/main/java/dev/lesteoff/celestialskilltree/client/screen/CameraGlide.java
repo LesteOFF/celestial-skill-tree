@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
 import dev.lesteoff.celestialskilltree.client.render.CubicBezier;
+import dev.lesteoff.celestialskilltree.config.ClientConfig;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
 import net.minecraft.Util;
 
@@ -33,7 +34,7 @@ public final class CameraGlide {
         if (to == null) {
             return;
         }
-        double progress = Math.min(1, (Util.getMillis() - startedAt) / 1000.0 / SECONDS);
+        double progress = ClientConfig.REDUCED_MOTION.get() ? 1 : Math.min(1, (Util.getMillis() - startedAt) / 1000.0 / SECONDS);
         double eased = CubicBezier.FREIO_LONGO.ease(progress);
         camera.zoom = fromZoom * Math.pow(toZoom / fromZoom, eased);
         camera.centerOn(from.x() + (to.x() - from.x()) * eased, from.y() + (to.y() - from.y()) * eased);

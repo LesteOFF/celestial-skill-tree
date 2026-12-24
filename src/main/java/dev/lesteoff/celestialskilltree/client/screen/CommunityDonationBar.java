@@ -13,7 +13,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 
@@ -26,6 +28,7 @@ final class CommunityDonationBar {
     private static final int ICON_TEXT_GAP = 4;
 
     private final List<SkillButton> buttons = new ArrayList<>();
+    private final Map<SkillButton, Component> tooltips = new HashMap<>();
     private Font font;
     private IntConsumer donate;
     private SkillButton donateAll;
@@ -40,10 +43,12 @@ final class CommunityDonationBar {
         this.font = font;
         this.donate = donate;
         buttons.clear();
+        tooltips.clear();
+        target = Component.empty();
         SkillButton small = amountButton(SMALL_DONATION, add);
         SkillButton large = amountButton(LARGE_DONATION, add);
         donateAll = textButton(GuiText.of("community.donate_all"), confirmWidth(), this::donateAll, add);
-        donateAll.setTooltip(Tooltip.create(GuiText.of("community.donate_all_tooltip")));
+        tooltips.put(donateAll, GuiText.of("community.donate_all_tooltip"));
         int buttonsWidth = buttons.stream().mapToInt(SkillButton::getWidth).sum() + (buttons.size() - 1) * TreeHud.GAP;
         int fixedWidth = 2 * TreeHud.CONTENT_LEFT + buttonsWidth + SECTION_GAP + balanceWidth();
         int targetWidth = widestTarget() + SECTION_GAP;
@@ -61,7 +66,7 @@ final class CommunityDonationBar {
     private SkillButton amountButton(int amount, Consumer<AbstractWidget> add) {
         Component label = GuiText.of("community.donate", GuiText.number(amount));
         SkillButton button = textButton(label, font.width(label), () -> donate.accept(amount), add);
-        button.setTooltip(Tooltip.create(GuiText.of("community.donate_tooltip", GuiText.number(amount))));
+        tooltips.put(button, GuiText.of("community.donate_tooltip", GuiText.number(amount)));
         return button;
     }
 
@@ -120,7 +125,10 @@ final class CommunityDonationBar {
     }
 
     void update(Component target, boolean canDonate) {
-        this.target = target;
+        if (!target.equals(this.target)) {
+            this.target = target;
+            tooltips.forEach((button, tooltip) -> button.setTooltip(Tooltip.create(target.copy().append("\n").append(tooltip))));
+        }
         buttons.forEach(button -> button.active = canDonate);
         donateAll.setMessage(GuiText.of(armed() ? "community.donate_all_confirm" : "community.donate_all")
                 .withStyle(armed() ? ChatFormatting.YELLOW : ChatFormatting.RESET));

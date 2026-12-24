@@ -38,6 +38,7 @@ public final class EquipmentEvents {
             return;
         }
         if (player.tickCount % CONDITIONAL_REFRESH_TICKS == 0) {
+            Stillness.watch(player);
             EffectEngine.updateConditionals(player);
             LegendaryEffects.syncPlayer(player);
         } else if (EffectEngine.build(player).hasSpecial("leyline")) {

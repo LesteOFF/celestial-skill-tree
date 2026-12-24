@@ -13,6 +13,10 @@ public final class ModRequirement {
     private ModRequirement() {
     }
 
+    public static JsonFields allowedIn(JsonFields fields) {
+        return fields.expect(FIELD, ANY_FIELD, UNLESS_FIELD);
+    }
+
     public static boolean isMet(JsonElement file, Predicate<String> isModLoaded) {
         if (!file.isJsonObject()) {
             return true;

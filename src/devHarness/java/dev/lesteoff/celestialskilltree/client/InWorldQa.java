@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.client;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.client.editor.EditorBugQa;
 import dev.lesteoff.celestialskilltree.client.editor.EditorQa;
+import dev.lesteoff.celestialskilltree.client.editor.EditorUsabilityQa;
 import dev.lesteoff.celestialskilltree.client.render.SkyTint;
 import dev.lesteoff.celestialskilltree.client.screen.CommunityScreen;
 import dev.lesteoff.celestialskilltree.client.screen.SkillTreeScreen;
@@ -209,6 +210,7 @@ final class InWorldQa {
 
     void addScenario() {
         QaCategory.SKY.includeInOwnFolder(script, this::addSkySteps);
+        QaCategory.SKILLWORLD.includeInOwnFolder(script, () -> SkillWorldQa.addSteps(script));
         QaCategory.EDITOR.includeInOwnFolder(script, this::addEditorSteps);
         if (QaCategory.LEGENDARY.requestedByName()) {
             QaCategory.LEGENDARY.includeInOwnFolder(script, this::addLegendarySteps);
@@ -296,7 +298,8 @@ final class InWorldQa {
         addTreeScreenSteps();
         addCommunityViewingSteps();
         String[] notable = new String[1];
-        script.step("open start choice", () -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
+        script.then("forget the draft of an aborted run", EditorUsabilityQa::forgetLocalDraft);
+        script.step("open start choice",() -> command(CelestialSkillTree.MODID + " editor"), EditorQa::isStartChoiceOpen, WORLD_LOAD_TICKS);
         show("editor_start_choice", () -> { });
         script.step("start from the current tree", EditorQa::chooseFromCurrent, EditorQa::isOpen, WORLD_LOAD_TICKS);
         script.then("pick a notable", () -> notable[0] = EditorQa.notable());
@@ -368,13 +371,33 @@ final class InWorldQa {
         script.then("undo the arrow nudge", EditorQa::undoAll);
         script.then("Esc during a drag", () -> script.expect("Esc cancels the drag and keeps the editor open",
                 EditorBugQa.escapeCancelsADrag(notable[0])));
+        script.then("drag by the edge", () -> script.expect("a skill grabbed by its edge does not jump",
+                EditorUsabilityQa.grabbingTheEdgeDoesNotJump(notable[0])));
+        script.then("undo the drag by the edge", EditorQa::undoAll);
         tryEdit("editor_shapes_sizes", () -> EditorQa.applyShapesAndSizesPreview(notable[0]));
         script.then("draw a curve", () -> EditorQa.applyCurvePreview(notable[0]));
         script.pause("let the curve draw", SETTLE_TICKS);
         tryEdit("editor_curve_kept", "the curve stays after clicking away", EditorQa::curveSurvivesClickingAway);
         script.then("open the image picker", () -> script.expect("adding an image opens the icon picker", EditorQa.openImagePicker(notable[0])));
         script.pause("let the image picker draw", SETTLE_TICKS);
-        tryEdit("editor_image", "the picked icon becomes an image", EditorQa::pickTheFirstImage);
+        show("editor_image", () -> script.expect("the picked icon becomes an image", EditorQa.pickTheFirstImage()));
+        tryEdit("editor_image_locked", "a locked image does not move and can be unlocked", EditorUsabilityQa::aLockedImageIgnoresTheMouse);
+        script.then("close the image menu", EditorQa::closeMenus);
+        show("editor_group", () -> script.expect("several selected skills open the group panel", EditorUsabilityQa.severalSelectedShowTheGroup()));
+        tryEdit("editor_choose_on_map", "a click on the map adds a requirement", () -> EditorUsabilityQa.aClickOnTheMapAddsARequirement(notable[0]));
+        tryEdit("editor_typed_cost", "the cost can be typed", () -> EditorUsabilityQa.theCostCanBeTyped(notable[0]));
+        String[] far = new String[1];
+        show("editor_go_to_far_skill", () -> far[0] = EditorUsabilityQa.goToAFarSkill(notable[0]));
+        script.pause("let the map arrive", 2 * SETTLE_TICKS);
+        script.then("check the far skill", () -> script.expect("a search result moves the map to the skill", EditorUsabilityQa.isOnTheMap(far[0])));
+        tryEdit("editor_link_problem", "a problem with a line selects the line", EditorUsabilityQa::aLinkProblemLeadsToTheLink);
+        show("editor_more_menu",EditorUsabilityQa::openMoreMenu);
+        script.then("close the More menu", EditorQa::closeMenus);
+        show("editor_node_more_menu", () -> script.expect("the skill menu opens its More items", EditorUsabilityQa.openMoreOfASkill(notable[0])));
+        script.then("close the skill menu", EditorQa::closeMenus);
+        show("editor_effect_picker", () -> script.expect("the effect list opens", EditorUsabilityQa.openEffectPicker(notable[0])));
+        show("editor_effect_picker_search", () -> EditorQa.typeInPicker("legend"));
+        script.then("close the effect list", EditorQa::closeMenus);
         script.then("undo while linking", () -> script.expect("undo while linking leaves no broken path",
                 EditorBugQa.undoWhileLinkingForgetsTheSkill(notable[0])));
         script.then("undo after linking", EditorQa::undoAll);
@@ -415,8 +438,10 @@ final class InWorldQa {
         script.then("close the menu", EditorQa::closeMenus);
         show("editor_picker_small_window", () -> script.expect("the last option of a list is reachable in a small window",
                 EditorBugQa.theLastOptionIsReachable()));
+        script.then("close the list", EditorQa::closeMenus);
+        show("editor_shortcuts_small_window", EditorUsabilityQa::openShortcuts);
         script.then("back to the normal interface", () -> {
-            EditorQa.closeMenus();
+            EditorUsabilityQa.closeShortcuts();
             resizeGui(2);
         });
         script.then("resize with a popup open", () -> script.expect("resizing closes the open menu and list",
@@ -447,7 +472,10 @@ final class InWorldQa {
         });
         script.step("apply the moved notable", EditorQa::apply,
                 () -> EditorQa.treeShows(notable[0], moved[0]) && EditorQa.clean(), WORLD_LOAD_TICKS);
-        script.then("check the editor is unlocked", () -> script.expect("the editor unlocks after the reload", !EditorQa.isWaitingForTheServer()));
+        script.then("check the editor is unlocked", () -> {
+            script.expect("the editor unlocks after the reload", !EditorQa.isWaitingForTheServer());
+            script.expect("the skill stays selected after Apply", EditorUsabilityQa.isSelected(notable[0]));
+        });
         show("editor_after_apply", () -> EditorQa.select(notable[0]));
     }
 

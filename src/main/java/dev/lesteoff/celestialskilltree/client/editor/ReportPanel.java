@@ -20,9 +20,13 @@ final class ReportPanel {
 
     enum Level { ERROR, WARNING, INFO }
 
-    record Line(Level level, Component place, Component text, String target, Optional<ReportFixes.Fix> fix) {
+    record Line(Level level, Component place, Component text, String target, Optional<ReportFixes.Fix> fix, Optional<EdgePair> link) {
         Line(Level level, Component place, Component text, String target) {
-            this(level, place, text, target, Optional.empty());
+            this(level, place, text, target, Optional.empty(), Optional.empty());
+        }
+
+        boolean leadsSomewhere() {
+            return target != null || link.isPresent();
         }
     }
 
@@ -98,7 +102,7 @@ final class ReportPanel {
         }
         Component title = lines.isEmpty() ? EditorGui.text("report.clean") : EditorGui.text("report.title", errors, lines.size() - errors);
         graphics.drawString(font, title, left + PAD, top + PAD, lines.isEmpty() ? Palette.GAIN : errors > 0 ? EditorGui.ERROR : Palette.GOLD, false);
-        if (lines.stream().anyMatch(line -> line.target() != null)) {
+        if (lines.stream().anyMatch(Line::leadsSomewhere)) {
             Component hint = EditorGui.text("report.click");
             graphics.drawString(font, hint, left + width - PAD - font.width(hint), top + PAD, Palette.textDim(), false);
         }
@@ -110,7 +114,7 @@ final class ReportPanel {
 
     private void renderLine(GuiGraphics graphics, Font font, Line line, int y, int mouseX, int mouseY) {
         boolean hovered = mouseX >= left + PAD && mouseX < left + width - PAD && mouseY >= y && mouseY < y + LINE;
-        if (hovered && line.target() != null) {
+        if (hovered && line.leadsSomewhere()) {
             graphics.fill(left + PAD, y, left + width - PAD, y + LINE, EditorGui.HOVER_ROW);
         }
         int color = switch (line.level()) {

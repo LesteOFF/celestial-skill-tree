@@ -1,0 +1,25 @@
+{
+  "parent": "celestialskilltree:keystone",
+  "display": {
+    "icon": {
+      "id": "minecraft:nether_star"
+    },
+    "title": {
+      "translate": "advancements.celestialskilltree.legendary.title"
+    },
+    "description": {
+      "translate": "advancements.celestialskilltree.legendary.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true
+  },
+  "criteria": {
+    "legendary": {
+      "trigger": "celestialskilltree:milestone",
+      "conditions": {
+        "milestone": "legendary"
+      }
+    }
+  }
+}

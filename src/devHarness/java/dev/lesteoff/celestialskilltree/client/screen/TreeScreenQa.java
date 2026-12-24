@@ -5,8 +5,10 @@ import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.graph.Vec2;
+import net.minecraft.client.InputType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.Collection;
@@ -357,6 +359,42 @@ public final class TreeScreenQa {
         boolean disarmed = !community.donationBar.armed();
         community.select(before);
         return armed && disarmed;
+    }
+
+    public static void search(SkillTreeScreen screen, String query) {
+        screen.hud.search().setValue(query);
+    }
+
+    public static void focusConfirm(SkillTreeScreen screen) {
+        focusButton(screen, GuiText.of("confirm_count", pendingNodes(screen).size()));
+    }
+
+    public static void focusBuy(SkillTreeScreen screen) {
+        focusButton(screen, GuiText.of("buy_points"));
+    }
+
+    public static boolean statsOpen(SkillTreeScreen screen) {
+        return screen.panel == SkillTreeScreen.Panel.STATS;
+    }
+
+    public static List<String> hits(SkillTreeScreen screen, String query) {
+        screen.onSearch(query);
+        return List.copyOf(screen.searchHits);
+    }
+
+    private static void focusButton(SkillTreeScreen screen, Component label) {
+        hoverNothing(screen);
+        Minecraft.getInstance().setLastInputType(InputType.KEYBOARD_TAB);
+        screen.setFocused(screen.children().stream().filter(SkillButton.class::isInstance).map(SkillButton.class::cast)
+                .filter(button -> button.getMessage().equals(label)).findFirst().orElseThrow());
+    }
+
+    public static void focus(SkillTreeScreen screen, String nodeId) {
+        screen.focusId = nodeId;
+    }
+
+    public static String focused(SkillTreeScreen screen) {
+        return screen.focusId;
     }
 
     public static boolean searchHasFocus(SkillTreeScreen screen) {

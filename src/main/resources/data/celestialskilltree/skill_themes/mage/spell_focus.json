@@ -25,6 +25,24 @@
           "amount": 0.05
         }
       ]
+    },
+    {
+      "id": "turret",
+      "unless_mod": "malum",
+      "name": "skill.celestialskilltree.mage.turret.name",
+      "icon": "celestialskilltree:textures/skill_icons/mage_turret.png",
+      "effects": [
+        {
+          "type": "conditional_attribute",
+          "attribute": "irons_spellbooks:cast_time_reduction",
+          "operation": "add_multiplied_base",
+          "amount": 0.08,
+          "condition": {
+            "type": "standing_still",
+            "seconds": 2
+          }
+        }
+      ]
     }
   ]
 }

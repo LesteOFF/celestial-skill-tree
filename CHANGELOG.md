@@ -2,8 +2,85 @@
 
 ## [2.2.1]
 
-Fixes for combat, skills, the tree and community screens, skill texts, tree generation, custom trees, the tree editor
-and commands.
+New skills for every sector and a birth sign that grows with you. The tree is also easier to read, easier to plan and
+playable without a mouse. Players and server need the same version.
+
+### New
+
+- New skills. A world that already has a tree gets them too and keeps every skill it had. If there is no free spot left in
+  a sector, one or two of them stay out of that world.
+  - Marksman: Snare Shot, Critical Shot and Camper. Duelist: Gank and Night Owl. Guardian: Perfect Parry and Team Shield.
+  - Berserker: Last Hit and Storm Mode. Arcanist: Full Buff. Artificer: Night Shift, Almost Broken and Mining Regen.
+  - Mage: Barrier, Mana Steal, Night Caster, Kite, Spell Vamp and Turret. They stay out of the tree when Malum is installed.
+  - Farmer keystones: Foodie, Speed Farm, AFK Fishing and Meal Prep.
+- Your birth sign gets stronger as you learn: twice the bonus with 25 skills and three times with 50.
+- The telescope says how many days are left until the next eclipse and the next star shower.
+- New advancements for your first legendary, the Star of the World, skills in two sectors and a finished community tree.
+- Five more stars in the community tree: Step Assist, Parkour, Stealth Mode, Riptide and Big Lungs.
+- The skills you marked stay marked when you close the tree, until you leave the world. Closing it no longer asks
+  whether to discard them.
+- Hover Confirm to see everything your marks add up to, such as more health or critical chance, before you spend.
+- Sneak and use a Star Fragment to spend the whole stack at once, up to the point limit.
+- Boiling Blood, Hit Combo and the other legendaries that count something show their counter above your health bar. Turn it
+  off with `legendaryCounters` in the client config.
+- A three step tour shows how to start the first time you open the tree.
+- A short message tells you when you have enough XP for a skill point, once per point. Turn it off with `pointReminder`
+  in the client config.
+- Searching darkens every skill that does not match.
+- The tree works with the keyboard:
+  - The description of the skill you reach with the arrow keys opens by itself.
+  - B buys a point and C opens your stats. Tab goes through the buttons when there is no search.
+  - The left and right arrows pick the answer to a question, and Enter accepts it.
+  - In the community screen, the arrow keys jump from star to star.
+- Tree keys can be bound to extra mouse buttons.
+- The narrator reads messages and questions out loud.
+
+### Changes
+
+- Arrows and other projectiles can land the tree's critical hits, up to a 25% chance. Change it with `projectileCritChance`.
+- Warlord's Web and Krampus Chains hold enemies in place instead of only slowing them down. They can still attack.
+- Descriptions say how many points you already have in the sector, next to how many the skill needs.
+- The buy button shows your level before and after the purchase.
+- You can read skill descriptions with the stats sheet open.
+- Hidden Powers and other triggered skills that hit nobody no longer start their cooldown.
+- The birth chart shows your second sign when you have one, and the open tree key closes it.
+- The donation buttons say which star gets the XP.
+- Searching ignores accents.
+- Critical damage skills say that jump crits keep the game's normal 1.5x, and Double Dose says that only good effects go
+  up a level.
+
+### Fixes
+
+- Fixes for combat, skills, the tree and community screens, skill texts, tree generation, custom trees, the tree editor and commands.
+- Reduced motion also stops the camera flights and the fade between tabs.
+- High contrast also brightens the faintest texts, and the legend shows blocked and sealed skills in different colors.
+- A description taller than the window shows first what is blocking the skill. Before, that part was cut off.
+- Long birth sign descriptions no longer cover the other signs on small windows.
+- The line that says you haven't donated fits inside the ranking box.
+
+### For pack authors
+
+- New conditions: `target_health_below`, `time_of_day`, `raining`, `standing_still`, `beneficial_effects_at_least` and
+  `held_durability_below`.
+- New triggers `on_first_hit` and `on_perfect_block`, and a new action, `ally_effect`, which gives an effect to nearby
+  players, except whoever is fighting you.
+- New effect `celestialskilltree:rooted`: the target can't walk, fly or jump.
+- A sector accepts up to 180 skills instead of 170.
+- In the tree editor:
+  - The skill's name is a text box at the top of the panel. A new skill starts with it selected, so you can type right away.
+  - Pick the skills a requirement asks for by clicking them on the map.
+  - The special effects of the legendaries can be added and edited like any other effect.
+  - Selecting several skills shows how many there are and what you can do with all of them.
+  - Costs and levels can be typed. Changing an effect's type keeps the numbers both types have.
+  - Images can be locked in place, and dragging on an image that isn't selected no longer moves it.
+  - Ctrl+Z brings back what you discarded, and Apply keeps your skill selected.
+  - Search results move the map to the skill, and problems with a line select that line.
+- A misspelled field in a skill file gives a warning that suggests the right name.
+- `/celestialskilltree validate` writes the full list to a file you can open from the chat, lists every unreachable skill
+  at once and fails when a file can't be read.
+- `/celestialskilltree tree reset confirm` saves a copy of your tree in `tree_backups` first.
+- `/celestialskilltree world community reset confirm` empties the community stars and the donor ranking.
+- An eclipse or star shower started by command ends with the day or night it started in.
 
 ### Changes
 
@@ -386,19 +463,19 @@ in-game editor for the whole tree, and the tree screen is easier to read.
 - Seasonings. Each seasoning skill adds its effect to the food you cook, up to 2 per dish (3 with Grand Chef). Stars
   make seasonings last longer: 1.5 times at 2 stars, twice at 3.
 
-  | Seasoning | Effect | Food |
-  | --- | --- | --- |
-  | Spicy | Strength I, 30s | any |
-  | Comforting | Regeneration I, 10s | any |
-  | Hearty | Absorption I, 30s | any |
-  | Warming | Fire Resistance, 30s | any |
-  | Nourishing | Nourishment, 60s (Farmer's Delight) | any |
-  | Refreshing | Water Breathing, 30s | cooked fish |
-  | Light | Speed I, 45s | fruit, vegetables and berries |
-  | Sweet | Haste I, 30s | cookies, pies, candy and honey |
-  | Bright | Night Vision, 60s | carrots and golden food |
-  | Smoked | Resistance I, 20s | cooked meat |
-  | Feathered | Slow Falling, 15s | chicken, eggs and pumpkin pie |
+  | Seasoning  | Effect                              | Food                           |
+  | ---------- | ----------------------------------- | ------------------------------ |
+  | Spicy      | Strength I, 30s                     | any                            |
+  | Comforting | Regeneration I, 10s                 | any                            |
+  | Hearty     | Absorption I, 30s                   | any                            |
+  | Warming    | Fire Resistance, 30s                | any                            |
+  | Nourishing | Nourishment, 60s (Farmer's Delight) | any                            |
+  | Refreshing | Water Breathing, 30s                | cooked fish                    |
+  | Light      | Speed I, 45s                        | fruit, vegetables and berries  |
+  | Sweet      | Haste I, 30s                        | cookies, pies, candy and honey |
+  | Bright     | Night Vision, 60s                   | carrots and golden food        |
+  | Smoked     | Resistance I, 20s                   | cooked meat                    |
+  | Feathered  | Slow Falling, 15s                   | chicken, eggs and pumpkin pie  |
 
 - Every seasoning skill has a second rank. At rank 2 an effect with levels goes up one level and lasts two thirds as
   long (Spicy goes from Strength I for 30s to Strength II for 20s); effects without levels last twice as long. The
@@ -548,21 +625,21 @@ Every skill icon and node frame has been redrawn, and the stats panel runs faste
   Everything that changes players now starts with `player <targets>`, and every node command accepts several players.
   Scripts and command blocks that use the old names need updating:
 
-  | Before | Now |
-  | --- | --- |
-  | `audit <player> [lines]` | `inspect <player> [lines]` shows the audit log too |
-  | `integrations` | `validate` lists the integrations too |
-  | `points add\|set <targets> ...` | `player <targets> points add\|set ...` |
-  | `unlock\|refund\|toggle <player> <node>` | `player <targets> node unlock\|refund\|toggle <node>` |
-  | `reset <targets>` | `player <targets> reset` |
-  | `cooldowns clear <targets>` | `player <targets> reset cooldowns` |
-  | `discoveries clear <targets>` | `player <targets> reset discoveries` (`reset all` clears the tree, cooldowns and discoveries) |
-  | `discoveries reveal <targets> <key>` | `player <targets> reveal <key>` |
-  | `sign set\|reroll <targets>`, `extrasign <targets>` | `player <targets> sign set\|reroll\|extra` |
-  | `eclipse start`, `shower start` | `world eclipse`, `world shower` |
-  | `eclipse stop`, `shower stop` | `world stop` |
-  | `star <player>`, `constellate` | `world star <player>`, `world constellated` |
-  | `community set\|add` | `world community set\|add` |
+  | Before                                              | Now                                                                                           |
+  | --------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+  | `audit <player> [lines]`                            | `inspect <player> [lines]` shows the audit log too                                            |
+  | `integrations`                                      | `validate` lists the integrations too                                                         |
+  | `points add\|set <targets> ...`                     | `player <targets> points add\|set ...`                                                        |
+  | `unlock\|refund\|toggle <player> <node>`            | `player <targets> node unlock\|refund\|toggle <node>`                                         |
+  | `reset <targets>`                                   | `player <targets> reset`                                                                      |
+  | `cooldowns clear <targets>`                         | `player <targets> reset cooldowns`                                                            |
+  | `discoveries clear <targets>`                       | `player <targets> reset discoveries` (`reset all` clears the tree, cooldowns and discoveries) |
+  | `discoveries reveal <targets> <key>`                | `player <targets> reveal <key>`                                                               |
+  | `sign set\|reroll <targets>`, `extrasign <targets>` | `player <targets> sign set\|reroll\|extra`                                                    |
+  | `eclipse start`, `shower start`                     | `world eclipse`, `world shower`                                                               |
+  | `eclipse stop`, `shower stop`                       | `world stop`                                                                                  |
+  | `star <player>`, `constellate`                      | `world star <player>`, `world constellated`                                                   |
+  | `community set\|add`                                | `world community set\|add`                                                                    |
 
 - Falling stars cost less to draw and to send. Their trail follows the Particles setting (three sparks per tick on
   All, one on Decreased, none on Minimal) and stops beyond 128 blocks, while the streak still shows on every setting.

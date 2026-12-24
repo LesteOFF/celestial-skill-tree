@@ -11,6 +11,7 @@ import dev.lesteoff.celestialskilltree.graph.SkillEffect;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
 import dev.lesteoff.celestialskilltree.progression.PlayerSkillState;
 import dev.lesteoff.celestialskilltree.progression.StarOfWorld;
+import dev.lesteoff.celestialskilltree.progression.WorldClock;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import dev.lesteoff.celestialskilltree.server.CommunityTree;
@@ -103,6 +104,7 @@ public final class EffectEngine {
         ACTIVE_CONDITIONALS.remove(player.getUUID());
         OWNED.remove(player.getUUID());
         BorrowedNodes.forget(player.getUUID());
+        Stillness.forget(player.getUUID());
         LegendaryEffects.forget(player.getUUID());
         ATTRIBUTE_TARGETS.values().forEach(target -> target.forget(player.getUUID()));
     }
@@ -182,7 +184,7 @@ public final class EffectEngine {
         return cap == null || !operation.equals("add_value") ? amount : Math.min(amount, scaledCap(cap));
     }
 
-    private static double scaledCap(Supplier<Double> cap) {
+    static double scaledCap(Supplier<Double> cap) {
         return cap.get() * ServerConfig.CAP_MULTIPLIER.get();
     }
 
@@ -310,6 +312,13 @@ public final class EffectEngine {
             case "health_below" -> player.getHealth() < player.getMaxHealth() * condition.number("fraction");
             case "target_health_above" -> context != null && context.target() != null
                     && context.target().getHealth() > context.target().getMaxHealth() * condition.number("fraction");
+            case "target_health_below" -> context != null && context.target() != null
+                    && context.target().getHealth() < context.target().getMaxHealth() * condition.number("fraction");
+            case "time_of_day" -> WorldClock.isNight(player.level().getDayTime()) == condition.string("time").equals("night");
+            case "raining" -> player.level().isRaining();
+            case "standing_still" -> Stillness.seconds(player) >= condition.number("seconds");
+            case "beneficial_effects_at_least" -> beneficialEffects(player) >= condition.number("amount");
+            case "held_durability_below" -> remainingDurability(player.getMainHandItem()) < condition.number("fraction");
             case "target_type" -> context != null && context.target() != null
                     && context.target().getType().is(ModTags.entityTypeTag(condition.string("tag")));
             case "shot_distance_over" -> context != null && context.hasShot() && context.shotDistance() > condition.number("blocks");
@@ -323,5 +332,13 @@ public final class EffectEngine {
                     .filter(attribute -> attributeValue(player, attribute) >= condition.number("value")).isPresent();
             default -> EXTRA_CONDITIONS.getOrDefault(condition.type(), (anyPlayer, anyCondition) -> false).test(player, condition);
         };
+    }
+
+    private static long beneficialEffects(Player player) {
+        return player.getActiveEffects().stream().filter(active -> active.getEffect().value().isBeneficial()).count();
+    }
+
+    private static double remainingDurability(ItemStack stack) {
+        return stack.isDamageableItem() ? 1.0 - (double) stack.getDamageValue() / stack.getMaxDamage() : 1.0;
     }
 }

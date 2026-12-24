@@ -69,6 +69,12 @@ public final class CommunityTree {
         return CommunityProgress.lit(stars(), progress(server));
     }
 
+    static boolean isComplete(MinecraftServer server) {
+        Map<String, Long> progress = progress(server);
+        return !stars().isEmpty() && stars().stream()
+                .noneMatch(star -> CommunityProgress.status(stars(), progress, star) == CommunityProgress.StarStatus.OPEN);
+    }
+
     public static CommunityProgress.Donation donate(ServerPlayer player, String starId, long requested) {
         if (!ServerConfig.COMMUNITY_ENABLED.get()) {
             return new CommunityProgress.Donation(0, Optional.of(RejectReason.PROGRESSION_DISABLED));
@@ -109,6 +115,12 @@ public final class CommunityTree {
         setProgress(server, with(progress(server), starId, Math.max(0, xp)));
     }
 
+    public static void reset(MinecraftServer server) {
+        setProgress(server, Map.of());
+        data(server).clearPatrons();
+        refreshPatronMarks(server);
+    }
+
     public static void setProgress(MinecraftServer server, Map<String, Long> progress) {
         WorldSkillData data = data(server);
         Set<String> litBefore = CommunityProgress.lit(stars(), data.communityStars());
@@ -121,6 +133,7 @@ public final class CommunityTree {
             server.getPlayerList().getPlayers().forEach(player -> {
                 EffectEngine.refresh(player);
                 SkillService.sendState(player);
+                Milestones.checkCommunity(player);
             });
         }
     }

@@ -62,7 +62,11 @@ public final class SkillService {
                 .map(StarDraw::bonuses).orElse(List.of());
         Payloads.StarInfo star = new Payloads.StarInfo(bonuses, ServerConfig.STAR_SECTOR_SHARE.get(),
                 StarOfWorld.name(player.server).getString());
-        return new Payloads.WorldRules(SkyEvents.current(), tiers, community(player), signs, star);
+        return new Payloads.WorldRules(SkyEvents.current(), tiers, community(player), signs, star, extraSignId(player));
+    }
+
+    private static String extraSignId(ServerPlayer player) {
+        return ExtraSign.isActive(player) ? ExtraSign.of(ModAttachments.state(player)).map(SkillSign::id).orElse("") : "";
     }
 
     private static Payloads.TierInfo tierInfo(CommunityTier star) {
@@ -108,7 +112,7 @@ public final class SkillService {
                 || EffectEngine.holds(player, conditional.condition(), null));
     }
 
-    static void send(ServerPlayer player, CustomPacketPayload payload) {
+    public static void send(ServerPlayer player, CustomPacketPayload payload) {
         if (BossRewards.isRealPlayer(player) && player.connection != null && player.connection.hasChannel(payload)) {
             PacketDistributor.sendToPlayer(player, payload);
         }

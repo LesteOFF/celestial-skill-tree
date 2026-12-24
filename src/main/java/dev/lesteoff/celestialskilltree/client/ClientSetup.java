@@ -12,13 +12,16 @@ import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.registry.ModEntities;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
@@ -45,6 +48,11 @@ public final class ClientSetup {
         }
 
         @SubscribeEvent
+        public static void guiLayers(RegisterGuiLayersEvent e) {
+            e.registerAbove(VanillaGuiLayers.ARMOR_LEVEL, ResourceLocation.fromNamespaceAndPath(CelestialSkillTree.MODID, "legendary_counters"), LegendaryHud::render);
+        }
+
+        @SubscribeEvent
         public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
             e.registerEntityRenderer(ModEntities.FALLING_STAR.get(), FallingStarRenderer::new);
         }
@@ -68,6 +76,7 @@ public final class ClientSetup {
             if (minecraft.level != null && minecraft.level.getGameTime() % INTEGRATION_CHECK_TICKS == 0) {
                 CelestialGlobe.keepRegistered();
             }
+            PointReminder.tick(minecraft);
             while (OPEN_KEY.consumeClick()) {
                 if (minecraft.player != null && minecraft.screen == null) {
                     openTree(minecraft);
@@ -110,6 +119,9 @@ public final class ClientSetup {
             viewingCommunity = false;
             ClientViewers.clear();
             ClientSkillState.reset();
+            SkillTreeScreen.leaveWorld();
+            PointReminder.forget();
+            LegendaryHud.clear();
             EditorState.close();
         }
     }

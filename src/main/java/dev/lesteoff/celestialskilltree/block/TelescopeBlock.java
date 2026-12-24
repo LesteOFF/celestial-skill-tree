@@ -3,6 +3,7 @@ package dev.lesteoff.celestialskilltree.block;
 import com.mojang.serialization.MapCodec;
 import dev.lesteoff.celestialskilltree.network.Payloads;
 import dev.lesteoff.celestialskilltree.progression.WorldClock;
+import dev.lesteoff.celestialskilltree.server.SkyEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -62,6 +63,7 @@ public final class TelescopeBlock extends HorizontalDirectionalBlock {
         boolean starsVisible = level.dimension() == Level.OVERWORLD && WorldClock.isNight(level.getDayTime())
                 && level.canSeeSky(pos.above());
         if (starsVisible) {
+            SkyEvents.forecast(stargazer.server).ifPresent(stargazer::sendSystemMessage);
             PacketDistributor.sendToPlayer(stargazer, new Payloads.Stargaze());
         } else {
             stargazer.displayClientMessage(Component.translatable("message.celestialskilltree.telescope.no_stars"), true);

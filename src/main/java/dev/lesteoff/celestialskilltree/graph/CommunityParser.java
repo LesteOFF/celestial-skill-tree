@@ -73,6 +73,7 @@ public final class CommunityParser {
         String icon = tier.optionalId("icon").orElse(CommunityTier.DEFAULT_ICON);
         Vec2 position = tier.object("position").map(CommunityParser::position).orElse(new Vec2(0, 0));
         List<SkillEffect> effects = effects(tier);
+        ModRequirement.allowedIn(tier).warnUnknown();
         boolean valid = report.entryProblems() == problemsBefore;
         return valid ? Optional.of(new CommunityTier(id, xpRequired, parent, exclusive, icon, position, List.copyOf(effects)))
                 : Optional.empty();

@@ -8,13 +8,18 @@ import net.minecraft.util.FormattedCharSequence;
 import java.util.List;
 import java.util.function.IntSupplier;
 
-final class EditorTour {
-    static final int WIDTH = 170;
+public final class EditorTour {
+    public static final int WIDTH = 170;
     private static final int PAD = 7;
     private static final int LINE = 10;
     private static final int GAP = 8;
 
-    record Stop(Component text, IntSupplier x, IntSupplier y) {
+    public record Stop(Component text, IntSupplier x, IntSupplier y) {
+    }
+
+    @FunctionalInterface
+    public interface Backdrop {
+        void draw(GuiGraphics graphics, int left, int top, int width, int height);
     }
 
     private record Area(int left, int top, int right, int bottom) {
@@ -24,25 +29,27 @@ final class EditorTour {
     }
 
     private final List<Stop> stops;
+    private final Backdrop backdrop;
     private final Runnable onDone;
     private int index;
     private Area box = new Area(0, 0, 0, 0);
     private Area nextButton = box;
     private Area skipButton = box;
 
-    EditorTour(List<Stop> stops, Runnable onDone) {
+    public EditorTour(List<Stop> stops, Backdrop backdrop, Runnable onDone) {
         this.stops = stops;
+        this.backdrop = backdrop;
         this.onDone = onDone;
     }
 
-    void render(GuiGraphics graphics, Font font, int screenWidth, int screenHeight, int mouseX, int mouseY) {
+    public void render(GuiGraphics graphics, Font font, int screenWidth, int screenHeight, int mouseX, int mouseY) {
         Stop stop = stops.get(index);
         List<FormattedCharSequence> lines = font.split(stop.text(), WIDTH - 2 * PAD);
         int height = 2 * PAD + lines.size() * LINE + GAP + font.lineHeight;
         int left = Math.max(EditorGui.EDGE, Math.min(stop.x().getAsInt(), screenWidth - WIDTH - EditorGui.EDGE));
         int top = Math.max(EditorGui.EDGE, Math.min(stop.y().getAsInt(), screenHeight - height - EditorGui.EDGE));
         box = new Area(left, top, left + WIDTH, top + height);
-        EditorGui.popup(graphics, left, top, WIDTH, height);
+        backdrop.draw(graphics, left, top, WIDTH, height);
         int lineY = top + PAD;
         for (FormattedCharSequence line : lines) {
             graphics.drawString(font, line, left + PAD, lineY, EditorGui.TEXT, false);
@@ -62,14 +69,14 @@ final class EditorTour {
         }
     }
 
-    void next() {
+    public void next() {
         index++;
         if (index >= stops.size()) {
             onDone.run();
         }
     }
 
-    boolean click(double mouseX, double mouseY) {
+    public boolean click(double mouseX, double mouseY) {
         if (nextButton.contains(mouseX, mouseY)) {
             next();
             return true;

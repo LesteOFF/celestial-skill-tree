@@ -17,9 +17,14 @@ public final class Palette {
     public static final int VIOLET = 0xFFBE96FF;
     public static final int GAIN = 0xFF7EDC6E;
     public static final int HEADING = 0xFF6EC8DC;
-    public static final int FAINT = 0xFF57524C;
+    public static final int CONFLICT = 0xFFFF6B5E;
+    private static final int FAINT = 0xFF57524C;
 
     private Palette() {
+    }
+
+    public static int faint() {
+        return ClientConfig.HIGH_CONTRAST.get() ? TEXT_DIM : FAINT;
     }
 
     public static int textDim() {

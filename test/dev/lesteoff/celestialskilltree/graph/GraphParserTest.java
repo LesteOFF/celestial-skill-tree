@@ -57,6 +57,29 @@ class GraphParserTest {
     }
 
     @Test
+    void acceptsTheSituationConditionsAndChecksTheirLimits() {
+        String bonus = "{'type':'damage_modifier','direction':'dealt','scope':'melee','amount':0.1,'condition':%s}";
+        GraphParser.Outcome valid = withEffects(
+                bonus.formatted("{'type':'target_health_below','fraction':0.3}"), bonus.formatted("{'type':'time_of_day','time':'night'}"),
+                bonus.formatted("{'type':'standing_still','seconds':2}"), bonus.formatted("{'type':'raining'}"),
+                bonus.formatted("{'type':'beneficial_effects_at_least','amount':3}"),
+                bonus.formatted("{'type':'held_durability_below','fraction':0.1}"));
+        assertTrue(valid.snapshot().isPresent(), () -> valid.report().errors().toString());
+        assertTrue(mentions(withEffects(bonus.formatted("{'type':'time_of_day','time':'dusk'}")), "must be one of [day, night]"));
+        assertTrue(mentions(withEffects(bonus.formatted("{'type':'standing_still','seconds':61}")), "must be a number within 0.0..60.0"));
+        assertTrue(mentions(withEffects(bonus.formatted("{'type':'target_health_below'}")), "must be a number within"));
+    }
+
+    @Test
+    void acceptsTheFirstHitPerfectBlockAndAllyEffect() {
+        GraphParser.Outcome outcome = withEffects(
+                "{'type':'trigger','trigger':'on_first_hit','action':{'type':'heal','amount':1}}",
+                "{'type':'trigger','trigger':'on_perfect_block','cooldown_ticks':100,'action':{'type':'ally_effect','amount':6,"
+                        + "'effect':'minecraft:absorption','duration_ticks':100,'amplifier':0}}");
+        assertTrue(outcome.snapshot().isPresent(), () -> outcome.report().errors().toString());
+    }
+
+    @Test
     void acceptsSeasoningsColonistActionsAndTheFoodCondition() {
         GraphParser.Outcome outcome = withEffects(
                 "{'type':'seasoning','id':'spicy','effect':'minecraft:strength','duration_ticks':600,'amplifier':0}",

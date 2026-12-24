@@ -32,6 +32,7 @@ final class EditorIcons {
     static final ResourceLocation SEARCH = line("search");
     static final ResourceLocation HELP = line("help");
     static final ResourceLocation COPY = line("copy");
+    static final ResourceLocation MORE = line("more");
     static final ResourceLocation PANEL_LEFT = line("panel_left");
     static final ResourceLocation PANEL_RIGHT = line("panel_right");
 

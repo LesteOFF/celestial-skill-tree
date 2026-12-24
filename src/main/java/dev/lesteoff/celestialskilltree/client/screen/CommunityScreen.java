@@ -15,15 +15,20 @@ import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.ToDoubleFunction;
 
 public final class CommunityScreen extends Screen {
     private static final double DRAG_THRESHOLD_WINDOW_PX = 4.0;
@@ -164,7 +169,8 @@ public final class CommunityScreen extends Screen {
         modal = opened;
         modalLines = opened == Modal.HELP ? PanelContents.communityHelp()
                 : PanelContents.patrons(CommunityConstellation.community(), playerName());
-        modalRenderer.resetScroll();
+        modalRenderer.reset();
+        GuiText.narrate(CommonComponents.joinLines(modalLines));
     }
 
     private void closeModal() {
@@ -182,6 +188,7 @@ public final class CommunityScreen extends Screen {
     private void onResult(Payloads.TransactionResult result) {
         message = ClientSkillState.message(result).withStyle(result.ok() ? ChatFormatting.GREEN : ChatFormatting.RED);
         messageUntil = Util.getMillis() + MESSAGE_MILLIS;
+        GuiText.narrate(message);
     }
 
     @Override
@@ -315,6 +322,8 @@ public final class CommunityScreen extends Screen {
                     || modal == Modal.HELP && TreeKeys.matches(TreeKeys.HELP, keyCode, scanCode)
                     || TreeKeys.matches(ClientSetup.OPEN_KEY, keyCode, scanCode)) {
                 closeModal();
+            } else if (CommonInputs.selected(keyCode)) {
+                modalRenderer.activateSelected();
             }
             return true;
         }
@@ -345,7 +354,36 @@ public final class CommunityScreen extends Screen {
         if (isPanKey(keyCode, scanCode)) {
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return moveSelection(keyCode, scanCode) || super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private boolean moveSelection(int keyCode, int scanCode) {
+        int right = pressed(TreeKeys.FOCUS_RIGHT, keyCode, scanCode) - pressed(TreeKeys.FOCUS_LEFT, keyCode, scanCode);
+        int down = pressed(TreeKeys.FOCUS_DOWN, keyCode, scanCode) - pressed(TreeKeys.FOCUS_UP, keyCode, scanCode);
+        if (right == 0 && down == 0) {
+            return false;
+        }
+        selectedStar().flatMap(current -> starTowards(current, right, down)).ifPresent(star -> {
+            select(star.id());
+            home();
+            GuiText.narrate(CommunityConstellation.name(star.id()).append(". ").append(statusText(star)));
+        });
+        return true;
+    }
+
+    private static int pressed(KeyMapping mapping, int keyCode, int scanCode) {
+        return TreeKeys.matches(mapping, keyCode, scanCode) ? 1 : 0;
+    }
+
+    private static Optional<Payloads.TierInfo> starTowards(Payloads.TierInfo current, int right, int down) {
+        ToDoubleFunction<Payloads.TierInfo> score = star ->
+                SkillTreeScreen.focusScore(star.x() - current.x(), star.y() - current.y(), right, down);
+        return CommunityConstellation.stars().stream().filter(star -> score.applyAsDouble(star) < Double.MAX_VALUE)
+                .min(Comparator.comparingDouble(score));
+    }
+
+    private static MutableComponent statusText(Payloads.TierInfo star) {
+        return GuiText.of("community.status." + CommunityConstellation.status(star).name().toLowerCase(Locale.ROOT));
     }
 
     private static boolean isPanKey(int keyCode, int scanCode) {
@@ -458,8 +496,7 @@ public final class CommunityScreen extends Screen {
         StarStatus status = CommunityConstellation.status(star);
         List<FormattedCharSequence> lines = List.of(
                 CommunityConstellation.name(star.id()).withStyle(ChatFormatting.GOLD).getVisualOrderText(),
-                GuiText.of("community.status." + status.name().toLowerCase(Locale.ROOT))
-                        .withStyle(CommunityConstellation.nameStyle(status)).getVisualOrderText());
+                statusText(star).withStyle(CommunityConstellation.nameStyle(status)).getVisualOrderText());
         TooltipPanel.render(graphics, font, lines, mouseX, mouseY);
     }
 }

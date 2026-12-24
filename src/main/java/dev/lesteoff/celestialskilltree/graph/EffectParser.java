@@ -37,13 +37,25 @@ public final class EffectParser {
     public static final double MAX_Y = 2048;
     public static final double MIN_HEALTH_FRACTION = 0.01;
     public static final double MAX_SHOT_DISTANCE = 512;
+    public static final double MAX_STILL_SECONDS = 60;
+    public static final double MAX_BENEFICIAL_EFFECTS = 20;
     public static final String SEASONING_ID = "[a-z_]+";
     private static final Set<String> AUTHORED_NAMESPACES = Set.of("minecraft", "neoforge", "celestialskilltree");
 
     private final KnownIds known;
+    private final boolean dropsEntryWithoutMod;
 
     public EffectParser(KnownIds known) {
+        this(known, true);
+    }
+
+    private EffectParser(KnownIds known, boolean dropsEntryWithoutMod) {
         this.known = known;
+        this.dropsEntryWithoutMod = dropsEntryWithoutMod;
+    }
+
+    public static EffectParser keepingEntries(KnownIds known) {
+        return new EffectParser(known, false);
     }
 
     public List<SkillEffect> parseAll(JsonFields owner) {
@@ -181,7 +193,7 @@ public final class EffectParser {
             case "cheat_death", "burst", "smite_target", "chaos_target" -> amountAction(action, type, MAX_HEAL);
             case "launch_target", "lunge" -> amountAction(action, type, MAX_LAUNCH_SPEED);
             case "blink_behind_target", "web_target" -> new SkillEffect.Action(type, 0, "", 0, 0);
-            case "area_effect" -> areaEffectAction(action, type);
+            case "area_effect", "ally_effect" -> areaEffectAction(action, type);
             case "sunstrike" -> amountAction(action, type, MAX_SUNSTRIKE_RANGE);
             case "grow_area" -> amountAction(action, type, MAX_GROW_RADIUS);
             case "grant_experience" -> amountAction(action, type, MAX_GRANTED_EXPERIENCE);
@@ -219,13 +231,13 @@ public final class EffectParser {
     }
 
     private Optional<Condition> condition(JsonFields owner) {
-        JsonElement element = owner.json().get("condition");
+        JsonElement element = owner.has("condition") ? owner.json().get("condition") : null;
         if (element == null || !element.isJsonObject()) {
             owner.error("condition", "missing condition object");
             return Optional.empty();
         }
         JsonObject json = element.getAsJsonObject();
-        JsonFields condition = owner.child(json, "condition.");
+        JsonFields condition = owner.child(json, "condition.").expect(json.keySet().toArray(String[]::new));
         String type = condition.rawText("type", null);
         if (type == null || !Condition.TYPES.contains(type)) {
             condition.error("type", "unknown condition '" + type + "'");
@@ -281,22 +293,32 @@ public final class EffectParser {
             }
             case "below_y" -> requireNumber(condition, parameters, "y", -MAX_Y, MAX_Y);
             case "food_level_at_least" -> requireNumber(condition, parameters, "amount", 0, MAX_FOOD_LEVEL);
-            case "health_below", "target_health_above" -> requireNumber(condition, parameters, "fraction", MIN_HEALTH_FRACTION, 1.0);
+            case "time_of_day" -> {
+                if (!(parameters.get("time") instanceof String time) || !Condition.TIMES_OF_DAY.contains(time)) {
+                    condition.error("time", "must be one of " + new TreeSet<>(Condition.TIMES_OF_DAY));
+                }
+            }
+            case "standing_still" -> requireNumber(condition, parameters, "seconds", 0, MAX_STILL_SECONDS);
+            case "beneficial_effects_at_least" -> requireNumber(condition, parameters, "amount", 1, MAX_BENEFICIAL_EFFECTS);
+            case "health_below", "target_health_above", "target_health_below", "held_durability_below" -> requireNumber(condition, parameters, "fraction", MIN_HEALTH_FRACTION, 1.0);
             case "shot_distance_over", "shot_distance_under" -> requireNumber(condition, parameters, "blocks", 0, MAX_SHOT_DISTANCE);
             default -> {
             }
         }
     }
 
-    private static void requireRegistered(JsonFields fields, String key, String kind, String id, boolean registered) {
+    private void requireRegistered(JsonFields fields, String key, String kind, String id, boolean registered) {
         if (registered) {
             return;
         }
         if (AUTHORED_NAMESPACES.contains(Ids.namespace(id))) {
             fields.error(key, "unknown " + kind + " '" + id + "'");
-        } else {
+        } else if (dropsEntryWithoutMod) {
             fields.missing(key, "the installed " + Ids.namespace(id) + " does not register the " + kind + " '" + id
                     + "', so this entry is left out");
+        } else {
+            fields.missing(key, "the " + kind + " '" + id + "' is not registered: the mod '" + Ids.namespace(id)
+                    + "' is missing or does not have it, so this effect does nothing");
         }
     }
 

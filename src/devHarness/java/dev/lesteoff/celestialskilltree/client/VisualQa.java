@@ -163,9 +163,14 @@ public final class VisualQa {
             addStatsShots(qa);
             ScreenBugQa.addSteps(qa, () -> open(new Shot("camera_checks", Fixture.HYBRID, TreeScreenQa::fit)),
                     () -> open(new Shot("sealed_checks", Fixture.BLACK_HOLE, TreeScreenQa::fit)));
+            qa.saveInto("usability");
+            UsabilityQa.addSteps(qa, () -> open(new Shot("first_visit", Fixture.FRESH, TreeScreenQa::fit)),
+                    () -> open(new Shot("usability_checks", Fixture.HYBRID, TreeScreenQa::fit)));
             qa.saveInto("legendary");
             LegendaryQa.addShots(qa);
             qa.step("return to the live build", VisualQa::leaveFixtures, InWorldQa::joined, SYNC_TICKS);
+            qa.saveInto("usability");
+            UsabilityQa.addHudSteps(qa);
         });
         world.addScenario();
         return qa;
@@ -272,6 +277,9 @@ public final class VisualQa {
             qa.expect("tree_start_view opens centered Y on -90", Math.abs(view.y() + 90.0) < 2.0);
         });
         qa.then("capture tree_start_view", () -> qa.capture(SHOT_PREFIX + "tree_start_view_" + HD.size() + PNG));
+        qa.pause("let the shot finish", 2);
+        qa.then("hover the skill that asks for sector points", () -> TreeScreenQa.hover(screen(), targetId));
+        UsabilityQa.captureTooltip(qa, "sector_points_tooltip.png");
         qa.then("restore normal graph after start_view", () ->
                 ClientSkillState.loadFixture(graph, Fixture.FRESH.build(), FIXTURE_ECONOMY, Fixture.FRESH.level, FIXTURE_XP_PROGRESS));
     }
@@ -280,13 +288,15 @@ public final class VisualQa {
         HandTree.HandClass previewClass = new HandTree.HandClass(classId, "Preview", 0xFF336699,
                 "celestialskilltree:textures/skill_icons/armor.png");
         HandTree.HandNode rootNode = new HandTree.HandNode(rootId, "root", Optional.of(classId), new Vec2(0.0, 0.0),
-                "Origin", "Root node", "celestialskilltree:textures/skill_icons/armor.png", 1, 1,
+                "Origin", "Root node", "celestialskilltree:textures/skill_icons/armor.png", 5, 1,
                 new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
                 new JsonObject(), Optional.empty());
+        JsonObject sectorPoints = new JsonObject();
+        sectorPoints.addProperty("class_points", 5);
         HandTree.HandNode targetNode = new HandTree.HandNode(targetId, "minor", Optional.of(classId), new Vec2(180.0, -90.0),
                 "Distant Focus", "Opening focus", "celestialskilltree:textures/skill_icons/big_heart.png", 1, 1,
                 new JsonArray(), 1.0, Optional.empty(), Optional.empty(), Optional.empty(), false, 1.0,
-                new JsonObject(), Optional.empty());
+                sectorPoints, Optional.empty());
         HandTree tree = new HandTree(HandTree.VERSION, List.of(previewClass), List.of(rootNode, targetNode),
                 List.of(new HandTree.HandLink(rootId, targetId, "path", List.of(), false)), List.of(), Optional.of(targetId));
         ValidationReport report = new ValidationReport();
@@ -345,6 +355,8 @@ public final class VisualQa {
         Minecraft minecraft = Minecraft.getInstance();
         minecraft.getTutorial().setStep(TutorialSteps.NONE);
         minecraft.getToasts().clear();
+        ClientConfig.TREE_TOUR_SEEN.set(true);
+        SkillTreeScreen.leaveWorld();
     }
 
     static void resize(Resolution resolution) {

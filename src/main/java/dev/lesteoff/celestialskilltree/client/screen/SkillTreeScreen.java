@@ -1,10 +1,12 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.lesteoff.celestialskilltree.client.ClientRequests;
 import dev.lesteoff.celestialskilltree.client.ClientSetup;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.TreeKeys;
+import dev.lesteoff.celestialskilltree.client.editor.EditorTour;
 import dev.lesteoff.celestialskilltree.client.render.BackgroundRenderer;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.client.render.Palette;
@@ -28,11 +30,14 @@ import dev.lesteoff.celestialskilltree.progression.RejectReason;
 import dev.lesteoff.celestialskilltree.progression.ToggleService;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
+import net.minecraft.client.InputType;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.CommonInputs;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
@@ -49,11 +54,13 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.IntSupplier;
 import java.util.stream.Collectors;
 
 public final class SkillTreeScreen extends Screen {
     enum Panel {
-        NONE, STATS, RESET, DISCARD, DEPENDENTS, REFUND, HELP;
+        NONE, STATS, RESET, DEPENDENTS, REFUND, HELP;
 
         boolean isModal() {
             return this != NONE && this != STATS;
@@ -80,6 +87,11 @@ public final class SkillTreeScreen extends Screen {
     private static final long STATS_REFRESH_MILLIS = 500;
     private static final Set<String> POINT_BOUGHT_MESSAGES = Set.of(Payloads.TransactionResult.POINT_BOUGHT,
             Payloads.TransactionResult.POINTS_BOUGHT);
+    private static final PendingSelection MARKS_IN_THIS_WORLD = new PendingSelection();
+    private static final int UNMATCHED_VEIL = 0xB006060A;
+    private static final int TOUR_SIDE_GAP = 24;
+    private static final int TOUR_CONFIRM_RISE = 130;
+    private static final double TOUR_ROOT_MARGIN = 120;
 
     final Camera camera = new Camera();
     private final SpriteBatch sprites = new SpriteBatch();
@@ -91,7 +103,7 @@ public final class SkillTreeScreen extends Screen {
 
         @Override
         public void toggleStats() {
-            panel = panel == Panel.STATS ? Panel.NONE : Panel.STATS;
+            SkillTreeScreen.this.toggleStats();
         }
 
         @Override
@@ -149,8 +161,8 @@ public final class SkillTreeScreen extends Screen {
     private long statsAt;
     private List<Component> panelLines = List.of();
     private List<Object> panelKey = List.of();
-    final PendingSelection pending = new PendingSelection();
-    private final Set<String> searchHits = new LinkedHashSet<>();
+    final PendingSelection pending = MARKS_IN_THIS_WORLD;
+    final Set<String> searchHits = new LinkedHashSet<>();
     private final Map<SkillNodeDefinition, String> searchTexts = new IdentityHashMap<>();
     private final PanelRenderer panelRenderer = new PanelRenderer();
     final StatsSheetRenderer statsRenderer = new StatsSheetRenderer();
@@ -163,10 +175,11 @@ public final class SkillTreeScreen extends Screen {
     NodeStates nodeStates = NodeStates.EMPTY;
     boolean statesDirty = true;
     boolean cameraPlaced;
-    private int seenGraphRevision = -1;
     private long seenStateRevision = -1;
 
     Panel panel = Panel.NONE;
+    private Panel narratedPanel = Panel.NONE;
+    EditorTour tour;
     private String dependentsOf;
     private Set<String> dependents = Set.of();
     private String refundOf;
@@ -174,6 +187,7 @@ public final class SkillTreeScreen extends Screen {
 
     private String hoverId;
     String focusId;
+    private boolean readingByKeyboard;
     private final CameraGlide glide = new CameraGlide();
     private String routeFor;
     private Optional<PathFinder.Route> route = Optional.empty();
@@ -212,6 +226,8 @@ public final class SkillTreeScreen extends Screen {
         keyActions.put(TreeKeys.CONFIRM, this::confirm);
         keyActions.put(TreeKeys.MARK, this::toggleFocused);
         keyActions.put(TreeKeys.TOGGLE, () -> sendToggle(focusId));
+        keyActions.put(TreeKeys.BUY, hud::buy);
+        keyActions.put(TreeKeys.STATS, this::toggleStats);
         keyActions.put(TreeKeys.HOME, this::home);
         keyActions.put(TreeKeys.FIT, this::fit);
         keyActions.put(TreeKeys.NEXT_HIT, () -> stepSearchHit(hasShiftDown() ? -1 : 1));
@@ -224,6 +240,14 @@ public final class SkillTreeScreen extends Screen {
         keyActions.put(TreeKeys.FOCUS_RIGHT, () -> moveFocus(1, 0));
         List.of(TreeKeys.PAN_UP, TreeKeys.PAN_LEFT, TreeKeys.PAN_DOWN, TreeKeys.PAN_RIGHT).forEach(pan -> keyActions.put(pan, () -> { }));
         keyActions.put(ClientSetup.OPEN_KEY, this::closeTopmost);
+    }
+
+    public static void leaveWorld() {
+        MARKS_IN_THIS_WORLD.leaveWorld();
+    }
+
+    private void toggleStats() {
+        panel = panel == Panel.STATS ? Panel.NONE : Panel.STATS;
     }
 
     public static SkillTreeScreen underTheRealSky() {
@@ -313,12 +337,28 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override
+    public void onClose() {
+        if (!pending.isEmpty() && minecraft != null && minecraft.player != null) {
+            minecraft.player.displayClientMessage(text("marks_kept", pending.request().size()).withStyle(ChatFormatting.AQUA), true);
+        }
+        super.onClose();
+    }
+
+    @Override
     public void removed() {
         ClientSkillState.clearListeners();
+        dropMarksBeingConfirmed();
         if (stargazing && minecraft != null && minecraft.player != null) {
             minecraft.player.setXRot(pitchBeforeStargazing);
         }
         super.removed();
+    }
+
+    private void dropMarksBeingConfirmed() {
+        if (ClientSkillState.requestInFlight()) {
+            pending.confirmed(confirming);
+            confirming = List.of();
+        }
     }
 
     public String viewedSectorKey() {
@@ -430,14 +470,9 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private void dropOutdatedPending(SkillGraphSnapshot graph, PlayerSkillState state) {
-        boolean graphChanged = seenGraphRevision != -1 && seenGraphRevision != ClientSkillState.graphRevision();
-        if (graphChanged) {
-            if (!pending.isEmpty()) {
-                flash(text("pending_invalidated"));
-            }
-            pending.forget();
+        if (pending.loseMarksOfAnotherTree(ClientSkillState.graphRevision())) {
+            flash(text("pending_invalidated"));
         }
-        seenGraphRevision = ClientSkillState.graphRevision();
         if (state.stateRevision() != seenStateRevision) {
             seenStateRevision = state.stateRevision();
             pending.retainValid(graph, state);
@@ -451,12 +486,16 @@ public final class SkillTreeScreen extends Screen {
     private void flash(Component text) {
         message = text;
         messageUntil = Util.getMillis() + MESSAGE_MILLIS;
+        GuiText.narrate(text);
     }
 
     private void onResult(Payloads.TransactionResult result) {
         if (result.ok() && result.messageKey().equals(Payloads.TransactionResult.ALLOCATED)) {
             pending.confirmed(confirming);
             celebrateAllocation();
+        }
+        if (!result.ok()) {
+            confirming = List.of();
         }
         if (result.ok() && POINT_BOUGHT_MESSAGES.contains(result.messageKey())) {
             TreeSounds.pointBought();
@@ -663,7 +702,7 @@ public final class SkillTreeScreen extends Screen {
     void onSearch(String text) {
         searchHits.clear();
         searchIndex = -1;
-        String query = text.trim().toLowerCase(Locale.ROOT);
+        String query = GuiText.fold(text.trim());
         boolean byText = query.length() >= MIN_SEARCH_LENGTH;
         SearchFilter filter = hud.filter();
         if (!byText && filter == SearchFilter.ALL) {
@@ -684,8 +723,8 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private static String searchableText(SkillGraphSnapshot graph, SkillNodeDefinition node) {
-        return (SkillTexts.name(node).getString() + " " + SkillTexts.description(node).getString() + " " + sectorName(graph, node)
-                + " " + String.join(" ", node.tags()) + " " + effectText(node)).toLowerCase(Locale.ROOT);
+        return GuiText.fold(SkillTexts.name(node).getString() + " " + SkillTexts.description(node).getString() + " " + sectorName(graph, node)
+                + " " + String.join(" ", node.tags()) + " " + effectText(node));
     }
 
     private static String sectorName(SkillGraphSnapshot graph, SkillNodeDefinition node) {
@@ -715,6 +754,7 @@ public final class SkillTreeScreen extends Screen {
 
     private void focus(String nodeId) {
         focusId = nodeId;
+        readingByKeyboard = true;
         ClientSkillState.graph().flatMap(graph -> graph.node(nodeId)).ifPresent(node -> {
             centerOn(node);
             narrate(node);
@@ -722,10 +762,17 @@ public final class SkillTreeScreen extends Screen {
     }
 
     private void narrate(SkillNodeDefinition node) {
-        if (minecraft != null && minecraft.getNarrator().isActive()) {
-            String stateKey = "state." + nodeStates.of(node.id()).name().toLowerCase(Locale.ROOT);
-            minecraft.getNarrator().sayNow(SkillTexts.name(node).append(". ").append(text(stateKey))
-                    .append(". ").append(SkillTexts.description(node)));
+        String stateKey = "state." + nodeStates.of(node.id()).name().toLowerCase(Locale.ROOT);
+        GuiText.narrate(SkillTexts.name(node).append(". ").append(text(stateKey)).append(". ").append(SkillTexts.description(node)));
+    }
+
+    private void narrateOpenedPanel() {
+        if (panel == narratedPanel) {
+            return;
+        }
+        narratedPanel = panel;
+        if (panel.isModal() && ClientSkillState.ready()) {
+            GuiText.narrate(CommonComponents.joinLines(panelLines()));
         }
     }
 
@@ -755,18 +802,38 @@ public final class SkillTreeScreen extends Screen {
 
     private static double focusScore(SkillGraphSnapshot graph, SkillNodeDefinition current, SkillNodeDefinition candidate,
                                      double directionX, double directionY) {
-        double offsetX = candidate.position().x() - current.position().x();
-        double offsetY = candidate.position().y() - current.position().y();
+        double score = focusScore(candidate.position().x() - current.position().x(), candidate.position().y() - current.position().y(),
+                directionX, directionY);
+        boolean neighbour = graph.neighbours(current.id()).contains(candidate.id());
+        return score < Double.MAX_VALUE && neighbour ? score - NEIGHBOUR_FOCUS_BONUS : score;
+    }
+
+    static double focusScore(double offsetX, double offsetY, double directionX, double directionY) {
         double distance = Math.hypot(offsetX, offsetY);
         if (distance < 1e-6) {
             return Double.MAX_VALUE;
         }
         double cosine = (offsetX * directionX + offsetY * directionY) / distance;
-        if (cosine < MIN_FOCUS_DIRECTION_COSINE) {
-            return Double.MAX_VALUE;
+        return cosine < MIN_FOCUS_DIRECTION_COSINE ? Double.MAX_VALUE : distance * (2 - cosine);
+    }
+
+    private String inspectedNode(double mouseX, double mouseY) {
+        if (panel.isModal()) {
+            return null;
         }
-        boolean neighbour = graph.neighbours(current.id()).contains(candidate.id());
-        return distance * (2 - cosine) - (neighbour ? NEIGHBOUR_FOCUS_BONUS : 0);
+        if (readingByKeyboard) {
+            return ClientSkillState.graph().flatMap(graph -> graph.node(focusId)).filter(this::isVisible)
+                    .filter(node -> camera.inViewport(screenX(node), screenY(node))).map(SkillNodeDefinition::id).orElse(null);
+        }
+        return statsRenderer.contains(mouseX, mouseY) ? null : nodeAt(mouseX, mouseY);
+    }
+
+    private double screenX(SkillNodeDefinition node) {
+        return camera.toScreenX(node.position().x());
+    }
+
+    private double screenY(SkillNodeDefinition node) {
+        return camera.toScreenY(node.position().y());
     }
 
     private String nodeAt(double mouseX, double mouseY) {
@@ -788,11 +855,24 @@ public final class SkillTreeScreen extends Screen {
     }
 
     @Override
+    public void mouseMoved(double mouseX, double mouseY) {
+        readingByKeyboard = false;
+        super.mouseMoved(mouseX, mouseY);
+    }
+
+    @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (panel.isModal()) {
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                 panelRenderer.click(mouseX, mouseY);
             }
+            return true;
+        }
+        if (tour != null && tour.click(mouseX, mouseY)) {
+            return true;
+        }
+        boolean extraButton = button > GLFW.GLFW_MOUSE_BUTTON_MIDDLE;
+        if (extraButton && runBinding(InputConstants.Type.MOUSE.getOrCreate(button))) {
             return true;
         }
         if (super.mouseClicked(mouseX, mouseY, button)) {
@@ -911,42 +991,85 @@ public final class SkillTreeScreen extends Screen {
                 stepSearchHit(hasShiftDown() ? -1 : 1);
                 return true;
             }
-            return hud.search().keyPressed(key, scanCode, modifiers);
+            return key == GLFW.GLFW_KEY_TAB ? super.keyPressed(key, scanCode, modifiers) : hud.search().keyPressed(key, scanCode, modifiers);
         }
         if (panel == Panel.HELP && TreeKeys.matches(TreeKeys.HELP, key, scanCode)) {
             closePanel();
             return true;
         }
         if (panel.isModal()) {
-            if (isEnter(key)) {
-                panelRenderer.activateSafe();
-            }
+            panelKeyPressed(key);
             return true;
         }
-        return treeKeyPressed(key, scanCode) || super.keyPressed(key, scanCode, modifiers);
+        if (tour != null && isEnter(key)) {
+            tour.next();
+            return true;
+        }
+        boolean goesToWidgets = key == GLFW.GLFW_KEY_TAB && searchHits.isEmpty() || pressesTabbedButton(key);
+        return !goesToWidgets && treeKeyPressed(key, scanCode) || super.keyPressed(key, scanCode, modifiers);
+    }
+
+    private void panelKeyPressed(int key) {
+        if (isEnter(key)) {
+            panelRenderer.activateSelected();
+        } else if (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) {
+            panelRenderer.select(key == GLFW.GLFW_KEY_LEFT ? -1 : 1).ifPresent(GuiText::narrate);
+        }
+    }
+
+    private boolean pressesTabbedButton(int key) {
+        return CommonInputs.selected(key) && getFocused() instanceof SkillButton && minecraft != null
+                && minecraft.getLastInputType() == InputType.KEYBOARD_TAB;
     }
 
     private void closeTopmost() {
         if (panel != Panel.NONE) {
             panel = Panel.NONE;
+        } else if (tour != null) {
+            endTour();
         } else {
-            closeUnlessPending();
-        }
-    }
-
-    private void closeUnlessPending() {
-        if (pending.isEmpty()) {
             onClose();
-        } else {
-            panel = Panel.DISCARD;
         }
     }
 
     static void closeFrom(Screen parent) {
         Minecraft.getInstance().setScreen(parent);
         if (parent instanceof SkillTreeScreen tree) {
-            tree.closeUnlessPending();
+            tree.onClose();
         }
+    }
+
+    private void startTourOnFirstVisit() {
+        boolean firstVisit = tour == null && ClientSkillState.ready() && playerState().allocations().isEmpty()
+                && !ClientConfig.TREE_TOUR_SEEN.get();
+        if (!firstVisit) {
+            return;
+        }
+        frameStartingPoints();
+        IntSupplier besideTheTree = () -> width - EditorTour.WIDTH - TOUR_SIDE_GAP;
+        IntSupplier middle = () -> height / 3;
+        tour = new EditorTour(List.of(
+                new EditorTour.Stop(text("tour.root"), besideTheTree, middle),
+                new EditorTour.Stop(text("tour.mark"), besideTheTree, middle),
+                new EditorTour.Stop(text("tour.confirm"), () -> (width - EditorTour.WIDTH) / 2, () -> height - TOUR_CONFIRM_RISE)),
+                (graphics, left, top, tourWidth, tourHeight) -> graphics.blitSprite(HudSprites.PANEL, left, top, tourWidth, tourHeight),
+                this::endTour);
+    }
+
+    private void frameStartingPoints() {
+        placeCamera();
+        TreeRegion.aroundRoots(graph()).ifPresent(region -> {
+            double openingZoom = camera.zoom;
+            camera.fit(region.minX(), region.minY(), region.maxX(), region.maxY(), TOUR_ROOT_MARGIN);
+            camera.zoom = Math.min(openingZoom, camera.zoom);
+            camera.pan(-(EditorTour.WIDTH + TOUR_SIDE_GAP) / 2.0, 0);
+        });
+    }
+
+    private void endTour() {
+        tour = null;
+        ClientConfig.TREE_TOUR_SEEN.set(true);
+        ClientConfig.SPEC.save();
     }
 
     private boolean treeKeyPressed(int key, int scanCode) {
@@ -954,8 +1077,12 @@ public final class SkillTreeScreen extends Screen {
             confirm();
             return true;
         }
+        return runBinding(InputConstants.getKey(key, scanCode));
+    }
+
+    private boolean runBinding(InputConstants.Key pressedKey) {
         for (Map.Entry<KeyMapping, Runnable> binding : keyActions.entrySet()) {
-            if (TreeKeys.matches(binding.getKey(), key, scanCode)) {
+            if (TreeKeys.matches(binding.getKey(), pressedKey)) {
                 binding.getValue().run();
                 return true;
             }
@@ -1035,7 +1162,7 @@ public final class SkillTreeScreen extends Screen {
         }
         SkillGraphSnapshot graph = graph();
         PlayerSkillState state = playerState();
-        hoverId = panel.isModal() ? null : nodeAt(effectiveMouseX(mouseX), effectiveMouseY(mouseY));
+        hoverId = inspectedNode(effectiveMouseX(mouseX), effectiveMouseY(mouseY));
         Vec2 origin = revealOrigin(graph, state);
         GraphRenderer.Fade fade = reveal.fade(origin.x(), origin.y(), revealMaxDistance(graph, origin));
         graphics.enableScissor((int) camera.left(), (int) camera.top(), (int) camera.right(), (int) camera.bottom());
@@ -1048,15 +1175,21 @@ public final class SkillTreeScreen extends Screen {
                 .map(profile -> Set.copyOf(profile.nodeIds())).orElse(Set.of());
         int budget = state.availablePoints() - nodeStates.pendingCost();
         boolean freeStart = AllocationService.freeStartOpen(graph, state, pending.nodes());
-        for (SkillNodeDefinition node : graph.nodes().values()) {
+        Consumer<SkillNodeDefinition> drawNode = node -> {
             boolean highlighted = node.id().equals(focusId) || node.id().equals(hoverId);
             boolean affordable = budget >= (freeStart && node.isRoot() ? 0 : AllocationService.priceOf(graph, node, state::isAllocated));
             GraphRenderer.node(sprites, node, camera, nodeStates.of(node.id()), affordable, highlighted,
                     searchHits.contains(node.id()), activePortals.contains(node.id()), state.isDisabled(graph.canonical(node.id())),
                     ranksOf(graph, node, state),
                     fade, time, favored.contains(node.id()));
-        }
+        };
+        graph.nodes().values().stream().filter(node -> !searchHits.contains(node.id())).forEach(drawNode);
         sprites.draw(graphics);
+        if (!searchHits.isEmpty()) {
+            graphics.fill(0, 0, width, height, UNMATCHED_VEIL);
+            searchHits.stream().flatMap(id -> graph.node(id).stream()).forEach(drawNode);
+            sprites.draw(graphics);
+        }
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         sparks.render(graphics, camera);
@@ -1145,19 +1278,25 @@ public final class SkillTreeScreen extends Screen {
             graphics.drawCenteredString(font, message, width / 2, hud.messageY(), Palette.TEXT);
         }
         renderPanel(graphics, pointerX, pointerY);
-        if (hoverId != null && ClientSkillState.ready() && panel != Panel.STATS) {
+        if (hoverId != null && ClientSkillState.ready()) {
             renderNodeTooltip(graphics, pointerX, pointerY);
+        }
+        if (tour != null && !panel.isModal()) {
+            tour.render(graphics, font, width, height, pointerX, pointerY);
         }
     }
 
-    private void renderNodeTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+    private void renderNodeTooltip(GuiGraphics graphics, int pointerX, int pointerY) {
+        SkillNodeDefinition shown = graph().nodes().get(hoverId);
+        int mouseX = readingByKeyboard ? (int) screenX(shown) : pointerX;
+        int mouseY = readingByKeyboard ? (int) screenY(shown) : pointerY;
         PlayerSkillState state = playerState();
         boolean detailed = ClientConfig.DETAILED_TOOLTIPS.get() || hasShiftDown();
         List<Object> key = List.of(graph(), hoverId, state.stateRevision(), detailed, lentNodes());
         if (tooltipCache == null || !key.equals(tooltipKey)) {
             tooltipKey = key;
             Optional<PathFinder.Route> hoveredRoute = hoverId.equals(routeFor) ? route : Optional.empty();
-            tooltipCache = SkillTooltips.build(graph(), state, pending.request(), graph().nodes().get(hoverId), nodeStates.of(hoverId),
+            tooltipCache = SkillTooltips.build(graph(), state, pending.request(), shown, nodeStates.of(hoverId),
                     nodeStates.pendingCost(), hoveredRoute, detailed);
         }
         int maxWidth = Math.max(MIN_TOOLTIP_WIDTH, Math.min(MAX_TOOLTIP_WIDTH, width / 2 - 12));
@@ -1172,7 +1311,7 @@ public final class SkillTreeScreen extends Screen {
         panelRenderer.clear();
         statsRenderer.clear();
         if (panel == Panel.NONE || !ClientSkillState.ready()) {
-            panelRenderer.resetScroll();
+            panelRenderer.reset();
             statsRenderer.resetScroll();
             return;
         }
@@ -1212,9 +1351,6 @@ public final class SkillTreeScreen extends Screen {
         return switch (panel) {
             case RESET -> modal(lines, new PanelRenderer.Action(text("reset.confirm"), this::sendResetIfIdle, true));
             case REFUND -> modal(lines, new PanelRenderer.Action(text("refund.confirm"), this::sendRefund, true));
-            case DISCARD -> new PanelRenderer.View(lines, List.of(
-                    new PanelRenderer.Action(text("discard.discard"), this::discardAndClose, true),
-                    new PanelRenderer.Action(text("discard.keep"), this::closePanel, false)));
             case DEPENDENTS -> modal(lines, new PanelRenderer.Action(text("dependents.remove"), this::removeDependentChain, true));
             case HELP -> new PanelRenderer.View(lines, List.of(new PanelRenderer.Action(text("close"), this::closePanel, false)));
             case STATS, NONE -> throw new IllegalStateException("no text panel is open");
@@ -1236,7 +1372,6 @@ public final class SkillTreeScreen extends Screen {
         return switch (panel) {
             case RESET -> PanelContents.reset(graph(), playerState(), economy);
             case REFUND -> PanelContents.refund(graph(), playerState(), refundPlan, economy);
-            case DISCARD -> PanelContents.discard(pending.request().size(), nodeStates.pendingCost());
             case DEPENDENTS -> PanelContents.dependents(graph(), dependentsOf, dependents);
             case HELP -> PanelContents.help();
             case STATS, NONE -> List.of();
@@ -1257,12 +1392,6 @@ public final class SkillTreeScreen extends Screen {
         }
     }
 
-    private void discardAndClose() {
-        pending.clear();
-        panel = Panel.NONE;
-        onClose();
-    }
-
     private void removeDependentChain() {
         Set<String> removed = new HashSet<>(dependents);
         removed.add(dependentsOf);
@@ -1275,6 +1404,8 @@ public final class SkillTreeScreen extends Screen {
     public void tick() {
         super.tick();
         retrySyncWhileLoading();
+        narrateOpenedPanel();
+        startTourOnFirstVisit();
         hud.updateIfChanged(pending, nodeStates);
         hud.selectTab(hiddenPresence() > HIDDEN_TAB_PRESENCE ? SkyTabs.Tab.HIDDEN : SkyTabs.Tab.CHART);
     }
