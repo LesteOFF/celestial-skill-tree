@@ -1,6 +1,6 @@
 # Architecture — Celestial Skill Tree
 
-NeoForge 21.1.252 for Minecraft 1.21.1, Java 21, ModDevGradle 2.0.148. Package root `dev.lesteoff.celestialskilltree`.
+NeoForge for Minecraft 1.21.1 (compiles with 21.1.265, accepts 21.1.252 or newer 21.1.x), Java 21, ModDevGradle 2.0.148. Package root `dev.lesteoff.celestialskilltree`.
 
 ```text
 generation/   pure Java: catalog model and CatalogParser, TreeShapeGenerator (the web layout), TreeDrawer
@@ -36,7 +36,7 @@ client/       ClientSkillState, ClientSetup (key mapping), screen/, render/
 `src/devHarness` (not in the release jar) holds `gametest/` and the client QA harness (`VisualQa`, `InWorldQa`,
 `MultiplayerQa`, `QaScript`) in the same packages; every dev run uses that source set.
 
-`graph` and `progression` contain no Minecraft classes; they are unit-tested directly (`./gradlew test`, 49 tests in `test/`,
+`graph` and `progression` contain no Minecraft classes; they are unit-tested directly (`./gradlew test`, sources in `test/`,
 including trees generated from the shipped catalog for many seeds). The same classes run on the server (authoritative) and
 on the client (previews only), so the client shows exactly the rules the server enforces.
 
