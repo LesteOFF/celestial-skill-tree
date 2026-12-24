@@ -5,6 +5,7 @@ import dev.lesteoff.celestialskilltree.graph.EffectParser;
 import dev.lesteoff.celestialskilltree.graph.GraphParser;
 import dev.lesteoff.celestialskilltree.graph.JsonFields;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.ModRequirement;
 import dev.lesteoff.celestialskilltree.graph.NodeTraits;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillEffect;
@@ -112,7 +113,7 @@ public final class CatalogEntryParser {
                 theme.error("notables[" + i + "]", "must be an object");
                 continue;
             }
-            JsonFields notable = theme.child(array.get(i).getAsJsonObject(), "notables[" + i + "].");
+            JsonFields notable = ModRequirement.allowedIn(theme.child(array.get(i).getAsJsonObject(), "notables[" + i + "]."));
             String notableId = notableId(notable, themeId, seen);
             SkillTemplate skill = skill(notable, notable.text("name"), themeIcon);
             warnWhenHardToRead(notable, skill);

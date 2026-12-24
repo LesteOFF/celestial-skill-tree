@@ -111,7 +111,8 @@ public record HandTree(
             double width,
             double height,
             double rotation,
-            String align) {
+            String align,
+            boolean locked) {
         public HandImage {
             texture = texture == null ? "" : texture;
             text = text == null ? "" : text;

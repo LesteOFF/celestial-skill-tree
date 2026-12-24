@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import dev.lesteoff.celestialskilltree.graph.Ids;
 import dev.lesteoff.celestialskilltree.graph.JsonFields;
 import dev.lesteoff.celestialskilltree.graph.KnownIds;
+import dev.lesteoff.celestialskilltree.graph.ModRequirement;
 import dev.lesteoff.celestialskilltree.graph.ValidationReport;
 
 import java.util.Collections;
@@ -91,7 +92,10 @@ public final class CatalogParser {
         try {
             JsonFields fields = new JsonFields(file.getAsJsonObject(), source, "", report);
             fields.checkSchemaVersion();
-            return Optional.of(reader.read(id, fields));
+            ModRequirement.allowedIn(fields).expect(DISABLED);
+            T entry = reader.read(id, fields);
+            fields.warnUnknown();
+            return Optional.of(entry);
         } catch (RuntimeException unreadable) {
             report.error(source, "", "unreadable: " + unreadable.getMessage());
             return Optional.empty();

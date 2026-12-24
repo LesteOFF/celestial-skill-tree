@@ -225,7 +225,9 @@ public final class HandTreeJson {
             JsonFields fileFields = new JsonFields(classJson, path, "", report);
             parseNodes(fileFields, declaredClasses, seenNodeIds, nodes);
             parseLinks(fileFields, links);
+            fileFields.warnUnknown();
         }
+        treeFields.warnUnknown();
 
         if (nodes.size() > GraphParser.MAX_NODES) {
             report.error(TREE_FILE, "nodes", "at most " + GraphParser.MAX_NODES + " nodes");
@@ -330,9 +332,10 @@ public final class HandTreeJson {
             }
             double rotation = requireDouble(entry, "rotation");
             String align = requireString(entry, "align", GraphParser.MAX_TEXT);
+            boolean locked = optionalBoolean(entry, "locked", false);
             if (id != null) {
                 images.add(new HandTree.HandImage(id, texture, text, position.orElse(ORIGIN), finiteOr(width, 0.0), finiteOr(height, 0.0),
-                        finiteOr(rotation, 0.0), Objects.requireNonNullElse(align, FALLBACK_ALIGN)));
+                        finiteOr(rotation, 0.0), Objects.requireNonNullElse(align, FALLBACK_ALIGN), locked));
             }
         }
         return images;
@@ -561,6 +564,9 @@ public final class HandTreeJson {
         entry.addProperty("height", image.height());
         entry.addProperty("rotation", image.rotation());
         entry.addProperty("align", image.align());
+        if (image.locked()) {
+            entry.addProperty("locked", true);
+        }
         return entry;
     }
 

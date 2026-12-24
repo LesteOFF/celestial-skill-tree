@@ -234,7 +234,7 @@ public final class HandTreeConversion {
         List<HandTree.HandImage> images = new ArrayList<>();
         for (TreeImage image : graph.images()) {
             images.add(new HandTree.HandImage(image.id(), image.texture(), image.text(), image.position(),
-                    image.width(), image.height(), image.rotation(), image.align()));
+                    image.width(), image.height(), image.rotation(), image.align(), false));
         }
         return images;
     }

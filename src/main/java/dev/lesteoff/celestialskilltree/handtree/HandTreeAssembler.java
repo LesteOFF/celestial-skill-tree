@@ -69,7 +69,7 @@ public final class HandTreeAssembler {
         Map<String, String> classRoots = new HashMap<>();
         List<String> allRoots = new ArrayList<>();
         Map<String, List<String>> exclusiveGroups = new LinkedHashMap<>();
-        EffectParser effectParser = new EffectParser(known);
+        EffectParser effectParser = EffectParser.keepingEntries(known);
 
         for (HandTree.HandNode node : tree.nodes()) {
             String source = "skill_nodes/" + node.id();
@@ -96,7 +96,9 @@ public final class HandTreeAssembler {
             String sector = node.classId().orElse(NO_CLASS);
             JsonObject effectsWrapper = new JsonObject();
             effectsWrapper.add("effects", node.effects());
-            List<SkillEffect> effects = effectParser.parseAll(new JsonFields(effectsWrapper, source, "", report));
+            JsonFields effectFields = new JsonFields(effectsWrapper, source, "", report);
+            List<SkillEffect> effects = effectParser.parseAll(effectFields);
+            effectFields.warnUnknown();
             NodeTraits traits = new NodeTraits(node.neighbourMultiplier(), node.hiddenUntil(), node.toggleable());
             Requirements requirements = parseRequirements(node, source, report);
             node.exclusiveWith().filter(unused -> node.mirrorOf().isEmpty()).ifPresent(groupId ->
@@ -291,6 +293,7 @@ public final class HandTreeAssembler {
         List<String> allOf = parseTerms(requires, "all_of", source, report);
         List<String> anyOf = parseTerms(requires, "any_of", source, report);
         int classPoints = parseClassPoints(node, requires, source, report);
+        new JsonFields(requires, source, "requires.", report).expect("all_of", "any_of", "class_points").warnUnknown();
         return new Requirements(allOf, anyOf, classPoints);
     }
 
