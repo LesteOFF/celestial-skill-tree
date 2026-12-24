@@ -433,4 +433,19 @@ public final class WorldBugGameTests {
             scenario.same(15L, (long) CommunityTree.progress(scenario.server()).getOrDefault(star, 0L), "a normal amount still works");
         });
     }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = BATCH)
+    public static void resettingTheCommunityAsksFirst(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            String star = CommunityTree.stars().getFirst().id();
+            ServerPlayer donor = scenario.blankPlayer();
+            scenario.communityProgress(Map.of(star, 5L));
+            WorldSkillData.of(scenario.server()).credit(donor.getUUID(), "donor", star, 5);
+            run(scenario.server(), "world community reset");
+            scenario.same(5L, (long) CommunityTree.progress(scenario.server()).getOrDefault(star, 0L), "nothing changes without confirm");
+            run(scenario.server(), "world community reset confirm");
+            scenario.same(0L, (long) CommunityTree.progress(scenario.server()).getOrDefault(star, 0L), "the star is empty after confirm");
+            scenario.same(Map.of(), CommunityTree.patrons(scenario.server()), "the donors are forgotten");
+        });
+    }
 }

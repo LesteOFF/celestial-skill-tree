@@ -42,7 +42,7 @@ public final class LayoutGameTests {
     private static final long SEED = 7_919L;
     private static final double NUDGE = 0.5;
     private static final long MEDIA_SEED = 20261205L;
-    private static final String LEGACY_TREE = "0f38c1e87daffc7c509d853d";
+    private static final String LEGACY_TREE = "7eb3d29b35118a8bc07ceb88";
     private static final String OLD_DRAW = "[{\"class\":\"celestialskilltree:colonist\",\"trunk\":[\"trunk\"],\"ribs\":{},\"keystones\":[]}]";
     private static final List<Long> WORLD_SEEDS = List.of(7_919L, -4_172_391_872L);
     private static final int SMALLER_TREE = 110;

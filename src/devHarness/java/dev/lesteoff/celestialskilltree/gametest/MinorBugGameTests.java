@@ -31,6 +31,7 @@ import net.minecraft.server.players.ServerOpListEntry;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.ServerLevelData;
 import net.neoforged.bus.api.Event;
 import net.neoforged.bus.api.EventPriority;
@@ -259,10 +260,17 @@ public final class MinorBugGameTests {
                     pending.set(null, withBrokenMigration(healthy));
                     Payloads.EditorResult result = applyName(player, SkillTreeManager.revision(), "Unloaded");
                     scenario.same(List.of(EditorSessions.NOT_LOADED), result.errors(), "the reason");
+                    GeneratedTree.generateFor(player.server);
+                    scenario.same(0, run(player.server, "validate"), "validate fails on a file that can't be read");
+                    Path report = player.server.getWorldPath(LevelResource.ROOT).resolve(CelestialSkillTree.MODID).resolve("validate.txt");
+                    scenario.check(Files.readString(report).contains("unreadable JSON"), "the full list is in the file");
                 } finally {
                     pending.set(null, healthy);
                 }
                 scenario.check(applyName(player, SkillTreeManager.revision(), "Loaded").ok(), "works once the datapack is fixed");
+                scenario.same(1, run(player.server, "validate"), "validate passes again");
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
             } catch (ReflectiveOperationException failure) {
                 throw new IllegalStateException(failure);
             }
@@ -282,6 +290,22 @@ public final class MinorBugGameTests {
         Constructor<?> constructor = pending.getClass().getDeclaredConstructors()[0];
         constructor.setAccessible(true);
         return constructor.newInstance(values);
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = TREE_BATCH)
+    public static void resettingTheTreeKeepsACopy(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> editing(scenario, player -> {
+            scenario.check(applyName(player, SkillTreeManager.revision(), "Made by hand").ok(), "the tree is saved");
+            TreeFolderGameTests.deleteRecursively(TreeFolder.backups());
+            run(player.server, "tree reset confirm");
+            scenario.check(!Files.exists(TreeFolder.folder()), "the tree is gone");
+            try (Stream<Path> copies = Files.list(TreeFolder.backups())) {
+                Path copy = copies.findFirst().orElseThrow();
+                scenario.check(Files.readString(copy.resolve(CLASS_PATH)).contains("Made by hand"), "the copy has the tree that was removed");
+            } catch (IOException failure) {
+                throw new UncheckedIOException(failure);
+            }
+        }));
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, batch = TREE_BATCH)

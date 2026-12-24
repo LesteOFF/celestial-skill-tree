@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.render.GraphRenderer;
 import dev.lesteoff.celestialskilltree.editor.EditorDocument;
 import dev.lesteoff.celestialskilltree.editor.EditorOperation;
+import dev.lesteoff.celestialskilltree.editor.EffectSchema;
 import dev.lesteoff.celestialskilltree.graph.NodeType;
 import dev.lesteoff.celestialskilltree.graph.SkillConnection;
 import dev.lesteoff.celestialskilltree.graph.SkillGraphSnapshot;
@@ -292,9 +293,9 @@ public final class EditorQa {
 
     public static void renameThenClickTheDescription(String nodeId) {
         select(nodeId);
-        startInlineNameEdit();
+        screen().properties().focusName();
         typeInPicker("Renamed");
-        screen().properties().commitInlineNameEdit();
+        screen().keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
         screen().focusWidget(descriptionBox().orElseThrow());
     }
 
@@ -379,12 +380,10 @@ public final class EditorQa {
         Vec2 at = new Vec2(screen.camera.toTreeX(centerX), screen.camera.toTreeY(centerY));
         HandTree tree = HandTreeOperations.tree(EditorState.document().orElseThrow()).orElse(HandTree.EMPTY);
         Optional<String> classId = EditorScreen.nearestClass(graph, tree, at);
-        screen.createNodeWithEffect(tree, classId, at, effectType);
-        return true;
-    }
-
-    public static void startInlineNameEdit() {
-        screen().properties().startInlineNameEdit();
+        screen.createNodeWithEffect(tree, classId, at, EffectSchema.defaultEffect(effectType));
+        boolean startsOnTheName = isEditingName();
+        screen.keyPressed(GLFW.GLFW_KEY_ENTER, 0, 0);
+        return startsOnTheName;
     }
 
     public static boolean isEditingName() {

@@ -148,7 +148,8 @@ public final class HandTreeGameTests {
                     64.0,
                     32.0,
                     15.0,
-                    "center"
+                    "center",
+                    true
             );
 
             HandTree tree = new HandTree(
