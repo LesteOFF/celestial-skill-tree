@@ -69,6 +69,18 @@
       {"name": "celestialskilltree:summon/convert_fail", "volume": 0.35}
     ]
   },
+  "entity.soul.mark": {
+    "subtitle": "subtitles.celestialskilltree.soul.mark",
+    "sounds": [
+      {"name": "minecraft:particle.soul_escape", "type": "event"}
+    ]
+  },
+  "entity.soul.fury": {
+    "subtitle": "subtitles.celestialskilltree.soul.fury",
+    "sounds": [
+      {"name": "minecraft:entity.ravager.roar", "type": "event", "volume": 0.5}
+    ]
+  },
   "arise.touch": {
     "subtitle": "subtitles.celestialskilltree.arise.touch",
     "sounds": [
