@@ -270,8 +270,16 @@ Dist.CLIENT)` classes, which is why the dedicated server starts without loading 
   `server/Discoveries` records advancements as they are earned and on login; the client hides `NodeState.HIDDEN` nodes
   and their edges.
 - **Summoner** (`effects/summon`): the class only exists in data (`skill_classes/summoner.json`); everything else keys
-  off the `summon_cap` attribute. `Extraction` remembers up to three recent kills per player in memory (never an
-  entity) and rolls `progression/ExtractionOdds` on the raise key. Souls live in the `souls` player attachment
+  off the `summon_cap` attribute. A species is learned through the Soul Mark: the raise key calls `SoulMarks.mark` on the
+  aimed living mob, which keeps one in-memory `Mark` per player (never saved). The server tick fills it while the mob is
+  near and fighting the player (it hit them in the last 3 s, or targets and can reach them), pauses it otherwise and
+  drains it when the player stays far past the grace; `progression/MarkRules` holds those numbers, read from
+  `ServerConfig.markRules()`. Each third raises `MarkFury` (a transient speed modifier plus a damage bonus applied in
+  `SoulMarks.onIncomingDamage`, both softened by `fury_resistance`). The death of a mob with a full bar, credited to the
+  player or their allies, goes to `Extraction.claim`, which posts `SkillEvents.SoulExtracting` and learns the soul on the
+  spot; any other end loses the mark and only keeps the best progress (`SoulBook.recordMark`). With `shadow_aggro` (the
+  Aggro keystone) the mob turns to the allies, `SoulMarks.spares` stops them from hurting it before the bar is full, and
+  the bar fills at half pace. The client gets `SoulPayloads.MarkState` every 4 ticks. Souls live in the `souls` player attachment
   (`progression/SoulBook`, codec in `StateCodecs.SOULS`), keyed by entity type id; `SoulRules` holds the grades, the
   XP curve, the boss seal and the slot rule, and travels to the client inside `SoulPayloads.SoulSync`. `Allies` spawns
   the real mob, marks it with the unsaved `ally` entity attachment plus the saved `celestialskilltree.summoned` tag,
@@ -283,13 +291,14 @@ Dist.CLIENT)` classes, which is why the dedicated server starts without loading 
   `shadow_exchange`, `sacrifice_ally`) follow the usual `Triggers` path. On the client, `client/summon/HologramRenderer`
   redraws allies through a wrapped `MultiBufferSource` that swaps entity render types for translucent ones and tints
   them; `client/screen/SummonHud` and `SoulScreen` read `ClientSouls`.
-  The first raise of a species in `#celestialskilltree:arise_cinematic` (the Wither and the Warden) whose soul the player
-  lacks is staged by `AriseCinematics`: the death is grounded and announced as a `BossCorpse` (drawn slumped by
-  `client/summon/BossCorpses` as a translucent, bluish soul), the roll happens on the key press, the player is locked and
-  spared damage, and `Extraction.resolve` runs at tick 116 (plus `walkDelay` and, on bosses with `resists: true` like the
-  Warden on success, `RESIST_TICKS = 36`); at exit (`RETURN_TICK = 140` on failure, `SUCCESS_EXIT_TICK = 196` on success,
-  plus any `walkDelay` and `resist` ticks) the player is teleported to `end` on success or to `AriseCinematics.pushbackSpot`
-  (half a pace back toward `ready`) on failure, facing the corpse. Everything boss-specific lives in the
+  Every soul is learned at death, and the death is grounded and announced as a `BossCorpse` (drawn slumped by
+  `client/summon/BossCorpses` as a translucent, bluish soul) that stays for `Extraction.CORPSE_TICKS`. A common mob then
+  just plays the conversion sigil, and `Extraction.busy` ignores it so the player can mark again right away. The first soul
+  of a species in `#celestialskilltree:arise_cinematic` (the Wither and the Warden) is staged by `AriseCinematics`, whose
+  scene starts by itself at that point. The player is locked and spared damage, the conversion shows at tick 116 (plus `walkDelay`
+  and, on bosses with `resists: true` like the Warden, `RESIST_TICKS = 36`), and at `SUCCESS_EXIT_TICK = 196` (plus those
+  same delays) the player is teleported to `end`, facing the corpse. The server never sends a failed scene any more; the
+  failure branches described below remain in the client code, unused. Everything boss-specific lives in the
   `celestialskilltree:arise_staging` entity data map (`AriseStaging`): touch point, stop distances, slump pose, soul tint,
   the QA camera, optional `kneel` and `resists` flags, and an optional validated `touch_sound` (defaulting to
   `celestialskilltree:arise.touch`, with `arise.touch.warden` and `resists: true` for the Warden); a tagged boss without a
@@ -323,7 +332,7 @@ Dist.CLIENT)` classes, which is why the dedicated server starts without loading 
   layer. On the first summon of any boss soul (`Soul.summoned` persisted in `SoulBook`, signaled via `SoulPayloads.AllyLook.debut`),
   `SummonReveal` reuses `AriseCamera`, `AriseHud`, and `AriseScene`'s input/hand locks for a short first-person intro tracking
   the shadow rising from base to crown, cancelling cleanly on damage, death, logout, dimension change, or ally removal. Death,
-  logout or a dimension change cancels Arise without spending an attempt.
+  logout or a dimension change cancels Arise, and the player keeps the soul.
 
 ## Hooks other integrations plug into
 
