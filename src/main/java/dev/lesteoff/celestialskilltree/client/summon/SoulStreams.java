@@ -6,6 +6,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 
@@ -25,6 +26,7 @@ final class SoulStreams {
     private static final int WISP_LENGTH = 3;
     private static final float WISP_SIZE = 0.6f;
     private static final double WISP_JITTER = 0.02;
+    private static final int GATHERED_MOTES = 9;
     private static final int BURST_POINTS = 14;
     private static final double BURST_RADIUS = 0.24;
     private static final float BURST_SIZE = 0.7f;
@@ -109,6 +111,17 @@ final class SoulStreams {
             }
         }
         return result;
+    }
+
+    static void gather(ClientLevel level, AABB body, double progress, int rgb) {
+        Vec3 chest = body.getCenter();
+        RandomSource random = level.getRandom();
+        double pull = Mth.clamp((progress - 0.15) / 0.8, 0, 1);
+        for (int mote = 0; mote < GATHERED_MOTES && progress > 0.15; mote++) {
+            Vec3 edge = new Vec3(Mth.lerp(random.nextDouble(), body.minX, body.maxX), Mth.lerp(random.nextDouble(), body.minY, body.maxY),
+                    Mth.lerp(random.nextDouble(), body.minZ, body.maxZ));
+            dust(level, edge.lerp(chest, pull), mote % 3 == 0 ? rgb : 0x1A1628, WISP_SIZE, WISP_JITTER);
+        }
     }
 
     static void fling(ClientLevel level, Vec3 from, Vec3 outward, int rgb, Vec3 camera, double minCameraDistance) {
