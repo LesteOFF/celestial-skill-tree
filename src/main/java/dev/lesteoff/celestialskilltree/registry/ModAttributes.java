@@ -45,8 +45,10 @@ public final class ModAttributes {
     public static final DeferredHolder<Attribute, Attribute> SEASONING_DURATION = reg("seasoning_duration", 0.0, 0.0, 5.0);
     public static final DeferredHolder<Attribute, Attribute> BORROWED_KEYSTONES = reg("borrowed_keystones", 0.0, 0.0, 16.0);
     public static final DeferredHolder<Attribute, Attribute> SUMMON_CAP = reg("summon_cap", 0.0, 0.0, 20.0);
-    public static final DeferredHolder<Attribute, Attribute> EXTRACTION_CHANCE = reg("extraction_chance", 0.0, 0.0, 1.0);
-    public static final DeferredHolder<Attribute, Attribute> EXTRACTION_ATTEMPTS = reg("extraction_attempts", 0.0, 0.0, 10.0);
+    public static final DeferredHolder<Attribute, Attribute> MARK_SPEED = reg("mark_speed", 0.0, 0.0, 5.0);
+    public static final DeferredHolder<Attribute, Attribute> MARK_GRACE = reg("mark_grace", 0.0, 0.0, 60.0);
+    public static final DeferredHolder<Attribute, Attribute> FURY_RESISTANCE = reg("fury_resistance", 0.0, 0.0, 1.0);
+    public static final DeferredHolder<Attribute, Attribute> SHADOW_AGGRO = reg("shadow_aggro", 0.0, 0.0, 1.0);
     public static final DeferredHolder<Attribute, Attribute> SOUL_RECOVERY = reg("soul_recovery", 0.0, 0.0, 0.9);
     public static final DeferredHolder<Attribute, Attribute> MONARCH_DOMAIN = reg("monarch_domain", 0.0, 0.0, 5.0);
     public static final DeferredHolder<Attribute, Attribute> MARTYR = reg("martyr", 0.0, 0.0, 1.0);
