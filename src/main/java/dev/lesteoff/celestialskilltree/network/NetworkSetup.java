@@ -9,7 +9,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "23";
+    public static final String VERSION = "24";
 
     private NetworkSetup() {
     }
@@ -28,6 +28,7 @@ public final class NetworkSetup {
         payloadRegistrar.playToServer(Payloads.UseBoon.TYPE, Payloads.UseBoon.CODEC, SkillRequests::onUseBoon);
         payloadRegistrar.playToServer(SoulPayloads.Summon.TYPE, SoulPayloads.Summon.CODEC, SoulRequests::onSummon);
         payloadRegistrar.playToServer(SoulPayloads.Order.TYPE, SoulPayloads.Order.CODEC, SoulRequests::onOrder);
+        payloadRegistrar.playToServer(SoulPayloads.CycleMode.TYPE, SoulPayloads.CycleMode.CODEC, SoulRequests::onCycleMode);
         payloadRegistrar.playToServer(SoulPayloads.UseAbility.TYPE, SoulPayloads.UseAbility.CODEC, SoulRequests::onAbility);
         payloadRegistrar.playToServer(SoulPayloads.ChooseAttack.TYPE, SoulPayloads.ChooseAttack.CODEC, SoulRequests::onChooseAttack);
         payloadRegistrar.playToServer(SoulPayloads.Raise.TYPE, SoulPayloads.Raise.CODEC, SoulRequests::onRaise);
@@ -65,8 +66,9 @@ public final class NetworkSetup {
         payloadRegistrar.playToClient(Payloads.TransactionResult.TYPE, Payloads.TransactionResult.CODEC, (msg, ctx) -> ClientHandlers.result(msg));
         payloadRegistrar.playToClient(Payloads.OpenScreen.TYPE, Payloads.OpenScreen.CODEC, (msg, ctx) -> ClientHandlers.open(msg));
         payloadRegistrar.playToClient(SoulPayloads.SoulSync.TYPE, SoulPayloads.SoulSync.CODEC, (msg, ctx) -> ClientHandlers.souls(msg));
-        payloadRegistrar.playToClient(SoulPayloads.ExtractionPrompt.TYPE, SoulPayloads.ExtractionPrompt.CODEC,
-                (msg, ctx) -> ClientHandlers.extractionPrompt(msg));
+        payloadRegistrar.playToClient(SoulPayloads.Bestiary.TYPE, SoulPayloads.Bestiary.CODEC, (msg, ctx) -> ClientHandlers.bestiary(msg));
+        payloadRegistrar.playToClient(SoulPayloads.MarkState.TYPE, SoulPayloads.MarkState.CODEC, (msg, ctx) -> ClientHandlers.markState(msg));
+        payloadRegistrar.playToClient(SoulPayloads.Roster.TYPE, SoulPayloads.Roster.CODEC, (msg, ctx) -> ClientHandlers.roster(msg));
         payloadRegistrar.playToClient(SoulPayloads.AllyLook.TYPE, SoulPayloads.AllyLook.CODEC, (msg, ctx) -> ClientHandlers.allyLook(msg));
         payloadRegistrar.playToClient(SoulPayloads.AbilityBar.TYPE, SoulPayloads.AbilityBar.CODEC, (msg, ctx) -> ClientHandlers.abilityBar(msg));
         payloadRegistrar.playToClient(SoulPayloads.AllyFocus.TYPE, SoulPayloads.AllyFocus.CODEC, (msg, ctx) -> ClientHandlers.allyFocus(msg));

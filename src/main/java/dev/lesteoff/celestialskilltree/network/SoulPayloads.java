@@ -1,10 +1,12 @@
 package dev.lesteoff.celestialskilltree.network;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.progression.MarkPhase;
 import dev.lesteoff.celestialskilltree.progression.SoulBook;
 import dev.lesteoff.celestialskilltree.progression.SoulRules;
 import dev.lesteoff.celestialskilltree.registry.StateCodecs;
 import io.netty.buffer.ByteBuf;
+import net.minecraft.util.ByIdMap;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -17,6 +19,8 @@ public final class SoulPayloads {
     private static final StreamCodec<ByteBuf, String> SPECIES = ByteBufCodecs.stringUtf8(256);
     private static final StreamCodec<ByteBuf, Vec3> POSITION = StreamCodec.composite(ByteBufCodecs.DOUBLE, Vec3::x,
             ByteBufCodecs.DOUBLE, Vec3::y, ByteBufCodecs.DOUBLE, Vec3::z, Vec3::new);
+    private static final StreamCodec<ByteBuf, MarkPhase> PHASE = ByteBufCodecs.idMapper(
+            ByIdMap.continuous(MarkPhase::ordinal, MarkPhase.values(), ByIdMap.OutOfBoundsStrategy.ZERO), MarkPhase::ordinal);
 
     private SoulPayloads() {
     }
@@ -36,18 +40,43 @@ public final class SoulPayloads {
         }
     }
 
-    public record ExtractionPrompt(long expiresAt, int attemptsLeft, int attemptsMax) implements CustomPacketPayload {
-        public static final ExtractionPrompt NONE = new ExtractionPrompt(0, 0, 0);
-        public static final Type<ExtractionPrompt> TYPE = typeOf("extraction_prompt");
-        public static final StreamCodec<ByteBuf, ExtractionPrompt> CODEC = StreamCodec.composite(
-                ByteBufCodecs.VAR_LONG, ExtractionPrompt::expiresAt, ByteBufCodecs.VAR_INT, ExtractionPrompt::attemptsLeft,
-                ByteBufCodecs.VAR_INT, ExtractionPrompt::attemptsMax, ExtractionPrompt::new);
+    public record Bestiary(List<String> species) implements CustomPacketPayload {
+        public static final Type<Bestiary> TYPE = typeOf("bestiary");
+        public static final StreamCodec<ByteBuf, Bestiary> CODEC = SPECIES.apply(ByteBufCodecs.list()).map(Bestiary::new, Bestiary::species);
 
-        public boolean open() {
-            return attemptsMax > 0;
+        public Type<Bestiary> type() {
+            return TYPE;
+        }
+    }
+
+    public record MarkState(int entityId, float progress, MarkPhase phase) implements CustomPacketPayload {
+        public static final MarkState NONE = new MarkState(-1, 0, MarkPhase.LOST);
+        public static final Type<MarkState> TYPE = typeOf("mark_state");
+        public static final StreamCodec<ByteBuf, MarkState> CODEC = StreamCodec.composite(
+                ByteBufCodecs.VAR_INT, MarkState::entityId, ByteBufCodecs.FLOAT, MarkState::progress,
+                PHASE, MarkState::phase, MarkState::new);
+
+        public boolean active() {
+            return entityId >= 0 && phase.active();
         }
 
-        public Type<ExtractionPrompt> type() {
+        public Type<MarkState> type() {
+            return TYPE;
+        }
+    }
+
+    public record Roster(List<Member> members) implements CustomPacketPayload {
+        public record Member(int entityId, String species, int health, int maxHealth) {
+            private static final StreamCodec<ByteBuf, Member> CODEC = StreamCodec.composite(
+                    ByteBufCodecs.VAR_INT, Member::entityId, SPECIES, Member::species, ByteBufCodecs.VAR_INT, Member::health,
+                    ByteBufCodecs.VAR_INT, Member::maxHealth, Member::new);
+        }
+
+        public static final Roster NONE = new Roster(List.of());
+        public static final Type<Roster> TYPE = typeOf("roster");
+        public static final StreamCodec<ByteBuf, Roster> CODEC = Member.CODEC.apply(ByteBufCodecs.list()).map(Roster::new, Roster::members);
+
+        public Type<Roster> type() {
             return TYPE;
         }
     }
@@ -137,16 +166,20 @@ public final class SoulPayloads {
         }
     }
 
-    public record BossCorpse(String species, Vec3 position, float yaw, ExtractionPrompt window, long openedAt, int windowTicks)
+    public record BossCorpse(String species, Vec3 position, float yaw, long openedAt, int windowTicks)
             implements CustomPacketPayload {
         public static final Type<BossCorpse> TYPE = typeOf("boss_corpse");
         public static final StreamCodec<ByteBuf, BossCorpse> CODEC = StreamCodec.composite(
                 SPECIES, BossCorpse::species, POSITION, BossCorpse::position, ByteBufCodecs.FLOAT, BossCorpse::yaw,
-                ExtractionPrompt.CODEC, BossCorpse::window, ByteBufCodecs.VAR_LONG, BossCorpse::openedAt,
+                ByteBufCodecs.VAR_LONG, BossCorpse::openedAt,
                 ByteBufCodecs.VAR_INT, BossCorpse::windowTicks, BossCorpse::new);
 
         public static BossCorpse gone(Vec3 position) {
-            return new BossCorpse("", position, 0, ExtractionPrompt.NONE, 0, 0);
+            return new BossCorpse("", position, 0, 0, 0);
+        }
+
+        public long expiresAt() {
+            return openedAt + windowTicks;
         }
 
         public boolean removed() {
@@ -240,6 +273,15 @@ public final class SoulPayloads {
         public static final StreamCodec<ByteBuf, Order> CODEC = StreamCodec.unit(new Order());
 
         public Type<Order> type() {
+            return TYPE;
+        }
+    }
+
+    public record CycleMode() implements CustomPacketPayload {
+        public static final Type<CycleMode> TYPE = typeOf("cycle_mode");
+        public static final StreamCodec<ByteBuf, CycleMode> CODEC = StreamCodec.unit(new CycleMode());
+
+        public Type<CycleMode> type() {
             return TYPE;
         }
     }

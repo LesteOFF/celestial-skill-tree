@@ -74,8 +74,16 @@ final class ClientHandlers {
         ClientSouls.onSync(sync);
     }
 
-    static void extractionPrompt(SoulPayloads.ExtractionPrompt prompt) {
-        ClientSouls.onPrompt(prompt);
+    static void bestiary(SoulPayloads.Bestiary bestiary) {
+        ClientSouls.onBestiary(bestiary);
+    }
+
+    static void markState(SoulPayloads.MarkState state) {
+        ClientSouls.onMark(state);
+    }
+
+    static void roster(SoulPayloads.Roster roster) {
+        ClientSouls.onRoster(roster);
     }
 
     static void allyLook(SoulPayloads.AllyLook look) {
