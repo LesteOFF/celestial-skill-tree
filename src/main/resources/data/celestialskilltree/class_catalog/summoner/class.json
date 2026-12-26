@@ -11,9 +11,9 @@
       },
       {
         "type": "attribute",
-        "attribute": "celestialskilltree:extraction_chance",
+        "attribute": "celestialskilltree:mark_speed",
         "operation": "add_value",
-        "amount": 0.05
+        "amount": 0.10
       }
     ]
   },
@@ -22,9 +22,9 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "celestialskilltree:extraction_chance",
+        "attribute": "celestialskilltree:mark_speed",
         "operation": "add_value",
-        "amount": 0.01
+        "amount": 0.02
       },
       {
         "type": "attribute",

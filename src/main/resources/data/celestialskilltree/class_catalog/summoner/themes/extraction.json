@@ -6,9 +6,9 @@
     "effects": [
       {
         "type": "attribute",
-        "attribute": "celestialskilltree:extraction_chance",
+        "attribute": "celestialskilltree:fury_resistance",
         "operation": "add_value",
-        "amount": 0.01
+        "amount": 0.05
       }
     ]
   },
@@ -20,9 +20,9 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "celestialskilltree:extraction_attempts",
+          "attribute": "celestialskilltree:mark_grace",
           "operation": "add_value",
-          "amount": 1
+          "amount": 4
         }
       ]
     },
@@ -33,9 +33,9 @@
       "effects": [
         {
           "type": "attribute",
-          "attribute": "celestialskilltree:extraction_chance",
+          "attribute": "celestialskilltree:mark_speed",
           "operation": "add_value",
-          "amount": 0.05
+          "amount": 0.15
         }
       ]
     }

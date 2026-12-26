@@ -34,7 +34,7 @@ class SummonerTreeDataTest {
     void theSummonerClassKeepsEveryThemeAndKeystone() throws IOException {
         try (Stream<Path> themes = Files.list(ClassCatalogsTest.DATA.resolve("class_catalog/summoner/themes"));
              Stream<Path> keystones = Files.list(ClassCatalogsTest.DATA.resolve("class_catalog/summoner/keystones"))) {
-            assertTrue(themes.count() == 14 && keystones.count() == 5);
+            assertTrue(themes.count() == 14 && keystones.count() == 6);
         }
     }
 }

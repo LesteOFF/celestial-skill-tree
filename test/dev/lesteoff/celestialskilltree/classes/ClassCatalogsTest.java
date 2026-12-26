@@ -68,7 +68,7 @@ class ClassCatalogsTest {
         assertEquals("sector.celestialskilltree.summoner", tree.name());
         assertEquals(10, tree.unlockCost());
         assertEquals(1, tree.graph().roots().size());
-        assertEquals(5, count(tree, NodeType.KEYSTONE));
+        assertEquals(6, count(tree, NodeType.KEYSTONE));
         assertEquals(notablesInTheCatalog(), notablesIn(tree));
         assertEquals(82, count(tree, NodeType.MINOR));
         assertEquals(0, count(tree, NodeType.PORTAL));
