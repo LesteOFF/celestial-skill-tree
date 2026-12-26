@@ -23,6 +23,7 @@
     "BufferSourceMixin",
     "BossHealthOverlayMixin",
     "FogRendererMixin",
+    "LevelRendererMixin",
     "CirrusCloudRendererMixin",
     "AriseCameraMixin",
     "AriseActorOffsetMixin",
