@@ -135,6 +135,7 @@ public final class ClientSetup {
             }
             boolean summoner = minecraft.screen == null && isSummoner(minecraft.player);
             if (pressedOnce(SOULS_KEY) && summoner) {
+                SoulWheel.cancel();
                 ClientScreens.openSouls();
             }
             SoulWheel.tick(SUMMON_KEY, summoner);
