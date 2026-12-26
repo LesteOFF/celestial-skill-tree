@@ -3,6 +3,9 @@ package dev.lesteoff.celestialskilltree.client.summon;
 import dev.lesteoff.celestialskilltree.network.SoulPayloads;
 import net.minecraft.SharedConstants;
 import net.minecraft.client.Minecraft;
+import dev.lesteoff.celestialskilltree.client.screen.SoulFlight;
+import dev.lesteoff.celestialskilltree.progression.MarkPhase;
+import dev.lesteoff.celestialskilltree.progression.Soul;
 import dev.lesteoff.celestialskilltree.progression.SoulBook;
 import dev.lesteoff.celestialskilltree.progression.SoulRules;
 
@@ -21,19 +24,40 @@ public final class ClientSouls {
     private static SoulBook book;
     private static SoulRules rules;
     private static int usedSlots;
-    private static SoulPayloads.ExtractionPrompt prompt = SoulPayloads.ExtractionPrompt.NONE;
+    private static List<String> bestiary = List.of();
+    private static SoulPayloads.MarkState mark = SoulPayloads.MarkState.NONE;
+    private static SoulPayloads.Roster roster = SoulPayloads.Roster.NONE;
     private static SoulPayloads.AllyFocus focus = SoulPayloads.AllyFocus.NONE;
     private static SoulPayloads.AbilityBar abilities = SoulPayloads.AbilityBar.NONE;
 
     private ClientSouls() {
     }
 
-    public static SoulPayloads.ExtractionPrompt prompt() {
-        return prompt;
+    public static List<String> bestiary() {
+        return bestiary;
     }
 
-    public static void onPrompt(SoulPayloads.ExtractionPrompt received) {
-        prompt = received;
+    public static void onBestiary(SoulPayloads.Bestiary received) {
+        bestiary = List.copyOf(received.species());
+    }
+
+    public static SoulPayloads.MarkState mark() {
+        return mark;
+    }
+
+    public static void onMark(SoulPayloads.MarkState received) {
+        mark = received;
+        if (received.phase() == MarkPhase.TAKEN) {
+            MarkDissolve.begin(received.entityId());
+        }
+    }
+
+    public static List<SoulPayloads.Roster.Member> roster() {
+        return roster.members();
+    }
+
+    public static void onRoster(SoulPayloads.Roster received) {
+        roster = received;
     }
 
     public static List<SoulPayloads.AbilityState> abilities() {
@@ -78,6 +102,18 @@ public final class ClientSouls {
         return Optional.ofNullable(book);
     }
 
+    public static int tint() {
+        return tint(color());
+    }
+
+    public static int tint(int color) {
+        return HologramRenderer.tint(color, 0, 1);
+    }
+
+    public static int color() {
+        return book().map(SoulBook::color).orElse(SoulBook.DEFAULT_COLOR);
+    }
+
     public static Optional<SoulRules> rules() {
         return Optional.ofNullable(rules);
     }
@@ -87,6 +123,9 @@ public final class ClientSouls {
     }
 
     public static void onSync(SoulPayloads.SoulSync sync) {
+        if (book != null) {
+            SoulWheel.learned(book.souls().keySet(), sync.book().souls().keySet());
+        }
         book = sync.book();
         rules = sync.rules();
         usedSlots = sync.usedSlots();
@@ -102,11 +141,17 @@ public final class ClientSouls {
     public static double cooldownLeft(String species) {
         CooldownSpan span = COOLDOWNS.get(species);
         long left = span == null ? 0 : span.until() - gameTime();
-        return left <= 0 ? 0 : Math.min(1, left / (double) span.length());
+        return left <= 0 || cooldownSeconds(species) == 0 ? 0 : Math.min(1, left / (double) span.length());
     }
 
     public static long cooldownSeconds(String species) {
         return secondsLeft(book().flatMap(known -> known.soul(species)).map(soul -> soul.cooldownUntil() - gameTime()).orElse(0L));
+    }
+
+    public static double millisSinceReady(String species) {
+        long until = book().flatMap(known -> known.soul(species)).map(Soul::cooldownUntil).orElse(0L);
+        double ticks = gameTime() - until + Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
+        return until == 0 ? Double.MAX_VALUE : Math.max(0, ticks) * SharedConstants.MILLIS_PER_TICK;
     }
 
     public static long secondsLeft(long ticks) {
@@ -125,12 +170,16 @@ public final class ClientSouls {
         book = null;
         rules = null;
         usedSlots = 0;
-        prompt = SoulPayloads.ExtractionPrompt.NONE;
+        bestiary = List.of();
+        mark = SoulPayloads.MarkState.NONE;
+        roster = SoulPayloads.Roster.NONE;
         focus = SoulPayloads.AllyFocus.NONE;
         abilities = SoulPayloads.AbilityBar.NONE;
         ALLY_LOOKS.clear();
         COOLDOWNS.clear();
         SummonReveal.reset();
+        SoulWheel.reset();
+        SoulFlight.clear();
     }
 
     public static void preview(int entityId, int color, Runnable draw) {
