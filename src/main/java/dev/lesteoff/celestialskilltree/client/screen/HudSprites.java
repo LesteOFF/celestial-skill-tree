@@ -39,11 +39,6 @@ public final class HudSprites {
     public static final ResourceLocation POINT = icon("point");
     public static final ResourceLocation TAB_LOCK = icon("tab_lock");
     public static final ResourceLocation RANKING = icon("ranking");
-    public static final ResourceLocation SEAL_FRAME = summoner("seal_frame");
-    public static final ResourceLocation SEAL_INSIDE = summoner("seal_inside");
-    public static final ResourceLocation ALLY = summoner("ally");
-    public static final ResourceLocation ATTEMPT_FULL = summoner("attempt_full");
-    public static final ResourceLocation ATTEMPT_EMPTY = summoner("attempt_empty");
 
     private HudSprites() {
     }

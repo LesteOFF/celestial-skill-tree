@@ -1,36 +1,54 @@
 package dev.lesteoff.celestialskilltree.client.screen;
 
-import dev.lesteoff.celestialskilltree.client.render.Palette;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.resources.ResourceLocation;
+
+import java.util.Optional;
 
 final class KeyCaps {
-    static final int HEIGHT = 11;
-    private static final int PAD = 2;
-    private static final int MAX_LABEL = 30;
-    private static final int EDGE = 0xFF120C18;
-    private static final int FACE = 0xFF2C2038;
-    private static final int LIGHT = 0xFF4E3D63;
+    enum State {
+        READY("key", Ink.PALE, 0), DOWN("key_down", Ink.PALE, 2), SPENT("key_spent", 0xFF847A9F, 0);
+
+        private final ResourceLocation sprite;
+        private final int letter;
+        private final int pressed;
+
+        State(String sprite, int letter, int pressed) {
+            this.sprite = HudSprites.summoner(sprite);
+            this.letter = letter;
+            this.pressed = pressed;
+        }
+    }
+
+    static final int HEIGHT = 14;
+    static final int SHADOW = 0x730D0918;
+    private static final int SMALLEST_WIDTH = 13;
+    private static final int PAD = 4;
+    private static final int LETTER_TOP = 2;
+    private static final int MAX_LABEL = 54;
+    private static final int LETTER_SHADE = 0xFF171124;
 
     private KeyCaps() {
     }
 
-    static String label(Font font, KeyMapping key) {
-        return font.plainSubstrByWidth(key.getTranslatedKeyMessage().getString(), MAX_LABEL);
+    static Optional<String> label(Font font, KeyMapping key) {
+        return key.isUnbound() ? Optional.empty() : Optional.of(font.plainSubstrByWidth(key.getTranslatedKeyMessage().getString(), MAX_LABEL));
     }
 
     static int width(Font font, String label) {
-        return Math.max(HEIGHT, font.width(label) + 2 * PAD + 1);
+        return Math.max(SMALLEST_WIDTH, font.width(label) - 1 + 2 * PAD);
     }
 
-    static int draw(GuiGraphics graphics, Font font, String label, int left, int top, boolean ready) {
+    static int draw(GuiGraphics graphics, Font font, String label, int left, int top, State state) {
         int width = width(font, label);
-        graphics.fill(left, top, left + width, top + HEIGHT, EDGE);
-        graphics.fill(left + 1, top + 1, left + width - 1, top + HEIGHT - 2, FACE);
-        graphics.fill(left + 1, top + 1, left + width - 1, top + 2, LIGHT);
-        graphics.drawString(font, label, left + (width - font.width(label)) / 2 + 1, top + (HEIGHT - 2 - font.lineHeight) / 2 + 2,
-                ready ? Palette.TEXT : Palette.faint(), false);
+        graphics.fill(left + 2, top + HEIGHT, left + width - 2, top + HEIGHT + 1, SHADOW);
+        SummonHud.sprite(graphics, state.sprite, left, top, width, HEIGHT);
+        int letterLeft = left + (width - font.width(label) + 1) / 2;
+        int letterTop = top + LETTER_TOP + state.pressed;
+        graphics.drawString(font, label, letterLeft, letterTop + 1, LETTER_SHADE, false);
+        graphics.drawString(font, label, letterLeft, letterTop, state.letter, false);
         return width;
     }
 }
