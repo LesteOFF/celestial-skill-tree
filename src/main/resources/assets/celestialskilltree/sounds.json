@@ -1,4 +1,4 @@
-{
+  {
   "entity.falling_star.falling": {
     "subtitle": "subtitles.celestialskilltree.falling_star.falling",
     "sounds": [
@@ -49,6 +49,54 @@
   "ui.keystone": {
     "sounds": [
       "celestialskilltree:ui/keystone"
+    ]
+  },
+  "entity.ally.summon": {
+    "subtitle": "subtitles.celestialskilltree.ally.summon",
+    "sounds": [
+      {"name": "celestialskilltree:summon/summon", "volume": 0.35}
+    ]
+  },
+  "entity.soul.convert": {
+    "subtitle": "subtitles.celestialskilltree.soul.convert",
+    "sounds": [
+      {"name": "celestialskilltree:summon/convert", "volume": 0.35}
+    ]
+  },
+  "entity.soul.convert_fail": {
+    "subtitle": "subtitles.celestialskilltree.soul.convert_fail",
+    "sounds": [
+      {"name": "celestialskilltree:summon/convert_fail", "volume": 0.35}
+    ]
+  },
+  "entity.soul.mark": {
+    "subtitle": "subtitles.celestialskilltree.soul.mark",
+    "sounds": [
+      {"name": "minecraft:particle.soul_escape", "type": "event"}
+    ]
+  },
+  "entity.soul.fury": {
+    "subtitle": "subtitles.celestialskilltree.soul.fury",
+    "sounds": [
+      {"name": "minecraft:entity.ravager.roar", "type": "event", "volume": 0.5}
+    ]
+  },
+  "arise.touch": {
+    "subtitle": "subtitles.celestialskilltree.arise.touch",
+    "sounds": [
+      {"name": "minecraft:particle.soul_escape", "type": "event"}
+    ]
+  },
+  "arise.touch.warden": {
+    "subtitle": "subtitles.celestialskilltree.arise.touch.warden",
+    "sounds": [
+      {"name": "minecraft:block.sculk_catalyst.bloom", "type": "event"}
+    ]
+  },
+  "arise.resist": {
+    "subtitle": "subtitles.celestialskilltree.arise.resist",
+    "sounds": [
+      {"name": "minecraft:entity.warden.roar", "type": "event"}
     ]
   }
 }

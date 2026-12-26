@@ -97,21 +97,7 @@ public final class CommunityScreen extends Screen {
         } else {
             fit();
         }
-        tabs.layout(width, 0, SkyTabs.Tab.COMMUNITY, new SkyTabs.Actions() {
-            @Override
-            public void showChart() {
-                backTo(SkillTreeScreen::showChart);
-            }
-
-            @Override
-            public void showHiddenRegion() {
-                backTo(SkillTreeScreen::showHiddenRegion);
-            }
-
-            @Override
-            public void openCommunity() {
-            }
-        }, this::addRenderableWidget);
+        tabs.layout(width, 0, SkyTabs.Tab.COMMUNITY, SkyScreen.actionsFrom(parent, SkyTabs.Tab.COMMUNITY), this::addRenderableWidget);
         updateDonationBar();
     }
 
@@ -123,13 +109,6 @@ public final class CommunityScreen extends Screen {
     public void removed() {
         ClientSkillState.clearListeners();
         super.removed();
-    }
-
-    private void backTo(Consumer<SkillTreeScreen> view) {
-        minecraft.setScreen(parent);
-        if (parent instanceof SkillTreeScreen tree) {
-            view.accept(tree);
-        }
     }
 
     @Override

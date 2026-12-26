@@ -337,6 +337,51 @@ public final class SkillEvents {
         }
     }
 
+    public static final class SoulExtracting extends OfPlayer implements ICancellableEvent {
+        private final String species;
+
+        public SoulExtracting(ServerPlayer player, String species) {
+            super(player);
+            this.species = species;
+        }
+
+        public String getSpecies() {
+            return species;
+        }
+    }
+
+    public static final class SoulExtracted extends OfPlayer {
+        private final String species;
+        private final boolean newSoul;
+
+        public SoulExtracted(ServerPlayer player, String species, boolean newSoul) {
+            super(player);
+            this.species = species;
+            this.newSoul = newSoul;
+        }
+
+        public String getSpecies() {
+            return species;
+        }
+
+        public boolean isNewSoul() {
+            return newSoul;
+        }
+    }
+
+    public static final class AllySummoning extends OfPlayer implements ICancellableEvent {
+        private final String species;
+
+        public AllySummoning(ServerPlayer player, String species) {
+            super(player);
+            this.species = species;
+        }
+
+        public String getSpecies() {
+            return species;
+        }
+    }
+
     public static final class TriggerFiring extends OfPlayer implements ICancellableEvent {
         private final String trigger;
         private final String action;

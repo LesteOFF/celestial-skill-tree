@@ -103,6 +103,6 @@ public sealed interface SkillEffect {
         public static final Set<String> TYPES = Set.of("heal", "heal_percent", "restore_mana", "blood_for_mana", "self_effect", "target_effect",
                 "ignite_target", "gust", "pull", "raise_ally", "cheat_death", "sunstrike",
                 "stacking_self_effect", "blink_behind_target", "burst", "area_effect", "web_target", "launch_target", "smite_target", "lunge", "chaos_target",
-                "grow_area", "grant_experience", "ally_effect");
+                "consume_allies", "shadow_exchange", "sacrifice_ally", "grow_area", "grant_experience", "ally_effect");
     }
 }

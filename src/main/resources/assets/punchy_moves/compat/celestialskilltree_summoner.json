@@ -1,0 +1,17 @@
+{
+  "format_version": 2,
+  "emotes": {
+    "entries": [
+      {
+        "id": "celestialskilltree_summon",
+        "display_name": "Summon Soul",
+        "animation": "celestialskilltree_summon"
+      },
+      {
+        "id": "celestialskilltree_raise",
+        "display_name": "Raise Soul",
+        "animation": "celestialskilltree_raise"
+      }
+    ]
+  }
+}

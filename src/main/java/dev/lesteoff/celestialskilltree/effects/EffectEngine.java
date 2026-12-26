@@ -1,6 +1,7 @@
 package dev.lesteoff.celestialskilltree.effects;
 
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.classes.ClassEffects;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.data.WorldSkillData;
@@ -143,6 +144,7 @@ public final class EffectEngine {
         Map<String, List<SkillEffect>> extras = ExtraEffects.of(state, CommunityTree.litStars(player.server));
         extras.putAll(BorrowedNodes.effects(graph, player));
         extras.putAll(ExtraSign.effects(player, state));
+        extras.putAll(ClassEffects.of(ModAttachments.classes(player)));
         if (state.isAllocated(TreeAssembler.STAR_OF_WORLD_ID) && !state.isDisabled(TreeAssembler.STAR_OF_WORLD_ID)) {
             WorldSkillData.of(player.server).treeDraw().draw().star().ifPresent(star ->
                     extras.put(TreeAssembler.STAR_OF_WORLD_ID,

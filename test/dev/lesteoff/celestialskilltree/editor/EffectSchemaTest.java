@@ -52,6 +52,13 @@ class EffectSchemaTest {
     }
 
     @Test
+    void summonerActionsAskOnlyForTheFieldsTheParserReads() {
+        assertEquals(EffectSchema.ACTIONS.get("heal"), EffectSchema.ACTIONS.get("sacrifice_ally"));
+        assertEquals(List.of(), EffectSchema.ACTIONS.get("shadow_exchange"));
+        assertEquals(EffectSchema.ACTIONS.get("self_effect"), EffectSchema.ACTIONS.get("consume_allies"));
+    }
+
+    @Test
     void schemaCoversEveryDeclaredType() {
         Set<String> effects = new TreeSet<>(EffectParser.EFFECT_TYPES);
         effects.addAll(SkillEffect.Special.KINDS);

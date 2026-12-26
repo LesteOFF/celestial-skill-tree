@@ -73,6 +73,10 @@ public final class Difficulty {
             }
         }
 
+        public double ordinary() {
+            return ordinary;
+        }
+
         public List<Sample> samples() {
             return byType.entrySet().stream().map(entry -> new Sample(entry.getKey(), entry.getValue())).toList();
         }

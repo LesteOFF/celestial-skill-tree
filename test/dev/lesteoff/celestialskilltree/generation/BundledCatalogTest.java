@@ -46,6 +46,7 @@ class BundledCatalogTest {
             "light_weapon_damage", "heavy_weapon_damage", "projectile_damage", "long_range_damage", "crossbow_damage",
             "charged_shot_damage", "mining_speed", "tool_preservation", "potion_duration", "magic_resistance",
             "healing_received", "lifesteal", "damage_reduction", "low_health_damage", "spell_echo_chance", "borrowed_keystones", "harvest_bonus",
+            "summon_cap", "extraction_chance", "extraction_attempts", "soul_recovery", "monarch_domain", "martyr", "soul_xp_gain",
             "cooking_quality", "offspring_bonus", "seasoning_slots", "seasoning_duration");
     private static final KnownIds WITHOUT_MODS = new KnownIds() {
         @Override
@@ -127,7 +128,7 @@ class BundledCatalogTest {
     }
 
     @Test
-    void withoutOtherModsEveryWorldGetsTheSevenClassesComplete() {
+    void withoutOtherModsEveryWorldGetsTheBaseClassesComplete() {
         Catalog catalog = catalog(WITHOUT_MODS, mod -> false);
         assertEquals(BASE_CLASSES.stream().map(id -> NS + ":" + id).toList(), List.copyOf(catalog.classes().keySet()));
         for (long seed = 0; seed < SEEDS; seed++) {

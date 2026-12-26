@@ -190,9 +190,9 @@ public final class EffectParser {
             case "heal_percent" -> amountAction(action, type, MAX_HEAL_SHARE);
             case "restore_mana", "blood_for_mana" -> amountAction(action, type, MAX_MANA_RESTORE);
             case "gust", "pull" -> amountAction(action, type, MAX_GUST_RADIUS);
-            case "cheat_death", "burst", "smite_target", "chaos_target" -> amountAction(action, type, MAX_HEAL);
+            case "cheat_death", "burst", "smite_target", "chaos_target", "sacrifice_ally" -> amountAction(action, type, MAX_HEAL);
             case "launch_target", "lunge" -> amountAction(action, type, MAX_LAUNCH_SPEED);
-            case "blink_behind_target", "web_target" -> new SkillEffect.Action(type, 0, "", 0, 0);
+            case "blink_behind_target", "web_target", "shadow_exchange" -> new SkillEffect.Action(type, 0, "", 0, 0);
             case "area_effect", "ally_effect" -> areaEffectAction(action, type);
             case "sunstrike" -> amountAction(action, type, MAX_SUNSTRIKE_RANGE);
             case "grow_area" -> amountAction(action, type, MAX_GROW_RADIUS);

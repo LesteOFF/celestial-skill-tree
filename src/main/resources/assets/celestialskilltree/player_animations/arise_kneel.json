@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "name": "arise_kneel",
+  "author": "Celestial Skill Tree",
+  "description": "Kneeling scene-relative poses for touching a low fallen boss.",
+  "emote": {
+    "beginTick": 0,
+    "endTick": 140,
+    "isLoop": false,
+    "degrees": true,
+    "easeBeforeKeyframe": true,
+    "moves": [
+      {"tick": 3, "comment": "turnBody", "easing": "EASEINOUTCUBIC"},
+      {"tick": 8, "comment": "lookAtBoss", "easing": "EASEINOUTCUBIC"},
+      {"tick": 12, "comment": "walkStart", "easing": "EASEINOUTCUBIC"},
+      {"tick": 40, "comment": "raise", "easing": "EASEINOUTCUBIC", "body": {"pitch": 0, "yaw": 0, "roll": 0}, "leftLeg": {"pitch": 0, "yaw": 0, "roll": 0}, "rightLeg": {"pitch": 0, "yaw": 0, "roll": 0}},
+      {"tick": 48, "comment": "walkEnd", "easing": "EASEINOUTCUBIC", "body": {"pitch": 2, "yaw": 0, "roll": 0}, "leftLeg": {"pitch": 0, "yaw": 0, "roll": 0}, "rightLeg": {"pitch": 0, "yaw": 0, "roll": 0}},
+      {"tick": 58, "comment": "inspect", "easing": "EASEINOUTCUBIC", "body": {"pitch": 12, "yaw": -6, "roll": 3}, "leftLeg": {"pitch": -54, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 48, "yaw": 6, "roll": 4}},
+      {"tick": 80, "comment": "firstReach", "easing": "EASEINOUTCUBIC", "body": {"pitch": 14, "yaw": -10, "roll": 5}, "leftLeg": {"pitch": -56, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 50, "yaw": 6, "roll": 4}},
+      {"tick": 81, "comment": "withdraw", "easing": "EASEINOUTCUBIC", "body": {"pitch": 14, "yaw": -10, "roll": 5}, "leftLeg": {"pitch": -56, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 50, "yaw": 6, "roll": 4}},
+      {"tick": 87, "comment": "stepIn", "easing": "EASEOUTCUBIC", "body": {"pitch": 9, "yaw": -5, "roll": 5}, "leftLeg": {"pitch": -52, "yaw": -7, "roll": -4}, "rightLeg": {"pitch": 46, "yaw": 5, "roll": 4}},
+      {"tick": 90, "comment": "reachAgain", "easing": "EASEINOUTCUBIC", "body": {"pitch": 9, "yaw": -5, "roll": 5}, "leftLeg": {"pitch": -52, "yaw": -7, "roll": -4}, "rightLeg": {"pitch": 46, "yaw": 5, "roll": 4}},
+      {"tick": 96, "comment": "contact", "easing": "EASEINOUTQUART", "body": {"pitch": 15, "yaw": -8, "roll": 3}, "leftLeg": {"pitch": -58, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 52, "yaw": 6, "roll": 4}},
+      {"tick": 98, "comment": "flinch", "easing": "EASEOUTCUBIC", "body": {"pitch": 6, "yaw": 1, "roll": 4}, "leftLeg": {"pitch": -54, "yaw": -7, "roll": -4}, "rightLeg": {"pitch": 48, "yaw": 5, "roll": 4}},
+      {"tick": 103, "comment": "settled", "easing": "EASEINOUTCUBIC", "body": {"pitch": 15, "yaw": -8, "roll": 3}, "leftLeg": {"pitch": -58, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 52, "yaw": 6, "roll": 4}},
+      {"tick": 114, "easing": "EASEINOUTCUBIC", "body": {"pitch": 14, "yaw": -7, "roll": 3}, "leftLeg": {"pitch": -58, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 52, "yaw": 6, "roll": 4}},
+      {"tick": 120, "easing": "EASEINOUTCUBIC", "comment": "rejected", "body": {"pitch": 14, "yaw": -7, "roll": 3}, "leftLeg": {"pitch": -58, "yaw": -8, "roll": -4}, "rightLeg": {"pitch": 52, "yaw": 6, "roll": 4}},
+      {"tick": 128, "comment": "lower", "easing": "EASEINOUTCUBIC", "body": {"pitch": 10, "yaw": -5, "roll": 2}, "leftLeg": {"pitch": -42, "yaw": -5, "roll": -3}, "rightLeg": {"pitch": 38, "yaw": 4, "roll": 3}},
+      {"tick": 140, "easing": "EASEOUTCUBIC", "body": {"pitch": 0, "yaw": 0, "roll": 0}, "leftLeg": {"pitch": 0, "yaw": 0, "roll": 0}, "rightLeg": {"pitch": 0, "yaw": 0, "roll": 0}}
+    ]
+  }
+}

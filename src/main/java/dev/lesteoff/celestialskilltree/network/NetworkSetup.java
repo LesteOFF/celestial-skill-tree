@@ -1,5 +1,7 @@
 package dev.lesteoff.celestialskilltree.network;
 
+import dev.lesteoff.celestialskilltree.effects.summon.SoulRequests;
+import dev.lesteoff.celestialskilltree.server.ClassRequests;
 import dev.lesteoff.celestialskilltree.server.EditorSessions;
 import dev.lesteoff.celestialskilltree.server.SkillRequests;
 import dev.lesteoff.celestialskilltree.server.TreeViewers;
@@ -7,7 +9,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public final class NetworkSetup {
-    public static final String VERSION = "22";
+    public static final String VERSION = "24";
 
     private NetworkSetup() {
     }
@@ -24,6 +26,23 @@ public final class NetworkSetup {
         payloadRegistrar.playToServer(Payloads.TreeViewing.TYPE, Payloads.TreeViewing.CODEC, TreeViewers::onViewing);
         payloadRegistrar.playToServer(Payloads.CommunityViewing.TYPE, Payloads.CommunityViewing.CODEC, TreeViewers::onCommunityViewing);
         payloadRegistrar.playToServer(Payloads.UseBoon.TYPE, Payloads.UseBoon.CODEC, SkillRequests::onUseBoon);
+        payloadRegistrar.playToServer(SoulPayloads.Summon.TYPE, SoulPayloads.Summon.CODEC, SoulRequests::onSummon);
+        payloadRegistrar.playToServer(SoulPayloads.Order.TYPE, SoulPayloads.Order.CODEC, SoulRequests::onOrder);
+        payloadRegistrar.playToServer(SoulPayloads.CycleMode.TYPE, SoulPayloads.CycleMode.CODEC, SoulRequests::onCycleMode);
+        payloadRegistrar.playToServer(SoulPayloads.UseAbility.TYPE, SoulPayloads.UseAbility.CODEC, SoulRequests::onAbility);
+        payloadRegistrar.playToServer(SoulPayloads.ChooseAttack.TYPE, SoulPayloads.ChooseAttack.CODEC, SoulRequests::onChooseAttack);
+        payloadRegistrar.playToServer(SoulPayloads.Raise.TYPE, SoulPayloads.Raise.CODEC, SoulRequests::onRaise);
+        payloadRegistrar.playToServer(SoulPayloads.SelectSoul.TYPE, SoulPayloads.SelectSoul.CODEC, SoulRequests::onSelect);
+        payloadRegistrar.playToServer(SoulPayloads.SetSoulColor.TYPE, SoulPayloads.SetSoulColor.CODEC, SoulRequests::onColor);
+        payloadRegistrar.playToServer(SoulPayloads.NameSoul.TYPE, SoulPayloads.NameSoul.CODEC, SoulRequests::onName);
+        payloadRegistrar.playToServer(SoulPayloads.ApproveSoul.TYPE, SoulPayloads.ApproveSoul.CODEC, SoulRequests::onApprove);
+        payloadRegistrar.playToServer(ClassPayloads.UnlockClass.TYPE, ClassPayloads.UnlockClass.CODEC, ClassRequests::onUnlock);
+        payloadRegistrar.playToServer(ClassPayloads.ActivateClass.TYPE, ClassPayloads.ActivateClass.CODEC, ClassRequests::onActivate);
+        payloadRegistrar.playToServer(ClassPayloads.BuyClassNode.TYPE, ClassPayloads.BuyClassNode.CODEC, ClassRequests::onBuy);
+        payloadRegistrar.playToServer(ClassPayloads.DeactivateClass.TYPE, ClassPayloads.DeactivateClass.CODEC, ClassRequests::onDeactivate);
+        payloadRegistrar.playToClient(ClassPayloads.ClassSync.TYPE, ClassPayloads.ClassSync.CODEC, (msg, ctx) -> ClientHandlers.classes(msg));
+        payloadRegistrar.playToClient(ClassPayloads.ClassTreesSync.TYPE, ClassPayloads.ClassTreesSync.CODEC,
+                (msg, ctx) -> ClientHandlers.classTrees(msg));
         payloadRegistrar.playToServer(Payloads.EditorApply.TYPE, Payloads.EditorApply.CODEC, EditorSessions::onApply);
         payloadRegistrar.playToServer(Payloads.EditorStart.TYPE, Payloads.EditorStart.CODEC, EditorSessions::onStart);
         payloadRegistrar.playToServer(Payloads.EditorSwitchAccepted.TYPE, Payloads.EditorSwitchAccepted.CODEC, EditorSessions::onSwitchAccepted);
@@ -46,5 +65,18 @@ public final class NetworkSetup {
                 (msg, ctx) -> ClientHandlers.community(msg));
         payloadRegistrar.playToClient(Payloads.TransactionResult.TYPE, Payloads.TransactionResult.CODEC, (msg, ctx) -> ClientHandlers.result(msg));
         payloadRegistrar.playToClient(Payloads.OpenScreen.TYPE, Payloads.OpenScreen.CODEC, (msg, ctx) -> ClientHandlers.open(msg));
+        payloadRegistrar.playToClient(SoulPayloads.SoulSync.TYPE, SoulPayloads.SoulSync.CODEC, (msg, ctx) -> ClientHandlers.souls(msg));
+        payloadRegistrar.playToClient(SoulPayloads.Bestiary.TYPE, SoulPayloads.Bestiary.CODEC, (msg, ctx) -> ClientHandlers.bestiary(msg));
+        payloadRegistrar.playToClient(SoulPayloads.MarkState.TYPE, SoulPayloads.MarkState.CODEC, (msg, ctx) -> ClientHandlers.markState(msg));
+        payloadRegistrar.playToClient(SoulPayloads.Roster.TYPE, SoulPayloads.Roster.CODEC, (msg, ctx) -> ClientHandlers.roster(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AllyLook.TYPE, SoulPayloads.AllyLook.CODEC, (msg, ctx) -> ClientHandlers.allyLook(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AbilityBar.TYPE, SoulPayloads.AbilityBar.CODEC, (msg, ctx) -> ClientHandlers.abilityBar(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AllyFocus.TYPE, SoulPayloads.AllyFocus.CODEC, (msg, ctx) -> ClientHandlers.allyFocus(msg));
+        payloadRegistrar.playToClient(SoulPayloads.SoulConversion.TYPE, SoulPayloads.SoulConversion.CODEC,
+                (msg, ctx) -> ClientHandlers.soulConversion(msg));
+        payloadRegistrar.playToClient(SoulPayloads.BossCorpse.TYPE, SoulPayloads.BossCorpse.CODEC, (msg, ctx) -> ClientHandlers.bossCorpse(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AriseCinematic.TYPE, SoulPayloads.AriseCinematic.CODEC,
+                (msg, ctx) -> ClientHandlers.ariseCinematic(msg));
+        payloadRegistrar.playToClient(SoulPayloads.AriseEnd.TYPE, SoulPayloads.AriseEnd.CODEC, (msg, ctx) -> ClientHandlers.ariseEnd(msg));
     }
 }

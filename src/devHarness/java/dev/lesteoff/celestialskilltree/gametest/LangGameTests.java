@@ -16,7 +16,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 @PrefixGameTestTemplate(false)
@@ -24,9 +23,14 @@ public final class LangGameTests {
     private static final String EN_US_PATH = "/assets/celestialskilltree/lang/en_us.json";
     private static final String PT_BR_PATH = "/assets/celestialskilltree/lang/pt_br.json";
     private static final Pattern CLASS_WORD = Pattern.compile("(?i)(?<![a-z])class(es)?(?![a-z])");
-    private static final Set<String> ALLOWED_KEYS = Set.of();
+    private static final List<String> CLASS_SYSTEM_KEYS = List.of("gui.celestialskilltree.class", "gui.celestialskilltree.ascension",
+            "class.celestialskilltree.", "ascension.celestialskilltree.");
 
     private LangGameTests() {
+    }
+
+    private static boolean isAboutClassTrees(String key) {
+        return CLASS_SYSTEM_KEYS.stream().anyMatch(key::startsWith);
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
@@ -35,7 +39,7 @@ public final class LangGameTests {
             JsonObject entries = load(EN_US_PATH);
             List<String> offending = new ArrayList<>();
             for (Map.Entry<String, JsonElement> entry : entries.entrySet()) {
-                if (ALLOWED_KEYS.contains(entry.getKey())) {
+                if (isAboutClassTrees(entry.getKey())) {
                     continue;
                 }
                 String value = entry.getValue().getAsString();
@@ -62,7 +66,8 @@ public final class LangGameTests {
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void portugueseTextsSaySector(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
-            List<String> offending = load(PT_BR_PATH).entrySet().stream().map(entry -> entry.getKey() + "=" + entry.getValue().getAsString())
+            List<String> offending = load(PT_BR_PATH).entrySet().stream()
+                    .filter(entry -> !isAboutClassTrees(entry.getKey())).map(entry -> entry.getKey() + "=" + entry.getValue().getAsString())
                     .filter(text -> text.substring(text.indexOf('=')).toLowerCase(Locale.ROOT).contains("classe")).toList();
             scenario.check(offending.isEmpty(), "Portuguese texts still saying classe: " + offending);
         });

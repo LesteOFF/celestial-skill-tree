@@ -167,7 +167,7 @@ public final class EffectSchema {
 
     private static Map<String, List<Field>> actions() {
         Map<String, List<Field>> actions = new LinkedHashMap<>();
-        amounts(actions, MAX_HEAL, "heal", "cheat_death", "burst", "smite_target", "chaos_target");
+        amounts(actions, MAX_HEAL, "heal", "cheat_death", "burst", "smite_target", "chaos_target", "sacrifice_ally");
         amounts(actions, MAX_HEAL_SHARE, "heal_percent");
         amounts(actions, MAX_MANA_RESTORE, "restore_mana", "blood_for_mana");
         amounts(actions, MAX_GUST_RADIUS, "gust", "pull");
@@ -177,6 +177,7 @@ public final class EffectSchema {
         amounts(actions, MAX_GRANTED_EXPERIENCE, "grant_experience");
         actions.put("blink_behind_target", List.of());
         actions.put("web_target", List.of());
+        actions.put("shadow_exchange", List.of());
         actions.put("area_effect", with(mobEffect(), positive("amount", MAX_GUST_RADIUS)));
         actions.put("ally_effect", with(mobEffect(), positive("amount", MAX_GUST_RADIUS)));
         actions.put("ignite_target", List.of(duration()));

@@ -4,6 +4,8 @@
   "package": "dev.lesteoff.celestialskilltree.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "BrainMixin",
+    "CataclysmAnimationMixin",
     "ContainerQuickMoveMixin",
     "ItemStackCraftedMixin",
     "ItemStackDurabilityMixin",
@@ -12,12 +14,23 @@
     "LodestoneMagicDamageMixin",
     "MerchantResultSlotMixin",
     "ResultSlotMixin",
-    "ServerPlayerHealthMixin"
+    "ServerPlayerHealthMixin",
+    "TargetingConditionsMixin"
   ],
   "client": [
     "ClientLevelMixin",
+    "EntityRenderDispatcherMixin",
+    "BufferSourceMixin",
+    "BossHealthOverlayMixin",
     "FogRendererMixin",
-    "CirrusCloudRendererMixin"
+    "LevelRendererMixin",
+    "CirrusCloudRendererMixin",
+    "AriseCameraMixin",
+    "AriseActorOffsetMixin",
+    "AriseActorArmsMixin",
+    "AriseSoundMixin",
+    "WalkAnimationStateAccessor",
+    "WitherBossAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -1,10 +1,15 @@
 package dev.lesteoff.celestialskilltree.network;
 
+import dev.lesteoff.celestialskilltree.client.ClientClassState;
 import dev.lesteoff.celestialskilltree.client.ClientScreens;
 import dev.lesteoff.celestialskilltree.client.ClientSkillState;
 import dev.lesteoff.celestialskilltree.client.ClientViewers;
 import dev.lesteoff.celestialskilltree.client.LegendaryHud;
 import dev.lesteoff.celestialskilltree.client.PlayerGestures;
+import dev.lesteoff.celestialskilltree.client.summon.AriseScene;
+import dev.lesteoff.celestialskilltree.client.summon.BossCorpses;
+import dev.lesteoff.celestialskilltree.client.summon.ClientSouls;
+import dev.lesteoff.celestialskilltree.client.summon.CorpseEcho;
 import dev.lesteoff.celestialskilltree.client.editor.EditorState;
 import dev.lesteoff.celestialskilltree.client.render.RageBurst;
 import dev.lesteoff.celestialskilltree.client.render.RicochetTrail;
@@ -55,6 +60,58 @@ final class ClientHandlers {
 
     static void open(Payloads.OpenScreen openScreen) {
         ClientSkillState.onOpen(openScreen);
+    }
+
+    static void classes(ClassPayloads.ClassSync sync) {
+        ClientClassState.onProgress(sync.progress());
+    }
+
+    static void classTrees(ClassPayloads.ClassTreesSync sync) {
+        ClientClassState.onTrees(sync.trees(), sync.ascension(), sync.milestones());
+    }
+
+    static void souls(SoulPayloads.SoulSync sync) {
+        ClientSouls.onSync(sync);
+    }
+
+    static void bestiary(SoulPayloads.Bestiary bestiary) {
+        ClientSouls.onBestiary(bestiary);
+    }
+
+    static void markState(SoulPayloads.MarkState state) {
+        ClientSouls.onMark(state);
+    }
+
+    static void roster(SoulPayloads.Roster roster) {
+        ClientSouls.onRoster(roster);
+    }
+
+    static void allyLook(SoulPayloads.AllyLook look) {
+        ClientSouls.onAllyLook(look);
+    }
+
+    static void abilityBar(SoulPayloads.AbilityBar bar) {
+        ClientSouls.onAbilities(bar);
+    }
+
+    static void allyFocus(SoulPayloads.AllyFocus focus) {
+        ClientSouls.onFocus(focus);
+    }
+
+    static void soulConversion(SoulPayloads.SoulConversion conversion) {
+        CorpseEcho.start(conversion);
+    }
+
+    static void bossCorpse(SoulPayloads.BossCorpse corpse) {
+        BossCorpses.accept(corpse);
+    }
+
+    static void ariseCinematic(SoulPayloads.AriseCinematic cinematic) {
+        AriseScene.start(cinematic);
+    }
+
+    static void ariseEnd(SoulPayloads.AriseEnd end) {
+        AriseScene.stop(end.playerId());
     }
 
     static void editorOpen(Payloads.EditorOpen open) {

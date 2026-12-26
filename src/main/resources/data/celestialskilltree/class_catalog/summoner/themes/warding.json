@@ -1,0 +1,30 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "theme.celestialskilltree.summoner.warding",
+  "icon": "celestialskilltree:textures/skill_icons/antidote.png",
+  "minor": {
+    "effects": [
+      {
+        "type": "attribute",
+        "attribute": "celestialskilltree:magic_resistance",
+        "operation": "add_value",
+        "amount": 0.005
+      }
+    ]
+  },
+  "notables": [
+    {
+      "id": "null_veil",
+      "name": "skill.celestialskilltree.summoner.null_veil.name",
+      "icon": "celestialskilltree:textures/skill_icons/antidote.png",
+      "effects": [
+        {
+          "type": "attribute",
+          "attribute": "celestialskilltree:magic_resistance",
+          "operation": "add_value",
+          "amount": 0.04
+        }
+      ]
+    }
+  ]
+}

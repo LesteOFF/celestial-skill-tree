@@ -11,6 +11,8 @@ public final class Gestures {
     private static final String LEARN_KEYSTONE = "learn_keystone";
     private static final String USE_ORB = "use_orb";
     private static final String POINT_AT_SKY = "point_at_sky";
+    private static final String SUMMON = "summon";
+    private static final String RAISE = "raise";
 
     private Gestures() {
     }
@@ -27,6 +29,14 @@ public final class Gestures {
 
     public static void starAppeared(ServerPlayer player) {
         show(player, POINT_AT_SKY);
+    }
+
+    public static void summoned(ServerPlayer player) {
+        show(player, SUMMON);
+    }
+
+    public static void raised(ServerPlayer player) {
+        show(player, RAISE);
     }
 
     private static void show(ServerPlayer player, String animation) {

@@ -10,6 +10,7 @@ import dev.lesteoff.celestialskilltree.effects.EquipmentEvents;
 import dev.lesteoff.celestialskilltree.effects.MiningEvents;
 import dev.lesteoff.celestialskilltree.effects.Triggers;
 import dev.lesteoff.celestialskilltree.effects.WeaponClasses;
+import dev.lesteoff.celestialskilltree.effects.summon.BrainAllies;
 import dev.lesteoff.celestialskilltree.generation.Catalog;
 import dev.lesteoff.celestialskilltree.generation.TreeDraw;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
@@ -33,7 +34,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.Brain;
 import net.minecraft.world.entity.monster.Zombie;
+import net.minecraft.world.entity.monster.hoglin.Hoglin;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
@@ -68,6 +72,7 @@ public final class ServerBenchGameTests {
     private static final long ROUND_BUDGET_NANOS = 100_000_000L;
     private static final int GRANTED_POINTS = 1_000_000;
     private static final int ELITE_NODES = 8;
+    private static final int BRAIN_ALLIES = 20;
     private static final int DONORS = 500;
     private static final long BENCH_DONORS = 7;
     private static final int SMALLER_TREE = 110;
@@ -120,9 +125,31 @@ public final class ServerBenchGameTests {
             report.add(measure("CompiledBuild.hasSpecial", () -> EffectEngine.build(player).hasSpecial("dodge_stacks")));
             report.addAll(worldReport(scenario));
             report.addAll(generationReport(scenario));
+            report.addAll(brainAllies(scenario));
             report.forEach(CelestialSkillTree.LOGGER::info);
             write(report);
         });
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<String> brainAllies(Scenario scenario) {
+        ServerPlayer owner = SummonGameTests.summoner(scenario, BRAIN_ALLIES, "minecraft:hoglin");
+        List<Mob> allies = new ArrayList<>();
+        for (int ally = 0; ally < BRAIN_ALLIES; ally++) {
+            allies.add(SummonGameTests.summon(scenario, owner));
+        }
+        Hoglin wild = scenario.track(EntityType.HOGLIN.create(scenario.level()));
+        Mob first = allies.getFirst();
+        Brain<Mob> allyBrain = (Brain<Mob>) first.getBrain();
+        Brain<Hoglin> wildBrain = wild.getBrain();
+        return List.of(
+                measure("BrainAllies.steer (one hoglin ally)", () -> { BrainAllies.steer(scenario.level(), first); return first; }),
+                measure("BrainAllies.steer (" + BRAIN_ALLIES + " hoglin allies)", () -> {
+                    allies.forEach(ally -> BrainAllies.steer(scenario.level(), ally));
+                    return owner;
+                }),
+                measure("Brain.tick (hoglin ally, incl. steer)", () -> { allyBrain.tick(scenario.level(), first); return first; }),
+                measure("Brain.tick (wild hoglin)", () -> { wildBrain.tick(scenario.level(), wild); return wild; }));
     }
 
     private static List<String> worldReport(Scenario scenario) {

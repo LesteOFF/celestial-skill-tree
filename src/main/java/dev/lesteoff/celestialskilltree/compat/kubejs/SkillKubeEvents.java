@@ -41,6 +41,9 @@ public final class SkillKubeEvents {
     private static final EventHandler STAR_FALLING = GROUP.server("starFalling", () -> ApiKubeEvent.class).hasResult();
     private static final EventHandler FALLEN_STAR_DROPPING = GROUP.server("fallenStarDropping", () -> ApiKubeEvent.class).hasResult();
     private static final EventHandler TRIGGER_FIRING = GROUP.server("triggerFiring", () -> ApiKubeEvent.class).hasResult();
+    private static final EventHandler SOUL_EXTRACTING = GROUP.server("soulExtracting", () -> ApiKubeEvent.class).hasResult();
+    private static final EventHandler SOUL_EXTRACTED = GROUP.server("soulExtracted", () -> ApiKubeEvent.class);
+    private static final EventHandler ALLY_SUMMONING = GROUP.server("allySummoning", () -> ApiKubeEvent.class).hasResult();
 
     private SkillKubeEvents() {
     }
@@ -65,6 +68,9 @@ public final class SkillKubeEvents {
         forwardCancellable(SkillEvents.StarFalling.class, STAR_FALLING);
         forwardCancellable(SkillEvents.FallenStarDropping.class, FALLEN_STAR_DROPPING);
         forwardCancellable(SkillEvents.TriggerFiring.class, TRIGGER_FIRING);
+        forwardCancellable(SkillEvents.SoulExtracting.class, SOUL_EXTRACTING);
+        forward(SkillEvents.SoulExtracted.class, SOUL_EXTRACTED, ApiKubeEvent::new);
+        forwardCancellable(SkillEvents.AllySummoning.class, ALLY_SUMMONING);
     }
 
     private static <E extends Event> void forward(Class<E> type, EventHandler handler, Function<E, KubeEvent> wrap) {

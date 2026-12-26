@@ -1,0 +1,21 @@
+{
+  "root": {
+    "name": "ascension.celestialskilltree.root.name",
+    "description": "ascension.celestialskilltree.root.text",
+    "icon": "celestialskilltree:textures/skill_icons/halo.png",
+    "x": 0,
+    "y": 0
+  },
+  "nodes": {
+    "unlock_summoner": {
+      "type": "keystone",
+      "name": "ascension.celestialskilltree.unlock_summoner.name",
+      "description": "ascension.celestialskilltree.unlock_summoner.text",
+      "icon": "celestialskilltree:textures/skill_icons/ghost.png",
+      "x": 0,
+      "y": -90,
+      "links": ["root"],
+      "unlocks_class": "summoner"
+    }
+  }
+}

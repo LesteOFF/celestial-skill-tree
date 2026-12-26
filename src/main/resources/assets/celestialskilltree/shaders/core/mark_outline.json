@@ -1,0 +1,20 @@
+{
+  "vertex": "celestialskilltree:mark_outline",
+  "fragment": "celestialskilltree:mark_outline",
+  "samplers": [
+    { "name": "Silhouette" }
+  ],
+  "uniforms": [
+    { "name": "Unit", "type": "float", "count": 1, "values": [ 2.0 ] },
+    { "name": "Thickness", "type": "float", "count": 1, "values": [ 3.0 ] },
+    { "name": "Rim", "type": "float", "count": 1, "values": [ 2.0 ] },
+    { "name": "Feet", "type": "float", "count": 2, "values": [ 0.0, 0.0 ] },
+    { "name": "Span", "type": "float", "count": 1, "values": [ 100.0 ] },
+    { "name": "Share", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Born", "type": "float", "count": 1, "values": [ 1.0 ] },
+    { "name": "Heat", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Smoke", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Shake", "type": "float", "count": 1, "values": [ 0.0 ] },
+    { "name": "Vein", "type": "float", "count": 3, "values": [ 0.3, 0.25, 0.75 ] }
+  ]
+}

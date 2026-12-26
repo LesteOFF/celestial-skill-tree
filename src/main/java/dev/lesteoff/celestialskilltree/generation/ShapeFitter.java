@@ -135,8 +135,8 @@ final class ShapeFitter {
         int cap = limits.skillsPerSector().orElse(ShapeRequest.NO_CAP);
         int previousSkills = Integer.MAX_VALUE;
         while (true) {
-            TreeShape shape = TreeShapeGenerator.generate(new ShapeRequest(budgets(skills, room), rules.portals(), limits.arcLevels(), cap, layout),
-                    seed);
+            TreeShape shape = TreeShapeGenerator.generate(new ShapeRequest(budgets(skills, room), rules.portals(), limits.arcLevels(), cap, layout,
+                    rules.wheelSlices()), seed);
             int totalSkills = shape.classes().stream().mapToInt(ClassShape::skillCount).sum();
             if (totalSkills >= previousSkills) {
                 return new Sized(shape, room);
