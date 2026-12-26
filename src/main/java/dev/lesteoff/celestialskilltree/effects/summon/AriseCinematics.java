@@ -55,19 +55,13 @@ public final class AriseCinematics {
 
     private static final class Scene {
         private final Extraction.Death death;
-        private final ServerLevel level;
-        private final boolean success;
-        private final Vec3 ready;
         private final Vec3 end;
         private final int delay;
         private final int resist;
         private int age;
 
-        private Scene(ServerLevel level, Extraction.Death death, boolean success, Vec3 ready, Vec3 end, int delay, int resist) {
-            this.level = level;
+        private Scene(Extraction.Death death, Vec3 end, int delay, int resist) {
             this.death = death;
-            this.success = success;
-            this.ready = ready;
             this.end = end;
             this.delay = delay;
             this.resist = resist;
@@ -75,10 +69,6 @@ public final class AriseCinematics {
 
         private boolean reached(int tick) {
             return age == tick + delay + resist;
-        }
-
-        private boolean converted() {
-            return age >= CONVERT_TICK + delay + resist;
         }
     }
 
@@ -128,10 +118,8 @@ public final class AriseCinematics {
         sendNear(level, corpse.position(), corpse);
     }
 
-    static void start(ServerPlayer player, Extraction.Death death, boolean success) {
-        death.staged = true;
-        death.pause(player.serverLevel().getGameTime());
-        AriseStaging staging = AriseStaging.of(death.species);
+    static void start(ServerPlayer player, Extraction.Death death) {
+        AriseStaging staging = AriseStaging.of(death.species());
         Vec3 origin = player.position();
         Vec3 ready = standPoint(player, death, staging.readyMargin())
                 .filter(spot -> distanceFromBody(death, spot) < distanceFromBody(death, origin))
@@ -141,12 +129,12 @@ public final class AriseCinematics {
                 .filter(spot -> distanceFromBody(death, spot) < distanceFromBody(death, ready))
                 .filter(spot -> ready.distanceTo(spot) <= staging.readyMargin() && clearPath(player, ready, spot)).orElse(ready);
         int delay = walkDelay(origin.subtract(staging.kneel() ? end : ready).horizontalDistance());
-        int resist = resistTicks(staging, success);
-        SCENES.put(player.getUUID(), new Scene(player.serverLevel(), death, success, ready, end, delay, resist));
+        int resist = resistTicks(staging, true);
+        SCENES.put(player.getUUID(), new Scene(death, end, delay, resist));
         player.setDeltaMovement(Vec3.ZERO);
         player.stopUsingItem();
-        sendNear(player, death.position, new SoulPayloads.AriseCinematic(player.getId(), death.species, death.position, ready, end,
-                ModAttachments.souls(player).color(), success, delay));
+        sendNear(death.level(), death.position(), new SoulPayloads.AriseCinematic(player.getId(), death.species(), death.position(), ready, end,
+                ModAttachments.souls(player).color(), true, delay));
     }
 
     @SubscribeEvent
@@ -175,35 +163,33 @@ public final class AriseCinematics {
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            cancel(player, true);
+            cancel(player);
         }
     }
 
     @SubscribeEvent
     public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            cancel(player, false);
+            cancel(player);
         }
     }
 
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
-            cancel(player, false);
+            cancel(player);
         }
     }
 
     private static void advance(ServerPlayer player, Scene scene) {
         scene.age++;
         if (scene.reached(CONVERT_TICK)) {
-            Extraction.resolve(player, scene.death, scene.success);
-        } else if (scene.reached(exitTick(scene.success))) {
+            SoulRituals.converted(player, scene.death, true);
+            showCorpse(scene.death.level(), SoulPayloads.BossCorpse.gone(scene.death.position()));
+        } else if (scene.reached(exitTick(true))) {
             returnTo(player, scene);
-        } else if (scene.age >= endTick(scene.success) + scene.delay + scene.resist) {
+        } else if (scene.age >= endTick(true) + scene.delay + scene.resist) {
             SCENES.remove(player.getUUID());
-            if (!scene.success) {
-                Extraction.resume(player, scene.death);
-            }
         }
     }
 
@@ -217,32 +203,24 @@ public final class AriseCinematics {
     }
 
     private static void returnTo(ServerPlayer player, Scene scene) {
-        Vec3 destination = scene.success ? scene.end : pushbackSpot(scene.ready, scene.end);
-        player.connection.teleport(destination.x, destination.y, destination.z, yawToward(destination, scene.death.position), 0);
+        player.connection.teleport(scene.end.x, scene.end.y, scene.end.z, yawToward(scene.end, scene.death.position()), 0);
     }
 
-    private static void cancel(ServerPlayer player, boolean resumeWindow) {
+    private static void cancel(ServerPlayer player) {
         Scene scene = SCENES.remove(player.getUUID());
-        if (scene == null) {
-            return;
+        if (scene != null) {
+            sendNear(scene.death.level(), scene.death.position(), new SoulPayloads.AriseEnd(player.getId()));
         }
-        if (!scene.converted()) {
-            scene.death.staged = false;
-        }
-        if (resumeWindow) {
-            Extraction.resume(player, scene.death);
-        }
-        sendNear(scene.level, scene.death.position, new SoulPayloads.AriseEnd(player.getId()));
     }
 
     private static double distanceFromBody(Extraction.Death death, Vec3 position) {
-        return position.subtract(death.position).horizontalDistanceSqr();
+        return position.subtract(death.position()).horizontalDistanceSqr();
     }
 
     private static Optional<Vec3> standPoint(ServerPlayer player, Extraction.Death death, double margin) {
-        Vec3 facing = Vec3.directionFromRotation(0, death.yaw);
-        double width = SoulSpecies.type(death.species).map(type -> (double) type.getWidth()).orElse(1.0);
-        Vec3 spot = death.position.add(facing.scale(width / 2 + margin));
+        Vec3 facing = Vec3.directionFromRotation(0, death.yaw());
+        double width = SoulSpecies.type(death.species()).map(type -> (double) type.getWidth()).orElse(1.0);
+        Vec3 spot = death.position().add(facing.scale(width / 2 + margin));
         BlockHitResult floor = player.level().clip(new ClipContext(spot.add(0, STAND_GROUND_REACH, 0),
                 spot.add(0, -STAND_GROUND_REACH, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
         if (floor.getType() == HitResult.Type.BLOCK && !floor.isInside() && floor.getDirection() == Direction.UP
@@ -266,10 +244,6 @@ public final class AriseCinematics {
         var bounds = player.getBoundingBox().move(spot.subtract(player.position()));
         return player.level().noCollision(player, bounds)
                 && !player.level().noBlockCollision(player, bounds.move(0, -0.12, 0));
-    }
-
-    private static void sendNear(ServerPlayer player, Vec3 position, CustomPacketPayload payload) {
-        sendNear(player.serverLevel(), position, payload);
     }
 
     private static void sendNear(ServerLevel level, Vec3 position, CustomPacketPayload payload) {
