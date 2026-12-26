@@ -4,14 +4,14 @@ import com.mojang.serialization.JsonOps;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.effects.summon.Allies;
-import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.effects.summon.AllyGoals;
 import dev.lesteoff.celestialskilltree.effects.summon.AllyAbilities;
 import dev.lesteoff.celestialskilltree.effects.summon.BrainAllies;
 import dev.lesteoff.celestialskilltree.effects.summon.ShadowFury;
 import net.minecraft.util.Unit;
 import dev.lesteoff.celestialskilltree.effects.summon.AllyOrders;
-import dev.lesteoff.celestialskilltree.effects.summon.Extraction;
+import dev.lesteoff.celestialskilltree.effects.summon.AllyRoster;
+import dev.lesteoff.celestialskilltree.network.SoulPayloads;
 import dev.lesteoff.celestialskilltree.effects.summon.SoulProgress;
 import dev.lesteoff.celestialskilltree.effects.summon.SoulRequests;
 import dev.lesteoff.celestialskilltree.registry.ModItems;
@@ -28,7 +28,6 @@ import dev.lesteoff.celestialskilltree.graph.SkillNodeDefinition;
 import dev.lesteoff.celestialskilltree.progression.AllyMode;
 import dev.lesteoff.celestialskilltree.progression.ClassProgress;
 import dev.lesteoff.celestialskilltree.server.ClassRequests;
-import dev.lesteoff.celestialskilltree.progression.Soul;
 import dev.lesteoff.celestialskilltree.progression.SoulBook;
 import dev.lesteoff.celestialskilltree.progression.SoulRules;
 import dev.lesteoff.celestialskilltree.registry.ModAttachments;
@@ -41,9 +40,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
-import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.entity.projectile.Arrow;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.entity.EntityType;
@@ -197,19 +194,7 @@ public final class SummonGameTests {
         });
     }
 
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void successfulRaiseLightsASigilWhereTheMobDied(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            Vec3 grave = scenario.center();
-            scenario.same(0L, (long) sigilsAround(scenario, grave).size(), "sigils before the raise");
-            Scenario.whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(1), () -> Extraction.raise(player));
-            scenario.same(1L, (long) sigilsAround(scenario, grave).size(), "sigils after a successful raise");
-        });
-    }
-
-    private static List<SoulSigil> sigilsAround(Scenario scenario, Vec3 position) {
+    static List<SoulSigil> sigilsAround(Scenario scenario, Vec3 position) {
         return scenario.level().getEntitiesOfClass(SoulSigil.class, new AABB(position, position).inflate(SIGIL_SEARCH));
     }
 
@@ -662,112 +647,6 @@ public final class SummonGameTests {
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void killOpensWindowAndRaiseLearns(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            scenario.same(1L, Extraction.openWindows(player), "open windows after a kill");
-            Scenario.whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(1), () -> Extraction.raise(player));
-            scenario.same(1L, (long) book(player).soul(ZOMBIE).map(Soul::level).orElse(0), "the raised soul's level");
-            scenario.same(0L, Extraction.openWindows(player), "open windows after the extraction");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void withoutTheSummonerClassNothingOpens(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            ModAttachments.classes(player).deactivate(ClassRequests.SUMMONER);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            scenario.same(0L, Extraction.openWindows(player), "open windows without the summoner class");
-            scenario.check(!ClassRequests.isSummoner(player), "a player without the active class is not a summoner");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void noCapNoWindow(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 0);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            scenario.same(0L, Extraction.openWindows(player), "open windows without summon_cap");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void allyDeathOpensNoWindow(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer owner = summoner(scenario, 3, ZOMBIE);
-            Mob ally = summon(scenario, owner);
-            ServerPlayer rival = summoner(scenario, 3);
-            Scenario.strike(ally, rival.damageSources().playerAttack(rival), LETHAL);
-            scenario.check(ally.isDeadOrDying(), "the ally died");
-            scenario.same(0L, Extraction.openWindows(rival), "windows of the player who killed an ally");
-            scenario.same(0L, Extraction.openWindows(owner), "windows of the ally's owner");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void allyKillOpensWindowForOwner(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer owner = summoner(scenario, 3, SKELETON);
-            Mob ally = summon(scenario, owner);
-            Arrow arrow = scenario.track(new Arrow(scenario.level(), ally, new ItemStack(Items.ARROW), null));
-            killZombie(scenario, owner, owner.damageSources().arrow(arrow, ally));
-            scenario.same(1L, Extraction.openWindows(owner), "the owner's windows after the ally's arrow killed");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY, timeoutTicks = 200)
-    public static void windowExpiresAfterFiveSeconds(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            scenario.afterSpawnProtection(() -> scenario.afterSpawnProtection(() -> {
-                Scenario.whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(1), () -> Extraction.raise(player));
-                scenario.same(0L, Extraction.openWindows(player), "open windows after five seconds");
-                scenario.check(book(player).souls().isEmpty(), "nothing was raised");
-            }));
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void threeMissesCloseTheWindow(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            Scenario.whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(0), () -> {
-                Extraction.raise(player);
-                Extraction.raise(player);
-                scenario.same(1L, Extraction.openWindows(player), "open windows after two misses");
-                Extraction.raise(player);
-                scenario.same(0L, Extraction.openWindows(player), "open windows after three misses");
-                Extraction.raise(player);
-            });
-            scenario.check(book(player).souls().isEmpty(), "nothing was raised");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void raiseWithoutWindowIsNoOp(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            Extraction.raise(player);
-            scenario.check(book(player).souls().isEmpty(), "nothing was raised");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void onlyThreeDeathsRemembered(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3);
-            for (int kill = 0; kill < 4; kill++) {
-                killZombie(scenario, player, player.damageSources().playerAttack(player));
-            }
-            scenario.same(3L, Extraction.openWindows(player), "open windows after four kills");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
     public static void allyKillGivesSoulXp(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer owner = summoner(scenario, 3, ZOMBIE);
@@ -776,16 +655,6 @@ public final class SummonGameTests {
             float victimHealth = victim.getMaxHealth();
             Scenario.strike(victim, owner.damageSources().mobAttack(ally), LETHAL);
             scenario.near(victimHealth, book(owner).soul(ZOMBIE).orElseThrow().xp(), "soul xp after the ally's kill");
-        });
-    }
-
-    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void raisingAKnownSoulGivesXp(GameTestHelper helper) {
-        Scenario.run(helper, scenario -> {
-            ServerPlayer player = summoner(scenario, 3, ZOMBIE);
-            killZombie(scenario, player, player.damageSources().playerAttack(player));
-            Scenario.whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(1), () -> Extraction.raise(player));
-            scenario.check(book(player).soul(ZOMBIE).orElseThrow().xp() > 0, "a known soul gains xp instead of a second copy");
         });
     }
 
@@ -1044,10 +913,45 @@ public final class SummonGameTests {
         });
     }
 
-    private static void killZombie(Scenario scenario, ServerPlayer player, DamageSource source) {
-        Zombie victim = besides(scenario, player, 3);
-        Scenario.strike(victim, source, LETHAL);
-        scenario.check(victim.isDeadOrDying(), "the zombie died");
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void theRosterListsOnlyMyAlliesOldestFirst(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = summoner(scenario, 3, ZOMBIE);
+            ServerPlayer rival = summoner(scenario, 3, ZOMBIE);
+            Mob oldest = summon(scenario, player);
+            summon(scenario, rival);
+            Mob newest = summon(scenario, player);
+            newest.setHealth(4.2f);
+            scenario.same(List.of(member(oldest, (int) Math.ceil(oldest.getHealth())), member(newest, 5)),
+                    AllyRoster.of(player).members(), "the roster");
+        });
+    }
+
+    private static SoulPayloads.Roster.Member member(Mob ally, int health) {
+        return new SoulPayloads.Roster.Member(ally.getId(), ZOMBIE, health, (int) Math.ceil(ally.getMaxHealth()));
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void theRosterForgetsADismissedAlly(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = summoner(scenario, 3, ZOMBIE);
+            summon(scenario, player);
+            scenario.same(1L, (long) AllyRoster.of(player).members().size(), "allies before the dismissal");
+            Allies.dismissAll(player);
+            scenario.same(List.of(), AllyRoster.of(player).members(), "the roster");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void cyclingTheModeIgnoresTheAimedMob(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = summoner(scenario, 3, ZOMBIE);
+            Zombie target = besides(scenario, player, 5);
+            player.lookAt(EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+            AllyOrders.cycleMode(player);
+            scenario.same(AllyMode.GUARD, book(player).mode(), "the mode");
+            scenario.check(AllyOrders.focusOf(player).isEmpty(), "the aimed mob is not a focus");
+        });
     }
 
     private static Zombie besides(Scenario scenario, ServerPlayer player, double blocks) {

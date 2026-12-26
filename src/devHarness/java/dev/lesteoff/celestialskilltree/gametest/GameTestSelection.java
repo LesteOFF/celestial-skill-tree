@@ -37,7 +37,7 @@ public final class GameTestSelection {
             Map.entry("skillworld", List.of(SkillWorldGameTests.class)),
             Map.entry("performance", List.of(PerformanceGameTests.class)),
             Map.entry("lang", List.of(LangGameTests.class)),
-            Map.entry("summon", List.of(SummonGameTests.class)),
+            Map.entry("summon", List.of(SummonGameTests.class, SoulMarkGameTests.class)),
             Map.entry("arise", List.of(AriseGameTests.class)),
             Map.entry("bench", List.of(ServerBenchGameTests.class)),
             Map.entry("legendary", List.of(LegendaryCatalogGameTests.class, LegendaryDrawGameTests.class,

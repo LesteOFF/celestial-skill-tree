@@ -4,7 +4,7 @@ import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.api.SkillEvents;
 import dev.lesteoff.celestialskilltree.data.SkillTreeManager;
 import dev.lesteoff.celestialskilltree.effects.summon.Allies;
-import dev.lesteoff.celestialskilltree.effects.summon.Extraction;
+import dev.lesteoff.celestialskilltree.effects.summon.SoulMarks;
 import dev.lesteoff.celestialskilltree.entity.FallingStar;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.progression.PathFinder;
@@ -44,19 +44,33 @@ public final class ApiEventGameTests {    private static final int ADMIN = 4;
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
-    public static void extractionEventsCanStopOrReportARaise(GameTestHelper helper) {
+    public static void cancellingSoulExtractingLearnsNothing(GameTestHelper helper) {
         Scenario.run(helper, scenario -> {
             ServerPlayer player = SummonGameTests.summoner(scenario, 3);
-            Zombie first = scenario.mob(EntityType.ZOMBIE);
-            Scenario.strike(first, player.damageSources().playerAttack(player), 10_000f);
-            whileCancelling(SkillEvents.SoulExtracting.class, () -> Extraction.raise(player));
-            scenario.check(ModAttachments.souls(player).souls().isEmpty(), "a cancelled extraction raises nothing");
+            whileCancelling(SkillEvents.SoulExtracting.class, () -> slayWithAFullMark(scenario, player));
+            scenario.check(ModAttachments.souls(player).souls().isEmpty(), "a cancelled extraction learns nothing");
+        });
+    }
+
+    @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
+    public static void anExtractedSoulIsReported(GameTestHelper helper) {
+        Scenario.run(helper, scenario -> {
+            ServerPlayer player = SummonGameTests.summoner(scenario, 3);
             List<String> extracted = new ArrayList<>();
-            Scenario.whileListening(SkillEvents.SoulExtracting.class, event -> event.setChance(1),
-                    () -> Scenario.whileListening(SkillEvents.SoulExtracted.class, event -> extracted.add(event.getSpecies()),
-                            () -> Extraction.raise(player)));
+            Scenario.whileListening(SkillEvents.SoulExtracted.class, event -> {
+                if (event.getPlayer() == player) {
+                    extracted.add(event.getSpecies());
+                }
+            }, () -> slayWithAFullMark(scenario, player));
             scenario.same(List.of("minecraft:zombie"), extracted, "reported extractions");
         });
+    }
+
+    private static void slayWithAFullMark(Scenario scenario, ServerPlayer player) {
+        Zombie victim = scenario.mob(EntityType.ZOMBIE);
+        scenario.check(SoulMarks.mark(player, victim), "the mark takes hold");
+        SoulMarks.advance(player, 1);
+        Scenario.strike(victim, player.damageSources().playerAttack(player), 10_000f);
     }
 
     @GameTest(templateNamespace = CelestialSkillTree.MODID, template = Scenario.EMPTY)
