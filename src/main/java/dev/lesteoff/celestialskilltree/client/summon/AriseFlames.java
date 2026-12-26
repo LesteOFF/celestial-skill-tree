@@ -63,11 +63,9 @@ final class AriseFlames {
     }
 
     private double width(SoulPayloads.BossCorpse corpse, long now) {
-        var window = corpse.window();
-        double remaining = Mth.clamp((window.expiresAt() - now) / (double) corpse.windowTicks(), 0, 1);
-        double attempts = window.attemptsLeft() / (double) window.attemptsMax();
+        double remaining = Mth.clamp((corpse.expiresAt() - now) / (double) corpse.windowTicks(), 0, 1);
         double silhouette = Mth.clamp(body.getBbWidth() * 0.45 + body.getBbHeight() * 0.28, 0.70, 2.45);
-        return silhouette * (0.57 + 0.43 * remaining * attempts);
+        return silhouette * (0.57 + 0.43 * remaining);
     }
 
     private void emitPair(ClientLevel level, long now) {

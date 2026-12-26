@@ -2,6 +2,7 @@ package dev.lesteoff.celestialskilltree.client.summon;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.lesteoff.celestialskilltree.CelestialSkillTree;
+import dev.lesteoff.celestialskilltree.client.screen.SoulFlight;
 import dev.lesteoff.celestialskilltree.network.SoulPayloads;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,6 +33,7 @@ public final class CorpseEcho {
     private static final float DISSOLVE_START = 0.35f;
     private static final float STREAM_START = 0.4f;
     private static final float SINK = 0.6f;
+    private static final double FLIGHT_HEIGHT = 0.9;
     private static final int RISING_PARTICLES = 3;
     private static final double RISE_SPREAD = 1.0;
     private static final List<Echo> ECHOES = new ArrayList<>();
@@ -51,7 +53,16 @@ public final class CorpseEcho {
             BossCorpses.retractFlames(conversion.position());
             Optional<LivingEntity> body = BossCorpses.covers(conversion.position()) ? Optional.empty() : body(level, conversion);
             ECHOES.add(new Echo(conversion, body, ClientSouls.gameTime()));
+            if (flies(conversion)) {
+                BossCorpses.release(conversion.position());
+                SoulFlight.start(conversion.position().add(0, FLIGHT_HEIGHT, 0), ClientSouls.tint());
+            }
         }
+    }
+
+    private static boolean flies(SoulPayloads.SoulConversion conversion) {
+        Player player = Minecraft.getInstance().player;
+        return conversion.result().success() && player.getId() == conversion.playerId();
     }
 
     private static Optional<LivingEntity> body(ClientLevel level, SoulPayloads.SoulConversion conversion) {
@@ -85,7 +96,7 @@ public final class CorpseEcho {
         if (progress > DISSOLVE_START) {
             SoulStreams.rise(level, conversion.position(), RISE_SPREAD, RISING_PARTICLES, !conversion.result().success());
         }
-        if (conversion.result().success() && progress > STREAM_START && level.getEntity(conversion.playerId()) instanceof Player player) {
+        if (conversion.result().success() && !flies(conversion) && progress > STREAM_START && level.getEntity(conversion.playerId()) instanceof Player player) {
             double head = (progress - STREAM_START) / (1 - STREAM_START);
             SoulStreams.stream(level, conversion.position().add(0, 0.5, 0), SoulStreams.chest(player), head, conversion.color());
         }

@@ -75,7 +75,7 @@ public final class BossCorpses {
         private float presence(float partialTick) {
             float now = ClientSouls.gameTime() + partialTick;
             float shown = Mth.clamp((now - shownAt - APPEAR_DELAY) / FADE_TICKS, 0, 1);
-            long leaving = removedAt >= 0 ? removedAt : payload.window().expiresAt();
+            long leaving = removedAt >= 0 ? removedAt : payload.expiresAt();
             float left = held(now) ? 1 : Mth.clamp((leaving - now) / FADE_TICKS, 0, 1);
             return Math.min(shown, left);
         }
@@ -85,7 +85,7 @@ public final class BossCorpses {
         }
 
         private boolean available(long now) {
-            return removedAt < 0 && now < payload.window().expiresAt();
+            return removedAt < 0 && now < payload.expiresAt();
         }
 
         private boolean advance(ClientLevel level, long now) {

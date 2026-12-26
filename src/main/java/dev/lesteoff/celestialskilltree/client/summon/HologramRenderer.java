@@ -156,7 +156,7 @@ public final class HologramRenderer {
         return Math.round(full + (255 - full) * LIGHTEN);
     }
 
-    private static Optional<ResourceLocation> textureOf(RenderType type) {
+    static Optional<ResourceLocation> textureOf(RenderType type) {
         boolean readable = type.format() == DefaultVertexFormat.NEW_ENTITY && !type.toString().contains("glint");
         return readable ? TEXTURE_OF.computeIfAbsent(type, TEXTURES::texture) : Optional.empty();
     }
@@ -303,7 +303,7 @@ public final class HologramRenderer {
         }
     }
 
-    private enum Discard implements VertexConsumer {
+    enum Discard implements VertexConsumer {
         INSTANCE;
 
         @Override
