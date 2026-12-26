@@ -1,5 +1,6 @@
 package dev.lesteoff.celestialskilltree.effects.summon;
 
+import dev.lesteoff.celestialskilltree.CelestialSkillTree;
 import dev.lesteoff.celestialskilltree.config.ServerConfig;
 import dev.lesteoff.celestialskilltree.registry.ModTags;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,6 +60,15 @@ public final class SoulSpecies {
     }
 
     private static boolean followsGoals(ServerLevel level, EntityType<?> type) {
+        try {
+            return sampleFollowsGoals(level, type);
+        } catch (RuntimeException broken) {
+            CelestialSkillTree.LOGGER.warn("{} cannot become a soul: creating a sample of it failed", key(type), broken);
+            return false;
+        }
+    }
+
+    private static boolean sampleFollowsGoals(ServerLevel level, EntityType<?> type) {
         Entity sample = type.create(level);
         try {
             return sample instanceof PathfinderMob mob && (brainDriven(mob)

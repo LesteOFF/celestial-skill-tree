@@ -31,6 +31,10 @@ public final class SoulRequests {
         sender(context).ifPresent(AllyOrders::order);
     }
 
+    public static void onCycleMode(SoulPayloads.CycleMode message, IPayloadContext context) {
+        sender(context).ifPresent(AllyOrders::cycleMode);
+    }
+
     public static void onAbility(SoulPayloads.UseAbility message, IPayloadContext context) {
         sender(context).ifPresent(AllyAbilities::command);
     }
@@ -40,7 +44,7 @@ public final class SoulRequests {
     }
 
     public static void onRaise(SoulPayloads.Raise message, IPayloadContext context) {
-        sender(context).ifPresent(Extraction::raise);
+        sender(context).ifPresent(SoulMarks::mark);
     }
 
     public static void onSelect(SoulPayloads.SelectSoul message, IPayloadContext context) {

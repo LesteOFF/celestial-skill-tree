@@ -31,15 +31,15 @@ public final class SoulRituals {
         Gestures.raised(player);
     }
 
-    static void converted(ServerPlayer player, String species, Vec3 position, float yaw, SoulPayloads.SoulConversion.Result result) {
-        ServerLevel level = player.serverLevel();
+    static void converted(ServerPlayer player, Extraction.Death death, boolean cinematic) {
+        ServerLevel level = death.level();
+        Vec3 position = death.position();
         int color = ModAttachments.souls(player).color();
-        if (result.success()) {
-            SoulSigil.spawn(level, position, color);
-        }
+        SoulSigil.spawn(level, position, color);
         PacketDistributor.sendToPlayersNear(level, null, position.x, position.y, position.z, CONVERSION_AUDIENCE,
-                new SoulPayloads.SoulConversion(species, position, yaw, color, result, player.getId()));
-        play(level, position, result.success() ? ModSounds.CONVERT : ModSounds.CONVERT_FAIL);
+                new SoulPayloads.SoulConversion(death.species(), position, death.yaw(), color,
+                        new SoulPayloads.SoulConversion.Result(true, cinematic), player.getId()));
+        play(level, position, ModSounds.CONVERT);
     }
 
     private static void play(ServerLevel level, Vec3 position, Holder<SoundEvent> sound) {

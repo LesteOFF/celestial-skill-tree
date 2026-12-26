@@ -339,24 +339,14 @@ public final class SkillEvents {
 
     public static final class SoulExtracting extends OfPlayer implements ICancellableEvent {
         private final String species;
-        private double chance;
 
-        public SoulExtracting(ServerPlayer player, String species, double chance) {
+        public SoulExtracting(ServerPlayer player, String species) {
             super(player);
             this.species = species;
-            this.chance = chance;
         }
 
         public String getSpecies() {
             return species;
-        }
-
-        public double getChance() {
-            return chance;
-        }
-
-        public void setChance(double chance) {
-            this.chance = chance;
         }
     }
 
