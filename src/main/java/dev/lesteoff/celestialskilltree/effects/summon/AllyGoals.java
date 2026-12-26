@@ -110,7 +110,8 @@ public final class AllyGoals {
         public boolean canUse() {
             Optional<ServerPlayer> owner = Allies.ownerOf(mob).filter(player -> modeOf(player) != AllyMode.PASSIVE);
             candidate = owner.map(wanted).orElse(null);
-            return candidate != null && candidate.isAlive() && candidate != mob.getTarget() && !Allies.spares(mob, candidate);
+            return candidate != null && candidate.isAlive() && candidate != mob.getTarget() && !Allies.spares(mob, candidate)
+                    && !SoulMarks.spares(mob, candidate);
         }
 
         @Override

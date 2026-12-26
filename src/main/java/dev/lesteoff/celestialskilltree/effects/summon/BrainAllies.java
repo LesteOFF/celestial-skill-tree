@@ -72,6 +72,12 @@ public final class BrainAllies {
         walkHome(ally, owner, brain);
     }
 
+    static void provoke(Mob mob, LivingEntity target) {
+        if (SoulSpecies.brainDriven(mob)) {
+            attack(mob, mob.getBrain(), BrainProfiles.of(mob.getType()), target);
+        }
+    }
+
     private static void attack(Mob ally, Brain<?> brain, BrainProfiles.Profile profile, LivingEntity target) {
         if (!brain.getMemory(MemoryModuleType.ATTACK_TARGET).filter(target::equals).isPresent()) {
             concat(CLEAR_ON_NEW_TARGET, profile.clearOnNewTarget()).forEach(brain::eraseMemory);

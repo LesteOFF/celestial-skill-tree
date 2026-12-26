@@ -8,6 +8,7 @@ import dev.lesteoff.celestialskilltree.registry.ModAttachments;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.AABB;
@@ -105,7 +106,7 @@ public final class AllyOrders {
         SoulSyncs.send(owner);
     }
 
-    private static void cycleMode(ServerPlayer owner) {
+    public static void cycleMode(ServerPlayer owner) {
         SoulBook book = ModAttachments.souls(owner);
         book.mode(book.mode().next());
         FOCUS.remove(owner.getUUID());
@@ -123,13 +124,13 @@ public final class AllyOrders {
         return hit.getType() == HitResult.Type.BLOCK ? Optional.of(Vec3.atBottomCenterOf(hit.getBlockPos().above())) : Optional.empty();
     }
 
-    private static BlockHitResult sight(ServerPlayer owner) {
+    private static BlockHitResult sight(Player owner) {
         Vec3 eye = owner.getEyePosition();
         return owner.level().clip(new ClipContext(eye, eye.add(owner.getViewVector(1).scale(ServerConfig.FOCUS_RANGE.get())),
                 ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, owner));
     }
 
-    private static Optional<LivingEntity> aimedAt(ServerPlayer owner, Predicate<LivingEntity> wanted) {
+    public static Optional<LivingEntity> aimedAt(Player owner, Predicate<LivingEntity> wanted) {
         double range = ServerConfig.FOCUS_RANGE.get();
         Vec3 eye = owner.getEyePosition();
         Vec3 look = owner.getViewVector(1);

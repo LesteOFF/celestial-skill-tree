@@ -34,6 +34,7 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 public final class AllyEvents {
     private static final int LIMIT_CHECK_TICKS = 20;
     private static final int DOMAIN_CHECK_TICKS = 10;
+    private static final int ROSTER_TICKS = 4;
 
     private AllyEvents() {
     }
@@ -79,7 +80,7 @@ public final class AllyEvents {
         Entity attacker = event.getSource().getEntity();
         LivingEntity victim = event.getEntity();
         boolean allyInvolved = attacker != null && (Allies.isAlly(attacker) || Allies.isAlly(victim));
-        if (allyInvolved && Allies.spares(attacker, victim)) {
+        if (allyInvolved && (Allies.spares(attacker, victim) || SoulMarks.spares(attacker, victim))) {
             event.setCanceled(true);
         }
     }
@@ -87,7 +88,8 @@ public final class AllyEvents {
     @SubscribeEvent
     public static void onChangeTarget(LivingChangeTargetEvent event) {
         LivingEntity target = event.getNewAboutToBeSetTarget();
-        if (target != null && Allies.isAlly(event.getEntity()) && Allies.spares(event.getEntity(), target)) {
+        if (target != null && Allies.isAlly(event.getEntity())
+                && (Allies.spares(event.getEntity(), target) || SoulMarks.spares(event.getEntity(), target))) {
             event.setCanceled(true);
         }
     }
@@ -139,6 +141,7 @@ public final class AllyEvents {
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer owner) {
             Allies.dismissAll(owner);
+            AllyRoster.forget(owner.getUUID());
         }
     }
 
@@ -171,11 +174,15 @@ public final class AllyEvents {
         if (owner.tickCount % LIMIT_CHECK_TICKS == 0) {
             Allies.enforceLimits(owner);
         }
+        if (owner.tickCount % ROSTER_TICKS == 0) {
+            AllyRoster.sync(owner);
+        }
         AnimationAbilities.hold(owner);
     }
 
     @SubscribeEvent
     public static void onServerStopped(ServerStoppedEvent event) {
         Allies.forgetEveryone();
+        AllyRoster.forgetEveryone();
     }
 }
