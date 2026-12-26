@@ -1,0 +1,14 @@
+{
+  "class": "celestialskilltree:summoner",
+  "name": "skill.celestialskilltree.summoner.aggro.name",
+  "text": "skill.celestialskilltree.summoner.aggro.text",
+  "icon": "celestialskilltree:textures/skill_icons/keystone_summoner_aggro.png",
+  "effects": [
+    {
+      "type": "attribute",
+      "attribute": "celestialskilltree:shadow_aggro",
+      "operation": "add_value",
+      "amount": 1
+    }
+  ]
+}
