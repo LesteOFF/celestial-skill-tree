@@ -3,7 +3,7 @@ package dev.lesteoff.celestialskilltree.config;
 import dev.lesteoff.celestialskilltree.classes.Milestones;
 import dev.lesteoff.celestialskilltree.effects.Attunement;
 import dev.lesteoff.celestialskilltree.effects.EliteMobs;
-import dev.lesteoff.celestialskilltree.progression.ExtractionOdds;
+import dev.lesteoff.celestialskilltree.progression.MarkRules;
 import dev.lesteoff.celestialskilltree.generation.TreeLimits;
 import dev.lesteoff.celestialskilltree.generation.TreeRules;
 import dev.lesteoff.celestialskilltree.progression.ProgressionService;
@@ -98,15 +98,15 @@ public final class ServerConfig {
     public static final ModConfigSpec.BooleanValue STAR_SHOWER_FOLLOWS_ASTRAL_SORCERY;
     public static final ModConfigSpec.IntValue ASTRAL_TIER_FRAGMENTS;
     public static final ModConfigSpec.IntValue ASTRAL_CONSTELLATION_FRAGMENTS;
-    public static final ModConfigSpec.IntValue EXTRACTION_WINDOW_SECONDS;
-    public static final ModConfigSpec.IntValue REMEMBERED_DEATHS;
-    public static final ModConfigSpec.IntValue BASE_ATTEMPTS;
-    public static final ModConfigSpec.DoubleValue EXTRACTION_BASE_CHANCE;
-    public static final ModConfigSpec.DoubleValue EXTRACTION_PER_STRENGTH;
-    public static final ModConfigSpec.DoubleValue EXTRACTION_PER_SECOND;
-    public static final ModConfigSpec.DoubleValue EXTRACTION_FLOOR;
-    public static final ModConfigSpec.DoubleValue EXTRACTION_BOSS_FLOOR;
-    public static final ModConfigSpec.DoubleValue EXTRACTION_CEILING;
+    public static final ModConfigSpec.DoubleValue MARK_SECONDS;
+    public static final ModConfigSpec.DoubleValue BOSS_MARK_SECONDS;
+    public static final ModConfigSpec.DoubleValue MARK_DRAIN_SECONDS;
+    public static final ModConfigSpec.DoubleValue MARK_GRACE_SECONDS;
+    public static final ModConfigSpec.DoubleValue MARK_RANGE;
+    public static final ModConfigSpec.DoubleValue BOSS_MARK_RANGE;
+    public static final ModConfigSpec.DoubleValue FURY_SPEED;
+    public static final ModConfigSpec.DoubleValue FURY_DAMAGE;
+    public static final ModConfigSpec.DoubleValue MAX_FURY_RESISTANCE;
     public static final ModConfigSpec.IntValue SOUL_COOLDOWN_SECONDS;
     public static final ModConfigSpec.IntValue BOSS_SOUL_COOLDOWN_SECONDS;
     public static final ModConfigSpec.IntValue BOSS_LIFETIME_SECONDS;
@@ -289,25 +289,25 @@ public final class ServerConfig {
         COMMUNITY_ENABLED = builder.comment("Players may donate XP to the server-wide constellation; each tier reached rewards everyone")
                 .define("communityEnabled", true);
         builder.pop();
-        builder.comment("Summoner: soul extraction and allies").push("summoner");
-        EXTRACTION_WINDOW_SECONDS = builder.comment("Seconds after a kill during which the soul can be raised")
-                .defineInRange("extractionWindowSeconds", 5, 1, 60);
-        REMEMBERED_DEATHS = builder.comment("Recent kills per player that stay open for extraction at once")
-                .defineInRange("rememberedDeaths", 3, 1, 10);
-        BASE_ATTEMPTS = builder.comment("Extraction attempts per kill before extraction_attempts is added")
-                .defineInRange("baseAttempts", 3, 1, 10);
-        EXTRACTION_BASE_CHANCE = builder.comment("Extraction chance against a monster as strong as the player's reference health, raised at once")
-                .defineInRange("extractionBaseChance", 0.70, 0.0, 1.0);
-        EXTRACTION_PER_STRENGTH = builder.comment("Chance lost per extra multiple of the reference health")
-                .defineInRange("extractionPerStrength", 0.20, 0.0, 1.0);
-        EXTRACTION_PER_SECOND = builder.comment("Chance lost per second since the kill")
-                .defineInRange("extractionPerSecond", 0.08, 0.0, 1.0);
-        EXTRACTION_FLOOR = builder.comment("Lowest extraction chance of an ordinary monster")
-                .defineInRange("extractionFloor", 0.05, 0.0, 1.0);
-        EXTRACTION_BOSS_FLOOR = builder.comment("Lowest extraction chance of a boss")
-                .defineInRange("extractionBossFloor", 0.01, 0.0, 1.0);
-        EXTRACTION_CEILING = builder.comment("Highest extraction chance")
-                .defineInRange("extractionCeiling", 0.95, 0.0, 1.0);
+        builder.comment("Summoner: soul marks and allies").push("summoner");
+        MARK_SECONDS = builder.comment("Seconds a marked monster has to keep attacking its hunter before the mark bar is full")
+                .defineInRange("markSeconds", 15.0, 1.0, 600.0);
+        BOSS_MARK_SECONDS = builder.comment("Seconds a marked boss has to keep attacking its hunter before the mark bar is full")
+                .defineInRange("bossMarkSeconds", 60.0, 1.0, 3600.0);
+        MARK_DRAIN_SECONDS = builder.comment("Seconds a full mark bar takes to empty while the hunter is out of range")
+                .defineInRange("markDrainSeconds", 30.0, 1.0, 3600.0);
+        MARK_GRACE_SECONDS = builder.comment("Seconds out of range before the mark bar starts to empty")
+                .defineInRange("markGraceSeconds", 2.0, 0.0, 60.0);
+        MARK_RANGE = builder.comment("Blocks between the hunter and the marked monster beyond which the bar empties")
+                .defineInRange("markRange", 16.0, 4.0, 128.0);
+        BOSS_MARK_RANGE = builder.comment("Blocks between the hunter and a marked boss beyond which the bar empties")
+                .defineInRange("bossMarkRange", 32.0, 4.0, 128.0);
+        FURY_SPEED = builder.comment("Extra speed of the marked monster for each third of the bar")
+                .defineInRange("furySpeedPerStage", 0.15, 0.0, 2.0);
+        FURY_DAMAGE = builder.comment("Extra damage of the marked monster for each third of the bar after the first")
+                .defineInRange("furyDamagePerStage", 0.30, 0.0, 5.0);
+        MAX_FURY_RESISTANCE = builder.comment("Largest share of the fury that skills can take away")
+                .defineInRange("maxFuryResistance", 0.5, 0.0, 1.0);
         SOUL_COOLDOWN_SECONDS = builder.comment("Seconds a soul regenerates in the shadow after its ally dies")
                 .defineInRange("soulCooldownSeconds", 60, 0, 3600);
         BOSS_SOUL_COOLDOWN_SECONDS = builder.comment("Seconds a boss soul regenerates in the shadow after its ally dies")
@@ -436,9 +436,9 @@ public final class ServerConfig {
                 BOSS_SEAL_AT_NORMAL.get(), BOSS_SEAL_AT_MARSHAL.get(), BOSS_SLOTS.get());
     }
 
-    public static ExtractionOdds extractionOdds() {
-        return new ExtractionOdds(EXTRACTION_BASE_CHANCE.get(), EXTRACTION_PER_STRENGTH.get(), EXTRACTION_PER_SECOND.get(),
-                EXTRACTION_FLOOR.get(), EXTRACTION_BOSS_FLOOR.get(), EXTRACTION_CEILING.get());
+    public static MarkRules markRules() {
+        return new MarkRules(MARK_SECONDS.get(), BOSS_MARK_SECONDS.get(), MARK_DRAIN_SECONDS.get(), MARK_GRACE_SECONDS.get(),
+                MARK_RANGE.get(), BOSS_MARK_RANGE.get(), FURY_SPEED.get(), FURY_DAMAGE.get(), MAX_FURY_RESISTANCE.get());
     }
 
     private static boolean isResourceId(Object value) {
