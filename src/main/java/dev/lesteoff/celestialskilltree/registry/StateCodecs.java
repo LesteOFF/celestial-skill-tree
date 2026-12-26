@@ -82,7 +82,8 @@ public final class StateCodecs {
             ALLY_MODE.optionalFieldOf("mode", AllyMode.FOLLOW).forGetter(SoulBook::mode),
             Codec.STRING.listOf().<Set<String>>xmap(Set::copyOf, List::copyOf)
                     .optionalFieldOf("held_abilities", Set.of()).forGetter(SoulBook::heldAbilities),
-            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("chosen_attacks", Map.of()).forGetter(SoulBook::chosenAttacks)
+            Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("chosen_attacks", Map.of()).forGetter(SoulBook::chosenAttacks),
+            Codec.unboundedMap(Codec.STRING, Codec.DOUBLE).optionalFieldOf("best_marks", Map.of()).forGetter(SoulBook::bestMarks)
     ).apply(i, SoulBook::new));
 
     public static final Codec<SoulRules> SOUL_RULES = RecordCodecBuilder.create(i -> i.group(

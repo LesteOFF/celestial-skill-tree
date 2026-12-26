@@ -20,18 +20,20 @@ public final class SoulBook {
     private AllyMode mode = AllyMode.FOLLOW;
     private final Set<String> heldAbilities = new HashSet<>();
     private final Map<String, String> chosenAttacks = new HashMap<>();
+    private final Map<String, Double> bestMarks = new HashMap<>();
 
     public SoulBook() {
     }
 
     public SoulBook(Map<String, Soul> souls, Optional<String> selected, int color, AllyMode mode, Set<String> heldAbilities,
-                    Map<String, String> chosenAttacks) {
+                    Map<String, String> chosenAttacks, Map<String, Double> bestMarks) {
         this.souls.putAll(souls);
         this.selected = selected;
         this.color = color & RGB_MASK;
         this.mode = mode;
         this.heldAbilities.addAll(heldAbilities);
         this.chosenAttacks.putAll(chosenAttacks);
+        this.bestMarks.putAll(bestMarks);
     }
 
     public record XpGain(int fromLevel, int toLevel, List<Integer> gradesEntered) {
@@ -39,7 +41,7 @@ public final class SoulBook {
     }
 
     public SoulBook copy() {
-        return new SoulBook(souls, selected, color, mode, heldAbilities, chosenAttacks);
+        return new SoulBook(souls, selected, color, mode, heldAbilities, chosenAttacks, bestMarks);
     }
 
     public boolean learn(String species) {
@@ -163,6 +165,20 @@ public final class SoulBook {
 
     public void chooseAttack(String species, Optional<String> attack) {
         attack.ifPresentOrElse(name -> chosenAttacks.put(species, name), () -> chosenAttacks.remove(species));
+    }
+
+    public Map<String, Double> bestMarks() {
+        return Collections.unmodifiableMap(bestMarks);
+    }
+
+    public double bestMark(String species) {
+        return bestMarks.getOrDefault(species, 0.0);
+    }
+
+    public void recordMark(String species, double progress) {
+        if (progress > 0) {
+            bestMarks.merge(species, progress, Math::max);
+        }
     }
 
     private int levelCap(String species, SoulRules rules) {
