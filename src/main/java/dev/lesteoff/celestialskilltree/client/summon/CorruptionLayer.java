@@ -15,7 +15,6 @@ import net.minecraft.world.phys.Vec3;
 
 final class CorruptionLayer {
     private static final int GRID = 8;
-    private static final int CORNERS = 4;
     private static final float RAGGEDNESS = 0.45f;
     private static final float LIMB_RAGGEDNESS = 0.14f;
     private static final float TOP_REACH = 1.15f;
@@ -59,8 +58,8 @@ final class CorruptionLayer {
             return shadow ? consumed && spread >= vanished : !consumed;
         }
 
-        private boolean shows(Corner cell, boolean shadow) {
-            return shows(cell.x, cell.y, cell.z, shadow);
+        private boolean shows(QuadGrid.Corner cell, boolean shadow) {
+            return shows(cell.x(), cell.y(), cell.z(), shadow);
         }
 
         private static double noise(double x, double y, double z) {
@@ -85,28 +84,10 @@ final class CorruptionLayer {
         return subdividable ? new Subdivided(target, front, shadow) : target;
     }
 
-    private record Corner(float x, float y, float z, int color, float u, float v, int overlay, int light, float nx, float ny, float nz) {
-        static Corner mix(Corner from, Corner to, float share) {
-            return new Corner(Mth.lerp(share, from.x, to.x), Mth.lerp(share, from.y, to.y), Mth.lerp(share, from.z, to.z), from.color,
-                    Mth.lerp(share, from.u, to.u), Mth.lerp(share, from.v, to.v), from.overlay, from.light,
-                    Mth.lerp(share, from.nx, to.nx), Mth.lerp(share, from.ny, to.ny), Mth.lerp(share, from.nz, to.nz));
-        }
-    }
-
-    private static final class Subdivided implements VertexConsumer {
+    private static final class Subdivided extends QuadGrid {
         private final VertexConsumer inner;
         private final Front front;
         private final boolean shadow;
-        private final Corner[] quad = new Corner[CORNERS];
-        private int filled;
-        private float x;
-        private float y;
-        private float z;
-        private int color = -1;
-        private float u;
-        private float v;
-        private int overlay;
-        private int light;
 
         private Subdivided(VertexConsumer inner, Front front, boolean shadow) {
             this.inner = inner;
@@ -115,74 +96,21 @@ final class CorruptionLayer {
         }
 
         @Override
-        public VertexConsumer addVertex(float x, float y, float z) {
-            this.x = x;
-            this.y = y;
-            this.z = z;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setColor(int red, int green, int blue, int alpha) {
-            color = alpha << 24 | red << 16 | green << 8 | blue;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv(float u, float v) {
-            this.u = u;
-            this.v = v;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv1(int u, int v) {
-            overlay = u | v << 16;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setUv2(int u, int v) {
-            light = u | v << 16;
-            return this;
-        }
-
-        @Override
-        public VertexConsumer setNormal(float nx, float ny, float nz) {
-            quad[filled++] = new Corner(x, y, z, color, u, v, overlay, light, nx, ny, nz);
-            if (filled == CORNERS) {
-                filled = 0;
-                emitGrid();
-            }
-            return this;
-        }
-
-        private void emitGrid() {
+        void paint() {
             for (int row = 0; row < GRID; row++) {
                 for (int column = 0; column < GRID; column++) {
-                    if (front.shows(at(column + 0.5f, row + 0.5f), shadow)) {
-                        emit(at(column, row));
-                        emit(at(column + 1, row));
-                        emit(at(column + 1, row + 1));
-                        emit(at(column, row + 1));
+                    if (front.shows(cell(column + 0.5f, row + 0.5f), shadow)) {
+                        cell(column, row).emit(inner);
+                        cell(column + 1, row).emit(inner);
+                        cell(column + 1, row + 1).emit(inner);
+                        cell(column, row + 1).emit(inner);
                     }
                 }
             }
         }
 
-        private Corner at(float column, float row) {
-            float across = column / GRID;
-            float down = row / GRID;
-            return Corner.mix(Corner.mix(quad[0], quad[1], across), Corner.mix(quad[3], quad[2], across), down);
-        }
-
-        private void emit(Corner corner) {
-            inner.addVertex(corner.x, corner.y, corner.z)
-                    .setColor(corner.color >> 16 & 0xFF, corner.color >> 8 & 0xFF, corner.color & 0xFF, corner.color >>> 24)
-                    .setUv(corner.u, corner.v)
-                    .setUv1(corner.overlay & 0xFFFF, corner.overlay >>> 16)
-                    .setUv2(corner.light & 0xFFFF, corner.light >>> 16)
-                    .setNormal(corner.nx, corner.ny, corner.nz);
+        private Corner cell(float column, float row) {
+            return at(column / GRID, row / GRID);
         }
     }
 }
